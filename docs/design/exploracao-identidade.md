@@ -133,6 +133,7 @@ Navegação da #67 mantida (Biblioteca inicial, Adicionar como ação, sem aba M
 
 - **Biblioteca:** logo + busca ("Buscar em N músicas ou colar link") + **uma linha de filtros compactos**: Repertório ▾, Artista ▾, Estado ▾ e ordenação, cada um abrindo uma gaveta com contagens (Repertório e Artista têm busca). A lista fica com o espaço; 7 por página com paginação; entrada em cascata. Embaixo: barrinha, pílula e **Adicionar** (com moldura). O título "Biblioteca" fica só para leitor de tela.
 - **Adicionar:** thumb 128×72 com duração, **etiqueta do tipo de vídeo** (Áudio do álbum · provável estúdio / Clipe oficial / Ao vivo / Cover, estimada pelo título e canal) e **prévia de 30 s do começo** (▶ na thumb). A confirmação de artista e título repete a thumb com prévia.
+- **Prévia de 30 s** (decidido): **trecho baixado pelo yt-dlp no PC** (só os primeiros 30 s do áudio), não o player embutido do YouTube, que é bloqueado em muitos vídeos de gravadora e não pode ficar escondido. Ao tocar ▶ a thumb mostra **3×3 LEDs acendendo espalhados** e "Baixando os primeiros 30 s…" (2 a 5 s); tocar de novo cancela. Caminho próprio no servidor, com timeout curto, que nunca atrasa uma separação. **Nada fica guardado por muito tempo:** pasta temporária própria, cada prévia apagada em ~15 min ou ao sair do Adicionar, com limite de tamanho total (as mais antigas saem primeiro), varredura automática periódica e na subida do serviço (sem depender do `cleanup` manual). Se o vídeo for escolhido, o download completo começa do zero e a prévia é apagada.
 - **Depois de Separar:** entra na tela da música, que mostra o progresso e **vira o mixer** no mesmo lugar ao terminar.
 - **Música processando:** o mesmo esqueleto do mixer: porcentagem grande no lugar do tempo, barra com retícula no lugar da onda, etapas, presets tracejados, Cancelar onde fica o transporte.
 - **Música que falhou:** "Falhou" grande, motivo em PT-BR, etapa que falhou em vermelho; **Tentar de novo** (principal), **Escolher outro vídeo** (novo atalho) e Descartar.
@@ -203,6 +204,5 @@ Pendente na porta: tocar na capa para pular a animação (proposto, não prototi
 ### Em aberto
 
 - **PC:** todas as telas feitas (ver Telas do PC).
-- **Prévia de 30 s:** player embutido do YouTube ou trecho baixado pelo yt-dlp no servidor.
 - Conferir contraste AA de todos os tokens Impresso; decidir se a moldura laranja continua igual à cor da Bateria.
 - O projeto antigo no Claude Design avulso **fecha em 14/12/2026**: exportar o que importar antes.

@@ -1,16 +1,17 @@
 # Design — Stemma
 
-**Fonte da verdade visual:** projeto no Claude Design
-https://claude.ai/design/p/e8a6b561-5c39-487b-8fb1-c0ff17dfed7b
+**Fonte da verdade visual:** o painel da direção **Impresso** (Design artifact, privado)
+https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
-| Arquivo no projeto | Conteúdo |
+| Página do painel | Conteúdo |
 |---|---|
-| `Stemma - Marca e Sistema.dc.html` | 3 caminhos de marca (1a Stemma ✅, 1b Desmix, 1c Quarteto), tokens, tipografia, espaçamento, componentes base, estados |
-| `Stemma - Celular.dc.html` | Mixer em 4 variações (1d–1g) + fluxos M1–M6 |
-| `Stemma - Desktop.dc.html` | Mixer, Descobrir e Biblioteca a 1440×900 |
-| `uploads/design-briefing/` | Briefing e prints da v1 usados como entrada |
+| `Telas · Impresso` | Todas as telas do celular em claro e escuro, interativas (modo Play); celular deitado; Trocar capa e as capas geradas |
+| `PC · Impresso` | Mixer, Biblioteca (com fila, repertório e Sobre), Adicionar, porta e volta a 1440×900 |
+| `Movimento` | A porta (abrir música), os outros movimentos e a capa acendendo durante a separação |
 
-Este arquivo resume o que a implementação precisa. Em caso de dúvida visual, abra o projeto. Se a implementação divergir do design de propósito, registre aqui na seção **Desvios**.
+As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
+
+> **Atenção:** o restante deste arquivo descreve o design **implementado hoje** (antes do Impresso: Sora, cantos arredondados, tokens abaixo). Ele vale até as issues da direção Impresso serem implementadas; cada uma deve atualizar a seção correspondente aqui (tokens, componentes, telas) no mesmo PR. Se a implementação divergir do design de propósito, registre na seção **Desvios**.
 
 ## Marca
 
@@ -122,7 +123,7 @@ A cor do preset é uma das 4 dos stems ou uma destas extras (sem o dourado do `-
 
 ## Mini player (barrinha de reprodução global)
 
-Fonte: `docs/design/mini-player.md` e `MiniPlayer.dc.html` no projeto do Claude Design. Aparece em todas as telas **fora do mixer**; tocar na barra (fora dos botões) abre `/sessions/:id/mix`. Decisão de arquitetura: [ADR 0017](../decisions/0017-player-global.md).
+Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto antigo do Claude Design, descontinuado; na direção Impresso é a barrinha). Aparece em todas as telas **fora do mixer**; tocar na barra (fora dos botões) abre `/sessions/:id/mix`. Decisão de arquitetura: [ADR 0017](../decisions/0017-player-global.md).
 
 | Item | Valor |
 |---|---|

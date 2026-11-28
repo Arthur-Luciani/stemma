@@ -3,15 +3,15 @@
 Registro de duas sessões:
 
 - **2026-11-25/26:** tentativas de dar uma cara própria ao app, sem direção escolhida (seções "Contexto" a "Outras lições").
-- **2026-11-26/28:** sessão dedicada ao processo criativo. **Direção escolhida: Impresso.** Telas do celular e movimento prototipados. Ver [Sessão 2: a direção Impresso](#sessão-2-a-direção-impresso).
+- **2026-11-26/28:** sessão dedicada ao processo criativo. **Direção escolhida: Impresso.** Telas do celular (em pé e deitado), do PC e movimento prototipados; capa, prévia e contraste decididos. O projeto antigo no Claude Design foi descontinuado. Ver [Sessão 2: a direção Impresso](#sessão-2-a-direção-impresso).
 
-- Painel com todas as rodadas (Design artifact, privado): https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
-  - **Telas · Impresso**: as telas do celular escolhidas, em claro e escuro, interativas (modo Play);
-  - **Movimento**: a porta (abrir música) e os outros movimentos, em claro e escuro;
+- Painel com todas as rodadas (Design artifact, privado), **fonte da verdade visual**: https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
+  - **Telas · Impresso**: as telas do celular escolhidas, em claro e escuro, interativas (modo Play); celular deitado; Trocar capa e capas geradas;
+  - **PC · Impresso**: mixer, Biblioteca (fila, repertório, Sobre), Adicionar, porta e as opções de volta;
+  - **Movimento**: a porta (abrir música), os outros movimentos e a capa acendendo, em claro e escuro;
   - **Amostras (26/11)**: as rodadas da sessão 2 (Impresso, Aceso, Marcado à mão, Impresso A/B, itálico);
   - **Exploração (A–D)** e **Repaginada (E–G2)**: histórico da sessão 1.
 - Issues: #66 (ideia-mãe), #67 (navegação), #68 (movimento), #69 (identidade).
-- O projeto antigo no Claude Design avulso (link no `README.md`) **fecha em 14/12/2026**. Exportar o que importar de lá antes disso.
 
 ## Contexto de uso (o que guia tudo)
 
@@ -205,4 +205,4 @@ Pendente na porta: tocar na capa para pular a animação (proposto, não prototi
 
 ### Em aberto
 
-- O projeto antigo no Claude Design avulso **fecha em 14/12/2026**: exportar o que importar antes.
+Nada de design em aberto: o que falta é implementar (ver "Novas funcionalidades que o design pede").

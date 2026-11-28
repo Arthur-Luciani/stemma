@@ -205,5 +205,4 @@ Pendente na porta: tocar na capa para pular a animação (proposto, não prototi
 
 ### Em aberto
 
-- **PC:** todas as telas feitas (ver Telas do PC).
 - O projeto antigo no Claude Design avulso **fecha em 14/12/2026**: exportar o que importar antes.

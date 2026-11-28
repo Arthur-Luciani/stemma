@@ -102,11 +102,13 @@ O celular fica **deitado numa mesinha, com a tela para cima e em retrato**, pert
 | papel (cartões, teclas) | `#fffdf7` | `#1f1d18` |
 | tinta | `#14130f` | `#f3ecdc` |
 | apagado (texto secundário) | `#57524a` | `#b3ac9e` |
-| moldura deslocada | `#c4572b` | `#e07a4f` |
+| moldura deslocada **= Bateria** | `#d0602f` | `#e07a4f` |
 | solo | `#e0b43a` | `#e3c46a` |
 | pronta / falhou | `#1b6b4f` / `#b3261e` | `#7fd1ae` / `#f08a80` |
 
-  Os stems continuam Okabe-Ito (a tabela do `README.md`). A cor da moldura coincide com a da Bateria; ficou assim de propósito (o app é de um baterista), mas vale rever se confundir. **Conferir o contraste AA de cada par antes de ir para o código.**
+  Os stems continuam Okabe-Ito (a tabela do `README.md`), com **uma mudança: a Bateria clara passa de `#c4572b` para `#d0602f`** (atualizar o `README.md` e os tokens no código junto com a implementação). A moldura **continua igual à Bateria**, de propósito: uma família de cores só.
+- **Contraste AA (conferido nos dois temas):** texto principal 16–18:1; apagado 7–8:1; verde, vermelho e âmbar como texto 5,7–10:1; tinta sobre o amarelo do S 9,5–11:1; stems e moldura contra fundo e papel ≥ 3,4:1 (não-texto pede 3:1). O laranja antigo dava **4,20:1** com texto escuro em cima (selo Loop, "v1.9.0 disponível", nº do trecho ativo); com `#d0602f` vai a **4,78:1** e segue 3,45:1 contra o fundo. O `faint` (`#cdc6b6` / `#4a463d`) fica em 1,5–2:1: **só decorativo** (hachura, trilho de progresso), nunca a única separação de algo que importa.
+- **Cursor com contorno:** linha laranja de 4px com **contorno de tinta de 2px**, para não sumir sobre a faixa da Bateria (que tem a mesma cor) no mixer do PC; vale em todas as telas com cursor.
 - **Traço:** bordas de **3px** em tinta, cantos retos (sem raio). Divisórias de 2px nas listas.
 - **Cor dos stems em blocos chapados com retícula** (pontos de impressão) por cima; corta seco, sem degradê nem sombra.
 - **Moldura deslocada:** um bloco laranja 6px para baixo e para a direita, atrás do **elemento principal da tela** (visor do mixer, botão Adicionar, Separar, Salvar, Tentar de novo, versão nova). Na tela de falha ela fica **vermelha**.
@@ -204,5 +206,4 @@ Pendente na porta: tocar na capa para pular a animação (proposto, não prototi
 ### Em aberto
 
 - **PC:** todas as telas feitas (ver Telas do PC).
-- Conferir contraste AA de todos os tokens Impresso; decidir se a moldura laranja continua igual à cor da Bateria.
 - O projeto antigo no Claude Design avulso **fecha em 14/12/2026**: exportar o que importar antes.

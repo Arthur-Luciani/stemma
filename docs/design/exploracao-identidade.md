@@ -191,17 +191,22 @@ Princípios: **corte seco** (curva de saída forte `cubic-bezier(.2,.8,.2,1)`; *
 
 Pendente na porta: tocar na capa para pular a animação (proposto, não prototipado).
 
-### Novas funcionalidades que o design pede (viram issues)
+### Novas funcionalidades que o design pede (issues abertas, filhas da #66)
 
-- **Trechos com nome e loop preciso** (Marcar aqui, ±0,1 s, cursor que não muda o loop); loop só na tela de Trechos.
-- **Mixer A**: presets favoritos e "Ir para" na tela principal; teclas de canal saem.
-- **Presets:** criar e editar numa tela própria; **solo passa a ser salvo no preset** (hoje o schema não guarda solo: migration); nome até 24 letras (hoje 40).
-- **Repertórios** com ordem, "Adicionar a repertório" e filtro por **artista**; busca e paginação **no servidor**, também na Biblioteca.
-- **Adicionar:** prévia de 30 s e etiqueta do tipo de vídeo.
-- **Capa em LED:** grades geradas no servidor, corte das barras pretas; o ícone acende espalhado com o progresso da separação; busca da capa do álbum, capa gerada da música (estilo + nº) e a tela Trocar capa.
-- **Falhou:** atalho "Escolher outro vídeo".
-- **Sobre** em tela cheia.
-- Movimento (#68): tokens e catálogo acima.
+- #73 Trechos com nome e loop preciso (Marcar aqui, ±0,1 s, loop só na tela de Trechos).
+- #74 Mixer simples no celular: presets à vista e "Ir para" os trechos; teclas de canal saem.
+- #75 Mixagem em tela cheia, sem rolagem, com "Todos os presets".
+- #76 Gerenciar presets: criar e editar numa tela própria, **com solo salvo** (migration) e nome até 24 letras.
+- #77 Repertórios (setlists) com ordem do show.
+- #78 Biblioteca com filtros compactos (repertório, artista, estado) e paginação no servidor.
+- #79 Prévia de 30 s (trecho temporário do yt-dlp) e etiqueta do tipo de vídeo no Adicionar.
+- #80 Capa em painel de LED, acendendo durante a separação.
+- #81 Capa do álbum, capa gerada da música e "Trocar capa".
+- #82 Música que falhou: atalho "Escolher outro vídeo".
+- #83 Sobre em tela cheia (celular) e diálogo (PC).
+- #84 Mixer, Trechos e Mixagem com o celular deitado.
+- #85 Telas do PC na direção Impresso (dividir em sub-issues antes de implementar).
+- Linguagem Impresso (tokens, Archivo, bordas, moldura, contraste) → #69; movimento (porta, volta para a barrinha, curvas) → #68; navegação → #67.
 
 ### Em aberto
 

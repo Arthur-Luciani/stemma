@@ -122,6 +122,9 @@ A miniatura do YouTube passa a ser **traduzida** para o visual do app: um painel
 - **Painel grande** (na porta): 48×48 LEDs **quadrados** (60×34 em 16:9), com 1px entre eles, cor reforçada e reduzida a 7 níveis por canal; regiões pretas viram LEDs apagados.
 - **Fundo da porta:** a capa em cor, bem desfocada, com pontos grandes que crescem e deslizam.
 - Descartados no caminho: retícula preto e branco (perdia tudo), duotone de tons contínuos ("parece só uma foto"), posterizado de 4 tons (não estilizava o suficiente), cor dominante (a "por região" ganhou).
+- **De onde vem a capa** (decidido): **1)** capa do álbum (MusicBrainz + Cover Art Archive), aceita só com nota alta e artista batendo, porque melhor nenhuma que a errada; **2)** thumb do YouTube; **3)** capa **gerada da música**. A busca roda dentro do job, enquanto o Demucs separa, respeitando o limite do MusicBrainz (1 requisição/s, User-Agent próprio); o resultado fica salvo e não se busca de novo.
+- **Capa gerada:** desenhada no painel de LED com a **energia de cada stem ao longo da música**, nas cores dos stems. **10 estilos** (Espelhada, Equalizador, Anéis, Quadros, Espiral, Caleidoscópio, Constelação, Faixas, Diagonal, Blocos) e um **nº de 1 a 9999** que escolhe o estilo e os parâmetros (ordem dos stems, giro, espelho, largura, fase, amplitude). A mesma música com o mesmo nº dá sempre a mesma capa: o banco guarda só o nº. Antes da separação terminar, fica o ícone cinza.
+- **Trocar capa** (⋯ da música): outras capas do álbum, **quadros do vídeo** (os 3 automáticos do YouTube; pequenos, mas o painel só precisa de 48×48), **gerar da música** com "Sortear de novo" e ↶ voltar ao anterior, imagem do aparelho e "Voltar para a automática". Prévia grande + o ícone como fica na lista.
 - **Para o código:** o servidor gera as grades de cor uma vez, ao baixar a música, e guarda junto da sessão (são poucos bytes); o app desenha num canvas, não em milhares de elementos. Thumbs 16:9 aparecem inteiras; as barras pretas laterais (vídeos "Topic") são cortadas automaticamente. Thumbs montadas pelo canal (capa + vinil + texto) não dão para cortar.
 
 ### Telas do celular
@@ -192,7 +195,7 @@ Pendente na porta: tocar na capa para pular a animação (proposto, não prototi
 - **Presets:** criar e editar numa tela própria; **solo passa a ser salvo no preset** (hoje o schema não guarda solo: migration); nome até 24 letras (hoje 40).
 - **Repertórios** com ordem, "Adicionar a repertório" e filtro por **artista**; busca e paginação **no servidor**, também na Biblioteca.
 - **Adicionar:** prévia de 30 s e etiqueta do tipo de vídeo.
-- **Capa em LED:** grades geradas no servidor, corte das barras pretas; o ícone acende espalhado com o progresso da separação.
+- **Capa em LED:** grades geradas no servidor, corte das barras pretas; o ícone acende espalhado com o progresso da separação; busca da capa do álbum, capa gerada da música (estilo + nº) e a tela Trocar capa.
 - **Falhou:** atalho "Escolher outro vídeo".
 - **Sobre** em tela cheia.
 - Movimento (#68): tokens e catálogo acima.
@@ -200,7 +203,6 @@ Pendente na porta: tocar na capa para pular a animação (proposto, não prototi
 ### Em aberto
 
 - **PC:** todas as telas feitas (ver Telas do PC).
-- **Capa:** usar a thumb do YouTube (cortando barras) ou buscar a **capa do álbum** (MusicBrainz / Cover Art Archive) a partir de artista e título, com a thumb como reserva.
 - **Prévia de 30 s:** player embutido do YouTube ou trecho baixado pelo yt-dlp no servidor.
 - Conferir contraste AA de todos os tokens Impresso; decidir se a moldura laranja continua igual à cor da Bateria.
 - O projeto antigo no Claude Design avulso **fecha em 14/12/2026**: exportar o que importar antes.

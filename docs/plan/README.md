@@ -1,6 +1,6 @@
 # Plano — Stemma v2
 
-> O plano da reescrita (F0–F6) terminou. O que vem depois segue por issues (`docs/issues.md`) ou por uma fase nova neste arquivo, quando o trabalho for grande (ex.: a UI Impresso).
+> O plano da reescrita (F0–F6) terminou. O que vem depois segue por issues (`docs/issues.md`) ou por uma fase nova neste arquivo, quando o trabalho for grande (a F7, UI Impresso, é a primeira).
 
 Reescrita do `music-analyzer` sem o inspetor de bateria ([ADR 0001](../decisions/0001-repo-novo-e-escopo.md)). Cada fase (ou subfase) é executada numa **sessão nova** do Claude Code usando o [prompt padrão](../SESSION_PROMPT.md).
 
@@ -20,6 +20,7 @@ Reescrita do `music-analyzer` sem o inspetor de bateria ([ADR 0001](../decisions
 | F5b Instalador | [F5b-instalador.md](F5b-instalador.md) | F5 | ✅ concluída — PRs #21 e #24 (mergeados), releases v1.4.0 e v1.4.1; rollback pelo `.exe` validado no ensaio da F5c (modo silencioso) |
 | F5c Atualizar pelo app | [F5c-atualizar-pelo-app.md](F5c-atualizar-pelo-app.md) | F5b | ✅ concluída — PR #29 (mergeado); critério com releases reais confirmado (atualizações pelo app até a v1.10.x) |
 | F6 Corte | [F6-corte.md](F6-corte.md) | F5c | ✅ concluída — v2 em uso diário desde a v1.4.x; desligar e arquivar a v1 são ações do usuário fora do repo (passos no Handoff) |
+| F7 UI Impresso | [F7-impresso.md](F7-impresso.md) | F6 | 🟡 em andamento — release segurada até a UI inteira |
 
 Legenda: ⬜ não iniciada · 🟡 em andamento · ✅ concluída · ⛔ bloqueada
 
@@ -27,7 +28,7 @@ Legenda: ⬜ não iniciada · 🟡 em andamento · ✅ concluída · ⛔ bloquea
 
 ```
 F0 ──► F1 ──► F2a ──► F2b ──┐
-  └──────────► F3 ──────────┴──► F4a ──► F4b ──► F5 ──► F5b ──► F5c ──► F6
+  └──────────► F3 ──────────┴──► F4a ──► F4b ──► F5 ──► F5b ──► F5c ──► F6 ──► F7
 ```
 
 Após a F1, a **F3 pode rodar em paralelo** com F2a/F2b em sessões separadas, cada uma no seu git worktree. O contrato entre elas é o OpenAPI (tipos gerados commitados; CI acusa drift). Na F3, estados de processamento podem ser simulados com o endpoint de dev da F2a ou com mocks do client.

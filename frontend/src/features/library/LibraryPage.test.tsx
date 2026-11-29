@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import type { SessionPatch } from '../../api/types';
-import { makeJob, makeSession, sessionList } from '../../test/fixtures';
+import { makeJob, makeResult, makeSession, sessionList } from '../../test/fixtures';
 import { withText } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -48,7 +48,7 @@ function libraryReturns(spy?: (url: URL) => void) {
 describe('Biblioteca', () => {
   it('desktop: tabela com chip, posição na fila e ação principal contextual', async () => {
     libraryReturns();
-    renderApp('/sessions', { desktop: true });
+    renderApp('/', { desktop: true });
     const table = await screen.findByRole('table');
     expect(screen.getByText('5 sessões')).toBeInTheDocument();
     const rows = within(table).getAllByRole('row').slice(1);
@@ -73,7 +73,7 @@ describe('Biblioteca', () => {
   it('filtro "Em andamento" mostra a contagem e manda os 3 estados; a URL guarda o filtro', async () => {
     const seen: string[][] = [];
     libraryReturns((url) => seen.push(url.searchParams.getAll('state')));
-    const { router } = renderApp('/sessions', { desktop: true });
+    const { router } = renderApp('/', { desktop: true });
     const active = await screen.findByRole('radio', { name: 'Em andamento · 2' });
     await userEvent.click(active);
     await waitFor(() => {
@@ -88,7 +88,7 @@ describe('Biblioteca', () => {
   it('busca com debounce vai para a URL; "/" foca a busca no desktop', async () => {
     const seen: (string | null)[] = [];
     libraryReturns((url) => seen.push(url.searchParams.get('q')));
-    const { router } = renderApp('/sessions', { desktop: true });
+    const { router } = renderApp('/', { desktop: true });
     await screen.findByRole('table');
     await userEvent.keyboard('/');
     const input = screen.getByRole('searchbox', { name: 'Buscar na biblioteca' });
@@ -106,7 +106,7 @@ describe('Biblioteca', () => {
 
   it('regressão: pausar depois de um espaço não come o espaço do campo', async () => {
     libraryReturns();
-    const { router } = renderApp('/sessions', { desktop: true });
+    const { router } = renderApp('/', { desktop: true });
     await screen.findByRole('table');
     const input = screen.getByRole('searchbox', { name: 'Buscar na biblioteca' });
     await userEvent.type(input, 'the ');
@@ -128,7 +128,7 @@ describe('Biblioteca', () => {
         HttpResponse.json(makeJob({ state: 'queued', position: 1 }, ready), { status: 201 }),
       ),
     );
-    const { router } = renderApp('/sessions');
+    const { router } = renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Do It' }));
     const sheet = screen.getByRole('dialog', { name: 'Do It' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Reprocessar' }));
@@ -142,7 +142,7 @@ describe('Biblioteca', () => {
   it('ordenação pelo menu', async () => {
     const seen: (string | null)[] = [];
     libraryReturns((url) => seen.push(url.searchParams.get('sort')));
-    renderApp('/sessions', { desktop: true });
+    renderApp('/', { desktop: true });
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('button', { name: 'Ordenar' }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Artista' }));
@@ -160,7 +160,7 @@ describe('Biblioteca', () => {
         return HttpResponse.json({ ...ready, ...patch });
       }),
     );
-    renderApp('/sessions', { desktop: true });
+    renderApp('/', { desktop: true });
     const table = await screen.findByRole('table');
     const row = withText(within(table).getAllByRole('row'), 'ST-042');
     await userEvent.click(within(row).getByRole('button', { name: 'Mais ações' }));
@@ -181,7 +181,7 @@ describe('Biblioteca', () => {
         apiError(409, 'session_busy', 'Cancele o processamento antes de excluir.'),
       ),
     );
-    const { router } = renderApp('/sessions');
+    const { router } = renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Basket Case' }));
     const sheet = screen.getByRole('dialog', { name: 'Basket Case' });
     // Em processamento não dá para reprocessar.
@@ -208,7 +208,7 @@ describe('Biblioteca', () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    renderApp('/sessions');
+    renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Do It' }));
     await userEvent.click(screen.getByRole('button', { name: 'Excluir…' }));
     await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
@@ -216,10 +216,51 @@ describe('Biblioteca', () => {
     expect(await screen.findByText('Nenhuma sessão ainda')).toBeInTheDocument();
   });
 
-  it('vazia convida a descobrir', async () => {
-    renderApp('/sessions');
+  it('busca sem resultado oferece buscar no YouTube (ponte para o Adicionar)', async () => {
+    server.use(
+      http.get('*/api/sessions', ({ request }) => {
+        const q = new URL(request.url).searchParams.get('q');
+        return HttpResponse.json({
+          ...sessionList(q ? [] : all),
+          counts: sessionList(q ? [] : all).counts,
+        });
+      }),
+    );
+    renderApp('/?q=owner%20of');
+    expect(await screen.findByText('Nenhuma sessão aqui')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buscar “owner of” no YouTube' })).toHaveAttribute(
+      'href',
+      '/add?q=owner+of',
+    );
+  });
+
+  it('colar um link na busca leva para o Adicionar com o vídeo escolhido', async () => {
+    libraryReturns();
+    server.use(http.get('*/api/search', () => HttpResponse.json({ items: [makeResult()] })));
+    const { router } = renderApp('/');
+    const input = await screen.findByRole('searchbox', { name: 'Buscar na biblioteca' });
+    await userEvent.click(input);
+    await userEvent.paste('https://youtu.be/abc');
+    expect(
+      await screen.findByRole('dialog', { name: 'Confirme artista e título' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/add');
+    expect(router.state.location.search).toContain('q=https%3A%2F%2Fyoutu.be%2Fabc');
+  });
+
+  it('digitar uma URL letra a letra não sai da Biblioteca no meio', async () => {
+    libraryReturns();
+    const { router } = renderApp('/');
+    const input = await screen.findByRole('searchbox', { name: 'Buscar na biblioteca' });
+    await userEvent.type(input, 'https://you');
+    expect(router.state.location.pathname).toBe('/');
+    expect(input).toHaveValue('https://you');
+  });
+
+  it('vazia convida a adicionar', async () => {
+    renderApp('/');
     expect(await screen.findByText('Nenhuma sessão ainda')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Descobrir música' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Adicionar música' })).toHaveAttribute('href', '/add');
   });
 
   it('erro ao carregar → Tentar de novo', async () => {
@@ -232,7 +273,7 @@ describe('Biblioteca', () => {
           : HttpResponse.json(sessionList([ready]));
       }),
     );
-    renderApp('/sessions');
+    renderApp('/');
     expect(await screen.findByText('Erro interno.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('Do It')).toBeInTheDocument();
@@ -250,7 +291,7 @@ describe('Biblioteca', () => {
         return HttpResponse.json({ ...list, items: offset === 0 ? page1 : [last] });
       }),
     );
-    renderApp('/sessions');
+    renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
     expect(await screen.findByText('A última')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 
 import { isApiError } from '../../api/client';
 import {
@@ -10,7 +9,6 @@ import {
   reprocessSession,
 } from '../../api/endpoints';
 import type { Job, Session, SessionPatch } from '../../api/types';
-import { clearLastSession, setLastSession } from '../../app/lastSession';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
 
@@ -22,22 +20,12 @@ export function useSession(id: string, enabled = true) {
   });
 }
 
-/**
- * Sessão aberta numa tela (`/sessions/:id` e `/mix`): vira a "última sessão" do Mixer na
- * navegação; se não existir (404, ou id que não é UUID → 422), sai de lá.
- */
+/** Sessão aberta numa tela (`/sessions/:id` e `/mix`); `notFound` com 404, ou 422 (id que não é UUID). */
 export function useOpenedSession(id: string) {
   const query = useSession(id);
   const session = query.data;
   const notFound =
     isApiError(query.error) && (query.error.status === 404 || query.error.status === 422);
-
-  useEffect(() => {
-    if (session) setLastSession(session.id);
-  }, [session]);
-  useEffect(() => {
-    if (notFound) clearLastSession(id);
-  }, [notFound, id]);
 
   return { query, session, notFound };
 }

@@ -41,7 +41,7 @@ describe('uso de disco em Sobre o Stemma', () => {
         return HttpResponse.json(makeDiskUsage());
       }),
     );
-    renderApp('/sessions');
+    renderApp('/');
     await screen.findByRole('heading', { name: 'Biblioteca' });
 
     expect(calls).toBe(0);

@@ -31,14 +31,14 @@ function serveStatus(data: SystemUpdate) {
 
 describe('aviso de versão nova', () => {
   it('sem versão nova não mostra nada', async () => {
-    renderApp('/sessions');
+    renderApp('/');
     await screen.findByRole('heading', { name: 'Biblioteca' });
     expect(screen.queryByText(/disponível/)).not.toBeInTheDocument();
   });
 
   it('celular: faixa no topo da Biblioteca abre o sheet com versões e novidades', async () => {
     serveStatus(available());
-    const { router } = renderApp('/sessions');
+    const { router } = renderApp('/');
 
     const text = await screen.findByText('Stemma v1.5.1 disponível');
     const banner = text.closest('[role="status"]') as HTMLElement;
@@ -167,7 +167,7 @@ describe('Sobre o Stemma e verificar atualizações', () => {
 
   it('celular: ícone no cabeçalho da Biblioteca abre o sheet', async () => {
     serveStatus(makeSystemUpdate());
-    renderApp('/sessions');
+    renderApp('/');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sobre o Stemma' }));
 

@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Descobrir (o futuro Adicionar), a tela da música processando/falhou, a pílula, o dock, a fila e a barrinha **já são Impresso** (#69). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música processando/falhou, a pílula, o dock, a fila e a barrinha **já são Impresso** (#69), e a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
@@ -116,15 +116,15 @@ A cor do preset é uma das 4 dos stems ou uma destas extras:
 ## Telas
 
 ### Desktop (1440×900)
-- **Topbar** 60px: logo + `stemma`; navegação Descobrir · Biblioteca · Mixer (o Mixer é a última sessão aberta).
+- **Topbar** 60px, sem abas ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): logo + `stemma` (vai para a Biblioteca, `/`); à direita, aviso de versão nova, Sobre, yt-dlp, Abrir no celular e **+ Adicionar** (tinta cheia com moldura, `/add`).
 - **Mixer**: cabeçalho (título 26/600 + editar, artista · código · duração · data) e presets em segmented à direita. Transport em barra 64px: início, −5s, play 48px accent, +5s, tempo `1:12.4 / 3:41.0`, loop A–B (chip accent-soft com intervalo), LUFS/dBTP, botão **Exportar** que abre **popover** (formato WAV/MP3, progresso do export atual, lista "Anteriores" com Baixar). Régua de tempo. 4 lanes de 136px: cabeçalho 280px (ponto de cor, nome, M, S, Vol com %, Pan com valor) + waveform na cor do stem (parte já tocada opaca, restante a 35%). Região A–B destacada e playhead branco atravessando as lanes. Rodapé com dicas de atalho: `Espaço` play · `← →` 5s · `1–4` mute · `⇧1–4` solo · `A / B` marcar loop.
-- **Descobrir**: "O que vamos separar hoje?", busca 60px com dica de colar link; lista de resultados (thumb 128×72 com duração, título, canal; selecionado com borda accent). À direita, card "Passo 2 de 2 · Confirme artista e título": artista com indicação "já usado · N sessões", título, texto "Vai entrar como ST-046, 2º na fila", botão Separar.
+- **Adicionar** (`/add`, antes Descobrir): título "Adicionar", busca 60px com dica de colar link; lista de resultados (thumb 128×72 com duração, título, canal; selecionado com borda accent). À direita, card "Passo 2 de 2 · Confirme artista e título": artista com indicação "já usado · N sessões", título, texto "Vai entrar como ST-046, 2º na fila", botão Separar.
 - **Biblioteca**: título + contagem, busca (`/` foca), filtros segmentados (Todas, Prontas, Em andamento · N, Rascunhos, Falhou), ordenação; tabela Código · Música · Estado · Duração · Criada · ações (ação principal contextual: Abrir mixer / Acompanhar / Continuar / Tentar de novo, + menu ⋯ com Editar artista e título, Reprocessar, Excluir…).
 - **Dock de processamento** expandido: job atual com barra, etapa, % e ETA, Cancelar; fila com posição.
 
 ### Celular (390×844)
-- **Navegação**: bottom nav com Descobrir, Biblioteca e Mixer (última sessão). A **pílula de processamento** flutua acima da nav em qualquer tela e abre o sheet.
-- **M1 Descobrir vazio**: título, busca com botão colar, "Continuar de onde parou" (sessões recentes).
+- **Navegação** ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): sem bottom nav. A Biblioteca (`/`) é a tela inicial. No pé fica uma **linha fixa** com a **pílula de processamento** (abre o sheet) e, só na Biblioteca, o **Adicionar** (tinta cheia, moldura, 56px) à direita; a barrinha fica acima dela. O mixer é tela cheia, sem a linha.
+- **M1 Adicionar** (`/add`): "‹" (volta para a Biblioteca) + título "Adicionar", busca com botão colar. Vazio, só a busca.
 - **M2 Resultados**: lista tocável.
 - **M3 Identidade**: bottom sheet com o vídeo escolhido, artista com autocomplete (artistas já usados + contagem), título, previsão "1 job na frente · pronto em ~2 min", botão Separar.
 - **M4 Processamento**: sheet com etapas (Baixado → Separando 62% → Pronto), ETA, Cancelar; fila; job falho com Tentar de novo/Descartar; job pronto com Abrir mixer.
@@ -150,11 +150,11 @@ Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto an
 | Tocar / Pausar | tecla quadrada de 44 em tinta cheia, ícone 28 em `--on-ink` |
 | Fechar player | 44 ghost, ícone `close` 22 `--ink` |
 | Progresso | 4px na base · preenchimento `--offset` (`--muted` carregando) via `--progress` |
-| Posição celular | fixed · inset 8 · acima da bottom nav + safe area + 8 |
-| Posição paisagem | à direita, max-width 420 |
+| Posição celular | fixed · inset 12 · acima da linha de pé (`--foot-offset`) + safe area + 12; sem nada na linha, no pé |
+| Posição paisagem | à direita, max-width 420 (a linha de pé também) |
 | Posição desktop | fixed · left 24 · bottom 24 · width 360 (o dock de processamento fica à direita) |
-| z-index | barrinha 20 (`--z-player`) · pílula/dock 21 (`--z-dock`) · bottom nav 30 |
-| Empilhamento no celular | safe area → bottom nav 64 → 8 → barrinha 64 → 8 → pílula 52 (a pílula sobe pelo `--player-offset`) |
+| z-index | barrinha 20 (`--z-player`) · linha de pé (pílula/Adicionar) e dock 21 (`--z-dock`) · topbar 30 (`--z-nav`) |
+| Empilhamento no celular | safe area → 12 → linha de pé 56 (pílula \| Adicionar) → 8 → barrinha 64 → toast (`--foot-offset` + `--player-offset`) |
 | Estados | tocando `pause` · pausada `play_arrow` · carregando spinner + `aria-busy` |
 | A11y | `<section aria-label="Player">` · link "Abrir mixer: {título}, {artista}" · "Tocar"/"Pausar", "Fechar player" · `role="progressbar"` sem aria-live |
 | Foco | `:focus-visible` outline 3px `--offset`, offset 2 · ordem: barra → play → fechar |
@@ -177,7 +177,7 @@ Todas já refletidas nas fases (`docs/plan/`):
 - **Duração** da faixa na biblioteca e no mixer.
 - Biblioteca com filtros por estado **com contagem** e ordenação.
 - Atalhos de teclado (desktop).
-- "Continuar de onde parou" (sessões recentes) no Descobrir.
+- ~~"Continuar de onde parou" (sessões recentes) no Descobrir.~~ Saiu na #67: a Biblioteca, ordenada por recentes, é a tela inicial.
 
 ## Desvios
 
@@ -192,12 +192,12 @@ Feitos na F3 (frontend fora do mixer), de propósito:
 - **"Duplicar"** saiu do menu ⋯ e do sheet de ações (decisão da F1).
 - **Filtros no celular**: a pílula visível tem 36px, como no M5, mas o alvo de toque é de 44px.
 - **Ordenação no celular**: o M5 não mostra ordenação. Ela aparece como um menu "Mais recentes ▾" abaixo dos filtros.
-- **Logo no celular**: só aparece no Descobrir vazio (M1). As outras telas começam pelo título.
+- **Logo no celular**: só aparece no topo da Biblioteca (desde a #67). As outras telas começam pelo título.
 - **"Colar link"** é um botão (ícone + texto no desktop) no lugar da dica `⌘V`. No Windows o atalho seria Ctrl+V, e o botão funciona igual nos dois.
 
 Feitos na F4b (mixer e export), de propósito:
 
-- **Mixer no celular é tela cheia**: sem bottom nav e sem a pílula de processamento, como no 1e/1f/1g/M6. Para sair, use o "‹" do cabeçalho (ou o back do Android).
+- **Mixer no celular é tela cheia**: sem a navegação (hoje a linha de pé, antes a bottom nav) e sem a pílula de processamento, como no 1e/1f/1g/M6. Para sair, use o "‹" do cabeçalho (ou o back do Android).
 - **1e: ícone de editar no lugar do ⋯.** O menu só teria "Editar artista e título", então o atalho vai direto.
 - **Desktop: botões A e B (e ×) ao lado do chip de loop.** O design só mostra o chip. Os botões deixam marcar o loop sem teclado. Arrastar nas lanes também marca o loop, como na timeline do celular.
 - **1f: sem botões A/B.** O loop é marcado arrastando na waveform. Sem loop, o chip fica apagado e o texto ao lado ensina o gesto.
@@ -224,7 +224,7 @@ Feitos na F5c (atualizar pelo app), de propósito:
 
 - **Aviso de versão nova do servidor** não tem tela no design. Ele usa peças existentes (decidido com o usuário):
   - desktop: chip discreto na topbar, à esquerda do QR (pílula `surface` com borda `line`, ponto `accent` e "vX.Y.Z disponível"; alvo de 44px);
-  - celular: faixa fina no topo do Descobrir e da Biblioteca (card `surface`, ponto `accent`, "Stemma vX.Y.Z disponível" e botão **Ver**);
+  - celular: faixa fina no topo da Biblioteca (até a #67, também do Descobrir) (card `surface`, ponto `accent`, "Stemma vX.Y.Z disponível" e botão **Ver**);
   - durante a atualização, os dois mostram um spinner e "Atualizando…".
 - **"Ver"** abre um Dialog (desktop) ou BottomSheet (celular) por `?atualizacao=1`, com:
   - "Instalada vX → Nova vY" em mono;
@@ -240,7 +240,7 @@ Feitos na F5c (atualizar pelo app), de propósito:
 
 Feitos na #44 (barrinha de reprodução), de propósito:
 
-- **Paisagem**: a bottom nav do app não tem variante deitada, então a barrinha compacta fica **acima da nav, à direita** (e não "dentro da linha da nav").
+- **Paisagem**: a barrinha compacta fica **à direita**, acima da linha de pé (desde a #67, sem bottom nav).
 - **Sem animação de saída**: a barrinha entra com a animação do design, mas some na hora ao fechar (a saída de 180 ms exigiria atrasar o unmount).
 - **Fim da música**: a barrinha fica com o play e o progresso cheio, como o mixer; o design pedia `--progress: 0`. Tocar de novo recomeça do início.
 - **Desktop < 820px** não existe: o desktop do app começa em 900×600, então a regra de empilhar sob o dock não foi implementada.
@@ -248,13 +248,23 @@ Feitos na #44 (barrinha de reprodução), de propósito:
 Feitos na #69 (linguagem Impresso), de propósito:
 
 - **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma" atual, abaixo da versão. O painel não tem seletor; o usuário pediu, e o Sobre em tela cheia (#83) herda a seção.
-- **Descobrir continua com o nome e a rota antigos** (`/`, "O que vamos separar hoje?") e com a bottom nav: renomear para Adicionar e a navegação nova são da #67. Sem ▶ de prévia nem etiqueta do tipo de vídeo (#79).
+- **Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79). O nome, a rota `/add` e a navegação nova vieram com a #67.
 - **Miniatura do YouTube** com borda de tinta no lugar da capa em LED (#80); escolhida = contorno laranja de 4px.
-- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. Ainda **não** é o esqueleto do mixer (presets tracejados, "Ir para"): isso vem com a #67. "Escolher outro vídeo" é da #82.
+- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. Ainda **não** é o esqueleto do mixer (presets tracejados, "Ir para"): isso vem com a #92. "Escolher outro vídeo" é da #82.
 - **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78) e as linhas sem ícone de capa (#80).
 - **Etapas no dock do PC**: células mais baixas e sem o ✓, para "Separando 62%" caber nos 340px.
 - **Mixer, export, presets, update, yt-dlp, disco e QR** só trocaram tokens, fonte, bordas e o cursor: o desenho Impresso deles vem com as issues de cada um.
 - **Fora do app**: a janela da bandeja (`installer/tray`) e o QR gerado pelo instalador (`installer/qr.py`) ainda usam as cores do tema escuro antigo; o ícone (`installer/stemma.ico`) já é o novo. Ficam para o fechamento da F7.
+
+Feitos na #67 (navegação, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
+
+- **Adicionar só na Biblioteca** (celular): é a ação da tela inicial, como no painel. Nas outras telas, a linha de pé só tem a pílula.
+- **Pílula estreita**: ao lado do Adicionar ela mostra só o ícone, a % e o ETA (o nome some abaixo de 240px de largura), como a pílula do painel ("62% · 1 na fila").
+- **Placeholder da busca**: "Buscar em N sessões ou colar link" (o painel diz "músicas"; o app ainda chama de sessão em toda parte). No PC: "Buscar artista ou título, ou colar link".
+- **Sem resultado**, a Biblioteca oferece "Buscar "q" no YouTube" (o painel não mostra esse estado).
+- **Toast depois de Separar** sem "Acompanhar": a tela da música já abre.
+- **`/add` no PC** continua uma página com as duas colunas de antes; o painel sobre a Biblioteca escurecida (com Esc) é da #85.
+- **Avisos do topo no celular** (versão nova, yt-dlp) continuam como faixas, agora só na Biblioteca; o chip "v1.9 disponível" no cabeçalho é da #83.
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda:
 

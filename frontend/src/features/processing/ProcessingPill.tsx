@@ -10,7 +10,7 @@ import styles from './ProcessingPill.module.css';
 import { ProcessingList } from './ProcessingList';
 import { summarize } from './summary';
 
-/** Pílula do celular, acima da bottom nav; abre o sheet de processamento (`?jobs=1`). */
+/** Pílula do celular, na linha de pé (ao lado do Adicionar); abre o sheet de processamento (`?jobs=1`). */
 export function ProcessingPill() {
   const jobs = useProcessingJobs();
   const [sheet, openSheet, closeSheet] = useUrlParam('jobs');

@@ -20,7 +20,8 @@ interface IdentityFormProps {
   result: SearchResult;
   /** `card`: passo 2 do desktop. `sheet`: bottom sheet do celular (mostra o vídeo). */
   variant: 'card' | 'sheet';
-  onSeparated: () => void;
+  /** Com o id quando foi para a fila (abre a tela da música); sem id quando ficou rascunho. */
+  onSeparated: (sessionId?: string) => void;
 }
 
 export function QueueForecast() {
@@ -51,12 +52,9 @@ export function IdentityForm({ result, variant, onSeparated }: IdentityFormProps
       { result, identity: { artist: artist.trim(), title: title.trim() } },
       {
         onSuccess: (job) => {
-          toast.show({
-            tone: 'good',
-            message: strings.identity.queued(job.session.code),
-            action: { label: strings.identity.follow, to: sessionPath(job.session_id) },
-          });
-          onSeparated();
+          // A tela da música abre em seguida (ADR 0020): o toast não precisa de "Acompanhar".
+          toast.show({ tone: 'good', message: strings.identity.queued(job.session.code) });
+          onSeparated(job.session_id);
         },
         onError: (error) => {
           if (error instanceof DraftKeptError) {

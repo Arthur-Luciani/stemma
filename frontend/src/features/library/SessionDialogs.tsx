@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/toastContext';
-import { ArtistField } from '../discover/ArtistField';
+import { ArtistField } from '../add/ArtistField';
 import { useDeleteSession, usePatchSession } from '../session/hooks';
 import styles from './SessionDialogs.module.css';
 

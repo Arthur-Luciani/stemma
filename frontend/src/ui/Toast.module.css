@@ -2,8 +2,11 @@
   position: fixed;
   left: var(--space-4);
   right: var(--space-4);
-  /* Acima da bottom nav e da pílula de processamento. */
-  bottom: calc(var(--bottomnav-height) + 72px + env(safe-area-inset-bottom));
+  /* Acima da linha de pé e da barrinha (celular). */
+  bottom: calc(
+    var(--foot-gap) + var(--toast-lift, calc(var(--foot-offset, 0px) + var(--player-offset, 0px))) +
+      var(--space-2) + env(safe-area-inset-bottom)
+  );
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;

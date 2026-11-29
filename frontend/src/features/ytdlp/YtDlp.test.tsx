@@ -154,7 +154,7 @@ describe('yt-dlp no erro da busca', () => {
         ),
       ),
     );
-    renderApp('/?q=basket');
+    renderApp('/add?q=basket');
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(/não conseguiu ler o YouTube/)).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('yt-dlp no erro da busca', () => {
 describe('aviso de yt-dlp atrasado', () => {
   it('em dia ou só com versão nova recente: nada fixo no app', async () => {
     serveYtDlp(newer());
-    renderApp('/sessions');
+    renderApp('/');
     await screen.findByRole('heading', { name: 'Biblioteca' });
     expect(screen.queryByText('yt-dlp desatualizado')).not.toBeInTheDocument();
   });
@@ -184,7 +184,7 @@ describe('aviso de yt-dlp atrasado', () => {
         });
       }),
     );
-    renderApp('/sessions');
+    renderApp('/');
 
     const text = await screen.findByText('yt-dlp desatualizado');
     const banner = text.closest('[role="status"]') as HTMLElement;
@@ -196,7 +196,7 @@ describe('aviso de yt-dlp atrasado', () => {
 
   it('desktop: chip na topbar', async () => {
     serveYtDlp(newer({ stale: true }));
-    renderApp('/sessions', { desktop: true });
+    renderApp('/', { desktop: true });
     expect(await screen.findByRole('button', { name: 'Atualizar yt-dlp' })).toBeInTheDocument();
   });
 });

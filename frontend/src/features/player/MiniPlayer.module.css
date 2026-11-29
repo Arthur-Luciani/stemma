@@ -11,10 +11,10 @@
   border: var(--stroke) solid var(--ink);
   overflow: hidden;
   animation: enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Celular: colada acima da bottom nav. */
-  left: var(--space-2);
-  right: var(--space-2);
-  bottom: calc(var(--bottomnav-height) + env(safe-area-inset-bottom) + var(--space-2));
+  /* Celular: logo acima da linha de pé (pílula | Adicionar), ou no pé se ela estiver vazia. */
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--foot-gap) + var(--foot-offset, 0px) + env(safe-area-inset-bottom));
 }
 
 .open {

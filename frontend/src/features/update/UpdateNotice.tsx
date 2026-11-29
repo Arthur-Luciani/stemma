@@ -53,7 +53,7 @@ export function UpdateChip() {
   );
 }
 
-/** Celular: faixa fina no topo do Descobrir e da Biblioteca. */
+/** Celular: faixa fina no topo da Biblioteca (ADR 0020). */
 export function UpdateBanner() {
   const { view, open } = useNotice();
   if (!view) return null;

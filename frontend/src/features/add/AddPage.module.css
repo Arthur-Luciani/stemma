@@ -17,6 +17,14 @@
   padding: var(--space-3) var(--space-4) 0;
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* O "‹" de 44px encosta na borda, como no painel (Adicionar). */
+  margin-left: calc(-1 * var(--space-3));
+}
+
 .title {
   margin: 0;
   padding: 0 var(--space-1);
@@ -27,90 +35,6 @@
   letter-spacing: var(--text-display-tracking);
   line-height: 1.1;
   color: var(--ink);
-}
-
-.sectionTitle {
-  margin: 0;
-  padding-bottom: 6px;
-  font-size: var(--text-label-size);
-  font-weight: var(--text-label-weight);
-  color: var(--ink);
-}
-
-.recent {
-  padding: var(--space-3) var(--space-1) 0;
-}
-
-.recentList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: var(--stroke) solid var(--ink);
-}
-
-.recentItem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 60px;
-  border-bottom: var(--divider) solid var(--ink);
-  color: inherit;
-  text-decoration: none;
-}
-
-.recentText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.recentTitle {
-  font-size: 16px;
-  font-weight: var(--text-strong-weight);
-  font-style: italic;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.recentArtist {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.chevron {
-  color: var(--muted);
-}
-
-.bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-
-.bars span {
-  width: 4px;
-}
-.bars span:nth-child(1) {
-  height: 8px;
-  background: var(--stem-vocals);
-}
-.bars span:nth-child(2) {
-  height: 16px;
-  background: var(--stem-drums);
-}
-.bars span:nth-child(3) {
-  height: 12px;
-  background: var(--stem-bass);
-}
-.bars span:nth-child(4) {
-  height: 6px;
-  background: var(--stem-other);
 }
 
 .count {
@@ -203,6 +127,9 @@
   }
   .main {
     padding: 0;
+  }
+  .head {
+    margin-left: 0;
   }
   .title {
     font-size: 30px;

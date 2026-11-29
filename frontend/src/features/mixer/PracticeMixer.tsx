@@ -33,7 +33,7 @@ export function PracticeMixer({
     <div ref={root} className={styles.screen}>
       <header className={styles.header}>
         <ButtonLink
-          to="/sessions"
+          to="/"
           variant="ghost"
           icon="chevron_left"
           iconOnly

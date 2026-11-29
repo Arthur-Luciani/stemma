@@ -39,7 +39,7 @@ Faltava decidir *como* fazer cada uma, e o "back do Android tem que funcionar" p
 - **Abrir empilha uma entrada** no histórico e marca o `state`; **fechar volta** (`navigate(-1)`) só se foi esse componente que empilhou. Senão, remove o parâmetro com `replace`.
 - Trocar de um overlay para outro do mesmo parâmetro (menu → excluir) substitui a entrada.
 - No desktop, escolher um resultado só troca o card (`replace`): não há overlay para o back fechar.
-- Busca da Biblioteca, filtro e ordenação também ficam na URL (com `replace`); a busca do Descobrir empilha (`?q=`).
+- Busca da Biblioteca, filtro e ordenação também ficam na URL (com `replace`); a busca do Descobrir empilhava (`?q=`); desde a [0020](0020-navegacao-biblioteca-inicial.md) a busca do Adicionar troca a entrada, para o back voltar à Biblioteca.
 
 ## Consequências
 - O back do Android fecha sheets e diálogos antes de sair da tela, e um link compartilhado/recarregado reabre o mesmo estado.

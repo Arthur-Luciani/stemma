@@ -34,7 +34,7 @@ backend/   FastAPI + SQLAlchemy 2 + Alembic (SQLite) — Python 3.12, deps via u
   app/domain/     enums, erros de domínio, regras puras
 frontend/  React + TypeScript + Vite
   src/api/        ÚNICO lugar com fetch/WebSocket; tipos gerados do OpenAPI
-  src/features/   discover, library, session, mixer (hooks + componentes da feature)
+  src/features/   add, library, session, mixer (hooks + componentes da feature)
   src/ui/         componentes base do design system
   src/audio/      AudioEngine (fora do React)
 deploy/    WinSW XML, start.ps1, setup.ps1 (motor do instalador), install.ps1, update.ps1 (funções no StemmaDeploy.psm1, divididas por assunto em StemmaDeploy.<Assunto>.ps1)

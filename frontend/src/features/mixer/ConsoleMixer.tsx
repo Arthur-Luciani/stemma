@@ -99,7 +99,7 @@ export function ConsoleMixer({
       <div className={styles.consoleSide}>
         <header className={styles.header}>
           <ButtonLink
-            to="/sessions"
+            to="/"
             variant="ghost"
             icon="chevron_left"
             iconOnly

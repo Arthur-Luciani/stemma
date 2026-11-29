@@ -29,7 +29,7 @@ Registro de duas sessões:
 ## Decisões que já valem (independem da identidade)
 
 - **Navegação da #67**: a Biblioteca é a tela inicial; o botão **Adicionar** abre a busca/colar link; a aba Mixer sai.
-- **A tela da música e o mixer viram uma só**: a música pronta abre direto no mixer; a que está processando mostra o progresso no mesmo lugar e vira o mixer ao terminar. (Ainda não está numa issue: entra na #67 ou numa nova.)
+- **A tela da música e o mixer viram uma só**: a música pronta abre direto no mixer; a que está processando mostra o progresso no mesmo lugar e vira o mixer ao terminar. (Issue #92, depois da #74; a direção está na ADR 0020.)
 - **Tema claro e escuro.**
 - **Não simplificar o que existe.** O usuário recusou: separar sem confirmar artista/título (fim do Rascunho), tirar filtros e ordenações, mover salvar/gerenciar presets para fora do modo prática, tirar o console em paisagem e juntar os avisos do topo. Tudo isso fica.
 - As 4 cores dos stems continuam da paleta **Okabe-Ito** (daltonismo). Trocar de tom exige conferir contraste.

@@ -1,65 +1,50 @@
+/* Estado da sessão: marca quadrada + texto na cor do estado (forma e luz, não só cor). */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--radius-chip);
+  gap: 7px;
+  min-height: 24px;
   font-size: var(--text-label-size);
+  font-weight: 700;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .sm {
-  height: 24px;
-  padding: 0 8px;
   font-size: 12px;
 }
 
 .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+  width: 10px;
+  height: 10px;
   flex: none;
+  background: currentColor;
 }
 
+/* Rascunho: quadrado vazio. */
 .hollow {
   background: transparent;
-  border: 1.5px solid var(--text-muted);
+  border: var(--divider) solid currentColor;
 }
 
-.icon {
-  font-size: 14px;
+/* Processando: quadrado com borda e um lado preenchido. */
+.half {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  border: var(--divider) solid currentColor;
 }
 
 .neutral {
-  background: var(--bg-soft);
-  color: var(--text-body);
-}
-
-.neutral .dot:not(.hollow) {
-  background: var(--text-muted);
+  color: var(--muted);
 }
 
 .warn {
-  background: var(--warn-soft);
-  color: var(--warn-text);
-}
-
-.warn .dot {
-  background: var(--warn);
+  color: var(--ink);
 }
 
 .good {
-  background: var(--good-soft);
-  color: var(--good-text);
-}
-
-.good .dot {
-  background: var(--good);
+  color: var(--good);
 }
 
 .bad {
-  background: var(--bad-soft);
   color: var(--bad-text);
 }

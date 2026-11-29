@@ -5,27 +5,30 @@ import { ButtonLink } from '../../ui/Button';
 import { StatusChip } from '../../ui/StatusChip';
 import styles from './SessionHeader.module.css';
 
-/** Cabeçalho igual ao do mixer: título 26/600; artista · ST-### · duração · data. */
+/** "Voltar para a biblioteca", acima do cabeçalho (fora do cartão com moldura). */
+export function SessionBack() {
+  return (
+    <ButtonLink to="/sessions" variant="ghost" size="sm" icon="arrow_back" className={styles.back}>
+      {strings.session.back}
+    </ButtonLink>
+  );
+}
+
+/** Cabeçalho igual ao do mixer: título em negrito itálico; artista · ST-### · duração · data. */
 export function SessionHeader({
   session,
   position,
   showChip = true,
+  showBack = true,
 }: {
   session: Session;
   position?: number | null;
   showChip?: boolean;
+  showBack?: boolean;
 }) {
   return (
     <div className={styles.header}>
-      <ButtonLink
-        to="/sessions"
-        variant="ghost"
-        size="sm"
-        icon="arrow_back"
-        className={styles.back}
-      >
-        {strings.session.back}
-      </ButtonLink>
+      {showBack && <SessionBack />}
       <div className={styles.row}>
         <div className={styles.text}>
           <h1 className={styles.title}>{session.title}</h1>

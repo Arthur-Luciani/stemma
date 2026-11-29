@@ -174,6 +174,20 @@ describe('Sobre o Stemma e verificar atualizações', () => {
     expect(await screen.findByRole('dialog', { name: 'Sobre o Stemma' })).toBeInTheDocument();
   });
 
+  it('tema: Automático por padrão; Escuro fica salvo e vale no <html>', async () => {
+    serveStatus(makeSystemUpdate());
+    renderApp('/sessions?atualizacao=1');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Sobre o Stemma' });
+    const group = within(dialog).getByRole('radiogroup', { name: 'Tema' });
+    expect(within(group).getByRole('radio', { name: 'Automático' })).toBeChecked();
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Escuro' }));
+    expect(within(group).getByRole('radio', { name: 'Escuro' })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('stemma.theme')).toBe('dark');
+  });
+
   it('versão nova publicada depois da última consulta aparece na hora, no chip também', async () => {
     serveStatus(makeSystemUpdate());
     server.use(http.post('*/api/system/update/check', () => HttpResponse.json(available())));

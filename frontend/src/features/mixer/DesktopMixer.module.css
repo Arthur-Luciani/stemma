@@ -37,18 +37,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: var(--text-display-tracking);
-  color: var(--text-strong);
+  color: var(--ink);
 }
 
 .meta {
   font-size: 14px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .transport {
@@ -58,24 +58,23 @@
   height: 64px;
   margin: 0 var(--space-5);
   padding: 0 var(--space-3);
-  background: var(--bg-surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  background: var(--paper);
+  border: var(--divider) solid var(--ink);
 }
 
 .time {
   padding: 0 var(--space-3) 0 var(--space-2);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 20px;
-  font-weight: 500;
-  color: var(--text-strong);
+  font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .total {
   font-size: 15px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .divider {
@@ -83,7 +82,7 @@
   width: 1px;
   height: 28px;
   margin: 0 6px;
-  background: var(--line);
+  background: var(--faint);
 }
 
 .metrics {
@@ -130,9 +129,8 @@
   display: flex;
   height: 136px;
   flex: none;
-  background: var(--bg-surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  background: var(--paper);
+  border: var(--divider) solid var(--ink);
   overflow: hidden;
 }
 
@@ -144,7 +142,7 @@
   width: var(--lane-header);
   padding: 14px var(--space-4);
   box-sizing: border-box;
-  border-right: 1px solid var(--line);
+  border-right: var(--divider) solid var(--ink);
 }
 
 .laneTop {
@@ -157,15 +155,14 @@
   flex: none;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
 }
 
 .stemName {
   flex: 1;
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
-  color: var(--text-strong);
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .controlRow {
@@ -177,15 +174,15 @@
 .controlLabel {
   width: 32px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .value {
   width: 40px;
   text-align: right;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
-  color: var(--text-strong);
+  color: var(--ink);
 }
 
 .wave {
@@ -209,8 +206,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--accent-soft);
-  border-inline: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--offset) 22%, transparent);
+  border-inline: var(--divider) solid var(--ink);
   pointer-events: none;
 }
 
@@ -219,9 +216,11 @@
   top: 0;
   bottom: 0;
   left: calc(var(--progress, 0) * 100%);
-  width: 2px;
-  margin-left: -1px;
-  background: var(--text-strong);
+  /* Cursor do Impresso: laranja com contorno de tinta (não some sobre a faixa da Bateria). */
+  width: var(--cursor-w);
+  margin-left: calc(var(--cursor-w) / -2);
+  background: var(--offset);
+  box-shadow: 0 0 0 var(--cursor-outline) var(--ink);
   pointer-events: none;
 }
 
@@ -233,13 +232,12 @@
   height: 44px;
   padding: 0 var(--space-5);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .kbd {
   padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--bg-soft);
-  color: var(--text-body);
-  font-family: var(--font-mono);
+  background: var(--paper);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }

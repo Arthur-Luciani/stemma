@@ -38,7 +38,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
    - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
    - O ▶ de prévia do Adicionar fica de fora até a #79.
 8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar.
-9. **Fechamento**: ensaio no celular e no PC, checagem do design README, Handoff e merge do PR de release.
+9. **Fechamento**: ensaio no celular e no PC, checagem do design README, cores da bandeja (`installer/tray`) e do QR do instalador (`installer/qr.py`) no Impresso (pendência da #69), Handoff e merge do PR de release.
 
 ## Fora do escopo (releases seguintes)
 - #77 Repertórios
@@ -47,7 +47,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - #81 Capa do álbum, capa gerada e "Trocar capa"
 
 ## Checklist
-- [ ] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria)
+- [x] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria)
 - [ ] #67 navegação + ADR 0020
 - [ ] #80 capa em painel de LED
 - [ ] #74 mixer simples no celular

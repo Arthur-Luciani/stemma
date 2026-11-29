@@ -4,8 +4,10 @@ import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { formatAgo } from '../../lib/format';
+import { type ThemePreference, useThemePreference } from '../../lib/theme';
 import { Dialog } from '../../ui/Dialog';
 import { Icon } from '../../ui/Icon';
+import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Spinner } from '../../ui/Spinner';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { DiskUsage } from '../disk/DiskUsage';
@@ -44,6 +46,7 @@ export function UpdateSheet() {
           check.mutate();
         }}
       />
+      <ThemePicker />
       <DiskUsage enabled={open} />
       {ytdlp && <p className={styles.muted}>{strings.update.ytdlp(ytdlp)}</p>}
     </>
@@ -80,6 +83,27 @@ export function UpdateSheet() {
         <div className={styles.sheetActions}>{actions}</div>
       </div>
     </BottomSheet>
+  );
+}
+
+const THEMES: ThemePreference[] = ['auto', 'light', 'dark'];
+
+/** Tema claro/escuro deste aparelho (lib/theme.ts). */
+function ThemePicker() {
+  const [theme, setTheme] = useThemePreference();
+  return (
+    <section className={styles.theme} aria-labelledby="theme-title">
+      <h3 id="theme-title" className={styles.themeTitle}>
+        {strings.update.theme}
+      </h3>
+      <SegmentedControl<ThemePreference>
+        label={strings.update.theme}
+        options={THEMES.map((value) => ({ value, label: strings.update.themes[value] }))}
+        value={theme}
+        onChange={setTheme}
+      />
+      <p className={styles.muted}>{strings.update.themeHint}</p>
+    </section>
   );
 }
 

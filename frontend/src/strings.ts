@@ -20,6 +20,9 @@ export const strings = {
     updating: 'Atualizando…',
     title: 'Sobre o Stemma',
     about: 'Sobre o Stemma',
+    theme: 'Tema',
+    themes: { auto: 'Automático', light: 'Claro', dark: 'Escuro' },
+    themeHint: 'Automático segue o tema do aparelho. Vale só neste aparelho.',
     check: 'Verificar atualizações',
     checking: 'Verificando…',
     installed: (version: string) => `Instalada: v${version}`,
@@ -144,6 +147,7 @@ export const strings = {
     continue: 'Continuar',
   },
   processing: {
+    progressLabel: 'Progresso da etapa atual',
     title: 'Processamento',
     gpu: 'GPU · 1 por vez',
     open: 'Abrir processamento',
@@ -170,6 +174,7 @@ export const strings = {
     count: (n: number) => plural(n, 'sessão', 'sessões'),
     searchLabel: 'Buscar na biblioteca',
     searchPlaceholder: 'Buscar artista ou título',
+    searchIn: (n: number) => `Buscar em ${plural(n, 'sessão', 'sessões')}`,
     filtersLabel: 'Filtrar por estado',
     filters: {
       all: 'Todas',

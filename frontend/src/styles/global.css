@@ -16,12 +16,13 @@ html {
 }
 
 body {
-  background: var(--bg-base);
-  color: var(--text-body);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: var(--text-body-size);
   font-weight: var(--text-body-weight);
-  line-height: 1.5;
+  line-height: 1.45;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -29,6 +30,13 @@ body {
 /* Safe areas ficam no layout (AppLayout, bottom nav, sheets). */
 #root {
   min-height: 100dvh;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 button {

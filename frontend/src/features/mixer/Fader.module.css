@@ -12,7 +12,7 @@
 }
 
 .fader:focus-visible .thumb {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
@@ -24,12 +24,8 @@
 }
 
 .track,
-.fill {
-  border-radius: calc(var(--track) / 2);
-}
-
 .track {
-  background: var(--line);
+  background: var(--faint);
 }
 
 .fill {
@@ -37,7 +33,7 @@
 }
 
 .thumb {
-  background: var(--text-strong);
+  background: var(--ink);
 }
 
 /* Horizontal: cresce na largura (linha) e mantém a altura (coluna). Rolar a página na
@@ -68,7 +64,6 @@
   left: calc(var(--pos) - var(--thumb) / 2);
   width: var(--thumb);
   height: var(--thumb);
-  border-radius: 50%;
 }
 
 .horizontal.touch {
@@ -76,10 +71,6 @@
   --thumb: 28px;
 
   height: var(--touch-min);
-}
-
-.touch .thumb {
-  box-shadow: var(--shadow-float);
 }
 
 /* Vertical (console em paisagem): trilho 6px, polegar 44×18, ocupa a altura que sobrar. */
@@ -114,5 +105,4 @@
   bottom: calc(var(--pos) - 9px);
   width: 100%;
   height: 18px;
-  border-radius: 6px;
 }

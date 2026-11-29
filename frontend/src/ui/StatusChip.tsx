@@ -1,7 +1,6 @@
 import type { SessionState } from '../api/types';
 import { statusLabel } from '../lib/session';
 import { cx } from './cx';
-import { Icon } from './Icon';
 import styles from './StatusChip.module.css';
 
 interface StatusChipProps {
@@ -23,15 +22,26 @@ const tone: Record<SessionState, string | undefined> = {
   failed: styles.bad,
 };
 
-/** Chip de estado da sessão: 26px, raio 6, com ponto (ou ícone de erro). */
+/** Forma da marca: cheia (pronta, falhou), vazia (rascunho, na fila), meia (processando). */
+const mark: Record<SessionState, 'hollow' | 'half' | null> = {
+  draft: 'hollow',
+  queued: 'hollow',
+  downloading: 'half',
+  separating: 'half',
+  ready: null,
+  failed: null,
+};
+
+function markClass(state: SessionState): string | undefined {
+  const shape = mark[state];
+  return shape ? styles[shape] : undefined;
+}
+
+/** Estado da sessão: marca quadrada + texto na cor do estado. */
 export function StatusChip({ state, progress, position, size = 'md', className }: StatusChipProps) {
   return (
     <span className={cx(styles.chip, tone[state], styles[size], className)}>
-      {state === 'failed' ? (
-        <Icon name="error" size={18} className={styles.icon} />
-      ) : (
-        <span className={cx(styles.dot, state === 'draft' && styles.hollow)} aria-hidden="true" />
-      )}
+      <span className={cx(styles.dot, markClass(state))} aria-hidden="true" />
       {statusLabel(state, progress, position)}
     </span>
   );

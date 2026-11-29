@@ -17,12 +17,12 @@
 
 .counter,
 .over {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 
 .counter {
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .over {
@@ -34,5 +34,5 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  color: var(--text-strong);
+  color: var(--ink);
 }

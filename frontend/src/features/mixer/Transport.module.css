@@ -11,25 +11,24 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  border: 1px solid transparent;
-  border-radius: 50%;
+  border: var(--divider) solid transparent;
   font-family: var(--font-ui);
   cursor: pointer;
 }
 
 .skip {
-  background: var(--bg-soft);
-  color: var(--text-strong);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .play {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .skip:focus-visible,
 .play:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
@@ -43,9 +42,8 @@
 .bar .skip {
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-body);
+  color: var(--ink);
 }
 
 .bar .play {
@@ -88,8 +86,8 @@
 .practice .skip {
   width: 68px;
   height: 68px;
-  background: var(--bg-surface);
-  border-color: var(--line);
+  background: var(--paper);
+  border-color: var(--faint);
 }
 
 .practice .skip span {
@@ -126,7 +124,7 @@
 
 @media (hover: hover) {
   .bar .skip:not(:disabled):hover {
-    background: var(--bg-soft);
-    color: var(--text-strong);
+    background: var(--paper);
+    color: var(--ink);
   }
 }

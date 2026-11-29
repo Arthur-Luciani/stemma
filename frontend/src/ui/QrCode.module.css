@@ -2,7 +2,7 @@
   display: block;
   width: 220px;
   height: 220px;
-  border-radius: var(--radius-control);
+  border: var(--stroke) solid var(--qr-dark);
 }
 
 .quiet {

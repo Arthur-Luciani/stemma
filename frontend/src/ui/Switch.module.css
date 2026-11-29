@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 52px;
+  width: 56px;
   height: var(--touch-min);
   padding: 0;
   border: 0;
@@ -12,9 +12,8 @@
 }
 
 .switch:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: -2px;
-  border-radius: var(--radius-control);
 }
 
 .switch:disabled {
@@ -22,31 +21,31 @@
   cursor: default;
 }
 
+/* Chave quadrada: desligada = papel vazio; ligada = tinta cheia. */
 .track {
   position: relative;
-  width: 40px;
-  height: 24px;
-  border-radius: 12px;
-  background: var(--bg-raised-2);
+  width: 46px;
+  height: 26px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
   transition: background 120ms;
 }
 
 .on {
-  background: var(--accent);
+  background: var(--ink);
 }
 
 .thumb {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--text-strong);
+  width: 14px;
+  height: 14px;
+  background: var(--ink);
   transition: transform 120ms;
 }
 
 .on .thumb {
-  transform: translateX(16px);
-  background: var(--accent-ink);
+  transform: translateX(20px);
+  background: var(--on-ink);
 }

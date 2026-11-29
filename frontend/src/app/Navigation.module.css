@@ -1,51 +1,3 @@
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line);
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  padding-bottom: 6px;
-}
-
-.mark span {
-  width: 3px;
-  border-radius: 2px;
-}
-
-.mark span:nth-child(1) {
-  height: 8px;
-  background: var(--stem-vocals);
-}
-.mark span:nth-child(2) {
-  height: 15px;
-  background: var(--stem-drums);
-}
-.mark span:nth-child(3) {
-  height: 11px;
-  background: var(--stem-bass);
-}
-.mark span:nth-child(4) {
-  height: 5px;
-  background: var(--stem-other);
-}
-
-.wordmark {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text-strong);
-}
-
 /* Desktop */
 .topbar {
   position: sticky;
@@ -56,8 +8,8 @@
   align-items: center;
   gap: var(--space-6);
   padding: 0 var(--space-5);
-  background: var(--bg-base);
-  border-bottom: 1px solid var(--bg-soft);
+  background: var(--bg);
+  border-bottom: var(--stroke) solid var(--ink);
 }
 
 .topActions {
@@ -68,8 +20,8 @@
 }
 
 .home {
+  color: var(--ink);
   text-decoration: none;
-  border-radius: 8px;
 }
 
 .topnav {
@@ -80,38 +32,36 @@
 .toplink {
   display: inline-flex;
   align-items: center;
-  height: 36px;
+  height: 40px;
   padding: 0 14px;
-  border-radius: 8px;
-  color: var(--text-body);
-  font-size: 14px;
+  border: var(--stroke) solid transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .toplink:hover {
-  color: var(--text-strong);
+  border-color: var(--ink);
 }
 
-.topActive {
-  background: var(--bg-soft);
-  color: var(--text-strong);
-  font-weight: 500;
+.topActive,
+.topActive:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
 
 .home:focus-visible,
 .toplink:focus-visible,
 .tab:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
 /* Celular */
 .mobileBrand {
-  padding: var(--space-3) var(--space-5) 0;
-}
-
-.mobileBrand .wordmark {
-  font-size: 16px;
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .bottomnav {
@@ -123,8 +73,8 @@
   display: flex;
   height: calc(var(--bottomnav-height) + env(safe-area-inset-bottom));
   padding: 0 var(--space-2) env(safe-area-inset-bottom);
-  background: var(--bg-nav);
-  border-top: 1px solid var(--bg-soft);
+  background: var(--bg);
+  border-top: var(--stroke) solid var(--ink);
 }
 
 .tab {
@@ -134,14 +84,13 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  color: var(--text-muted);
+  color: var(--ink);
   text-decoration: none;
 }
 
 .tabIcon {
   width: 56px;
   height: 30px;
-  border-radius: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -149,16 +98,14 @@
 
 .tabLabel {
   font-size: 12px;
-}
-
-.tabActive {
-  color: var(--accent-text);
+  font-weight: 700;
 }
 
 .tabActive .tabIcon {
-  background: var(--accent-soft);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .tabActive .tabLabel {
-  font-weight: 600;
+  font-weight: 900;
 }

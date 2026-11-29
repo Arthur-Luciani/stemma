@@ -6,6 +6,7 @@ import { mixPath } from '../lib/session';
 import { strings } from '../strings';
 import { cx } from '../ui/cx';
 import { Icon } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
 import { useLastSession } from './lastSession';
 import styles from './Navigation.module.css';
 import { OpenOnPhone } from './OpenOnPhone';
@@ -35,20 +36,6 @@ function useDestinations(): Destination[] {
   ];
 }
 
-function Logo() {
-  return (
-    <span className={styles.logo}>
-      <span className={styles.mark} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </span>
-      <span className={styles.wordmark}>{strings.app.name}</span>
-    </span>
-  );
-}
-
 /**
  * Topbar do desktop (60px): logo + Descobrir · Biblioteca · Mixer; à direita, o aviso de versão
  * nova do Stemma e "Abrir no celular".
@@ -58,7 +45,7 @@ export function Topbar() {
   return (
     <header className={styles.topbar}>
       <NavLink to="/" className={styles.home} aria-label={strings.nav.discover}>
-        <Logo />
+        <Logo size={28} />
       </NavLink>
       <nav aria-label={strings.nav.label} className={styles.topnav}>
         {destinations.map((d) => (

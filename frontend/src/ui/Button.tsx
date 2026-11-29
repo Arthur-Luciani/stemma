@@ -16,17 +16,27 @@ interface CommonProps {
   iconOnly?: boolean;
   label?: string;
   block?: boolean;
+  /** Moldura deslocada (laranja): só no elemento principal da tela. */
+  framed?: boolean;
   className?: string;
   children?: ReactNode;
 }
 
-function classes({ variant = 'secondary', size = 'md', iconOnly, block, className }: CommonProps) {
+function classes({
+  variant = 'secondary',
+  size = 'md',
+  iconOnly,
+  block,
+  framed,
+  className,
+}: CommonProps) {
   return cx(
     styles.button,
     styles[variant],
     styles[size],
     iconOnly && styles.iconOnly,
     block && styles.block,
+    framed && styles.framed,
     className,
   );
 }
@@ -43,14 +53,27 @@ function content({ icon, iconOnly, label, children }: CommonProps) {
 type ButtonProps = CommonProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>;
 
 /**
- * Variantes do design: `primary` (accent, uma por tela), `secondary` (soft + borda),
- * `ghost`, `danger` (borda bad) e `destructive` (fundo bad, confirmação de exclusão).
+ * Variantes do Impresso: `primary` (tinta cheia, uma por tela), `secondary` (papel + borda de
+ * tinta), `ghost`, `danger` (borda bad) e `destructive` (fundo bad, confirmação de exclusão).
+ * `framed` põe a moldura deslocada.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant, size, icon, iconOnly, label, block, className, children, type = 'button', ...rest },
+  {
+    variant,
+    size,
+    icon,
+    iconOnly,
+    label,
+    block,
+    framed,
+    className,
+    children,
+    type = 'button',
+    ...rest
+  },
   ref,
 ) {
-  const common = { variant, size, icon, iconOnly, label, block, className, children };
+  const common = { variant, size, icon, iconOnly, label, block, framed, className, children };
   return (
     <button
       ref={ref}
@@ -75,11 +98,12 @@ export function ButtonLink({
   iconOnly,
   label,
   block,
+  framed,
   className,
   children,
   ...rest
 }: ButtonLinkProps) {
-  const common = { variant, size, icon, iconOnly, label, block, className, children };
+  const common = { variant, size, icon, iconOnly, label, block, framed, className, children };
   return (
     <Link
       className={classes(common)}

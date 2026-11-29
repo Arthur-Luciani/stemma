@@ -5,9 +5,8 @@
   bottom: var(--space-5);
   z-index: var(--z-dock);
   width: 340px;
-  background: var(--bg-raised);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-raised);
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
   overflow: hidden;
 }
 
@@ -18,7 +17,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 16px;
 }
 
 .collapsed {
@@ -35,7 +33,8 @@
 
 .name {
   font-size: 14px;
-  color: var(--text-strong);
+  font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -43,14 +42,10 @@
 
 .meta {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.bar {
-  border-radius: 0;
 }
 
 .header {
@@ -61,13 +56,14 @@
 
 .title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--ink);
 }
 
 .toggle {
-  color: var(--text-body);
+  color: var(--ink);
 }
 
 .scroll {
@@ -76,7 +72,7 @@
 }
 
 .good {
-  color: var(--good-text);
+  color: var(--good);
 }
 
 .bad {

@@ -1,0 +1,22 @@
+/* Archivo self-host (só o subconjunto latin, que cobre o PT-BR): entra no precache do PWA e
+   funciona offline. Variável em peso (100–900) e largura (62–125%), normal e itálico. */
+
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')
+    format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-italic.woff2')
+    format('woff2-variations');
+}

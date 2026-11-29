@@ -1,35 +1,60 @@
+/* Etapas em células: feita = tinta cheia, atual = borda, pendente = tracejado ("ainda não"). */
 .stages {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.step {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
   gap: 6px;
 }
 
-.wide {
-  flex: 2;
+.step {
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
 .label {
-  font-size: 12px;
-  white-space: nowrap;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .done {
-  color: var(--good-text);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .current {
-  color: var(--text-strong);
+  border: var(--stroke) solid var(--ink);
+  color: var(--ink);
 }
 
 .todo {
-  color: var(--text-muted);
+  border: var(--divider) dashed var(--muted);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* Dock do desktop: células mais baixas, sem o ✓, para caber "Separando 62%". */
+.compact {
+  grid-template-columns: 0.9fr 1.5fr 0.8fr;
+  gap: 4px;
+}
+
+.compact .step {
+  height: 30px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.compact .check {
+  display: none;
 }

@@ -108,6 +108,7 @@ export function IdentityForm({ result, variant, onSeparated }: IdentityFormProps
       <Button
         type="submit"
         variant="primary"
+        framed
         size="lg"
         icon="call_split"
         block

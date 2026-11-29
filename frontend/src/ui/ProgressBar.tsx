@@ -7,10 +7,19 @@ interface ProgressBarProps {
   tone?: 'warn' | 'good' | 'accent';
   label?: string;
   thin?: boolean;
+  /** Barra grossa com borda de tinta (tela da música processando). */
+  size?: 'md' | 'lg';
   className?: string;
 }
 
-export function ProgressBar({ value, tone = 'warn', label, thin, className }: ProgressBarProps) {
+export function ProgressBar({
+  value,
+  tone = 'warn',
+  label,
+  thin,
+  size = 'md',
+  className,
+}: ProgressBarProps) {
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div
@@ -19,7 +28,7 @@ export function ProgressBar({ value, tone = 'warn', label, thin, className }: Pr
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
-      className={cx(styles.track, thin && styles.thin, className)}
+      className={cx(styles.track, thin && styles.thin, size === 'lg' && styles.lg, className)}
     >
       {/* Largura dinâmica: único uso permitido de style inline. */}
       <div className={cx(styles.fill, styles[tone])} style={{ width: `${String(pct)}%` }} />

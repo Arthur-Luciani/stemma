@@ -26,12 +26,12 @@
 }
 
 .mix .rest {
-  color: var(--line-strong);
+  color: var(--ink);
   opacity: 1;
 }
 
 .mix .played {
-  color: var(--accent-wave);
+  color: var(--offset);
 }
 
 .rest,
@@ -59,8 +59,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--accent-soft);
-  border-inline: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--offset) 22%, transparent);
+  border-inline: var(--divider) solid var(--ink);
 }
 
 .playhead {
@@ -68,7 +68,9 @@
   top: 0;
   bottom: 0;
   left: calc(var(--progress, 0) * 100%);
-  width: 2px;
-  margin-left: -1px;
-  background: var(--text-strong);
+  /* Cursor do Impresso: laranja com contorno de tinta (não some sobre a faixa da Bateria). */
+  width: var(--cursor-w);
+  margin-left: calc(var(--cursor-w) / -2);
+  background: var(--offset);
+  box-shadow: 0 0 0 var(--cursor-outline) var(--ink);
 }

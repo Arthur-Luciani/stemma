@@ -1,0 +1,39 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mark {
+  display: block;
+  flex: none;
+}
+
+.frame {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 6;
+}
+
+.b0 {
+  fill: var(--stem-vocals);
+}
+.b1 {
+  fill: var(--stem-drums);
+}
+.b2 {
+  fill: var(--stem-bass);
+}
+.b3 {
+  fill: var(--stem-other);
+}
+
+.wordmark {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
+}

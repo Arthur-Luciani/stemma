@@ -8,7 +8,9 @@ import { isActiveState, mixPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ErrorState } from '../../ui/EmptyState';
+import { Frame } from '../../ui/Frame';
 import { SkeletonList } from '../../ui/Skeleton';
+import { StatusChip } from '../../ui/StatusChip';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/toastContext';
 import { ArtistField } from '../discover/ArtistField';
@@ -16,7 +18,7 @@ import { QueueForecast } from '../discover/IdentityForm';
 import { useProcessingJobs } from '../processing/hooks';
 import { ProcessingList } from '../processing/ProcessingList';
 import { usePatchSession, useProcessSession, useOpenedSession, useReprocessSession } from './hooks';
-import { SessionHeader } from './SessionHeader';
+import { SessionBack, SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
 
 /** Rascunho: confere a identidade e manda separar ("Continuar" da biblioteca). */
@@ -63,6 +65,7 @@ function DraftPanel({ session }: { session: Session }) {
       <Button
         type="submit"
         variant="primary"
+        framed
         size="lg"
         icon="call_split"
         block
@@ -78,29 +81,33 @@ function ActivePanel({ session }: { session: Session }) {
   const jobs = useProcessingJobs().filter(
     (job) => job.session_id === session.id && (job.state === 'running' || job.state === 'queued'),
   );
-  return <ProcessingList jobs={jobs} />;
+  // O job ainda não chegou (fila recém-criada, /api/jobs carregando): o chip diz o estado.
+  if (jobs.length === 0) return <StatusChip state={session.state} progress={session.progress} />;
+  return <ProcessingList jobs={jobs} embedded />;
 }
 
 function FailedPanel({ session }: { session: Session }) {
   const retry = useReprocessSession();
   return (
-    <ErrorState
-      icon="error"
-      title={strings.states.failed}
-      body={session.error_message ?? strings.processing.failedFallback}
-      action={
-        <Button
-          variant="secondary"
-          icon="refresh"
-          disabled={retry.isPending}
-          onClick={() => {
-            retry.mutate(session.id);
-          }}
-        >
-          {strings.common.retry}
-        </Button>
-      }
-    />
+    <div className={styles.panel}>
+      <p className={styles.failedTitle}>{strings.states.failed}</p>
+      <p role="alert" className={styles.failedBox}>
+        {session.error_message ?? strings.processing.failedFallback}
+      </p>
+      <Button
+        variant="primary"
+        framed
+        size="lg"
+        icon="refresh"
+        block
+        disabled={retry.isPending}
+        onClick={() => {
+          retry.mutate(session.id);
+        }}
+      >
+        {strings.common.retry}
+      </Button>
+    </div>
   );
 }
 
@@ -127,14 +134,33 @@ export function SessionPage() {
         />
       ) : session ? (
         <>
-          <SessionHeader session={session} />
+          {isActiveState(session.state) || session.state === 'failed' ? (
+            <>
+              <SessionBack />
+              <Frame tone={session.state === 'failed' ? 'bad' : 'offset'} className={styles.card}>
+                <SessionHeader session={session} showChip={false} showBack={false} />
+                {session.state === 'failed' ? (
+                  <FailedPanel session={session} />
+                ) : (
+                  <ActivePanel session={session} />
+                )}
+              </Frame>
+            </>
+          ) : (
+            <SessionHeader session={session} />
+          )}
           {session.state === 'draft' && <DraftPanel key={session.id} session={session} />}
-          {isActiveState(session.state) && <ActivePanel session={session} />}
-          {session.state === 'failed' && <FailedPanel session={session} />}
           {session.state === 'ready' && (
             <div className={styles.panel}>
               <p className={styles.hint}>{strings.session.readyHint}</p>
-              <ButtonLink to={mixPath(session.id)} variant="primary" size="lg" icon="tune" block>
+              <ButtonLink
+                to={mixPath(session.id)}
+                variant="primary"
+                framed
+                size="lg"
+                icon="tune"
+                block
+              >
                 {strings.session.openMixer}
               </ButtonLink>
             </div>

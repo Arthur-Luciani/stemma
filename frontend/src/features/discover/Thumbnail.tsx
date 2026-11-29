@@ -16,7 +16,7 @@ export function Thumbnail({ result, size = 'md' }: ThumbnailProps) {
   const [failed, setFailed] = useState(false);
   const showImage = result.thumbnail_url !== null && !failed;
   return (
-    <div className={cx(styles.thumb, styles[size])}>
+    <div className={cx(styles.thumb, styles[size])} data-thumb>
       {showImage && (
         <img
           src={result.thumbnail_url ?? undefined}

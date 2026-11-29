@@ -49,7 +49,7 @@ export function SessionRow({ session, position, open }: ItemProps) {
   );
 }
 
-/** Card do celular: título, artista · código · data, chip (se não pronta) e ⋯. */
+/** Linha do celular: título, artista · código · data, estado (se não pronta) e ⋯. */
 export function SessionCard({ session, position, open }: ItemProps) {
   return (
     <li className={styles.card}>
@@ -61,15 +61,15 @@ export function SessionCard({ session, position, open }: ItemProps) {
             {session.code} · {formatShortDate(session.created_at)}
           </span>
         </span>
+        {session.state !== 'ready' && (
+          <StatusChip
+            state={session.state}
+            progress={session.progress}
+            position={position}
+            size="sm"
+          />
+        )}
       </Link>
-      {session.state !== 'ready' && (
-        <StatusChip
-          state={session.state}
-          progress={session.progress}
-          position={position}
-          size="sm"
-        />
-      )}
       <Button
         variant="ghost"
         icon="more_vert"

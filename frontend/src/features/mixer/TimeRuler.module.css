@@ -1,16 +1,16 @@
 .ruler {
   position: relative;
   height: 18px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .tick {
   position: absolute;
   top: 0;
   padding-left: 4px;
-  border-left: 1px solid var(--line);
+  border-left: var(--divider) solid var(--ink);
   line-height: 18px;
   white-space: nowrap;
 }

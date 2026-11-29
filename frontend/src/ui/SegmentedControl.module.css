@@ -1,67 +1,62 @@
 .group {
   display: flex;
-  gap: 2px;
+  gap: 0;
 }
 
 .item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
-  color: var(--text-body);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
+  font-weight: var(--text-strong-weight);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .item:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 1px;
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
 }
 
-/* Segmented (desktop): container surface + borda, itens 36px raio 9 */
+/* Segmented: uma régua de teclas encostadas, separadas por traço de tinta; ativa = tinta. */
 .segmented {
   align-self: flex-start;
-  padding: 3px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
 }
 
 .segmented .item {
-  height: 36px;
+  height: 38px;
   padding: 0 14px;
-  border-radius: 9px;
 }
 
-.accent .active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+.segmented .item + .item {
+  border-left: var(--divider) solid var(--ink);
 }
 
+.accent .active,
 .neutral .active {
-  background: var(--bg-raised-2);
-  color: var(--text-strong);
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
-/* Chips (celular): pílulas roláveis */
+/* Chips (celular): teclas roláveis. O botão tem 44px de alvo; a tecla visível, 40px. */
 .chips {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
   margin: 0 calc(-1 * var(--space-4));
-  padding: 4px var(--space-4);
+  padding: 2px var(--space-4);
 }
 
 .chips::-webkit-scrollbar {
   display: none;
 }
 
-/* O botão tem 44px de alvo; a pílula visível tem 36px. */
 .chips .item {
   flex: none;
   height: var(--touch-min);
@@ -71,18 +66,15 @@
 .chips .label {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 10px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
 }
 
 .chips .active .label {
-  background: var(--text-strong);
-  border-color: var(--text-strong);
-  color: var(--bg-base);
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .chips .active {
@@ -91,7 +83,6 @@
 
 @media (hover: hover) {
   .segmented .item:not(.active):hover {
-    color: var(--text-strong);
-    background: var(--bg-soft);
+    background: var(--bg);
   }
 }

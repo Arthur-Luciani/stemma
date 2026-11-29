@@ -11,7 +11,7 @@
 .legend {
   margin-bottom: var(--space-2);
   padding: 0;
-  color: var(--text-strong);
+  color: var(--ink);
   font-size: var(--text-label-size);
   font-weight: var(--text-label-weight);
 }
@@ -32,16 +32,15 @@
   width: var(--touch-min);
   height: var(--touch-min);
   border: 2px solid transparent;
-  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .option:has(.input:checked) {
-  border-color: var(--accent-text);
+  border-color: var(--ink);
 }
 
 .option:has(.input:focus-visible) {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
@@ -60,12 +59,11 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
   background: var(--swatch);
 }
 
 .none {
-  border: 1px dashed var(--line-strong);
+  border: var(--divider) dashed var(--ink);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--muted);
 }

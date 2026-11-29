@@ -3,24 +3,22 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: var(--bg-soft);
-  color: var(--text-body);
+  border: var(--divider) solid transparent;
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-weight: 700;
   cursor: pointer;
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 1px;
 }
 
 .sm {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
   font-size: 13px;
 }
 
@@ -33,14 +31,14 @@
 .wide {
   flex: 1;
   height: var(--touch-min);
-  border-color: var(--line);
+  border-color: var(--faint);
   font-size: 14px;
 }
 
 .mute.active {
   background: var(--bad);
   border-color: var(--bad);
-  color: var(--bad-ink);
+  color: var(--on-ink);
 }
 
 .solo.active {
@@ -51,7 +49,7 @@
 
 @media (hover: hover) {
   .button:not(.active):hover {
-    background: var(--bg-raised-2);
-    color: var(--text-strong);
+    background: var(--bg);
+    color: var(--ink);
   }
 }

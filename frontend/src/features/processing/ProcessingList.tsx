@@ -6,10 +6,17 @@ import styles from './ProcessingList.module.css';
 interface ProcessingListProps {
   jobs: readonly Job[];
   compact?: boolean;
+  /** Dentro do cartão com moldura da tela da música: sem borda própria, % grande. */
+  embedded?: boolean;
   replaceOnNavigate?: boolean;
 }
 
-export function ProcessingList({ jobs, compact, replaceOnNavigate }: ProcessingListProps) {
+export function ProcessingList({
+  jobs,
+  compact,
+  embedded,
+  replaceOnNavigate,
+}: ProcessingListProps) {
   const starts = startEstimates(jobs);
   return (
     <ul className={styles.list}>
@@ -18,6 +25,7 @@ export function ProcessingList({ jobs, compact, replaceOnNavigate }: ProcessingL
           <JobCard
             job={job}
             compact={compact}
+            embedded={embedded}
             replaceOnNavigate={replaceOnNavigate}
             startsInS={starts.get(job.id)}
           />

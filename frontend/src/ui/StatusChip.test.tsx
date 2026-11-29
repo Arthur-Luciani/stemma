@@ -16,3 +16,20 @@ describe('StatusChip', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
+
+describe('StatusChip: marca', () => {
+  it.each([
+    ['draft', 'hollow'],
+    ['queued', 'hollow'],
+    ['separating', 'half'],
+    ['ready', null],
+    ['failed', null],
+  ] as const)('%s usa a forma %s', (state, shape) => {
+    const { container } = render(<StatusChip state={state} />);
+    const dot = container.querySelector('.dot');
+    expect(dot).not.toBeNull();
+    for (const other of ['hollow', 'half']) {
+      expect(dot?.classList.contains(other)).toBe(other === shape);
+    }
+  });
+});

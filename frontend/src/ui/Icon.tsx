@@ -2,7 +2,7 @@ import { cx } from './cx';
 import styles from './Icon.module.css';
 
 interface IconProps {
-  /** Nome do Material Symbols Rounded (ex.: `search`). */
+  /** Nome do Material Symbols Sharp (ex.: `search`). */
   name: string;
   filled?: boolean;
   size?: 18 | 20 | 22 | 24 | 28;

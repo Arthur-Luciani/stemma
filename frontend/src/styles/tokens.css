@@ -1,73 +1,87 @@
-/* Design tokens do Stemma — fonte: docs/design/README.md.
-   Único lugar do frontend com valores de cor, espaço, raio e tipografia. */
+/* Design tokens do Stemma — direção Impresso. Fonte: docs/design/README.md e o painel Impresso.
+   Único lugar do frontend com valores de cor, espaço, traço e tipografia.
+   Tema: `:root` é o claro (papel creme e tinta preta); o escuro é o negativo. Ele vale pelo
+   sistema (prefers-color-scheme) ou pelo seletor do app (`data-theme` no <html>, lib/theme.ts).
+   Os dois blocos escuros são iguais de propósito (tokens.test.ts confere). */
 
 :root {
-  /* Superfícies */
-  --bg-base: #121416;
-  --bg-canvas: #0d0f11;
-  --bg-surface: #1a1d21;
-  --bg-soft: #242931;
-  --bg-raised: #2c323b;
-  --bg-raised-2: #3a414b;
+  color-scheme: light;
 
-  /* Texto e linhas */
-  --text-strong: #eceff3;
-  --text-body: #c2c8d0;
-  --text-muted: #9199a3;
-  --line: #323840;
-  --line-strong: #4c5560;
-
-  /* Ação principal */
-  --accent: #c18a3a;
-  --accent-ink: #17120a;
-  --accent-text: #eec07a;
-  --accent-soft: rgba(193, 138, 58, 0.16);
-  /* Parte já tocada da waveform do mix (celular). */
-  --accent-wave: #d9a456;
+  /* Papel e tinta */
+  --bg: #f6f1e4;
+  --paper: #fffdf7;
+  --ink: #14130f;
+  /* Texto e ícone sobre tinta cheia (botão principal, item ativo). */
+  --on-ink: var(--bg);
+  --muted: #57524a;
+  /* Só decorativo (trilho, hachura): nunca a única separação de algo que importa. */
+  --faint: #cdc6b6;
+  /* Tracejado de "ainda não" (lugar livre, processando, preset de origem). */
+  --faint-line: #b9b1a0;
 
   /* Estados */
-  --good: #5ba17a;
-  --good-text: #8fd0aa;
-  --good-soft: rgba(91, 161, 122, 0.16);
-  --warn: #bc9050;
-  --warn-text: #e2b878;
-  --warn-soft: rgba(188, 144, 80, 0.16);
-  --bad: #ba6b78;
-  --bad-text: #eaa6b1;
-  --bad-soft: rgba(186, 107, 120, 0.16);
-  --bad-ink: #1d0f12;
-  --solo: #e3c46a;
-  --solo-ink: #1c1606;
+  --solo: #e0b43a;
+  --solo-ink: #14130f;
+  --good: #1b6b4f;
+  --good-soft: #dcefe6;
+  --bad: #b3261e;
+  --bad-text: #9e1f18;
+  --bad-soft: #f7e1dc;
+  --warn: #8a5a00;
+  --scrim: rgba(20, 19, 15, 0.5);
+  /* Ponto da retícula sobre tinta (barra de progresso) e sobre cor de stem. */
+  --dot: rgba(255, 253, 247, 0.35);
 
-  /* Stems (Okabe-Ito) */
-  --stem-vocals: #6cb8f0;
-  --stem-drums: #e07a4f;
-  --stem-bass: #3fb896;
-  --stem-other: #c98bd0;
+  /* Stems (Okabe-Ito). A moldura deslocada é a cor da Bateria: uma família só. */
+  --stem-vocals: #2f86c9;
+  --stem-drums: #d0602f;
+  --stem-bass: #1f9373;
+  --stem-other: #9c5aa5;
+  --offset: var(--stem-drums);
+  /* Texto sobre a moldura laranja (selo Loop, "vX disponível"): sempre tinta escura. */
+  --on-offset: #14130f;
 
   /* Cores extras da marca dos presets (as outras são as dos stems; ADR 0019) */
-  --preset-red: #e5676f;
-  --preset-yellow: #d6cf5c;
-  --preset-gray: #9aa3ad;
+  --preset-red: #c0392f;
+  --preset-yellow: #8c7a00;
+  --preset-gray: #6f695e;
 
-  /* Tipografia */
-  --font-ui: 'Sora', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --font-icon: 'Material Symbols Rounded';
+  /* QR code: sempre escuro sobre claro (câmeras leem mal o invertido), nos dois temas. */
+  --qr-dark: #14130f;
+  --qr-light: #fffdf7;
 
-  --text-display-size: 32px;
-  --text-display-weight: 600;
+  /* Traço: bordas em tinta, cantos retos, sem sombra. */
+  --stroke: 3px;
+  --divider: 2px;
+  /* Moldura deslocada: bloco laranja atrás do elemento principal da tela. */
+  --offset-shift: 6px;
+  --frame: var(--offset-shift) var(--offset-shift) 0 var(--offset);
+  --frame-bad: var(--offset-shift) var(--offset-shift) 0 var(--bad);
+  /* Cursor: linha laranja com contorno de tinta, para não sumir sobre a faixa da Bateria. */
+  --cursor-w: 4px;
+  --cursor-outline: 2px;
+  /* Retícula (pontos de impressão) por cima de blocos chapados; e a hachura do mudo. */
+  --halftone: radial-gradient(var(--dot) 1.6px, transparent 1.9px) 0 0 / 7px 7px;
+  --hatch: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 7px);
+
+  /* Tipografia: Archivo (self-host, src/styles/fonts.css). Negrito itálico largo só em
+     títulos, nome da música e tempo; controles retos. Números com algarismos tabulares. */
+  --font-ui: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-icon: 'Material Symbols Sharp';
+  --wide: 112%;
+
+  --text-display-size: 30px;
+  --text-display-weight: 900;
   --text-display-tracking: -0.02em;
-  --text-title-size: 20px;
-  --text-title-weight: 600;
-  --text-body-size: 15px;
+  --text-title-size: 22px;
+  --text-title-weight: 900;
+  --text-body-size: 16px;
   --text-body-weight: 400;
   --text-label-size: 13px;
-  --text-label-weight: 500;
-  --text-mono-lg-size: 28px;
-  --text-mono-lg-weight: 500;
-  --text-mono-size: 13px;
-  --text-mono-weight: 400;
+  --text-label-weight: 700;
+  --text-strong-weight: 800;
+  --text-num-lg-size: 64px;
+  --text-num-size: 28px;
 
   /* Espaçamento */
   --space-1: 4px;
@@ -78,28 +92,8 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  /* Raio */
-  --radius-chip: 6px;
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-dialog: 18px;
-  --radius-sheet: 22px;
-
   /* Toque */
   --touch-min: 44px;
-
-  /* Camadas (do design: véu atrás de sheets, sombras de raised, fundo da bottom nav) */
-  --overlay: rgba(5, 6, 8, 0.6);
-  --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.5);
-  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --bg-nav: #16191c;
-  --thumb-stripe-a: #242931;
-  --thumb-stripe-b: #1d2126;
-  --scrim-strong: rgba(0, 0, 0, 0.75);
-
-  /* QR code: escuro sobre claro (câmeras leem mal o invertido); claro = base do tema claro */
-  --qr-dark: var(--bg-base);
-  --qr-light: #f4f2ee;
 
   /* Layout */
   --topbar-height: 60px;
@@ -110,4 +104,58 @@
   --z-nav: 30;
   --z-sheet: 40;
   --z-toast: 50;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #14130f;
+    --paper: #1f1d18;
+    --ink: #f3ecdc;
+    --muted: #b3ac9e;
+    --faint: #4a463d;
+    --faint-line: #5a554a;
+    --solo: #e3c46a;
+    --good: #7fd1ae;
+    --good-soft: #1d3229;
+    --bad: #f08a80;
+    --bad-text: #f5a39b;
+    --bad-soft: #3a1f1b;
+    --warn: #e2b878;
+    --scrim: rgba(0, 0, 0, 0.65);
+    --dot: rgba(20, 19, 15, 0.45);
+    --stem-vocals: #6cb8f0;
+    --stem-drums: #e07a4f;
+    --stem-bass: #3fb896;
+    --stem-other: #c98bd0;
+    --preset-red: #e5676f;
+    --preset-yellow: #d6cf5c;
+    --preset-gray: #9aa3ad;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #14130f;
+  --paper: #1f1d18;
+  --ink: #f3ecdc;
+  --muted: #b3ac9e;
+  --faint: #4a463d;
+  --faint-line: #5a554a;
+  --solo: #e3c46a;
+  --good: #7fd1ae;
+  --good-soft: #1d3229;
+  --bad: #f08a80;
+  --bad-text: #f5a39b;
+  --bad-soft: #3a1f1b;
+  --warn: #e2b878;
+  --scrim: rgba(0, 0, 0, 0.65);
+  --dot: rgba(20, 19, 15, 0.45);
+  --stem-vocals: #6cb8f0;
+  --stem-drums: #e07a4f;
+  --stem-bass: #3fb896;
+  --stem-other: #c98bd0;
+  --preset-red: #e5676f;
+  --preset-yellow: #d6cf5c;
+  --preset-gray: #9aa3ad;
 }

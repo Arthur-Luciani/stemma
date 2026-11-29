@@ -8,9 +8,9 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  border: 1px solid transparent;
+  border: var(--divider) solid transparent;
   background: transparent;
-  color: var(--text-body);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
   white-space: nowrap;
@@ -18,14 +18,14 @@
 }
 
 .item:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 1px;
 }
 
 .active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 800;
 }
 
 /* "Personalizado": borda tracejada; com o mix fora dos presets, accent e ponto. */
@@ -34,39 +34,36 @@
   align-items: center;
   gap: 6px;
   flex: none;
-  border: 1px dashed var(--line-strong);
-  color: var(--text-muted);
+  border: var(--divider) dashed var(--ink);
+  color: var(--muted);
   font-size: 14px;
   white-space: nowrap;
 }
 
 .customActive {
-  border-color: var(--accent);
-  color: var(--accent-text);
-  font-weight: 600;
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 800;
 }
 
 .dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
+  background: var(--ink);
 }
 
 /* Segmented (desktop) */
 .segmented {
   align-items: center;
   padding: 3px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  background: var(--paper);
+  border: var(--divider) solid var(--ink);
 }
 
 .segmented .item,
 .segmented .custom {
   height: 34px;
   padding: 0 14px;
-  border-radius: 9px;
 }
 
 .segmented .item {
@@ -108,7 +105,6 @@
 .pills .custom {
   height: var(--touch-min);
   padding: 0 14px;
-  border-radius: 22px;
 }
 
 /* Marca encostada na borda da pílula; nome curto o bastante para caberem 2 ou 3 por tela. */
@@ -121,7 +117,7 @@
 }
 
 .pills .item:not(.active) {
-  background: var(--bg-soft);
+  background: var(--paper);
 }
 
 /* Grade do Modo prática (1f): botões de 72px. `minmax(0, …)`: nome longo não alarga a coluna. */
@@ -135,7 +131,6 @@
 .grid .custom {
   height: 72px;
   padding: 0 var(--space-4);
-  border-radius: 16px;
   font-size: 18px;
 }
 
@@ -145,7 +140,7 @@
   min-width: 0;
   padding: 0 var(--space-3);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 800;
   text-align: start;
   white-space: normal;
 }
@@ -171,9 +166,9 @@
 }
 
 .grid .item:not(.active) {
-  background: var(--bg-surface);
-  border-color: var(--line);
-  color: var(--text-strong);
+  background: var(--paper);
+  border-color: var(--faint);
+  color: var(--ink);
 }
 
 .grid .active {
@@ -184,13 +179,13 @@
   min-width: 0;
   overflow: hidden;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 @media (hover: hover) {
   .segmented .item:not(.active):hover {
-    color: var(--text-strong);
-    background: var(--bg-soft);
+    color: var(--ink);
+    background: var(--paper);
   }
 }
 
@@ -232,7 +227,7 @@
   width: 1px;
   height: 20px;
   margin: 0 4px;
-  background: var(--line-strong);
+  background: var(--ink);
 }
 
 .saveText {
@@ -241,10 +236,9 @@
   gap: 6px;
   height: var(--touch-min);
   padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--bg-soft);
-  color: var(--text-strong);
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
   white-space: nowrap;

@@ -1,0 +1,11 @@
+.frame {
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: var(--frame);
+  margin-right: var(--offset-shift);
+  margin-bottom: var(--offset-shift);
+}
+
+.bad {
+  box-shadow: var(--frame-bad);
+}

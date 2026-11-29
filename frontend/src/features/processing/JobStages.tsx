@@ -1,42 +1,28 @@
 import type { Job } from '../../api/types';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { ProgressBar } from '../../ui/ProgressBar';
+import { Icon } from '../../ui/Icon';
 import styles from './JobStages.module.css';
 
 type StepState = 'done' | 'current' | 'todo';
 
-function Step({
-  label,
-  state,
-  progress,
-  wide,
-}: {
-  label: string;
-  state: StepState;
-  progress?: number;
-  wide?: boolean;
-}) {
+function Step({ label, state }: { label: string; state: StepState }) {
   return (
-    <div className={cx(styles.step, wide && styles.wide)}>
-      <ProgressBar
-        value={state === 'done' ? 100 : state === 'current' ? (progress ?? 0) : 0}
-        tone={state === 'done' ? 'good' : 'warn'}
-        label={label}
-      />
-      <div className={cx(styles.label, styles[state])}>{label}</div>
+    <div className={cx(styles.step, styles[state])}>
+      {state === 'done' && <Icon name="check" size={18} className={styles.check} />}
+      <span className={styles.label}>{label}</span>
     </div>
   );
 }
 
-/** Baixado → Separando NN% → Pronto (a etapa atual é a mais larga). */
-export function JobStages({ job }: { job: Job }) {
+/** Baixado → Separando NN% → Pronto, em três células (feita, atual, pendente). */
+export function JobStages({ job, compact }: { job: Job; compact?: boolean }) {
   const pct = Math.round(job.progress);
   const separating = job.stage === 'separating';
   const done = job.state === 'done';
 
   return (
-    <div className={styles.stages}>
+    <div className={cx(styles.stages, compact && styles.compact)}>
       <Step
         label={
           separating || done
@@ -44,8 +30,6 @@ export function JobStages({ job }: { job: Job }) {
             : `${strings.processing.downloading} ${String(pct)}%`
         }
         state={separating || done ? 'done' : 'current'}
-        progress={pct}
-        wide={!separating && !done}
       />
       <Step
         label={
@@ -54,8 +38,6 @@ export function JobStages({ job }: { job: Job }) {
             : strings.processing.separating
         }
         state={done ? 'done' : separating ? 'current' : 'todo'}
-        progress={pct}
-        wide={separating}
       />
       <Step label={strings.processing.ready} state={done ? 'done' : 'todo'} />
     </div>

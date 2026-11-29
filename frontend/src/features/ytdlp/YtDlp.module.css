@@ -17,11 +17,11 @@
 }
 
 .text {
-  color: var(--text-body);
+  color: var(--ink);
 }
 
 .warn {
-  color: var(--warn-text);
+  color: var(--warn);
 }
 
 .progress,
@@ -32,9 +32,9 @@
 }
 
 .progress {
-  color: var(--text-body);
+  color: var(--ink);
 }
 
 .good {
-  color: var(--good-text);
+  color: var(--good);
 }

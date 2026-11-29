@@ -7,7 +7,7 @@
 .title {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .rows {
@@ -24,15 +24,15 @@
 }
 
 .row dt {
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .row dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .muted {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--muted);
 }

@@ -22,9 +22,9 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  border: 1px solid var(--line);
-  background: var(--bg-soft);
-  color: var(--text-body);
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-ui);
   cursor: pointer;
 }
@@ -32,7 +32,6 @@
 .mark {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
 }
@@ -41,14 +40,13 @@
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 8px;
   background: transparent;
 }
 
 .mark:focus-visible,
 .clearIcon:focus-visible,
 .clear:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 1px;
 }
 
@@ -59,16 +57,15 @@
   flex: none;
   height: 36px;
   padding: 0 12px;
-  border-radius: 8px;
-  background: var(--bg-soft);
-  color: var(--text-muted);
+  background: var(--paper);
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .on {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .range {
@@ -76,21 +73,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-size);
-  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-label-size);
+  color: var(--ink);
 }
 
 /* Celular: chip de 44px, "Limpar" à direita. */
 .practice .chip {
   height: var(--touch-min);
   padding: 0 14px;
-  border-radius: 22px;
   font-size: 14px;
 }
 
 .practice .range {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 14px;
 }
 
@@ -99,7 +95,6 @@
   height: var(--touch-min);
   padding: 0 12px;
   border: none;
-  border-radius: 22px;
   background: transparent;
   font-size: 14px;
 }
@@ -107,7 +102,7 @@
 @media (hover: hover) {
   .mark:hover,
   .clearIcon:hover {
-    background: var(--bg-raised-2);
-    color: var(--text-strong);
+    background: var(--bg);
+    color: var(--ink);
   }
 }

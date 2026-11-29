@@ -1,13 +1,20 @@
 .track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
+  height: 10px;
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
   overflow: hidden;
 }
 
 .thin {
-  height: 3px;
-  border-radius: 0;
+  height: 4px;
+  border: 0;
+  background: var(--faint);
+}
+
+.lg {
+  height: 52px;
+  border-width: var(--stroke);
+  background: var(--bg);
 }
 
 .fill {
@@ -15,14 +22,12 @@
   transition: width 300ms ease;
 }
 
-.warn {
-  background: var(--warn);
+/* Tinta com retícula (processando). */
+.warn,
+.accent {
+  background: var(--halftone), var(--ink);
 }
 
 .good {
   background: var(--good);
-}
-
-.accent {
-  background: var(--accent);
 }

@@ -8,15 +8,15 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: var(--overlay);
+  background: var(--scrim);
   animation: fade 160ms ease-out;
 }
 
 .panel {
   position: relative;
-  background: var(--bg-raised);
-  color: var(--text-body);
-  box-shadow: var(--shadow-raised);
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--stroke) solid var(--ink);
   outline: none;
 }
 

@@ -6,7 +6,7 @@
 
 .pan:focus-visible .thumb,
 .pan:focus-visible .dial {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
@@ -31,8 +31,7 @@
   left: 0;
   right: 0;
   height: 4px;
-  border-radius: 2px;
-  background: var(--line);
+  background: var(--faint);
 }
 
 .center {
@@ -40,7 +39,7 @@
   left: 50%;
   width: 1px;
   height: 10px;
-  background: var(--line-strong);
+  background: var(--ink);
 }
 
 /* Do centro até o valor, para qualquer lado. */
@@ -49,7 +48,7 @@
   height: 4px;
   left: calc(50% + min(var(--pan), 0) * 50%);
   width: calc(max(var(--pan), -1 * var(--pan)) * 50%);
-  background: var(--text-muted);
+  background: var(--muted);
 }
 
 .thumb {
@@ -57,8 +56,7 @@
   left: calc(50% + var(--pan) * 50% - 6px);
   width: 12px;
   height: 12px;
-  border-radius: 3px;
-  background: var(--text-strong);
+  background: var(--ink);
 }
 
 /* Knob (celular): alvo de 44px, arrasto vertical. */
@@ -76,9 +74,8 @@
   box-sizing: border-box;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
-  background: var(--bg-soft);
-  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  border: var(--divider) solid var(--ink);
   transform: rotate(calc(var(--pan) * 135deg));
   pointer-events: none;
 }
@@ -89,6 +86,5 @@
   top: 2px;
   width: 3px;
   height: 9px;
-  border-radius: 2px;
-  background: var(--text-strong);
+  background: var(--ink);
 }

@@ -1,10 +1,18 @@
 .page {
   max-width: 640px;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-4) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
+}
+
+/* Cartão principal da música: moldura laranja (vermelha na falha). */
+.card {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .panel {
@@ -15,14 +23,39 @@
 
 .hint {
   margin: 0;
-  font-size: 14px;
-  color: var(--text-muted);
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.failedTitle {
+  margin: 0;
+  font-size: var(--text-num-lg-size);
+  line-height: 0.9;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.03em;
+  color: var(--bad-text);
+}
+
+.failedBox {
+  margin: 0;
+  padding: 10px 12px;
+  border: var(--stroke) solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .source {
   align-self: flex-start;
-  font-size: 13px;
-  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 @media (min-width: 900px) and (min-height: 600px) {

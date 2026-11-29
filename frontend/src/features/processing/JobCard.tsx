@@ -5,6 +5,7 @@ import { ordinal, strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
+import { ProgressBar } from '../../ui/ProgressBar';
 import { useReprocessSession } from '../session/hooks';
 import { suggestsYtDlpUpdate } from '../ytdlp/status';
 import { YtDlpHint } from '../ytdlp/YtDlpHint';
@@ -16,15 +17,44 @@ interface JobCardProps {
   job: Job;
   /** Versão do dock do desktop (mais densa). */
   compact?: boolean;
+  /** Na tela da música, dentro do cartão com moldura: sem borda, % grande e barra com retícula. */
+  embedded?: boolean;
   /** Dentro do sheet: links substituem a entrada do histórico que abriu o sheet. */
   replaceOnNavigate?: boolean;
   /** Na fila: quando a GPU deve chegar neste job (ETA do job da frente). */
   startsInS?: number | null;
 }
 
-function RunningCard({ job, compact }: JobCardProps) {
+function RunningCard({ job, compact, embedded }: JobCardProps) {
   const cancel = useCancelJob();
   const eta = formatEta(job.eta_s);
+  const pct = Math.round(job.progress);
+  const cancelButton = (
+    <Button
+      variant={embedded ? 'danger' : 'ghost'}
+      size={embedded ? 'lg' : 'sm'}
+      block={embedded}
+      disabled={cancel.isPending}
+      onClick={() => {
+        cancel.mutate(job.id);
+      }}
+    >
+      {strings.processing.cancel}
+    </Button>
+  );
+  if (embedded) {
+    return (
+      <div className={cx(styles.card, styles.running, styles.embedded)}>
+        <div className={styles.big}>
+          <span className={styles.pct}>{`${String(pct)}%`}</span>
+          <span className={styles.bigEta}>{eta ? strings.processing.remaining(eta) : ''}</span>
+        </div>
+        <ProgressBar value={pct} label={strings.processing.progressLabel} size="lg" />
+        <JobStages job={job} />
+        {cancelButton}
+      </div>
+    );
+  }
   return (
     <div className={cx(styles.card, styles.running, compact && styles.compact)}>
       <div className={styles.head}>
@@ -32,30 +62,28 @@ function RunningCard({ job, compact }: JobCardProps) {
         <span className={styles.now}>{strings.processing.now}</span>
       </div>
       <div className={styles.name}>{displayName(job.session)}</div>
-      <JobStages job={job} />
+      <JobStages job={job} compact={compact} />
       <div className={styles.footer}>
         <span className={styles.eta}>{eta ? strings.processing.remaining(eta) : ''}</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={cancel.isPending}
-          onClick={() => {
-            cancel.mutate(job.id);
-          }}
-        >
-          {strings.processing.cancel}
-        </Button>
+        {cancelButton}
       </div>
     </div>
   );
 }
 
-function QueuedCard({ job, compact, startsInS }: JobCardProps) {
+function QueuedCard({ job, compact, embedded, startsInS }: JobCardProps) {
   const cancel = useCancelJob();
   const eta = formatEta(startsInS);
   const name = displayName(job.session);
   return (
-    <div className={cx(styles.card, styles.row, compact && styles.compact)}>
+    <div
+      className={cx(
+        styles.card,
+        styles.row,
+        compact && styles.compact,
+        embedded && styles.embedded,
+      )}
+    >
       <span className={styles.position}>{ordinal(job.position ?? 1)}</span>
       <div className={styles.text}>
         <div className={styles.name}>{name}</div>

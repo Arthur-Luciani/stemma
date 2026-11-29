@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const BG = '#121416';
+const BG = '#fffdf7';
 
 const icon = await readFile(`${root}public/favicon.svg`);
 const maskable = await readFile(`${root}pwa/icon-maskable.svg`);

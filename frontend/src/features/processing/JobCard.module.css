@@ -2,26 +2,34 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--bg-surface);
-  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
 }
 
 .compact {
   gap: var(--space-2);
   padding: var(--space-3);
-  border-radius: 12px;
+}
+
+/* Na tela da música o cartão com moldura já tem a borda. */
+.embedded {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .row {
   flex-direction: row;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
 }
 
 .compact.row {
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
   background: transparent;
 }
 
@@ -32,9 +40,10 @@
 }
 
 .code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
   flex: none;
 }
 
@@ -44,16 +53,17 @@
   align-items: center;
   height: 24px;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-chip);
-  background: var(--warn-soft);
-  color: var(--warn-text);
+  background: var(--ink);
+  color: var(--on-ink);
   font-size: 12px;
+  font-weight: var(--text-strong-weight);
 }
 
 .name {
   font-size: 15px;
-  font-weight: 500;
-  color: var(--text-strong);
+  font-weight: var(--text-strong-weight);
+  font-style: italic;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -61,14 +71,12 @@
 }
 
 .running .name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
 }
 
 .compact .name,
 .compact.running .name {
   font-size: 14px;
-  font-weight: 500;
 }
 
 .failed .head .name {
@@ -82,7 +90,7 @@
 
 .meta {
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .footer {
@@ -92,10 +100,37 @@
 }
 
 .eta {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-size);
-  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-label-size);
+  font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
+}
+
+/* Tela da música: % grande no lugar do tempo. */
+.big {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pct {
+  font-size: var(--text-num-lg-size);
+  line-height: 0.86;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.bigEta {
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .position {
@@ -105,17 +140,21 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 50%;
-  background: var(--bg-soft);
-  color: var(--text-body);
-  font-family: var(--font-mono);
+  border: var(--divider) solid var(--ink);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
+  font-weight: var(--text-strong-weight);
 }
 
 .compact .position {
   width: 26px;
   height: 26px;
   font-size: 11px;
+}
+
+.failed {
+  border-color: var(--bad);
 }
 
 .error {
@@ -133,5 +172,5 @@
 }
 
 .goodIcon {
-  color: var(--good-text);
+  color: var(--good);
 }

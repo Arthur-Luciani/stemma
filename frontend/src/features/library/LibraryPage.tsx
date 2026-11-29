@@ -10,6 +10,7 @@ import { BottomSheet, SheetAction } from '../../ui/BottomSheet';
 import { Button, ButtonLink } from '../../ui/Button';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
+import { Logo } from '../../ui/Logo';
 import { Menu } from '../../ui/Menu';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { SkeletonList } from '../../ui/Skeleton';
@@ -268,8 +269,14 @@ export function LibraryPage() {
   return (
     <div className={styles.page}>
       <div className={styles.head}>
-        <h1 className={styles.title}>{strings.library.title}</h1>
-        {counts && <span className={styles.count}>{strings.library.count(total)}</span>}
+        {/* Celular: o logo abre a tela; o título fica só para leitor de tela (painel Impresso). */}
+        {!isDesktop && <Logo />}
+        <h1 className={isDesktop ? styles.title : styles.visuallyHidden}>
+          {strings.library.title}
+        </h1>
+        {counts && isDesktop && (
+          <span className={styles.count}>{strings.library.count(total)}</span>
+        )}
         {!isDesktop && (
           <span className={styles.about}>
             <AboutButton />
@@ -281,7 +288,11 @@ export function LibraryPage() {
             ref={searchRef}
             type="search"
             aria-label={strings.library.searchLabel}
-            placeholder={strings.library.searchPlaceholder}
+            placeholder={
+              !isDesktop && counts
+                ? strings.library.searchIn(total)
+                : strings.library.searchPlaceholder
+            }
             className={styles.searchInput}
             value={draft}
             onChange={(event) => {

@@ -1,14 +1,14 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--divider) solid var(--faint);
 }
 
 .fade {
@@ -23,19 +23,14 @@
 }
 
 .block {
-  background: var(--bg-soft);
+  background: var(--faint);
   animation: pulse 1.4s ease-in-out infinite;
 }
 
 .thumb {
   width: 112px;
   height: 63px;
-  border-radius: 8px;
   flex: none;
-}
-
-.line {
-  border-radius: 4px;
 }
 
 .wide {

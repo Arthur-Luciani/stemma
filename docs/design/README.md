@@ -11,92 +11,107 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção:** o restante deste arquivo descreve o design **implementado hoje** (antes do Impresso: Sora, cantos arredondados, tokens abaixo). Ele vale até as issues da direção Impresso serem implementadas; cada uma deve atualizar a seção correspondente aqui (tokens, componentes, telas) no mesmo PR. Se a implementação divergir do design de propósito, registre na seção **Desvios**.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Descobrir (o futuro Adicionar), a tela da música processando/falhou, a pílula, o dock, a fila e a barrinha **já são Impresso** (#69). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
-- Nome: **Stemma** (wordmark minúsculo `stemma`, Sora 600, letter-spacing −0.02em).
-- Ícone: quadrado arredondado `bg-base` com borda `line` e **4 barras verticais** nas cores dos stems (Voz, Bateria, Baixo, Outros), alturas ≈ 46/84/62/30 de 160. Variantes 512/192 (PWA), 64, 32, 16 (favicon).
-- Código de sessão: **`ST-###`** (ex.: `ST-042`), sempre em IBM Plex Mono.
+- Nome: **Stemma** (wordmark minúsculo `stemma`, Archivo 900 itálico, largura 112%, letter-spacing −0.02em).
+- Marca: **quadrado reto de papel com borda de tinta** (6 de 100) e **4 barras** nas cores dos stems (Voz, Bateria, Baixo, Outros), alturas 46/74/58/30 de 100, base em 88. No app é o componente `Logo`/`LogoMark` (`src/ui/Logo.tsx`, cores pelos tokens, então acompanha o tema). Favicon e ícones do PWA/instalador saem de `public/favicon.svg` e `pwa/icon-maskable.svg` (cores do tema claro) via `npm run gen:icons`.
+- Código de sessão: **`ST-###`** (ex.: `ST-042`), em Archivo com algarismos tabulares.
 
-## Tokens
+## Tokens (`frontend/src/styles/tokens.css`)
 
-### Cores (tema escuro, padrão)
+Papel creme e tinta preta; no escuro, o negativo (papel escuro, tinta creme). Os nomes antigos (`--bg-*`, `--text-*`, `--accent*`, `--line*`, `--radius-*`, `--shadow-*`, `--font-mono`) **não existem mais**; `src/styles/tokens.test.ts` acusa qualquer `var(--x)` sem declaração.
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--bg-base` | `#121416` | fundo do app |
-| `--bg-canvas` | `#0d0f11` | fundo externo / atrás do app |
-| `--bg-surface` | `#1a1d21` | cards, lanes, painéis |
-| `--bg-soft` | `#242931` | inputs, botões secundários, hover |
-| `--bg-raised` | `#2c323b` | sheets, dialogs, popovers, toasts, dock |
-| `--bg-raised-2` | `#3a414b` | item ativo dentro de raised, segmented ativo neutro |
-| `--text-strong` | `#eceff3` | títulos, valores |
-| `--text-body` | `#c2c8d0` | texto |
-| `--text-muted` | `#9199a3` | rótulos, metadados |
-| `--line` | `#323840` | bordas |
-| `--line-strong` | `#4c5560` | bordas de controle, trilhos |
-| `--accent` | `#c18a3a` | **uma** ação principal por tela: play, Separar, preset ativo, Baixar |
-| `--accent-ink` | `#17120a` | texto sobre accent |
-| `--accent-text` | `#eec07a` | texto/ícone em accent sobre fundo escuro |
-| `--accent-soft` | `rgba(193,138,58,.16)` | fundo de chip/estado ativo âmbar |
-| `--good` / `--good-text` / `--good-soft` | `#5ba17a` / `#8fd0aa` / `rgba(91,161,122,.16)` | pronta, sucesso |
-| `--warn` / `--warn-text` / `--warn-soft` | `#bc9050` / `#e2b878` / `rgba(188,144,80,.16)` | processando |
-| `--bad` / `--bad-text` / `--bad-soft` | `#ba6b78` / `#eaa6b1` / `rgba(186,107,120,.16)` | erro, excluir, mute ativo |
-| `--bad-ink` | `#1d0f12` | texto sobre bad |
-| `--solo` / `--solo-ink` | `#e3c46a` / `#1c1606` | solo ativo |
+### Tema
+
+- `:root` é o **claro**. O **escuro** vale pelo sistema (`prefers-color-scheme: dark`) ou pelo seletor **Automático / Claro / Escuro** no "Sobre o Stemma" (`data-theme` no `<html>`, salvo no aparelho em `localStorage['stemma.theme']`, `src/lib/theme.ts`).
+- O `index.html` aplica o tema salvo antes do primeiro paint e tem um `theme-color` por tema; o seletor atualiza os dois.
+- O bloco escuro aparece duas vezes no CSS (media query e `[data-theme='dark']`); o teste confere que são iguais.
+
+### Cores
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--bg` | `#f6f1e4` | `#14130f` | fundo do app, sheets |
+| `--paper` | `#fffdf7` | `#1f1d18` | cartões, teclas, campos, barrinha, dock |
+| `--ink` | `#14130f` | `#f3ecdc` | texto, bordas, tecla ativa (tinta cheia) |
+| `--on-ink` | = `--bg` | = `--bg` | texto/ícone sobre tinta cheia |
+| `--muted` | `#57524a` | `#b3ac9e` | texto secundário (7–8:1) |
+| `--faint` | `#cdc6b6` | `#4a463d` | **só decorativo** (trilho, hachura, esqueleto) |
+| `--faint-line` | `#b9b1a0` | `#5a554a` | tracejado de "ainda não" (vazio, lugar livre) |
+| `--offset` | = `--stem-drums` | = `--stem-drums` | moldura deslocada, cursor, foco, progresso da barrinha |
+| `--on-offset` | `#14130f` | `#14130f` | texto sobre o laranja (selo de versão nova) |
+| `--solo` / `--solo-ink` | `#e0b43a` / `#14130f` | `#e3c46a` / `#14130f` | solo ativo |
+| `--good` / `--good-soft` | `#1b6b4f` / `#dcefe6` | `#7fd1ae` / `#1d3229` | pronta, sucesso |
+| `--bad` / `--bad-text` / `--bad-soft` | `#b3261e` / `#9e1f18` / `#f7e1dc` | `#f08a80` / `#f5a39b` / `#3a1f1b` | falhou, excluir, mute ativo |
+| `--warn` | `#8a5a00` | `#e2b878` | aviso em texto (job ativo, yt-dlp velho) |
+| `--scrim` | `rgba(20,19,15,.5)` | `rgba(0,0,0,.65)` | véu atrás de sheets e dialogs |
+| `--dot` | papel a 35% | tinta escura a 45% | ponto da retícula |
+| `--qr-dark` / `--qr-light` | `#14130f` / `#fffdf7` | iguais | QR code: sempre escuro sobre claro |
+
+**Contraste AA** (conferido em `tokens.test.ts`, nos dois temas): `--ink`, `--muted`, `--good`, `--bad-text` e `--warn` sobre `--bg` e `--paper` ≥ 4,5:1; stems, `--offset`, `--bad` e as cores extras dos presets ≥ 3:1 (não-texto); `--on-ink` sobre tinta, `--solo-ink` sobre solo e `--on-offset` sobre laranja ≥ 4,5:1.
 
 ### Stems (paleta Okabe-Ito, segura para daltonismo)
 
-| Stem | Token | Escuro | Claro |
+| Stem | Token | Claro | Escuro |
 |---|---|---|---|
-| Voz | `--stem-vocals` | `#6cb8f0` | `#2f86c9` |
-| Bateria | `--stem-drums` | `#e07a4f` | `#c4572b` |
-| Baixo | `--stem-bass` | `#3fb896` | `#1f9373` |
-| Outros | `--stem-other` | `#c98bd0` | `#9c5aa5` |
+| Voz | `--stem-vocals` | `#2f86c9` | `#6cb8f0` |
+| Bateria | `--stem-drums` | **`#d0602f`** (antes `#c4572b`) | `#e07a4f` |
+| Baixo | `--stem-bass` | `#1f9373` | `#3fb896` |
+| Outros | `--stem-other` | `#9c5aa5` | `#c98bd0` |
 
-Stem mutado = cor a 30% de opacidade + waveform tracejada. A cor **sempre** acompanha o nome do stem.
+A moldura (`--offset`) é a cor da Bateria, de propósito: uma família de cores só. Stem mutado = cor a 30% + waveform tracejada. A cor **sempre** acompanha o nome do stem e diz *qual* canal; *como* ele está (ligado/mudo) vem da forma (cheio × vazio).
 
 ### Marca dos presets ([ADR 0019](../decisions/0019-marca-dos-presets.md))
 
-A cor do preset é uma das 4 dos stems ou uma destas extras (sem o dourado do `--accent`, que é o preset ativo):
+A cor do preset é uma das 4 dos stems ou uma destas extras:
 
-| Cor | Token | Escuro |
-|---|---|---|
-| Vermelho | `--preset-red` | `#e5676f` |
-| Amarelo | `--preset-yellow` | `#d6cf5c` |
-| Cinza | `--preset-gray` | `#9aa3ad` |
+| Cor | Token | Claro | Escuro |
+|---|---|---|---|
+| Vermelho | `--preset-red` | `#c0392f` | `#e5676f` |
+| Amarelo | `--preset-yellow` | `#8c7a00` | `#d6cf5c` |
+| Cinza | `--preset-gray` | `#6f695e` | `#9aa3ad` |
 
-### Tema claro (opcional, fase posterior)
-`#f4f2ee` base · `#ffffff` surface · `#e8e5df` soft · `#1c1f23` text · `#5d636b` muted · `#a26d22` accent · stems na coluna "Claro".
+### Traço, moldura e textura
+
+- **Traço** `--stroke` 3px em tinta, **cantos retos** (nenhum raio; só formas que são círculo de verdade, como o knob do pan, usam `50%`). Divisórias de listas `--divider` 2px. **Sem sombra.**
+- **Moldura deslocada** `--frame` (`--offset-shift` 6px para baixo e para a direita, em `--offset`) só no **elemento principal da tela**: cartão da música, Separar, Tentar de novo, Abrir mixer. `--frame-bad` (vermelha) na falha. Componente `Frame` e `Button framed`.
+- **Retícula** `--halftone` (pontos de 1,6px a cada 7px, cor `--dot`) por cima de blocos chapados: barras de progresso, blocos de cor. **Hachura** `--hatch` no mudo e em miniatura sem imagem.
+- **Cursor** `--cursor-w` 4px em `--offset` com contorno de tinta `--cursor-outline` 2px, para não sumir sobre a faixa da Bateria. Faixa do loop = `--offset` a 22%.
+- **Estados:** ativo = tinta cheia; mudo = papel vazio com hachura; tracejado = "ainda não".
+- **Foco:** `outline` de 3px em `--offset`.
 
 ### Tipografia
-- **Sora** (UI) e **IBM Plex Mono** (tempo, código `ST-###`, métricas). Ícones: **Material Symbols Rounded**. Carregar via `<link>` com preconnect (ou self-host), nunca `@import`.
-- Escala: display 32/600 (−0.02em) · title 20/600 · body 15/400 · label 13/500 · mono grande 28/500 · mono 13/400.
-- Sem caixa alta em botões. Mono só para tempo, código e métricas.
 
-### Espaçamento e raio
+- **Archivo** (variável em peso e largura), self-host em `src/styles/fonts.css` (subconjunto latin, normal e itálico, ~190 kB) e no precache do PWA: funciona offline. Substitui Sora e IBM Plex Mono.
+- **Negrito itálico largo** (900, largura 112%) só em títulos, nome da música e tempo; **controles retos** (o pause em itálico parecia "//"). Tempo, `ST-###` e métricas usam `font-variant-numeric: tabular-nums`.
+- Escala: display 30/900 itálico · title 22/900 itálico · body 16/400 · label 13/700 · forte 800 · número grande 64/900 itálico · número 28.
+- Ícones: **Material Symbols Sharp** (cantos retos, peso 600, mesmos nomes), via `<link>` do Google Fonts.
+- Sem caixa alta em botões.
+
+### Espaçamento e toque
 - Espaço: 4 · 8 · 12 · 16 · 24 · 32 · 48.
-- Raio: 6 chip · 10 controle · 14 card · 22 sheet (topo) · 18 dialog.
 - Alvo de toque mínimo: 44px.
 
 ## Componentes base (`frontend/src/ui/`)
 
 | Componente | Especificação resumida |
 |---|---|
-| Button | 44px; variantes `primary` (accent), `secondary` (soft + borda), `ghost`, `danger` (borda bad), `icon` (44×44) |
-| SegmentedControl | container surface + borda, itens 36px raio 9; ativo accent; estado "Personalizado" com borda tracejada accent e ponto |
-| Fader | horizontal (trilho 6px, preenchimento na cor do stem, thumb 24px) e vertical (thumb 40×18); duplo toque volta a 100% |
-| PanControl | desktop: slider centrado com marca no centro; celular: knob 44px (arrasto vertical); rótulo `C`, `L30`, `R20` |
-| MuteSoloButton | 44×44 (32×32 no desktop); M ativo = bad, S ativo = solo |
-| StatusChip | 26px raio 6 com ponto; Rascunho, Na fila · Nº, Baixando/Separando NN%, Pronta, Falhou |
-| SessionCard / SessionRow | card (celular) e linha de tabela (desktop) com chip, ação principal e menu ⋯ |
-| Toast | raised, ícone de estado, ação opcional ("Abrir") |
-| Dialog | raised, raio 18; confirmação destrutiva com botão bad |
-| BottomSheet | raised, raio 22 no topo, alça 40×5 |
-| Menu | raised raio 12, itens 40px com ícone; destrutivo em bad-text, separado por divisória |
-| ProcessingDock / ProcessingPill | desktop: dock recolhível canto inferior direito (nunca cobre o transport); celular: pílula acima da bottom nav que abre sheet |
-| Skeleton, EmptyState, ErrorState | ver seção "Estados" do arquivo Marca e Sistema |
+| Button | 44px (lg 60px), peso 800; `primary` = tinta cheia; `secondary` = papel + borda de tinta; `ghost`; `danger` = borda `--bad` + `--bad-text`; `destructive` = fundo `--bad`; `iconOnly` 44×44 quadrado; `framed` põe a moldura deslocada |
+| Frame | cartão de papel com borda 3px e moldura deslocada (`tone="bad"` vermelha) |
+| Logo / LogoMark | marca do painel em SVG, cores pelos tokens |
+| SegmentedControl | `segmented`: régua de teclas encostadas com divisória de tinta, ativa = tinta cheia; `chips` (celular): teclas de 40px (alvo 44) roláveis |
+| StatusChip | marca quadrada de 10px + texto na cor do estado: cheia (pronta, falhou), vazia (rascunho, na fila), meia (baixando, separando) |
+| TextField | papel, borda 3px, 52px (48 no desktop), foco laranja |
+| ProgressBar | borda 2px, preenchimento tinta com retícula; `thin` (4px, sem borda) e `lg` (52px, borda 3px) |
+| Spinner | quadrado de tinta girando com um lado aberto |
+| Switch | chave quadrada: desligada = papel vazio, ligada = tinta |
+| Toast | papel + borda 3px; ação sublinhada |
+| Dialog / Modal | papel + borda 3px, sem raio nem sombra, título 22/900 itálico |
+| BottomSheet | fundo `--bg`, borda de topo 3px, alça 44×5 em tinta; ações em linhas com divisória |
+| Menu | papel + borda 3px, itens de 44px, divisória de tinta; destrutivo em `--bad-text` |
+| Skeleton, EmptyState, ErrorState | esqueleto em `--faint`; vazio com borda tracejada e as 4 barras apagadas |
 
 ## Telas
 
@@ -128,13 +143,13 @@ Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto an
 | Item | Valor |
 |---|---|
 | Altura | 64 (celular retrato, desktop) · 52 compacta (paisagem) |
-| Fundo / raio | `bg-raised` · r14 (compacta r10) · sombra `--shadow-float` (compacta sem sombra) |
+| Fundo / borda | `--paper` · borda 3px `--ink` · sem raio nem sombra |
 | Padding / gap | 10 nas pontas (compacta 8) · miniatura↔texto 12 · entre botões 4 |
-| Miniatura | 44×44 r10 (compacta 36) · fallback `bg-surface` + `line` + 4 barras dos stems |
-| Título / artista | Sora 15/600 `text-strong` · 13/400 `text-muted` · 1 linha, ellipsis |
-| Tocar / Pausar | 44, círculo `accent`, ícone 28 preenchido `accent-ink` · único accent da barra |
-| Fechar player | 44 ghost r10, ícone `close` 22 `text-body` |
-| Progresso | 2px na borda inferior · trilho `line` · preenchimento `text-strong` (`text-muted` carregando) via `--progress` |
+| Miniatura | 40×40 com contorno de tinta de 2px (compacta 36) · fallback papel + 4 barras dos stems (até a capa em LED da #80) |
+| Título / artista | Archivo 15/800 itálico `--ink` · 13/400 `--muted` · 1 linha, ellipsis |
+| Tocar / Pausar | tecla quadrada de 44 em tinta cheia, ícone 28 em `--on-ink` |
+| Fechar player | 44 ghost, ícone `close` 22 `--ink` |
+| Progresso | 4px na base · preenchimento `--offset` (`--muted` carregando) via `--progress` |
 | Posição celular | fixed · inset 8 · acima da bottom nav + safe area + 8 |
 | Posição paisagem | à direita, max-width 420 |
 | Posição desktop | fixed · left 24 · bottom 24 · width 360 (o dock de processamento fica à direita) |
@@ -142,7 +157,7 @@ Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto an
 | Empilhamento no celular | safe area → bottom nav 64 → 8 → barrinha 64 → 8 → pílula 52 (a pílula sobe pelo `--player-offset`) |
 | Estados | tocando `pause` · pausada `play_arrow` · carregando spinner + `aria-busy` |
 | A11y | `<section aria-label="Player">` · link "Abrir mixer: {título}, {artista}" · "Tocar"/"Pausar", "Fechar player" · `role="progressbar"` sem aria-live |
-| Foco | `:focus-visible` outline 2px `accent`, offset 2 · ordem: barra → play → fechar |
+| Foco | `:focus-visible` outline 3px `--offset`, offset 2 · ordem: barra → play → fechar |
 | Entrada | translateY(100%→0) + opacity, 240ms `cubic-bezier(.2,.8,.2,1)` · reduced motion: só opacity, 120ms |
 
 Reservado para a fila (#45): um botão "próxima" de 44 entre Tocar/Pausar e Fechar; a altura não muda.
@@ -150,7 +165,7 @@ Reservado para a fila (#45): um botão "próxima" de 44 entre Tocar/Pausar e Fec
 ## Decisões pendentes
 
 - [x] **Mixer no celular** (decidido na F4a, 2026-10-05): **1f (Modo prática) é a tela inicial do mixer**; "Ajustar" abre **1e (Lanes compactas)**; ao girar para paisagem, **1g**.
-- [ ] **Identidade visual** (#66, #69): exploração em andamento, sem direção escolhida. Rodadas, aprendizados e o prompt da próxima sessão em [exploracao-identidade.md](exploracao-identidade.md).
+- [x] **Identidade visual** (#66, #69): direção **Impresso**, decidida em 2026-11-28 e implementada na F7 ([exploracao-identidade.md](exploracao-identidade.md), seção "Sessão 2").
 
 ## Funcionalidades que o design adicionou ao escopo
 
@@ -194,15 +209,15 @@ Feitos na F4b (mixer e export), de propósito:
 
 Feitos na F5 (PWA), de propósito:
 
-- **Ícone maskable** (`frontend/pwa/icon-maskable.svg`): fundo `--bg-base` cheio, sem a borda `line`, com as 4 barras na zona segura. O Android recorta no formato do launcher; a borda ficaria cortada. O ícone "any" (192/512) e o favicon são a marca com borda, como no design. O `apple-touch-icon` usa a versão maskable (o iOS não aceita transparência).
-- **Splash do Android** = `background_color` `--bg-base` + ícone 512 + nome (gerada pelo Chrome a partir do manifest). Sem splash própria no iOS (exigiria uma imagem por tamanho de iPhone).
+- **Ícone maskable** (`frontend/pwa/icon-maskable.svg`): fundo de papel cheio, sem a borda de tinta, com as 4 barras na zona segura. O Android recorta no formato do launcher; a borda ficaria cortada. O ícone "any" (192/512) e o favicon são a marca com borda, como no design. O `apple-touch-icon` usa a versão maskable (o iOS não aceita transparência).
+- **Splash do Android** = `background_color` creme (`--bg` do tema claro) + ícone 512 + nome (gerada pelo Chrome a partir do manifest). Sem splash própria no iOS (exigiria uma imagem por tamanho de iPhone).
 - **Modo app**: instalado, o app não seleciona texto ao segurar, não abre o menu do toque longo e não dá zoom com dois dedos. No navegador nada disso muda.
 
 
 Feitos na F5b (instalador), de propósito:
 
 - **"Abrir no celular" (só desktop)**: não há tela no design. É um botão só com ícone (`qr_code_2`, *ghost*) no canto direito da topbar, que abre um Dialog com o QR code do endereço atual, a dica de instalar o app e o endereço em mono. Se o app foi aberto por `localhost`/`127.0.0.1`, o Dialog explica que esse endereço só funciona no PC, em vez de mostrar um QR que não abre nada.
-- **QR code escuro sobre claro** (`--qr-dark` = `--bg-base` sobre `--qr-light` = base do tema claro): a única área clara do app escuro. QR invertido (claro sobre escuro) falha em parte das câmeras.
+- **QR code escuro sobre claro** (`--qr-dark` tinta sobre `--qr-light` papel, iguais nos dois temas): no tema escuro, a única área clara do app. QR invertido (claro sobre escuro) falha em parte das câmeras.
 - **Fora do app**: o ícone da bandeja do Windows (`installer/tray`) e as telas do instalador usam o ícone da marca e os controles nativos do Windows, sem os tokens.
 
 Feitos na F5c (atualizar pelo app), de propósito:
@@ -229,6 +244,17 @@ Feitos na #44 (barrinha de reprodução), de propósito:
 - **Sem animação de saída**: a barrinha entra com a animação do design, mas some na hora ao fechar (a saída de 180 ms exigiria atrasar o unmount).
 - **Fim da música**: a barrinha fica com o play e o progresso cheio, como o mixer; o design pedia `--progress: 0`. Tocar de novo recomeça do início.
 - **Desktop < 820px** não existe: o desktop do app começa em 900×600, então a regra de empilhar sob o dock não foi implementada.
+
+Feitos na #69 (linguagem Impresso), de propósito:
+
+- **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma" atual, abaixo da versão. O painel não tem seletor; o usuário pediu, e o Sobre em tela cheia (#83) herda a seção.
+- **Descobrir continua com o nome e a rota antigos** (`/`, "O que vamos separar hoje?") e com a bottom nav: renomear para Adicionar e a navegação nova são da #67. Sem ▶ de prévia nem etiqueta do tipo de vídeo (#79).
+- **Miniatura do YouTube** com borda de tinta no lugar da capa em LED (#80); escolhida = contorno laranja de 4px.
+- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. Ainda **não** é o esqueleto do mixer (presets tracejados, "Ir para"): isso vem com a #67. "Escolher outro vídeo" é da #82.
+- **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78) e as linhas sem ícone de capa (#80).
+- **Etapas no dock do PC**: células mais baixas e sem o ✓, para "Separando 62%" caber nos 340px.
+- **Mixer, export, presets, update, yt-dlp, disco e QR** só trocaram tokens, fonte, bordas e o cursor: o desenho Impresso deles vem com as issues de cada um.
+- **Fora do app**: a janela da bandeja (`installer/tray`) e o QR gerado pelo instalador (`installer/qr.py`) ainda usam as cores do tema escuro antigo; o ícone (`installer/stemma.ico`) já é o novo. Ficam para o fechamento da F7.
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda:
 

@@ -1,6 +1,6 @@
 .text {
   margin: 0;
-  color: var(--text-body);
+  color: var(--ink);
 }
 
 .code {
@@ -10,9 +10,9 @@
 
 .url {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-size);
-  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-label-size);
+  color: var(--muted);
   text-align: center;
   overflow-wrap: anywhere;
 }

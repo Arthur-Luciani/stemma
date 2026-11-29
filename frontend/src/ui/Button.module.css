@@ -4,49 +4,49 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--touch-min);
-  padding: 0 18px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  padding: 0 16px;
+  border: var(--stroke) solid transparent;
+  border-radius: 0;
   font-family: var(--font-ui);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: var(--text-strong-weight);
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   user-select: none;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color 40ms ease,
+    color 40ms ease;
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
 .button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
+/* Tinta cheia: a ação principal da tela. */
 .primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
 
 .secondary {
-  background: var(--bg-soft);
-  border-color: var(--line);
-  color: var(--text-strong);
+  background: var(--paper);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .ghost {
   background: transparent;
-  color: var(--text-body);
-  padding: 0 14px;
+  color: var(--ink);
+  padding: 0 12px;
 }
 
 .danger {
@@ -57,20 +57,29 @@
 
 .destructive {
   background: var(--bad);
-  color: var(--bad-ink);
-  font-weight: 600;
+  border-color: var(--bad);
+  color: var(--on-ink);
+}
+
+/* Moldura deslocada: só no elemento principal da tela (Separar, Tentar de novo…). */
+.framed {
+  box-shadow: var(--frame);
+  margin-right: var(--offset-shift);
+  margin-bottom: var(--offset-shift);
+}
+
+.framed.block {
+  width: calc(100% - var(--offset-shift));
 }
 
 .sm {
   font-size: 14px;
-  padding: 0 14px;
+  padding: 0 12px;
 }
 
 .lg {
-  min-height: 56px;
-  border-radius: var(--radius-card);
-  font-size: 17px;
-  font-weight: 600;
+  min-height: 60px;
+  font-size: 18px;
 }
 
 .iconOnly {
@@ -84,15 +93,15 @@
 }
 
 @media (hover: hover) {
-  .primary:hover:not(:disabled) {
-    background: var(--accent-text);
-  }
   .secondary:hover:not(:disabled),
   .ghost:hover:not(:disabled) {
-    background: var(--bg-raised-2);
-    color: var(--text-strong);
+    background: var(--bg);
   }
   .danger:hover:not(:disabled) {
     background: var(--bad-soft);
   }
+}
+
+.button:active:not(:disabled) {
+  filter: brightness(0.92);
 }

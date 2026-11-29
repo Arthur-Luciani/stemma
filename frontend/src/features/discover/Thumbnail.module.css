@@ -1,13 +1,9 @@
 .thumb {
   position: relative;
   flex: none;
-  border-radius: 8px;
   overflow: hidden;
-  background: repeating-linear-gradient(
-    135deg,
-    var(--thumb-stripe-a) 0 6px,
-    var(--thumb-stripe-b) 6px 12px
-  );
+  border: var(--divider) solid var(--ink);
+  background: var(--hatch), var(--paper);
 }
 
 .lg {
@@ -23,7 +19,6 @@
 .sm {
   width: 80px;
   height: 45px;
-  border-radius: 6px;
 }
 
 .image {
@@ -37,10 +32,10 @@
   position: absolute;
   right: 4px;
   bottom: 4px;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--scrim-strong);
-  color: var(--text-strong);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  padding: 1px 5px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
 }

@@ -18,6 +18,17 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it('framed põe a moldura deslocada só quando pedido', () => {
+    const { rerender } = render(<Button variant="primary">Separar</Button>);
+    expect(screen.getByRole('button', { name: 'Separar' })).not.toHaveClass('framed');
+    rerender(
+      <Button variant="primary" framed>
+        Separar
+      </Button>,
+    );
+    expect(screen.getByRole('button', { name: 'Separar' })).toHaveClass('framed');
+  });
+
   it('botão só de ícone usa o label como nome acessível', () => {
     render(<Button icon="close" iconOnly label="Fechar" />);
     expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument();

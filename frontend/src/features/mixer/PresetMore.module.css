@@ -10,30 +10,28 @@
   gap: 4px;
   height: 34px;
   padding: 0 10px 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg-soft);
-  color: var(--text-strong);
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .trigger:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: 1px;
 }
 
 .open {
-  background: var(--bg-raised-2);
+  background: var(--bg);
 }
 
 .large {
   height: 72px;
   padding: 0 var(--space-4);
-  border-radius: 16px;
   font-size: 18px;
 }
 
@@ -49,9 +47,7 @@
   max-height: 60dvh;
   padding: 6px;
   overflow-y: auto;
-  border-radius: 12px;
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-raised);
+  background: var(--paper);
 }
 
 .list {
@@ -68,9 +64,8 @@
   min-height: var(--touch-min);
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
   background: transparent;
-  color: var(--text-strong);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 15px;
   text-align: left;
@@ -78,8 +73,8 @@
 }
 
 .checked {
-  background: var(--accent-soft);
-  font-weight: 600;
+  background: var(--paper);
+  font-weight: 800;
 }
 
 /* Na lista o nome aparece inteiro: quebra em até 2 linhas. */
@@ -100,7 +95,7 @@
   display: flex;
   gap: var(--space-2);
   padding: var(--space-2) 4px 4px;
-  border-top: 1px solid var(--line);
+  border-top: var(--divider) solid var(--ink);
 }
 
 .footer > * {
@@ -109,6 +104,6 @@
 
 @media (hover: hover) {
   .item:not(.checked):hover {
-    background: var(--bg-raised-2);
+    background: var(--bg);
   }
 }

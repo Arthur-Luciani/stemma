@@ -18,8 +18,7 @@
   width: 6px;
   height: 20px;
   overflow: hidden;
-  border-radius: 2px;
-  background: var(--line);
+  background: var(--faint);
 }
 
 .fill,
@@ -29,7 +28,6 @@
   bottom: 0;
   left: 0;
   box-sizing: border-box;
-  border-radius: 2px;
 }
 
 .fill {
@@ -37,7 +35,7 @@
 }
 
 .muted {
-  border: 1px dashed var(--stem);
+  border: var(--divider) dashed var(--stem);
   opacity: 0.8;
 }
 
@@ -45,8 +43,7 @@
   position: relative;
   width: 12px;
   height: 2px;
-  border-radius: 1px;
-  background: var(--line-strong);
+  background: var(--ink);
 }
 
 .dot {
@@ -54,7 +51,6 @@
   top: -1px;
   width: 4px;
   height: 4px;
-  border-radius: 2px;
-  background: var(--text-strong);
+  background: var(--ink);
   transform: translateX(-50%);
 }

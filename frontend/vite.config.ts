@@ -4,8 +4,8 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const BACKEND = 'http://127.0.0.1:8010';
-// Igual ao --bg-base: fundo da splash do Android e cor da barra de status.
-const BG_BASE = '#121416';
+// Igual ao --bg do tema claro: fundo da splash do Android e cor da barra de status.
+const BG_BASE = '#f6f1e4';
 
 export default defineConfig({
   plugins: [
@@ -44,7 +44,7 @@ export default defineConfig({
       },
       workbox: {
         // Só o app shell. Stems, peaks, exports e API nunca passam pelo cache do SW.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/health/],
         runtimeCaching: [],

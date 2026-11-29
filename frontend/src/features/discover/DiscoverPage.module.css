@@ -20,11 +20,13 @@
 .title {
   margin: 0;
   padding: 0 var(--space-1);
-  font-size: 28px;
-  font-weight: 600;
+  font-size: var(--text-display-size);
+  font-weight: var(--text-display-weight);
+  font-style: italic;
+  font-stretch: var(--wide);
   letter-spacing: var(--text-display-tracking);
-  line-height: 1.2;
-  color: var(--text-strong);
+  line-height: 1.1;
+  color: var(--ink);
 }
 
 .sectionTitle {
@@ -32,7 +34,7 @@
   padding-bottom: 6px;
   font-size: var(--text-label-size);
   font-weight: var(--text-label-weight);
-  color: var(--text-muted);
+  color: var(--ink);
 }
 
 .recent {
@@ -43,6 +45,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  border-top: var(--stroke) solid var(--ink);
 }
 
 .recentItem {
@@ -50,7 +53,7 @@
   align-items: center;
   gap: var(--space-3);
   min-height: 60px;
-  border-bottom: 1px solid var(--bg-soft);
+  border-bottom: var(--divider) solid var(--ink);
   color: inherit;
   text-decoration: none;
 }
@@ -63,9 +66,10 @@
 }
 
 .recentTitle {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-strong);
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+  font-style: italic;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -73,11 +77,11 @@
 
 .recentArtist {
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .chevron {
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .bars {
@@ -90,8 +94,7 @@
 }
 
 .bars span {
-  width: 3px;
-  border-radius: 2px;
+  width: 4px;
 }
 .bars span:nth-child(1) {
   height: 8px;
@@ -113,16 +116,16 @@
 .count {
   padding: 0 var(--space-2);
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .results {
   list-style: none;
-  margin: 0 calc(-1 * var(--space-2));
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  border-top: var(--stroke) solid var(--ink);
 }
 
 .result {
@@ -130,9 +133,9 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: 10px var(--space-2);
-  border: 1px solid transparent;
-  border-radius: 12px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
   background: transparent;
   color: inherit;
   font-family: var(--font-ui);
@@ -141,13 +144,18 @@
 }
 
 .result:focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: var(--stroke) solid var(--offset);
   outline-offset: -2px;
 }
 
 .selected {
-  background: var(--bg-surface);
-  border-color: var(--accent);
+  background: var(--paper);
+}
+
+/* Escolhido: a thumb ganha borda laranja de 4px. */
+.selected [data-thumb] {
+  outline: 4px solid var(--offset);
+  outline-offset: -4px;
 }
 
 .resultText {
@@ -159,19 +167,19 @@
 }
 
 .resultTitle {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  line-height: 1.2;
+  color: var(--ink);
 }
 
 .resultChannel {
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .check {
-  color: var(--accent);
+  color: var(--offset);
 }
 
 .aside {
@@ -182,7 +190,7 @@
 
 @media (hover: hover) {
   .result:hover:not(.selected) {
-    background: var(--bg-surface);
+    background: var(--paper);
   }
 }
 
@@ -203,7 +211,7 @@
   .result {
     align-items: center;
     gap: var(--space-4);
-    padding: 10px var(--space-3);
+    padding: 10px var(--space-2);
   }
   .resultTitle {
     font-size: 15px;

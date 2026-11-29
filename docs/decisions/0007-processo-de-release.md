@@ -31,3 +31,6 @@ A GPU nunca é exercitada no CI → smoke manual pós-update (processar faixa cu
 - A release ganha `Stemma-Setup-vX.Y.Z.exe` + `.sha256`, gerados no job `installer` do `release.yml` (`windows-latest`, Inno Setup) com o `stemma-vX.Y.Z.zip` dentro. O empacotamento do zip foi para `scripts/package.sh`.
 - Atualizar no PC = rodar o instalador da versão nova, que chama o mesmo fluxo do `update.ps1` (agora `Invoke-StemmaUpdate` no módulo). `/SIMULATEFAILURE` substitui o `-SimulateFailure` no teste do rollback.
 - No CI, o Pester passou para o Windows PowerShell 5.1 (job `installer`, que também compila o instalador quando `deploy/`, `installer/` ou o empacotamento mudam). Ver [ADR 0014](0014-instalador-e-conta-do-sistema.md).
+
+## Atualização (F7, 2026-11-29)
+Release segurada para mudanças que só fazem sentido inteiras: na F7 (UI Impresso), os PRs entram na `main` normalmente, mas o PR de release do release-please fica aberto até a fase terminar. Isso evita que a atualização pelo app ([ADR 0015](0015-atualizar-pelo-app.md)) entregue um visual misto. A alternativa, uma branch de integração, foi descartada por causa da branch longa e dos conflitos. Custo aceito: um bug urgente no meio da fase não sai sozinho; decide-se com o usuário, caso a caso.

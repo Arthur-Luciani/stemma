@@ -1,0 +1,70 @@
+# F7 — UI Impresso
+
+## Objetivo
+Trocar a cara e a navegação do app pela direção visual **Impresso**, no celular (em pé e deitado) e no PC, e lançar tudo numa release só. Recorte decidido com o usuário em 2026-11-29.
+
+**Fonte da verdade visual:** o painel Impresso (link no `CLAUDE.md`). Decisões e porquês estão em [`docs/design/exploracao-identidade.md`](../design/exploracao-identidade.md), seção "Sessão 2". Cada issue consulta a página do painel correspondente antes de implementar.
+
+## Como a release sai
+- As tarefas entram direto na `main`, como sempre: uma branch por issue, squash merge e CI verde.
+- **O PR de release do release-please fica aberto até a UI estar inteira.** O app se atualiza sozinho, então uma release no meio do caminho mandaria para o celular uma mistura de telas velhas e novas.
+- Se aparecer um bug urgente no meio da fase, ele não sai sozinho: a correção iria junto com a UI pela metade. Nesse caso, a decisão é tomada com o usuário, caso a caso.
+- A fase termina com o merge do PR de release, que lança tudo de uma vez.
+
+## Escopo (em ordem)
+Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" do [`SESSION_PROMPT.md`](../SESSION_PROMPT.md). Antes de cada uma, ler o corpo e os comentários da issue e resolver o "Em aberto".
+
+1. **#69 Linguagem Impresso** (transversal: listar tudo o que é afetado antes de implementar):
+   - tokens claro e escuro (Bateria clara `#d0602f`);
+   - fonte Archivo, bordas de 3px sem raio, moldura deslocada, retícula e cursor com contorno;
+   - componentes de `src/ui/`;
+   - as telas que nenhuma outra issue redesenha passam para o visual novo: Biblioteca, Adicionar, Processando e a barrinha.
+
+   A seção de tokens e componentes de `docs/design/README.md` é reescrita no mesmo PR. A "Proposta" da issue (os 3 caminhos) já foi decidida pelo Impresso: atualizar a issue antes.
+2. **#67 Navegação**: Biblioteca como tela inicial, botão Adicionar e fim da aba Mixer (ADR 0020).
+3. **#80 Capa em painel de LED**:
+   - backend: grade de cores gerada da thumb do YouTube ao baixar, com migration e `gen:api`;
+   - front: canvas, ícone em cor ou cinza e acendendo durante a separação.
+
+   A #81 (capa do álbum, capa gerada, Trocar capa) fica de fora: por enquanto a grade vem só da thumb.
+4. **Celular em pé, família do mixer:**
+   - #74 mixer simples (presets à vista e "Ir para");
+   - #73 trechos com nome e loop preciso;
+   - #75 Mixagem em tela cheia;
+   - #76 gerenciar presets (com solo salvo, que pede migration).
+5. **Celular em pé, o resto:** #82 "Escolher outro vídeo" e #83 Sobre em tela cheia.
+6. **#84 Celular deitado**: mixer, Trechos e Mixagem com desenho próprio; as outras telas só não podem quebrar.
+7. **#85 PC**: dividir em sub-issues antes de implementar (mixer; Biblioteca com fila e dock; Adicionar em painel; Sobre em diálogo).
+   - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
+   - O ▶ de prévia do Adicionar fica de fora até a #79.
+8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar.
+9. **Fechamento**: ensaio no celular e no PC, checagem do design README, Handoff e merge do PR de release.
+
+## Fora do escopo (releases seguintes)
+- #77 Repertórios
+- #78 Filtros compactos com paginação no servidor. Nesta fase a Biblioteca ganha o visual novo com os filtros que já existem.
+- #79 Prévia de 30 s e etiqueta do tipo de vídeo
+- #81 Capa do álbum, capa gerada e "Trocar capa"
+
+## Checklist
+- [ ] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria)
+- [ ] #67 navegação + ADR 0020
+- [ ] #80 capa em painel de LED
+- [ ] #74 mixer simples no celular
+- [ ] #73 trechos com nome e loop preciso
+- [ ] #75 Mixagem em tela cheia
+- [ ] #76 gerenciar presets com solo salvo
+- [ ] #82 "Escolher outro vídeo"
+- [ ] #83 Sobre em tela cheia / diálogo
+- [ ] #84 celular deitado
+- [ ] #85 PC (sub-issues abertas e implementadas)
+- [ ] #68 movimento
+- [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai
+- [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro
+- [ ] PR de release mergeado
+
+## Critério de pronto
+A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as telas no celular (em pé e deitado) e no PC, nos dois temas. Nenhuma tela fica no visual antigo, o contraste AA foi conferido e o CI está verde.
+
+## Handoff
+_Preencher ao final._

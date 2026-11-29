@@ -48,8 +48,8 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - #81 Capa do álbum, capa gerada e "Trocar capa"
 
 ## Checklist
-- [x] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria)
-- [x] #67 navegação + ADR 0020
+- [x] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria) — PR #88
+- [x] #67 navegação + ADR 0020 — PR #93
 - [ ] #80 capa em painel de LED
 - [ ] #74 mixer simples no celular
 - [ ] #73 trechos com nome e loop preciso

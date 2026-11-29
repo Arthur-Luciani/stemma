@@ -6,7 +6,7 @@ Guia para o Claude Code (e humanos) trabalhando neste repositório. Leia inteiro
 
 **Stemma**: app pessoal, single-user, que baixa uma música (busca ou link do YouTube via yt-dlp), separa em 4 stems com Demucs (voz, bateria, baixo, outros) e oferece um mixer por stem (volume, pan, mute, solo, loop A–B, presets) e export do mixdown. Roda como serviço no PC Windows com GPU NVIDIA e é usado no desktop e no celular via Tailscale (HTTPS + PWA).
 
-É a reescrita do `music-analyzer` (v1, repo `Arthur-Luciani/music-analyzer`, local em `C:\git\music-analyzer`). A v1 é **referência de lógica que funciona**, não de estrutura — ver `docs/reference-v1.md`. O inspetor de bateria e o catálogo MIDI da v1 **não** existem aqui.
+Nasceu como reescrita do `music-analyzer` (v1), aposentada no corte (F6). O inspetor de bateria e o catálogo MIDI da v1 **não** existem aqui ([ADR 0001](docs/decisions/0001-repo-novo-e-escopo.md)).
 
 ## Onde está cada coisa
 
@@ -17,12 +17,12 @@ Guia para o Claude Code (e humanos) trabalhando neste repositório. Leia inteiro
 | Decisões de arquitetura (e o porquê) | `docs/decisions/` (ADRs) |
 | Design: tokens, componentes, telas | `docs/design/README.md` |
 | **Projeto de design (fonte da verdade visual)** | Painel da direção **Impresso** (Design artifact): https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1 — páginas `Telas · Impresso` (celular, em pé e deitado), `PC · Impresso` e `Movimento`; decisões e porquês em `docs/design/exploracao-identidade.md` |
-| Lógica da v1 a portar | `docs/reference-v1.md` |
+| Histórico: de onde veio cada lógica da v1 | `docs/reference-v1.md` (só consulta; a v1 foi aposentada) |
 | Prompt padrão das sessões | `docs/SESSION_PROMPT.md` |
 | Abrir e ler issues (tipos, labels, templates) | `docs/issues.md` + `.github/ISSUE_TEMPLATE/` |
 | Instalar (instalador `.exe`), atualizar, parar, rollback, logs (produção) | `docs/operacao.md` |
 
-## Arquitetura (alvo)
+## Arquitetura
 
 ```
 backend/   FastAPI + SQLAlchemy 2 + Alembic (SQLite) — Python 3.12, deps via uv

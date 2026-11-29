@@ -1,4 +1,4 @@
-/* Desktop */
+/* PC */
 .topbar {
   position: sticky;
   top: 0;
@@ -24,88 +24,22 @@
   text-decoration: none;
 }
 
-.topnav {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.toplink {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 14px;
-  border: var(--stroke) solid transparent;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.toplink:hover {
-  border-color: var(--ink);
-}
-
-.topActive,
-.topActive:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--on-ink);
-}
-
-.home:focus-visible,
-.toplink:focus-visible,
-.tab:focus-visible {
+.home:focus-visible {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
-/* Celular */
-.mobileBrand {
-  padding: var(--space-3) var(--space-4) 0;
+/* Adicionar: tinta cheia com moldura (painel). No celular, 56px na linha de pé. */
+.add {
+  min-height: var(--foot-row-height);
+  padding: 0 18px;
+  font-size: 17px;
+  flex: none;
 }
 
-.bottomnav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: var(--z-nav);
-  display: flex;
-  height: calc(var(--bottomnav-height) + env(safe-area-inset-bottom));
-  padding: 0 var(--space-2) env(safe-area-inset-bottom);
-  background: var(--bg);
-  border-top: var(--stroke) solid var(--ink);
-}
-
-.tab {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.tabIcon {
-  width: 56px;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tabLabel {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.tabActive .tabIcon {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-.tabActive .tabLabel {
-  font-weight: 900;
+/* Na topbar a moldura cabe nos 60px: 44 + 6 de deslocamento. */
+.topAdd {
+  min-height: var(--touch-min);
+  margin-left: var(--space-2);
+  font-size: 15px;
 }

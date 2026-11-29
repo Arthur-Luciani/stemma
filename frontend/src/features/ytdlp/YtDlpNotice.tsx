@@ -52,7 +52,7 @@ export function YtDlpChip() {
   );
 }
 
-/** Celular: faixa fina no topo do Descobrir e da Biblioteca. */
+/** Celular: faixa fina no topo da Biblioteca (ADR 0020). */
 export function YtDlpBanner() {
   const notice = useNotice();
   if (!notice.show) return null;

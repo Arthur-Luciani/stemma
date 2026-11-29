@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import type { Session } from '../../api/types';
 import { NotFound } from '../../app/RouteError';
 import { useUrlParam } from '../../app/useUrlParam';
+import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { ButtonLink } from '../../ui/Button';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
@@ -52,7 +53,7 @@ export function MixerPage() {
           title={strings.mixer.notReady}
           body={strings.mixer.notReadyBody}
           action={
-            <ButtonLink to={`/sessions/${session.id}`} variant="primary">
+            <ButtonLink to={sessionPath(session.id)} variant="primary">
               {strings.mixer.openSession}
             </ButtonLink>
           }

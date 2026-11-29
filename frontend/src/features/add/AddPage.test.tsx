@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import type { SessionCreate } from '../../api/types';
-import { makeJob, makeResult, makeSession, sessionList } from '../../test/fixtures';
+import { makeJob, makeResult, makeSession } from '../../test/fixtures';
 import { nth } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -25,21 +25,45 @@ async function search(text: string) {
   await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar música' }), `${text}{Enter}`);
 }
 
-describe('Descobrir', () => {
-  it('vazio mostra "Continuar de onde parou" com as sessões recentes', async () => {
-    const ready = makeSession({ title: 'Do It', artist: 'Nelly Furtado' });
-    const draft = makeSession({ title: 'The Trooper', state: 'draft' });
-    server.use(http.get('*/api/sessions', () => HttpResponse.json(sessionList([ready, draft]))));
-    renderApp('/');
-    const recent = await screen.findByRole('region', { name: 'Continuar de onde parou' });
-    expect(within(recent).getByRole('link', { name: /Do It/ })).toHaveAttribute(
-      'href',
-      `/sessions/${ready.id}/mix`,
-    );
-    expect(within(recent).getByRole('link', { name: /The Trooper/ })).toHaveAttribute(
-      'href',
-      `/sessions/${draft.id}`,
-    );
+describe('Adicionar', () => {
+  it('celular: abre pelo Adicionar da Biblioteca; buscar não empilha e o back volta', async () => {
+    searchReturns();
+    const { router } = renderApp('/');
+    await userEvent.click(await screen.findByRole('link', { name: 'Adicionar' }));
+    expect(await screen.findByRole('heading', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/add');
+
+    await search('basket case');
+    await screen.findByRole('list', { name: 'Resultados da busca' });
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Buscar música' }));
+    await search('trooper');
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?q=trooper');
+    });
+
+    // Back do Android: uma vez só, direto para a Biblioteca.
+    await router.navigate(-1);
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('celular: o ‹ volta para a Biblioteca', async () => {
+    const { router } = renderApp('/');
+    await userEvent.click(await screen.findByRole('link', { name: 'Adicionar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Voltar para a biblioteca' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(router.state.historyAction).toBe('POP');
+  });
+
+  it('celular: aberto direto (sem histórico), o ‹ troca o /add pela Biblioteca', async () => {
+    const direct = renderApp('/add').router;
+    await userEvent.click(await screen.findByRole('button', { name: 'Voltar para a biblioteca' }));
+    await waitFor(() => {
+      expect(direct.state.location.pathname).toBe('/');
+    });
+    expect(direct.state.historyAction).toBe('REPLACE');
   });
 
   it('celular: buscar → escolher → confirmar no sheet → Separar', async () => {
@@ -68,8 +92,10 @@ describe('Descobrir', () => {
       http.get('*/api/jobs', () =>
         HttpResponse.json({ items: [makeJob({ eta_s: 95 }, { title: 'Tom Sawyer' })] }),
       ),
+      http.get('*/api/sessions/:id', () => HttpResponse.json({ ...session, state: 'queued' })),
     );
     const { router } = renderApp('/');
+    await userEvent.click(await screen.findByRole('link', { name: 'Adicionar' }));
 
     await search('basket case');
     expect(router.state.location.search).toBe('?q=basket+case');
@@ -99,10 +125,15 @@ describe('Descobrir', () => {
         source_url: 'https://www.youtube.com/watch?v=live',
       }),
     ]);
+    // Separar abre a tela da música no lugar do Adicionar (ADR 0020), sem "Acompanhar".
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
     });
-    expect(router.state.location.search).toBe('?q=basket+case');
+    expect(screen.queryByRole('link', { name: 'Acompanhar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // O back volta direto para a Biblioteca (o pick e o /add saíram do histórico).
+    await router.navigate(-1);
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it('desktop: card do passo 2 com "já usado"; fila livre começa agora', async () => {
@@ -110,7 +141,7 @@ describe('Descobrir', () => {
     server.use(
       http.get('*/api/artists', () => HttpResponse.json([{ name: 'Green Day', sessions: 3 }])),
     );
-    renderApp('/?q=basket', { desktop: true });
+    renderApp('/add?q=basket', { desktop: true });
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
     await userEvent.click(nth(within(list).getAllByRole('button'), 0));
     expect(await screen.findByText('Passo 2 de 2')).toBeInTheDocument();
@@ -121,13 +152,13 @@ describe('Descobrir', () => {
 
   it('link colado já vem escolhido', async () => {
     searchReturns([makeResult()]);
-    renderApp('/?q=https%3A%2F%2Fyoutu.be%2Fabc', { desktop: true });
+    renderApp('/add?q=https%3A%2F%2Fyoutu.be%2Fabc', { desktop: true });
     expect(await screen.findByText('Passo 2 de 2')).toBeInTheDocument();
   });
 
   it('regressão: link colado no celular — fechar o sheet não reabre sozinho', async () => {
     searchReturns([makeResult()]);
-    const { router } = renderApp('/?q=https%3A%2F%2Fyoutu.be%2Fabc');
+    const { router } = renderApp('/add?q=https%3A%2F%2Fyoutu.be%2Fabc');
     expect(
       await screen.findByRole('dialog', { name: 'Confirme artista e título' }),
     ).toBeInTheDocument();
@@ -153,9 +184,12 @@ describe('Descobrir', () => {
         HttpResponse.json(makeJob({ state: 'queued', position: 1 }, session), { status: 201 }),
       ),
     );
-    renderApp('/?q=https%3A%2F%2Fyoutu.be%2Fabc', { desktop: true });
+    const { router } = renderApp('/add?q=https%3A%2F%2Fyoutu.be%2Fabc', { desktop: true });
     await userEvent.click(await screen.findByRole('button', { name: 'Separar' }));
     expect(await screen.findByText('ST-060 entrou na fila')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText('Passo 2 de 2')).not.toBeInTheDocument();
     expect(created).toBe(1);
@@ -170,7 +204,7 @@ describe('Descobrir', () => {
         apiError(409, 'session_not_draft', 'A sessão não é mais um rascunho.'),
       ),
     );
-    renderApp('/?q=basket', { desktop: true });
+    renderApp('/add?q=basket', { desktop: true });
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
     await userEvent.click(nth(within(list).getAllByRole('button'), 0));
     await userEvent.click(await screen.findByRole('button', { name: 'Separar' }));
@@ -181,11 +215,13 @@ describe('Descobrir', () => {
       'href',
       `/sessions/${session.id}`,
     );
+    // Rascunho: fica no Adicionar (o toast leva para a sessão).
+    expect(screen.getByRole('heading', { name: 'Adicionar' })).toBeInTheDocument();
   });
 
   it('nenhum resultado', async () => {
     searchReturns([]);
-    renderApp('/?q=basket%20cse');
+    renderApp('/add?q=basket%20cse');
     expect(await screen.findByText('Nada para “basket cse”')).toBeInTheDocument();
   });
 
@@ -199,7 +235,7 @@ describe('Descobrir', () => {
           : HttpResponse.json({ items: results });
       }),
     );
-    renderApp('/?q=basket');
+    renderApp('/add?q=basket');
     expect(await screen.findByText('YouTube indisponível')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('list', { name: 'Resultados da busca' })).toBeInTheDocument();
@@ -209,7 +245,7 @@ describe('Descobrir', () => {
     server.use(
       http.get('*/api/search', () => apiError(422, 'video_unavailable', 'Vídeo indisponível.')),
     );
-    renderApp('/?q=https%3A%2F%2Fyoutu.be%2Fx');
+    renderApp('/add?q=https%3A%2F%2Fyoutu.be%2Fx');
     expect(await screen.findByText('Vídeo indisponível.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
   });

@@ -43,7 +43,7 @@ O `AudioEngine` nascia e morria com o mixer: sair para a Biblioteca ou o Descobr
 **Pegadinhas**
 - `player` é singleton de módulo: teste que monta o app precisa começar com ele fechado (`test/setup.ts` já faz `player.close()`); teste de "recarregar a página" chama `player.close()` à mão.
 - `useAudioEngine` devolve `engine: null` enquanto o snapshot é de outra sessão (o efeito de `open` ainda não rodou), então a view nunca ganha o engine da música anterior.
-- A pílula de processamento sobe pelo `--player-offset`, definido em `.withBar` do `AppLayout`; ao mudar a altura da barrinha, mude lá e em `AppLayout.module.css` (padding do conteúdo).
+- A pílula de processamento sobe pelo `--player-offset`, definido em `.withBar` do `AppLayout`; ao mudar a altura da barrinha, mude lá e em `AppLayout.module.css` (padding do conteúdo). *Mudou na [0020](0020-navegacao-biblioteca-inicial.md): a pílula fica na linha de pé e a barrinha sobe pelo `--foot-offset`.*
 - `--z-dock` passou de 20 para 21 e `--z-player` é 20 (pílula/dock ficam acima da barrinha, como no design).
 - Não rode `prettier --write` em `frontend/src/api/` (arquivos gerados): reformata e o CI acusa drift do `gen:api`.
 

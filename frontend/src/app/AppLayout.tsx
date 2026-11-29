@@ -11,46 +11,56 @@ import { cx } from '../ui/cx';
 import { ToastProvider } from '../ui/Toast';
 import { useIsDesktop } from '../ui/useMediaQuery';
 import styles from './AppLayout.module.css';
-import { BottomNav, Topbar } from './Navigation';
+import { AddButton, Topbar } from './Navigation';
 import type { RouteHandle } from './routes';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useLiveEvents } from './useLiveEvents';
 
-/** Casca do app: navegação, conteúdo da rota, processamento, aviso de versão nova e toasts. */
+/**
+ * Casca do app (ADR 0020): topbar no PC; no celular, sem bottom nav, uma linha de pé com a pílula
+ * de processamento e, na Biblioteca, o Adicionar. A barrinha fica acima da linha.
+ */
 export function AppLayout() {
   useLiveEvents();
   const isDesktop = useIsDesktop();
-  const fullscreen = useMatches().some((m) => (m.handle as RouteHandle | undefined)?.fullscreen);
-  const chrome = isDesktop || !fullscreen;
-  // Aviso de versão nova no celular: só no topo do Descobrir e da Biblioteca.
-  const onDiscover = useMatch('/') !== null;
-  const onLibrary = useMatch('/sessions') !== null;
-  const onHome = onDiscover || onLibrary;
+  const handles = useMatches().map((m) => m.handle as RouteHandle | undefined);
+  const fullscreen = handles.some((h) => h?.fullscreen);
+  // A Biblioteca é a tela inicial: é nela que ficam o Adicionar e os avisos do celular.
+  const home = handles.some((h) => h?.home);
   // O mixer já tem o transporte: a barrinha só aparece fora dele.
   const inMixer = useMatch('/sessions/:id/mix') !== null;
   const playerOpen = usePlayerSnapshot().sessionId !== null;
   const withBar = playerOpen && !inMixer;
 
   return (
-    <ToastProvider>
-      <UpdatePrompt />
-      <div
-        className={cx(
-          isDesktop ? styles.desktop : fullscreen ? styles.fullscreen : styles.mobile,
-          withBar && styles.withBar,
-        )}
-      >
+    // A casca envolve o ToastProvider para os toasts herdarem os offsets da linha e da barrinha.
+    <div
+      className={cx(
+        isDesktop ? styles.desktop : fullscreen ? styles.fullscreen : styles.mobile,
+        withBar && styles.withBar,
+      )}
+    >
+      <ToastProvider>
+        <UpdatePrompt />
         {isDesktop && <Topbar />}
-        {!isDesktop && onHome && <UpdateBanner />}
-        {!isDesktop && onHome && <YtDlpBanner />}
+        {!isDesktop && home && <UpdateBanner />}
+        {!isDesktop && home && <YtDlpBanner />}
         <main className={styles.main}>
           <Outlet />
         </main>
-        {isDesktop ? <ProcessingDock /> : chrome && <ProcessingPill />}
-        {!isDesktop && chrome && <BottomNav />}
+        {isDesktop ? (
+          <ProcessingDock />
+        ) : (
+          !fullscreen && (
+            <div className={styles.footRow}>
+              <ProcessingPill />
+              {home && <AddButton />}
+            </div>
+          )
+        )}
         <MiniPlayer hidden={inMixer} />
-      </div>
-      <UpdateSheet />
-    </ToastProvider>
+        <UpdateSheet />
+      </ToastProvider>
+    </div>
   );
 }

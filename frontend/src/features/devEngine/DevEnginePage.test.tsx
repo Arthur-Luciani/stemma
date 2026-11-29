@@ -80,7 +80,7 @@ describe('/dev/engine', () => {
     expect(screen.getByText(/"thresholdMs": 30/)).toBeInTheDocument();
 
     // Sair da página não solta o áudio: o engine é do player do app.
-    await router.navigate('/sessions');
+    await router.navigate('/');
     expect(contexts[0]?.state).toBe('running');
     player.close();
     expect(contexts[0]?.state).toBe('closed');

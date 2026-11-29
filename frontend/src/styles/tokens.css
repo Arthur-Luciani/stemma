@@ -97,7 +97,8 @@
 
   /* Layout */
   --topbar-height: 60px;
-  --bottomnav-height: 64px;
+  --foot-row-height: 56px;
+  --foot-gap: 12px;
   --content-max: 1200px;
   --z-player: 20;
   --z-dock: 21;

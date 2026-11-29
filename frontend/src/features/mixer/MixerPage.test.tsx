@@ -195,7 +195,7 @@ describe('Mixer', () => {
       const { router } = await openDesktop(`/sessions/${session.id}/mix`);
       expect(screen.queryByRole('region', { name: 'Player' })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
-      await router.navigate('/sessions');
+      await router.navigate('/');
       return { session, router };
     }
 

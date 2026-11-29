@@ -132,7 +132,7 @@ describe('Processamento', () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    const { router } = renderApp('/sessions');
+    const { router } = renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Abrir processamento' }));
     const sheet = screen.getByRole('dialog', { name: 'Processamento' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Descartar' }));
@@ -152,7 +152,7 @@ describe('Processamento', () => {
 
   it('sem jobs, nada aparece', async () => {
     renderApp('/', { desktop: true });
-    await screen.findByRole('heading', { name: 'O que vamos separar hoje?' });
+    await screen.findByRole('heading', { name: 'Biblioteca' });
     expect(screen.queryByRole('region', { name: 'Processamento' })).not.toBeInTheDocument();
   });
 });

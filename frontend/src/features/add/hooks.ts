@@ -1,13 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import {
-  createSession,
-  listSessions,
-  processSession,
-  search,
-  searchArtists,
-} from '../../api/endpoints';
+import { createSession, processSession, search, searchArtists } from '../../api/endpoints';
 import type { Job, SearchResult, Session } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { applyNewJob } from '../session/hooks';
@@ -20,14 +14,6 @@ export function useSearch(q: string) {
     // Resultado de busca não muda em minutos; evita bater no YouTube ao voltar para a tela.
     staleTime: 10 * 60_000,
     retry: false,
-  });
-}
-
-export function useRecentSessions() {
-  return useQuery({
-    queryKey: queryKeys.sessionList({ sort: 'newest', limit: 5 }),
-    queryFn: ({ signal }) => listSessions({ sort: 'newest', limit: 5 }, signal),
-    select: (data) => data.items,
   });
 }
 

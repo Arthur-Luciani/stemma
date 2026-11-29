@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { isApiError } from '../../api/client';
-import type { SearchResult, Session } from '../../api/types';
+import type { SearchResult } from '../../api/types';
+import { useGoBack } from '../../app/useGoBack';
 import { useUrlParam } from '../../app/useUrlParam';
-import { MobileBrand } from '../../app/Navigation';
-import { mixPath, sessionPath } from '../../lib/session';
+import { isLink } from '../../lib/links';
+import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
@@ -14,53 +15,13 @@ import { EmptyState, ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
-import styles from './DiscoverPage.module.css';
+import styles from './AddPage.module.css';
 import { suggestsYtDlpUpdate } from '../ytdlp/status';
 import { YtDlpHint } from '../ytdlp/YtDlpHint';
-import { useRecentSessions, useSearch } from './hooks';
+import { useSearch } from './hooks';
 import { IdentityForm } from './IdentityForm';
 import { SearchBox } from './SearchBox';
 import { Thumbnail } from './Thumbnail';
-
-const isLink = (q: string) => /^https?:\/\//i.test(q.trim());
-
-function StemBars() {
-  return (
-    <span className={styles.bars} aria-hidden="true">
-      <span />
-      <span />
-      <span />
-      <span />
-    </span>
-  );
-}
-
-function RecentSessions() {
-  const { data } = useRecentSessions();
-  if (!data || data.length === 0) return null;
-  const target = (s: Session) => (s.state === 'ready' ? mixPath(s.id) : sessionPath(s.id));
-  return (
-    <section className={styles.recent} aria-labelledby="recent-title">
-      <h2 id="recent-title" className={styles.sectionTitle}>
-        {strings.discover.recentTitle}
-      </h2>
-      <ul className={styles.recentList}>
-        {data.map((session) => (
-          <li key={session.id}>
-            <Link to={target(session)} className={styles.recentItem}>
-              <StemBars />
-              <span className={styles.recentText}>
-                <span className={styles.recentTitle}>{session.title}</span>
-                <span className={styles.recentArtist}>{session.artist}</span>
-              </span>
-              <Icon name="chevron_right" className={styles.chevron} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 function ResultList({
   results,
@@ -76,10 +37,10 @@ function ResultList({
   return (
     <>
       <div className={styles.count}>
-        {strings.discover.results(results.length)}
-        {!isDesktop && ` · ${strings.discover.resultsTapHint}`}
+        {strings.add.results(results.length)}
+        {!isDesktop && ` · ${strings.add.resultsTapHint}`}
       </div>
-      <ul className={styles.results} aria-label={strings.discover.resultsLabel}>
+      <ul className={styles.results} aria-label={strings.add.resultsLabel}>
         {results.map((result, index) => (
           <li key={result.source_url}>
             <button
@@ -106,9 +67,14 @@ function ResultList({
   );
 }
 
-/** Descobrir: buscar (ou colar link) → escolher → confirmar identidade → Separar. */
-export function DiscoverPage() {
+/**
+ * `/add` (ADR 0020): buscar (ou colar link) → escolher → confirmar identidade → Separar → tela da
+ * música. A busca troca a entrada do histórico: o back volta para a Biblioteca.
+ */
+export function AddPage() {
   const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
+  const goBack = useGoBack();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const [pick, setPick, clearPick] = useUrlParam('pick');
@@ -134,12 +100,26 @@ export function DiscoverPage() {
       void search.refetch();
       return;
     }
-    setParams({ q: next });
+    setParams({ q: next }, { replace: true });
   };
 
   const onClear = () => {
-    setParams({});
+    setParams({}, { replace: true });
   };
+
+  // Separou: fecha a escolha (o back do pick, no celular) e só então troca o /add pela tela da
+  // música. Assim o histórico fica Biblioteca → música, e o back dela volta para a Biblioteca.
+  const separated = useRef<string | null>(null);
+  const onSeparated = (sessionId?: string) => {
+    separated.current = sessionId ?? null;
+    clearPick();
+  };
+  useEffect(() => {
+    const id = separated.current;
+    if (id === null || pick !== null) return;
+    separated.current = null;
+    void navigate(sessionPath(id), { replace: true });
+  }, [pick, navigate]);
 
   const select = (index: number) => {
     // No desktop a escolha só troca o card; no celular abre o sheet (o back fecha).
@@ -148,7 +128,7 @@ export function DiscoverPage() {
 
   let body: ReactNode;
   if (!q) {
-    body = <RecentSessions />;
+    body = null;
   } else if (search.isPending) {
     body = <SkeletonList rows={3} label={strings.app.loading} />;
   } else if (search.isError) {
@@ -157,8 +137,8 @@ export function DiscoverPage() {
     const outdated = isApiError(search.error) && suggestsYtDlpUpdate(search.error.code);
     body = (
       <ErrorState
-        title={linkError ? strings.discover.linkErrorTitle : strings.discover.unavailableTitle}
-        body={linkError || outdated ? search.error.message : strings.discover.unavailableBody}
+        title={linkError ? strings.add.linkErrorTitle : strings.add.unavailableTitle}
+        body={linkError || outdated ? search.error.message : strings.add.unavailableBody}
         action={
           linkError ? undefined : (
             <div className={styles.errorActions}>
@@ -176,7 +156,7 @@ export function DiscoverPage() {
       />
     );
   } else if (results && results.length === 0) {
-    body = <EmptyState title={strings.discover.emptyTitle(q)} body={strings.discover.emptyBody} />;
+    body = <EmptyState title={strings.add.emptyTitle(q)} body={strings.add.emptyBody} />;
   } else if (results) {
     body = (
       <ResultList
@@ -190,10 +170,20 @@ export function DiscoverPage() {
 
   return (
     <div className={styles.page}>
-      {!isDesktop && !q && <MobileBrand />}
       <div className={styles.columns}>
         <div className={styles.main}>
-          {(isDesktop || !q) && <h1 className={styles.title}>{strings.discover.title}</h1>}
+          <div className={styles.head}>
+            {!isDesktop && (
+              <Button
+                variant="ghost"
+                icon="chevron_left"
+                iconOnly
+                label={strings.nav.backToLibrary}
+                onClick={goBack}
+              />
+            )}
+            <h1 className={styles.title}>{strings.add.title}</h1>
+          </div>
           <SearchBox query={q} onSearch={onSearch} onClear={onClear} />
           {body}
         </div>
@@ -203,7 +193,7 @@ export function DiscoverPage() {
               key={picked.source_url}
               result={picked}
               variant="card"
-              onSeparated={clearPick}
+              onSeparated={onSeparated}
             />
           </aside>
         )}
@@ -215,7 +205,7 @@ export function DiscoverPage() {
               key={picked.source_url}
               result={picked}
               variant="sheet"
-              onSeparated={clearPick}
+              onSeparated={onSeparated}
             />
           )}
         </BottomSheet>

@@ -3,52 +3,77 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import { stubAudioGlobals } from '../test/audio';
-import { makeMix, makeSession } from '../test/fixtures';
+import { makeMix, makeSession, makeSystemUpdate } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { apiError, server } from '../test/server';
 import { FakeWebSocket } from '../test/websocket';
 
 describe('rotas e layout', () => {
-  it('celular: Descobrir com bottom nav; Mixer sem sessão aberta leva à Biblioteca', async () => {
+  it('celular: a Biblioteca é a tela inicial, sem bottom nav; Adicionar no pé', async () => {
     renderApp('/');
-    expect(
-      await screen.findByRole('heading', { name: 'O que vamos separar hoje?' }),
-    ).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
-    expect(within(nav).getByRole('link', { name: 'Descobrir' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(within(nav).getByRole('link', { name: 'Mixer' })).toHaveAttribute('href', '/sessions');
+    expect(await screen.findByRole('heading', { name: 'Biblioteca' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mixer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Descobrir' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Adicionar' })).toHaveAttribute('href', '/add');
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
   });
 
-  it('desktop: topbar; o Mixer aponta para a última sessão aberta', async () => {
+  it('celular: o Adicionar só aparece na Biblioteca', async () => {
+    const session = makeSession({ title: 'Do It', state: 'draft' });
+    server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(session)));
+    renderApp(`/sessions/${session.id}`);
+    expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Adicionar' })).not.toBeInTheDocument();
+  });
+
+  it('desktop: topbar sem abas, com logo para a Biblioteca e Adicionar', async () => {
     const session = makeSession({ title: 'Do It', code: 'ST-042' });
     server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(session)));
     renderApp(`/sessions/${session.id}`, { desktop: true });
     expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
-    expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Mixer' })).toHaveAttribute(
-      'href',
-      `/sessions/${session.id}/mix`,
+    const topbar = screen.getByRole('banner');
+    expect(within(topbar).queryByRole('navigation')).not.toBeInTheDocument();
+    expect(within(topbar).queryByRole('link', { name: 'Mixer' })).not.toBeInTheDocument();
+    expect(
+      within(topbar).getByRole('link', { name: 'Stemma: ir para a Biblioteca' }),
+    ).toHaveAttribute('href', '/');
+    expect(within(topbar).getByRole('link', { name: 'Adicionar' })).toHaveAttribute('href', '/add');
+  });
+
+  it('/sessions (a Biblioteca antiga) vai para / mantendo busca, filtro e ordem', async () => {
+    const { router } = renderApp('/sessions?f=ready&q=nelly&sort=title');
+    expect(await screen.findByRole('heading', { name: 'Biblioteca' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('?f=ready&q=nelly&sort=title');
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('celular: os avisos do topo (versão nova, yt-dlp) saem só na Biblioteca', async () => {
+    server.use(
+      http.get('*/api/system/update', () =>
+        HttpResponse.json(makeSystemUpdate({ latest_version: '1.5.1', available: true })),
+      ),
     );
+    const { router } = renderApp('/');
+    expect(await screen.findByText('Stemma v1.5.1 disponível')).toBeInTheDocument();
+    await router.navigate('/add');
+    expect(await screen.findByRole('heading', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(screen.queryByText('Stemma v1.5.1 disponível')).not.toBeInTheDocument();
   });
 
   it('abre o /ws uma vez', async () => {
     renderApp('/');
-    await screen.findByRole('heading', { name: 'O que vamos separar hoje?' });
+    await screen.findByRole('heading', { name: 'Biblioteca' });
     expect(FakeWebSocket.instances.filter((s) => !s.closed)).toHaveLength(1);
     expect(FakeWebSocket.latest().url).toMatch(/\/ws$/);
   });
 
-  it('rota inexistente mostra 404 com volta para Descobrir', async () => {
+  it('rota inexistente mostra 404 com volta para a Biblioteca', async () => {
     renderApp('/nada/aqui');
     expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Ir para Descobrir' }));
-    expect(
-      await screen.findByRole('heading', { name: 'O que vamos separar hoje?' }),
-    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Ir para a Biblioteca' }));
+    expect(await screen.findByRole('heading', { name: 'Biblioteca' })).toBeInTheDocument();
   });
 
   it('sessão que não existe mostra 404', async () => {
@@ -59,7 +84,7 @@ describe('rotas e layout', () => {
     expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
   });
 
-  it('celular: o mixer é tela cheia, sem bottom nav nem pílula', async () => {
+  it('celular: o mixer é tela cheia, sem a linha de pé (Adicionar)', async () => {
     stubAudioGlobals();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const session = makeSession({ title: 'Do It', code: 'ST-042' });
@@ -72,9 +97,7 @@ describe('rotas e layout', () => {
     );
     renderApp(`/sessions/${session.id}/mix`);
     expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('navigation', { name: 'Navegação principal' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Adicionar' })).not.toBeInTheDocument();
     vi.restoreAllMocks();
   });
 });

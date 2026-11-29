@@ -8,7 +8,7 @@ import styles from './SessionHeader.module.css';
 /** "Voltar para a biblioteca", acima do cabeçalho (fora do cartão com moldura). */
 export function SessionBack() {
   return (
-    <ButtonLink to="/sessions" variant="ghost" size="sm" icon="arrow_back" className={styles.back}>
+    <ButtonLink to="/" variant="ghost" size="sm" icon="arrow_back" className={styles.back}>
       {strings.session.back}
     </ButtonLink>
   );

@@ -45,8 +45,8 @@ export function SearchBox({ query, onSearch, onClear }: SearchBoxProps) {
       <input
         type="search"
         enterKeyHint="search"
-        aria-label={strings.discover.searchLabel}
-        placeholder={strings.discover.searchPlaceholder}
+        aria-label={strings.add.searchLabel}
+        placeholder={strings.add.searchPlaceholder}
         className={styles.input}
         value={draft}
         onChange={(event) => {
@@ -58,7 +58,7 @@ export function SearchBox({ query, onSearch, onClear }: SearchBoxProps) {
           variant="ghost"
           icon="close"
           iconOnly
-          label={strings.discover.clear}
+          label={strings.add.clear}
           onClick={() => {
             setDraft('');
             onClear();
@@ -68,11 +68,11 @@ export function SearchBox({ query, onSearch, onClear }: SearchBoxProps) {
         <Button
           variant="ghost"
           icon="content_paste"
-          aria-label={strings.discover.paste}
+          aria-label={strings.add.paste}
           className={styles.paste}
           onClick={() => void paste()}
         >
-          <span className={styles.pasteText}>{strings.discover.pasteHint}</span>
+          <span className={styles.pasteText}>{strings.add.pasteHint}</span>
         </Button>
       )}
     </form>

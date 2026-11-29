@@ -31,7 +31,8 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
    - #74 mixer simples (presets à vista e "Ir para");
    - #73 trechos com nome e loop preciso;
    - #75 Mixagem em tela cheia;
-   - #76 gerenciar presets (com solo salvo, que pede migration).
+   - #76 gerenciar presets (com solo salvo, que pede migration);
+   - #92 tela da música e mixer numa só: processando no esqueleto do mixer (depois da #74; direção na ADR 0020).
 5. **Celular em pé, o resto:** #82 "Escolher outro vídeo" e #83 Sobre em tela cheia.
 6. **#84 Celular deitado**: mixer, Trechos e Mixagem com desenho próprio; as outras telas só não podem quebrar.
 7. **#85 PC**: dividir em sub-issues antes de implementar (mixer; Biblioteca com fila e dock; Adicionar em painel; Sobre em diálogo).
@@ -48,12 +49,13 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 
 ## Checklist
 - [x] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria)
-- [ ] #67 navegação + ADR 0020
+- [x] #67 navegação + ADR 0020
 - [ ] #80 capa em painel de LED
 - [ ] #74 mixer simples no celular
 - [ ] #73 trechos com nome e loop preciso
 - [ ] #75 Mixagem em tela cheia
 - [ ] #76 gerenciar presets com solo salvo
+- [ ] #92 tela da música e mixer numa só
 - [ ] #82 "Escolher outro vídeo"
 - [ ] #83 Sobre em tela cheia / diálogo
 - [ ] #84 celular deitado

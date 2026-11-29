@@ -1,101 +1,40 @@
-import { NavLink, useMatch } from 'react-router';
+import { Link } from 'react-router';
 
 import { AboutButton, UpdateChip } from '../features/update/UpdateNotice';
 import { YtDlpChip } from '../features/ytdlp/YtDlpNotice';
-import { mixPath } from '../lib/session';
 import { strings } from '../strings';
+import { ButtonLink } from '../ui/Button';
 import { cx } from '../ui/cx';
-import { Icon } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
-import { useLastSession } from './lastSession';
 import styles from './Navigation.module.css';
 import { OpenOnPhone } from './OpenOnPhone';
 
-interface Destination {
-  to: string;
-  label: string;
-  icon: string;
-  active: boolean;
-}
-
-function useDestinations(): Destination[] {
-  const lastSession = useLastSession();
-  const onDiscover = useMatch('/') !== null;
-  const onMixer = useMatch('/sessions/:id/mix') !== null;
-  const onLibrary = useMatch('/sessions/*') !== null && !onMixer;
-  return [
-    { to: '/', label: strings.nav.discover, icon: 'travel_explore', active: onDiscover },
-    { to: '/sessions', label: strings.nav.library, icon: 'library_music', active: onLibrary },
-    {
-      // O Mixer é a última sessão aberta; sem nenhuma ainda, leva à Biblioteca para escolher.
-      to: lastSession ? mixPath(lastSession) : '/sessions',
-      label: strings.nav.mixer,
-      icon: 'tune',
-      active: onMixer,
-    },
-  ];
+/** Adicionar música (ADR 0020): ação, não aba. Topbar no PC; linha de pé da Biblioteca no celular. */
+export function AddButton({ className }: { className?: string }) {
+  return (
+    <ButtonLink to="/add" variant="primary" icon="add" framed className={cx(styles.add, className)}>
+      {strings.nav.add}
+    </ButtonLink>
+  );
 }
 
 /**
- * Topbar do desktop (60px): logo + Descobrir · Biblioteca · Mixer; à direita, o aviso de versão
- * nova do Stemma e "Abrir no celular".
+ * Topbar do PC (60px), sem abas (ADR 0020): logo (vai para a Biblioteca) e, à direita, o aviso de
+ * versão nova, Sobre, yt-dlp, "Abrir no celular" e Adicionar.
  */
 export function Topbar() {
-  const destinations = useDestinations();
   return (
     <header className={styles.topbar}>
-      <NavLink to="/" className={styles.home} aria-label={strings.nav.discover}>
+      <Link to="/" className={styles.home} aria-label={strings.nav.home}>
         <Logo size={28} />
-      </NavLink>
-      <nav aria-label={strings.nav.label} className={styles.topnav}>
-        {destinations.map((d) => (
-          <NavLink
-            key={d.label}
-            to={d.to}
-            aria-current={d.active ? 'page' : undefined}
-            className={cx(styles.toplink, d.active && styles.topActive)}
-          >
-            {d.label}
-          </NavLink>
-        ))}
-      </nav>
+      </Link>
       <div className={styles.topActions}>
         <UpdateChip />
         <AboutButton />
         <YtDlpChip />
         <OpenOnPhone />
+        <AddButton className={styles.topAdd} />
       </div>
     </header>
-  );
-}
-
-/** Logo no topo das telas do celular (o design mostra o lockup acima do título). */
-export function MobileBrand() {
-  return (
-    <div className={styles.mobileBrand}>
-      <Logo />
-    </div>
-  );
-}
-
-/** Bottom nav do celular, com safe area. */
-export function BottomNav() {
-  const destinations = useDestinations();
-  return (
-    <nav aria-label={strings.nav.label} className={styles.bottomnav}>
-      {destinations.map((d) => (
-        <NavLink
-          key={d.label}
-          to={d.to}
-          aria-current={d.active ? 'page' : undefined}
-          className={cx(styles.tab, d.active && styles.tabActive)}
-        >
-          <span className={styles.tabIcon}>
-            <Icon name={d.icon} filled={d.active} />
-          </span>
-          <span className={styles.tabLabel}>{d.label}</span>
-        </NavLink>
-      ))}
-    </nav>
   );
 }

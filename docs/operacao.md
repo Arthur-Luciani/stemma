@@ -36,7 +36,7 @@ No celular, o app avisa "Nova versão disponível" com o botão **Recarregar**.
 
 ### Atualizar pelo app (sem ir ao PC)
 
-Quando sai uma release nova (com o instalador já anexado), o app mostra **"vX.Y.Z disponível"**: um chip na topbar do desktop ou uma faixa no topo do Descobrir e da Biblioteca no celular. **Ver** abre a versão atual → nova, as novidades e o botão **Atualizar** (ADR 0015):
+Quando sai uma release nova (com o instalador já anexado), o app mostra **"vX.Y.Z disponível"**: um chip na topbar do desktop ou uma faixa no topo da Biblioteca no celular. **Ver** abre a versão atual → nova, as novidades e o botão **Atualizar** (ADR 0015):
 
 - o backend roda a tarefa agendada `\Stemma\Atualizar` (SYSTEM), que baixa o `Stemma-Setup-vX.Y.Z.exe` da Release, confere o SHA256 e o roda em modo silencioso. É a mesma atualização de rodar o `.exe` à mão, com backup e rollback;
 - o app fica fora do ar por ~1 min, mostra "Atualizando…" e volta sozinho. Depois aparece o "Recarregar" do PWA;

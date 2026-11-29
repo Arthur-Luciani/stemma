@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
 import { errorMessage } from '../../app/useErrorToast';
+import { addPath, isLink } from '../../lib/links';
 import { queuePositions } from '../../lib/session';
 import { strings } from '../../strings';
 import { BottomSheet, SheetAction } from '../../ui/BottomSheet';
@@ -88,6 +89,7 @@ function useInfiniteSentinel(onVisible: () => void, enabled: boolean) {
 /** Biblioteca: busca, filtros por estado com contagem, ordenação, tabela/cards, ações. */
 export function LibraryPage() {
   const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const filter = parseFilter(params.get('f'));
@@ -126,8 +128,15 @@ export function LibraryPage() {
 
   // Busca digitada → URL com debounce, sem empilhar histórico.
   const onSearchChange = (value: string) => {
-    setDraft(value);
     if (typingTimer.current !== null) clearTimeout(typingTimer.current);
+    // Link colado: é para adicionar, não para buscar aqui (ADR 0020). O Adicionar já escolhe o
+    // vídeo do link; o campo da Biblioteca não guarda o link.
+    if (isLink(value)) {
+      typingTimer.current = null;
+      void navigate(addPath(value.trim()));
+      return;
+    }
+    setDraft(value);
     typingTimer.current = setTimeout(() => {
       typingTimer.current = null;
       update({ q: value.trim() });
@@ -215,14 +224,27 @@ export function LibraryPage() {
         title={strings.library.emptyTitle}
         body={strings.library.emptyBody}
         action={
-          <ButtonLink to="/" variant="primary">
+          <ButtonLink to="/add" variant="primary" icon="add">
             {strings.library.emptyAction}
           </ButtonLink>
         }
       />
     );
   } else if (sessions.length === 0) {
-    body = <EmptyState title={strings.library.noMatchTitle} body={strings.library.noMatchBody} />;
+    // Buscou e não achou: talvez a música ainda não esteja aqui. A ponte leva ao YouTube.
+    body = (
+      <EmptyState
+        title={strings.library.noMatchTitle}
+        body={strings.library.noMatchBody}
+        action={
+          q ? (
+            <ButtonLink to={addPath(q)} variant="secondary" icon="travel_explore">
+              {strings.library.searchYouTube(q)}
+            </ButtonLink>
+          ) : undefined
+        }
+      />
+    );
   } else if (isDesktop) {
     const c = strings.library.columns;
     body = (
@@ -289,9 +311,11 @@ export function LibraryPage() {
             type="search"
             aria-label={strings.library.searchLabel}
             placeholder={
-              !isDesktop && counts
-                ? strings.library.searchIn(total)
-                : strings.library.searchPlaceholder
+              isDesktop
+                ? strings.library.searchPlaceholder
+                : counts
+                  ? strings.library.searchIn(total)
+                  : strings.library.searchOrPaste
             }
             className={styles.searchInput}
             value={draft}

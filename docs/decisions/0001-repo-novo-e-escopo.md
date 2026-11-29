@@ -10,3 +10,5 @@ Reescrever como **Stemma** num repositório novo. Escopo: busca/download, separa
 
 ## Consequências
 Histórico limpo e liberdade para corrigir a arquitetura. A v1 continua como referência de lógica (`docs/reference-v1.md`). Nenhum script de migração de dados.
+
+_Nota (2026-11-29): o corte foi fechado na F6 (desligar a v1 e arquivar o repositório ficaram como ações do usuário, com os passos no Handoff da F6). `docs/reference-v1.md` virou registro histórico._

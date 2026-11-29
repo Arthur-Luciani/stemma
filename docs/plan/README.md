@@ -1,5 +1,7 @@
 # Plano — Stemma v2
 
+> O plano da reescrita (F0–F6) terminou. O que vem depois segue por issues (`docs/issues.md`) ou por uma fase nova neste arquivo, quando o trabalho for grande (ex.: a UI Impresso).
+
 Reescrita do `music-analyzer` sem o inspetor de bateria ([ADR 0001](../decisions/0001-repo-novo-e-escopo.md)). Cada fase (ou subfase) é executada numa **sessão nova** do Claude Code usando o [prompt padrão](../SESSION_PROMPT.md).
 
 ## Status
@@ -17,7 +19,7 @@ Reescrita do `music-analyzer` sem o inspetor de bateria ([ADR 0001](../decisions
 | F5 Runtime, PWA e update | [F5-runtime-pwa.md](F5-runtime-pwa.md) | F4b | ✅ concluída — PR #16 (mergeado), release v1.3.0; ensaio real do critério passou para a F5b |
 | F5b Instalador | [F5b-instalador.md](F5b-instalador.md) | F5 | ✅ concluída — PRs #21 e #24 (mergeados), releases v1.4.0 e v1.4.1; rollback pelo `.exe` validado no ensaio da F5c (modo silencioso) |
 | F5c Atualizar pelo app | [F5c-atualizar-pelo-app.md](F5c-atualizar-pelo-app.md) | F5b | ✅ concluída — PR #29 (mergeado); critério com releases reais confirmado (atualizações pelo app até a v1.10.x) |
-| F6 Corte | [F6-corte.md](F6-corte.md) | F5c | ⬜ |
+| F6 Corte | [F6-corte.md](F6-corte.md) | F5c | ✅ concluída — v2 em uso diário desde a v1.4.x; desligar e arquivar a v1 são ações do usuário fora do repo (passos no Handoff) |
 
 Legenda: ⬜ não iniciada · 🟡 em andamento · ✅ concluída · ⛔ bloqueada
 

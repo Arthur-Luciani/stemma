@@ -1,5 +1,7 @@
 # Referência: lógica da v1 que vale portar
 
+> **Histórico.** O porte terminou e a v1 foi aposentada no corte ([F6](plan/F6-corte.md)). Este arquivo fica só para saber de onde veio cada lógica; não é leitura obrigatória das sessões.
+
 Repo: `Arthur-Luciani/music-analyzer` (local `C:\git\music-analyzer`), commit de referência `5a2f825`.
 
 **Porte a lógica, não a estrutura.** A v1 tem problemas de arquitetura documentados (god object `JobService`, cache em memória divergindo do banco, Demucs dentro do processo da API, paths absolutos no banco). Leia o trecho, entenda o comportamento e reescreva seguindo o `CLAUDE.md`.

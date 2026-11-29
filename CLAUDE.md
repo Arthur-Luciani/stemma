@@ -16,7 +16,7 @@ Guia para o Claude Code (e humanos) trabalhando neste repositório. Leia inteiro
 | Fase atual: escopo, checklist, critério de pronto, handoff | `docs/plan/F*.md` |
 | Decisões de arquitetura (e o porquê) | `docs/decisions/` (ADRs) |
 | Design: tokens, componentes, telas | `docs/design/README.md` |
-| **Projeto de design (fonte da verdade visual)** | Claude Design: https://claude.ai/design/p/e8a6b561-5c39-487b-8fb1-c0ff17dfed7b — arquivos `Stemma - Marca e Sistema`, `Stemma - Celular`, `Stemma - Desktop` |
+| **Projeto de design (fonte da verdade visual)** | Painel da direção **Impresso** (Design artifact): https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1 — páginas `Telas · Impresso` (celular, em pé e deitado), `PC · Impresso` e `Movimento`; decisões e porquês em `docs/design/exploracao-identidade.md` |
 | Lógica da v1 a portar | `docs/reference-v1.md` |
 | Prompt padrão das sessões | `docs/SESSION_PROMPT.md` |
 | Abrir e ler issues (tipos, labels, templates) | `docs/issues.md` + `.github/ISSUE_TEMPLATE/` |

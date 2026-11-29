@@ -7,7 +7,7 @@ Cole no início de **toda** sessão nova do Claude Code neste repo. Troque `<FAS
 ```
 Vamos trabalhar no Stemma.
 
-1. Leia o CLAUDE.md, docs/plan/README.md e docs/plan/<FASE>.md (inclusive o Handoff das fases anteriores que ela referencia). Se a fase envolver UI, leia também docs/design/README.md e consulte o projeto do Claude Design citado lá.
+1. Leia o CLAUDE.md, docs/plan/README.md e docs/plan/<FASE>.md (inclusive o Handoff das fases anteriores que ela referencia). Se a fase envolver UI, leia também docs/design/README.md e docs/design/exploracao-identidade.md e consulte o painel de design citado lá.
 2. Confira o estado real: git status, branch atual, último CI na main. Se algo divergir do que o plano diz, me avise antes de seguir.
 3. Entre em plan mode e me apresente o plano da sessão: o que vai fazer, em que ordem, quais arquivos vai criar/alterar e como vai verificar cada item do critério de pronto. Liste antes tudo o que for transversal.
 4. Depois que eu aprovar: crie uma branch, implemente com testes junto, rode lint/typecheck/testes localmente e mantenha o checklist da fase atualizado.

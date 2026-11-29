@@ -47,6 +47,13 @@ describe('Detalhe da sessão', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
   });
 
+  it('ativa sem o job na lista ainda: o chip diz o estado', async () => {
+    const session = makeSession({ state: 'queued', title: 'Basket Case' });
+    server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(session)));
+    renderApp(`/sessions/${session.id}`);
+    expect(await screen.findByText('Na fila')).toBeInTheDocument();
+  });
+
   it('falhou: mensagem do backend e Tentar de novo', async () => {
     const failed = makeSession({
       state: 'failed',

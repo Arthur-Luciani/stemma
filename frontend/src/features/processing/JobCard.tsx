@@ -62,6 +62,7 @@ function RunningCard({ job, compact, embedded }: JobCardProps) {
         <span className={styles.now}>{strings.processing.now}</span>
       </div>
       <div className={styles.name}>{displayName(job.session)}</div>
+      <ProgressBar value={pct} label={strings.processing.progressLabel} thin />
       <JobStages job={job} compact={compact} />
       <div className={styles.footer}>
         <span className={styles.eta}>{eta ? strings.processing.remaining(eta) : ''}</span>

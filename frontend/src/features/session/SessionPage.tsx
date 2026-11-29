@@ -10,6 +10,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { ErrorState } from '../../ui/EmptyState';
 import { Frame } from '../../ui/Frame';
 import { SkeletonList } from '../../ui/Skeleton';
+import { StatusChip } from '../../ui/StatusChip';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/toastContext';
 import { ArtistField } from '../discover/ArtistField';
@@ -80,6 +81,8 @@ function ActivePanel({ session }: { session: Session }) {
   const jobs = useProcessingJobs().filter(
     (job) => job.session_id === session.id && (job.state === 'running' || job.state === 'queued'),
   );
+  // O job ainda não chegou (fila recém-criada, /api/jobs carregando): o chip diz o estado.
+  if (jobs.length === 0) return <StatusChip state={session.state} progress={session.progress} />;
   return <ProcessingList jobs={jobs} embedded />;
 }
 

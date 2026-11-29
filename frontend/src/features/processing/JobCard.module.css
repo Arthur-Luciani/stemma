@@ -12,18 +12,19 @@
   padding: var(--space-3);
 }
 
-/* Na tela da música o cartão com moldura já tem a borda. */
-.embedded {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 .row {
   flex-direction: row;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+}
+
+/* Na tela da música o cartão com moldura já tem a borda. */
+.embedded,
+.row.embedded {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .compact.row {

@@ -57,8 +57,8 @@
 
 /* Celular sem a linha de pé (mixer): a tela ocupa tudo. */
 .fullscreen {
-  /* Toasts acima do transporte do mixer (136px do pé, como antes da ADR 0020). */
-  --foot-offset: 124px;
+  /* Toasts acima do transporte do mixer: 136px do pé (12 + 116 + 8), como antes da ADR 0020. */
+  --toast-lift: 116px;
 
   padding-top: env(safe-area-inset-top);
 }

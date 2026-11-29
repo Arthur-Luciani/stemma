@@ -129,13 +129,6 @@ export function LibraryPage() {
   // Busca digitada → URL com debounce, sem empilhar histórico.
   const onSearchChange = (value: string) => {
     if (typingTimer.current !== null) clearTimeout(typingTimer.current);
-    // Link colado: é para adicionar, não para buscar aqui (ADR 0020). O Adicionar já escolhe o
-    // vídeo do link; o campo da Biblioteca não guarda o link.
-    if (isLink(value)) {
-      typingTimer.current = null;
-      void navigate(addPath(value.trim()));
-      return;
-    }
     setDraft(value);
     typingTimer.current = setTimeout(() => {
       typingTimer.current = null;
@@ -321,6 +314,16 @@ export function LibraryPage() {
             value={draft}
             onChange={(event) => {
               onSearchChange(event.target.value);
+            }}
+            onPaste={(event) => {
+              // Link colado: é para adicionar, não para buscar aqui (ADR 0020). Só no colar: digitar
+              // uma URL letra a letra não pode sair da tela no meio. O Adicionar já escolhe o vídeo.
+              const text = event.clipboardData.getData('text');
+              if (!isLink(text)) return;
+              event.preventDefault();
+              if (typingTimer.current !== null) clearTimeout(typingTimer.current);
+              typingTimer.current = null;
+              void navigate(addPath(text.trim()));
             }}
           />
           {isDesktop && <kbd className={styles.kbd}>/</kbd>}

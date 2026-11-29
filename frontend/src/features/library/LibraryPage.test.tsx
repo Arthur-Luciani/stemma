@@ -248,6 +248,15 @@ describe('Biblioteca', () => {
     expect(router.state.location.search).toContain('q=https%3A%2F%2Fyoutu.be%2Fabc');
   });
 
+  it('digitar uma URL letra a letra não sai da Biblioteca no meio', async () => {
+    libraryReturns();
+    const { router } = renderApp('/');
+    const input = await screen.findByRole('searchbox', { name: 'Buscar na biblioteca' });
+    await userEvent.type(input, 'https://you');
+    expect(router.state.location.pathname).toBe('/');
+    expect(input).toHaveValue('https://you');
+  });
+
   it('vazia convida a adicionar', async () => {
     renderApp('/');
     expect(await screen.findByText('Nenhuma sessão ainda')).toBeInTheDocument();

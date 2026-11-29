@@ -10,7 +10,11 @@ export function useGoBack(fallback = '/') {
   const location = useLocation();
   const navigate = useNavigate();
   return useCallback(() => {
-    if (location.key !== 'default') void navigate(-1);
+    // O `idx` que o BrowserRouter guarda no history.state diz se há entrada do app atrás. A
+    // `location.key` não serve sozinha: um `replace` (busca do Adicionar) também troca a key.
+    const idx = (window.history.state as { idx?: number } | null)?.idx;
+    const inApp = idx !== undefined ? idx > 0 : location.key !== 'default';
+    if (inApp) void navigate(-1);
     else void navigate(fallback, { replace: true });
   }, [location.key, navigate, fallback]);
 }

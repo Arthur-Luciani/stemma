@@ -4,8 +4,8 @@
   right: var(--space-4);
   /* Acima da linha de pé e da barrinha (celular). */
   bottom: calc(
-    var(--foot-gap) + var(--foot-offset, 0px) + var(--player-offset, 0px) + var(--space-2) +
-      env(safe-area-inset-bottom)
+    var(--foot-gap) + var(--toast-lift, calc(var(--foot-offset, 0px) + var(--player-offset, 0px))) +
+      var(--space-2) + env(safe-area-inset-bottom)
   );
   z-index: var(--z-toast);
   display: flex;

@@ -57,6 +57,21 @@ describe('Adicionar', () => {
     expect(router.state.historyAction).toBe('POP');
   });
 
+  it('celular: aberto direto, o ‹ volta para a Biblioteca mesmo depois de buscar', async () => {
+    searchReturns();
+    // BrowserRouter: a primeira entrada do app tem idx 0 (o replace da busca não muda isso).
+    window.history.replaceState({ idx: 0 }, '');
+    const { router } = renderApp('/add');
+    await search('basket case');
+    await screen.findByRole('list', { name: 'Resultados da busca' });
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar para a biblioteca' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(router.state.historyAction).toBe('REPLACE');
+    window.history.replaceState(null, '');
+  });
+
   it('celular: aberto direto (sem histórico), o ‹ troca o /add pela Biblioteca', async () => {
     const direct = renderApp('/add').router;
     await userEvent.click(await screen.findByRole('button', { name: 'Voltar para a biblioteca' }));

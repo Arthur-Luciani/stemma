@@ -36,6 +36,8 @@ class SessionState(StrEnum):
 
 # Etapas do job de processamento, na ordem. O estado da sessão acompanha a etapa.
 PROCESS_STAGES: tuple[SessionState, ...] = (SessionState.DOWNLOADING, SessionState.SEPARATING)
+# Estados da sessão com job de processamento na fila ou rodando.
+ACTIVE_SESSION_STATES: tuple[SessionState, ...] = (SessionState.QUEUED, *PROCESS_STAGES)
 
 
 class JobKind(StrEnum):

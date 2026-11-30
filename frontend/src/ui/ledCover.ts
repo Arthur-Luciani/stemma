@@ -124,7 +124,8 @@ export function ledColors({ pixels, mode, lit, ranks, glow }: LedFrame): string[
     const rank = ranks?.[cell] ?? LED_COUNT;
     const on = mode === 'color' || (lit !== null && rank < lit);
     let rgb = on ? ledColor(r, g, b) : ledGray(r, g, b);
-    if (on && mode === 'gray' && glow && lit !== null) {
+    // Tudo aceso (100%), nada mais brilha: o painel assenta.
+    if (on && mode === 'gray' && glow && lit !== null && lit < LED_COUNT) {
       const f = glowAmount(rank, lit);
       if (f > 0)
         rgb = [

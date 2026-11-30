@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 
 from app.cli import main
@@ -15,10 +15,10 @@ from app.domain.enums import SessionState
 from app.domain.errors import AppError
 from app.pipeline.audio import Ffmpeg
 from app.services.cleanup import CleanupService
-from app.services.covers import CoverBackfillService
+from app.services.covers import CoverBackfillReport, CoverBackfillService
 from app.storage import Storage
 from tests.audio_fixtures import FFMPEG, color_png, needs_ffmpeg
-from tests.conftest import create_session
+from tests.conftest import create_session, open_db
 from tests.test_cleanup import cli_env
 
 __all__ = ["cli_env"]
@@ -29,11 +29,13 @@ class FakeFetcher:
 
     def __init__(self) -> None:
         self.urls: list[str] = []
+        self.dirs: list[Path] = []
         self.no_thumb: set[str] = set()
         self.errors: set[str] = set()
 
     def download_thumbnail(self, url: str, dest_dir: Path) -> Path | None:
         self.urls.append(url)
+        self.dirs.append(dest_dir)
         if url in self.errors:
             raise AppError("video_unavailable", "Vídeo indisponível.")
         if url in self.no_thumb:
@@ -87,7 +89,7 @@ def test_gera_a_capa_so_das_sessoes_sem_capa(
         assert len(base64.b64decode(cover)) == 16 * 16 * 3
         storage = Storage(migrated.storage_root)
         assert storage.resolve(Storage.cover_panel(session_id)).is_file()
-        # A pasta temporária da thumb não fica.
+        # O backfill não usa o `raw/` (é do job) e não deixa sobra.
         assert not storage.resolve(Storage.raw_dir(session_id)).exists()
     assert cover_of(db, com_capa) == "AAAA"
 
@@ -157,3 +159,43 @@ def test_cleanup_nao_apaga_o_painel_da_capa(
     CleanupService(db, storage, exports_keep=5, backups_keep=5).run(min_age_s=0)
 
     assert panel.exists()
+
+
+@needs_ffmpeg
+def test_nao_mexe_no_raw_de_um_job_que_comecou_no_meio(
+    client: TestClient, db: Session, migrated: Settings
+) -> None:
+    session_id = new_session(client, db, "corrida")
+    storage = Storage(migrated.storage_root)
+    # Um job começou depois da listagem e já baixou o áudio em `raw/`.
+    source = storage.resolve(Storage.raw_dir(session_id)) / "source.webm"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"audio")
+    fetcher = FakeFetcher()
+
+    make_service(db, migrated.storage_root, fetcher).run()
+
+    assert source.exists()
+    assert all(not d.exists() for d in fetcher.dirs)
+
+
+@needs_ffmpeg
+def test_sessao_excluida_no_meio_nao_para_o_backfill(
+    client: TestClient, db: Session, migrated: Settings
+) -> None:
+    some = new_session(client, db, "some")
+    fica = new_session(client, db, "fica")
+    service = make_service(db, migrated.storage_root, FakeFetcher())
+    sessions = service.pending()
+    # O app exclui a sessão depois da listagem (outra conexão).
+    with open_db(client) as other:
+        other.execute(delete(SessionModel).where(SessionModel.id == some))
+        other.commit()
+
+    report = CoverBackfillReport()
+    for session in sessions:
+        service._one(session, report)
+
+    assert len(report.generated) == 1
+    assert len(report.missing) == 1  # a excluída não grava nada
+    assert cover_of(db, fica) is not None

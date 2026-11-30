@@ -7,17 +7,19 @@ baixa só a thumb de novo, pelo yt-dlp, e passa pela mesma geração do pipeline
 
 import logging
 import shutil
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db.models import SessionModel
-from app.domain.enums import SessionState
+from app.domain.enums import ACTIVE_SESSION_STATES
 from app.domain.errors import AppError
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.cover import save_cover
@@ -25,8 +27,6 @@ from app.storage import Storage
 
 logger = logging.getLogger(__name__)
 
-# Sessões com job andando ganham a capa do próprio job.
-_BUSY_STATES = (SessionState.QUEUED, SessionState.DOWNLOADING, SessionState.SEPARATING)
 # Pausa entre uma sessão e outra, para não martelar o YouTube.
 DEFAULT_PAUSE_S = 1.0
 
@@ -66,7 +66,8 @@ class CoverBackfillService:
         """Sessões sem capa e sem job andando, das mais novas para as mais antigas."""
         query = (
             select(SessionModel)
-            .where(SessionModel.cover.is_(None), SessionModel.state.not_in(_BUSY_STATES))
+            # Sessões com job andando ganham a capa do próprio job.
+            .where(SessionModel.cover.is_(None), SessionModel.state.not_in(ACTIVE_SESSION_STATES))
             .order_by(SessionModel.created_at.desc())
             .limit(limit)
         )
@@ -85,19 +86,32 @@ class CoverBackfillService:
         return report
 
     def _one(self, session: SessionModel, report: CoverBackfillReport) -> None:
-        tmp = self.storage.resolve(Storage.raw_dir(session.id))
+        # Lidos antes: a sessão pode ser excluída pelo app enquanto a thumb baixa.
+        session_id, code, url = session.id, session.code, session.source_url
+        # Pasta própria (fora de `raw/`): um job que comece nesta sessão no meio do backfill
+        # usa o `raw/`, e apagá-lo levaria o áudio baixado.
+        tmp = Path(tempfile.mkdtemp(prefix="stemma-cover-"))
         try:
-            thumbnail = self.fetcher.download_thumbnail(session.source_url, tmp)
+            thumbnail = self.fetcher.download_thumbnail(url, tmp)
             if thumbnail is None:
-                logger.info("%s: o vídeo não tem thumb", session.code)
-                report.missing.append(session.code)
+                logger.info("%s: o vídeo não tem thumb", code)
+                report.missing.append(code)
                 return
-            session.cover = save_cover(self.storage, self.ffmpeg, session.id, thumbnail)
+            cover = save_cover(self.storage, self.ffmpeg, session_id, thumbnail)
+            updated = self.db.execute(
+                update(SessionModel)
+                .where(SessionModel.id == session_id, SessionModel.cover.is_(None))
+                .values(cover=cover)
+            )
             self.db.commit()
-            report.generated.append(session.code)
-        except (AppError, OSError, ValueError) as exc:
+            if updated.rowcount == 0:  # type: ignore[attr-defined]
+                logger.info("%s: excluída ou já com capa; nada gravado", code)
+                report.missing.append(code)
+                return
+            report.generated.append(code)
+        except (AppError, OSError, ValueError, SQLAlchemyError) as exc:
             self.db.rollback()
-            logger.warning("%s: capa não gerada (%s)", session.code, exc)
-            report.failed.append(session.code)
+            logger.warning("%s: capa não gerada (%s)", code, exc)
+            report.failed.append(code)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

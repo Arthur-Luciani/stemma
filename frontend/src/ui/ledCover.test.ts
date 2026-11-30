@@ -109,6 +109,11 @@ describe('ledColors', () => {
     });
   });
 
+  it('a 100% nenhum LED brilha: todos na cor pura', () => {
+    const out = ledColors({ pixels, mode: 'gray', lit: LED_COUNT, ranks, glow: true });
+    expect(new Set(out)).toEqual(new Set([color]));
+  });
+
   it('com brilho, os últimos acesos ficam mais claros', () => {
     const out = ledColors({ pixels, mode: 'gray', lit: 64, ranks, glow: true });
     const newest = ranks.indexOf(63);

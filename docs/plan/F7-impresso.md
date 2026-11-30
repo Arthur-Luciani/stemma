@@ -39,7 +39,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
    - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
    - O ▶ de prévia do Adicionar fica de fora até a #79.
 8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar.
-9. **Fechamento**: ensaio no celular e no PC, checagem do design README, cores da bandeja (`installer/tray`) e do QR do instalador (`installer/qr.py`) no Impresso (pendência da #69), Handoff e merge do PR de release.
+9. **Fechamento**: ensaio no celular e no PC, checagem do design README, cores da bandeja (`installer/tray`) e do QR do instalador (`installer/qr.py`) no Impresso (pendência da #69), Handoff e merge do PR de release. Depois de instalar a release no PC, rodar uma vez `uv run python -m app.cli covers` para dar a capa em LED às músicas antigas (#80; ver `docs/operacao.md`).
 
 ## Fora do escopo (releases seguintes)
 - #77 Repertórios
@@ -64,6 +64,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai
 - [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro
 - [ ] PR de release mergeado
+- [ ] release instalada no PC e `app.cli covers` rodado nas músicas antigas (#80)
 
 ## Critério de pronto
 A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as telas no celular (em pé e deitado) e no PC, nos dois temas. Nenhuma tela fica no visual antigo, o contraste AA foi conferido e o CI está verde.

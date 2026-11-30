@@ -61,6 +61,9 @@ class SessionOut(BaseModel):
     source_title: str | None
     source_channel: str | None
     thumbnail_url: str | None
+    # Capa em LED (ADR 0021): 16x16 LEDs em RGB cru (768 bytes, linha a linha, de cima para
+    # baixo), em base64. Nula sem thumb ou antes do download. O tratamento de cor é do app.
+    cover: str | None
     artist: str
     title: str
     duration_s: float | None

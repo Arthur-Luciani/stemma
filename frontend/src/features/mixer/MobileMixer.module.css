@@ -384,3 +384,8 @@
   background: var(--paper);
   overflow: hidden;
 }
+
+/* Capa em LED ao lado do título (ADR 0021); o contorno de tinta fica por fora. */
+.cover {
+  margin: 0 var(--space-1);
+}

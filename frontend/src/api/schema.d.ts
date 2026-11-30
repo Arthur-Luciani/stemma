@@ -859,6 +859,8 @@ export interface components {
             artist: string;
             /** Code */
             code: string;
+            /** Cover */
+            cover: string | null;
             /**
              * Created At
              * Format: date-time

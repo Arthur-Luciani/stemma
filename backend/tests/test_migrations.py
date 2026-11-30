@@ -180,3 +180,38 @@ def test_0006_marca_so_os_de_fabrica_com_o_nome_original(settings: Settings) -> 
     ]
     command.downgrade(config, "0005")
     command.upgrade(config, "head")
+
+
+def test_0007_capa_led_sobe_e_desce_sem_perder_as_sessoes(settings: Settings) -> None:
+    from alembic import command
+
+    from tests.conftest import alembic_config
+
+    config = alembic_config(settings.database_url)
+    command.upgrade(config, "0006")
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (id, code, source_url, artist, title, artist_key,"
+                    " search_key, state, progress, created_at, updated_at) VALUES ("
+                    "'00000000000000000000000000000001', 'ST-001', 'https://youtu.be/a',"
+                    " 'Yes', 'Roundabout', 'yes', 'yes roundabout', 'ready', 100,"
+                    " '2026-11-30 00:00:00', '2026-11-30 00:00:00')"
+                )
+            )
+        command.upgrade(config, "head")
+        with engine.connect() as conn:
+            # Sessões antigas ficam sem capa (o backfill é o `app.cli covers`).
+            assert conn.execute(text("SELECT code, cover FROM sessions")).all() == [
+                ("ST-001", None)
+            ]
+        command.downgrade(config, "0006")
+        with engine.connect() as conn:
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(sessions)"))}
+            assert "cover" not in columns
+            assert conn.execute(text("SELECT count(*) FROM sessions")).scalar() == 1
+    finally:
+        engine.dispose()
+    command.upgrade(config, "head")

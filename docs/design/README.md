@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música processando/falhou, a pílula, o dock, a fila e a barrinha **já são Impresso** (#69), e a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música processando/falhou, a pílula, o dock, a fila e a barrinha **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
@@ -145,7 +145,7 @@ Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto an
 | Altura | 64 (celular retrato, desktop) · 52 compacta (paisagem) |
 | Fundo / borda | `--paper` · borda 3px `--ink` · sem raio nem sombra |
 | Padding / gap | 10 nas pontas (compacta 8) · miniatura↔texto 12 · entre botões 4 |
-| Miniatura | 40×40 com contorno de tinta de 2px (compacta 36) · fallback papel + 4 barras dos stems (até a capa em LED da #80) |
+| Miniatura | capa em LED 40×40 com contorno de tinta de 2px (compacta 36), em cor ou cinza pelo estado ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)) · sem capa: papel + 4 barras dos stems |
 | Título / artista | Archivo 15/800 itálico `--ink` · 13/400 `--muted` · 1 linha, ellipsis |
 | Tocar / Pausar | tecla quadrada de 44 em tinta cheia, ícone 28 em `--on-ink` |
 | Fechar player | 44 ghost, ícone `close` 22 `--ink` |
@@ -249,9 +249,9 @@ Feitos na #69 (linguagem Impresso), de propósito:
 
 - **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma" atual, abaixo da versão. O painel não tem seletor; o usuário pediu, e o Sobre em tela cheia (#83) herda a seção.
 - **Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79). O nome, a rota `/add` e a navegação nova vieram com a #67.
-- **Miniatura do YouTube** com borda de tinta no lugar da capa em LED (#80); escolhida = contorno laranja de 4px.
+- **Miniatura do YouTube** com borda de tinta no Adicionar; escolhida = contorno laranja de 4px. A capa em LED (#80) fica para as músicas, não para os resultados da busca.
 - **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. Ainda **não** é o esqueleto do mixer (presets tracejados, "Ir para"): isso vem com a #92. "Escolher outro vídeo" é da #82.
-- **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78) e as linhas sem ícone de capa (#80).
+- **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78). As linhas ganharam a capa em LED na #80.
 - **Etapas no dock do PC**: células mais baixas e sem o ✓, para "Separando 62%" caber nos 340px.
 - **Mixer, export, presets, update, yt-dlp, disco e QR** só trocaram tokens, fonte, bordas e o cursor: o desenho Impresso deles vem com as issues de cada um.
 - **Fora do app**: a janela da bandeja (`installer/tray`) e o QR gerado pelo instalador (`installer/qr.py`) ainda usam as cores do tema escuro antigo; o ícone (`installer/stemma.ico`) já é o novo. Ficam para o fechamento da F7.
@@ -265,6 +265,22 @@ Feitos na #67 (navegação, [ADR 0020](../decisions/0020-navegacao-biblioteca-in
 - **Toast depois de Separar** sem "Acompanhar": a tela da música já abre.
 - **`/add` no PC** continua uma página com as duas colunas de antes; o painel sobre a Biblioteca escurecida (com Esc) é da #85.
 - **Avisos do topo no celular** (versão nova, yt-dlp) continuam como faixas, agora só na Biblioteca; o chip "v1.9 disponível" no cabeçalho é da #83.
+
+Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-painel-de-led.md)), de propósito:
+
+- **Onde aparece**:
+  - linha da Biblioteca no celular, 44px à esquerda, dentro do link;
+  - tabela do PC, coluna de 36px entre Código e Música (a ordem das colunas do painel é da #85);
+  - barrinha (40/36);
+  - tela da música, 44px ao lado do título;
+  - cabeçalho dos mixers (44; 36 no 1g);
+  - fila (`JobCard`, 36);
+  - dock recolhido (36).
+- **Mixer do PC com 44px**, e não os 72 do painel: o cabeçalho novo do PC é da #85.
+- **Fila e dock**: a capa entra no lugar do ✓ (pronta) e do ! (falhou) e do spinner do dock recolhido; o estado continua no texto e na cor. A pílula do celular mantém o ícone de estado, como no painel.
+- **Sem capa** (vídeo sem thumb, música antiga antes do `covers`): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
+- **Adicionar** continua com a thumb crua do YouTube (resultados da busca), e o **Media Session** (tela de bloqueio) também.
+- **Acender**: anima ~400 ms entre dois avisos de progresso (chegam a cada ~0,5 s); ao abrir uma tela, a capa já aparece no progresso atual, sem animar do zero.
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda:
 

@@ -35,6 +35,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     source_title: 'Green Day - Basket Case [Official Music Video]',
     source_channel: 'Green Day',
     thumbnail_url: null,
+    cover: null,
     stems: [],
     metrics: null,
     error_code: null,
@@ -235,4 +236,9 @@ export function makeYtDlpStatus(overrides: Partial<YtDlpStatus> = {}): YtDlpStat
     last_run: null,
     ...overrides,
   };
+}
+
+/** Ícone de capa em LED de uma cor só (16×16 RGB em base64), como vem do servidor. */
+export function solidCover(r: number, g: number, b: number): string {
+  return btoa(String.fromCharCode(...Array.from({ length: 256 }, () => [r, g, b]).flat()));
 }

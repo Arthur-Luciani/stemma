@@ -46,6 +46,10 @@
   --preset-yellow: #8c7a00;
   --preset-gray: #6f695e;
 
+  /* Capa em LED (ADR 0021): o "hardware" do painel, igual nos dois temas. */
+  --led-back: #0d0c0a;
+  --led-grid: rgba(13, 12, 10, 0.28);
+
   /* QR code: sempre escuro sobre claro (câmeras leem mal o invertido), nos dois temas. */
   --qr-dark: #14130f;
   --qr-light: #fffdf7;

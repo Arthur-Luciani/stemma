@@ -195,6 +195,7 @@ export const strings = {
     },
     columns: {
       code: 'Código',
+      cover: 'Capa',
       song: 'Música',
       state: 'Estado',
       duration: 'Duração',

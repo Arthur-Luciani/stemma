@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import type { SessionPatch } from '../../api/types';
-import { makeJob, makeResult, makeSession, sessionList } from '../../test/fixtures';
+import { makeJob, makeResult, makeSession, sessionList, solidCover } from '../../test/fixtures';
 import { withText } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -46,6 +46,38 @@ function libraryReturns(spy?: (url: URL) => void) {
 }
 
 describe('Biblioteca', () => {
+  it('celular: cada linha tem a capa em LED, em cor pronta e acendendo separando', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const cover = solidCover(200, 30, 40);
+    server.use(
+      http.get('*/api/sessions', () =>
+        HttpResponse.json(
+          sessionList([
+            { ...separating, cover },
+            { ...ready, cover },
+            { ...draft, cover: null },
+          ]),
+        ),
+      ),
+    );
+    renderApp('/');
+    const item = async (title: string) =>
+      (await screen.findByText(title)).closest('li') as HTMLElement;
+
+    const sep = (await item('Basket Case')).querySelector('[data-mode]');
+    expect(sep).toHaveAttribute('data-mode', 'gray');
+    expect(sep).toHaveAttribute('data-lit', String(Math.round(0.62 * 256)));
+    expect((await item('Do It')).querySelector('[data-mode]')).toHaveAttribute(
+      'data-mode',
+      'color',
+    );
+    // Sem capa: o ícone do app, sem canvas.
+    const noCover = await item('The Trooper');
+    expect(noCover.querySelector('canvas')).toBeNull();
+    expect(noCover.querySelectorAll('rect')).toHaveLength(4);
+    vi.restoreAllMocks();
+  });
+
   it('desktop: tabela com chip, posição na fila e ação principal contextual', async () => {
     libraryReturns();
     renderApp('/', { desktop: true });

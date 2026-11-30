@@ -36,42 +36,7 @@
 }
 
 .cover {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  object-fit: cover;
-  display: block;
-  outline: var(--divider) solid var(--ink);
-}
-
-.fallback {
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  padding-bottom: 9px;
-  background: var(--paper);
-}
-
-.fallback span {
-  width: 5px;
-}
-
-.fallback span:nth-child(1) {
-  height: 8px;
-  background: var(--stem-vocals);
-}
-.fallback span:nth-child(2) {
-  height: 15px;
-  background: var(--stem-drums);
-}
-.fallback span:nth-child(3) {
-  height: 11px;
-  background: var(--stem-bass);
-}
-.fallback span:nth-child(4) {
-  height: 5px;
-  background: var(--stem-other);
+  --led-size: 40px;
 }
 
 .text {
@@ -181,12 +146,7 @@
   }
 
   .cover {
-    width: 36px;
-    height: 36px;
-  }
-
-  .fallback {
-    padding-bottom: 7px;
+    --led-size: 36px;
   }
 }
 

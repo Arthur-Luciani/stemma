@@ -6,6 +6,7 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Spinner } from '../../ui/Spinner';
+import { SessionCover } from '../session/SessionCover';
 import { useProcessingJobs } from './hooks';
 import styles from './ProcessingDock.module.css';
 import { ProcessingList } from './ProcessingList';
@@ -35,7 +36,8 @@ export function SummaryIcon({ summary }: { summary: ProcessingSummary }) {
   return <Icon name="check_circle" size={20} className={styles.good} />;
 }
 
-/** Dock recolhível do desktop, no canto inferior direito. Some quando não há jobs. */
+/** Dock recolhível do desktop, no canto inferior direito. Some quando não há jobs. Recolhido,
+ * mostra a capa em LED do job da vez (acendendo na separação). */
 export function ProcessingDock() {
   const jobs = useProcessingJobs();
   const [expanded, setExpanded] = useState(readExpanded);
@@ -82,7 +84,7 @@ export function ProcessingDock() {
   return (
     <section className={styles.dock} aria-label={strings.processing.title}>
       <div className={styles.collapsed}>
-        <SummaryIcon summary={summary} />
+        <SessionCover session={summary.job.session} size={36} />
         <div className={styles.text}>
           <div className={styles.name}>{displayName(summary.job.session)}</div>
           <div className={styles.meta}>{meta}</div>

@@ -18,7 +18,7 @@ from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.pipeline.proc import Attachable
 from app.pipeline.separate import Separation
 from app.storage import Storage
-from tests.audio_fixtures import FFMPEG, sine_wav
+from tests.audio_fixtures import FFMPEG, color_png, sine_wav
 from tests.conftest import job_state, process_session
 from tests.fakes import wait_until
 
@@ -31,12 +31,20 @@ class FakeDownloader:
     def __init__(self) -> None:
         self.urls: list[str] = []
         self.error: AppError | None = None
+        # Thumb gravada ao lado do áudio, como o `--write-thumbnail` (None: vídeo sem thumb).
+        self.thumbnail: bytes | None = b"png"
 
     def download(self, url: str, dest_dir: Path, ctx: Progress) -> Path:
         self.urls.append(url)
         if self.error is not None:
             raise self.error
         ctx.progress(50)
+        if self.thumbnail is not None:
+            if self.thumbnail == b"png":
+                color_png(dest_dir / "cover.png")
+            else:
+                dest_dir.mkdir(parents=True, exist_ok=True)
+                (dest_dir / "cover.jpg").write_bytes(self.thumbnail)
         return sine_wav(dest_dir / "source.wav", seconds=SECONDS, volume=0.5)
 
 

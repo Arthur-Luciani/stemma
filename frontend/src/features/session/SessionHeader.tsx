@@ -4,6 +4,7 @@ import { strings } from '../../strings';
 import { ButtonLink } from '../../ui/Button';
 import { StatusChip } from '../../ui/StatusChip';
 import styles from './SessionHeader.module.css';
+import { SessionCover } from './SessionCover';
 
 /** "Voltar para a biblioteca", acima do cabeçalho (fora do cartão com moldura). */
 export function SessionBack() {
@@ -14,7 +15,7 @@ export function SessionBack() {
   );
 }
 
-/** Cabeçalho igual ao do mixer: título em negrito itálico; artista · ST-### · duração · data. */
+/** Cabeçalho igual ao do mixer: capa em LED, título em negrito itálico; artista · ST-### · duração · data. */
 export function SessionHeader({
   session,
   position,
@@ -30,6 +31,7 @@ export function SessionHeader({
     <div className={styles.header}>
       {showBack && <SessionBack />}
       <div className={styles.row}>
+        <SessionCover session={session} size={44} className={styles.cover} />
         <div className={styles.text}>
           <h1 className={styles.title}>{session.title}</h1>
           <div className={styles.meta}>

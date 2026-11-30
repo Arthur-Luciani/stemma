@@ -1,5 +1,6 @@
 """Job de processamento real (handlers de verdade + ffmpeg), com download e Demucs falsos."""
 
+import base64
 import json
 import uuid
 
@@ -122,3 +123,42 @@ def test_cancelar_na_separacao(pipeline_client: TestClient, fakes: PipelineFakes
     # O `finally` do handler apaga as sobras logo depois do cancelamento.
     wait_until(lambda: not storage.resolve(Storage.raw_dir(session.id)).exists())
     assert not storage.resolve(Storage.stems_dir(session.id)).exists()
+
+
+# --- capa em LED (ADR 0021) ---------------------------------------------------------
+
+
+def test_capa_existe_antes_da_separacao(pipeline_client: TestClient, fakes: PipelineFakes) -> None:
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+
+    session = pipeline_client.get(f"/api/sessions/{job['session_id']}").json()
+    fakes.separator.hold.set()
+
+    # Já separando, a capa está pronta para acender (16x16 RGB = 768 bytes).
+    assert session["state"] == "separating"
+    assert len(base64.b64decode(session["cover"])) == 16 * 16 * 3
+    panel = storage_of(pipeline_client).resolve(Storage.cover_panel(uuid.UUID(job["session_id"])))
+    assert json.loads(panel.read_text())["cols"] == 60  # thumb 320x180 é larga
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+
+def test_sem_thumb_a_musica_fica_pronta_sem_capa(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    fakes.downloader.thumbnail = None
+
+    session = ready_session(pipeline_client)
+
+    assert session["state"] == "ready"
+    assert session["cover"] is None
+
+
+def test_thumb_ilegivel_nao_falha_o_job(pipeline_client: TestClient, fakes: PipelineFakes) -> None:
+    fakes.downloader.thumbnail = b"nao e imagem"
+
+    session = ready_session(pipeline_client)
+
+    assert session["state"] == "ready"
+    assert session["cover"] is None

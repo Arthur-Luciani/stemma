@@ -50,7 +50,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 ## Checklist
 - [x] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria) — PR #88
 - [x] #67 navegação + ADR 0020 — PR #93
-- [ ] #80 capa em painel de LED
+- [x] #80 capa em painel de LED + ADR 0021 — PR #95
 - [ ] #74 mixer simples no celular
 - [ ] #73 trechos com nome e loop preciso
 - [ ] #75 Mixagem em tela cheia

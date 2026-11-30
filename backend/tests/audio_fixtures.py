@@ -55,3 +55,27 @@ def channel_peaks(path: Path) -> tuple[float, float]:
     samples.frombytes(raw[: len(raw) - len(raw) % 4])
     left, right = samples[0::2], samples[1::2]
     return max(map(abs, left)) / 32768, max(map(abs, right)) / 32768
+
+
+def color_png(path: Path, *, color: str = "0x2F86C9", size: str = "320x180") -> Path:
+    """Imagem de uma cor só (thumb sintética para a capa em LED)."""
+    assert FFMPEG is not None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            FFMPEG,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c={color}:s={size}",
+            "-frames:v",
+            "1",
+            "-y",
+            str(path),
+        ],
+        check=True,
+    )
+    return path

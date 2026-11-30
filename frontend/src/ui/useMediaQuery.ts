@@ -24,3 +24,6 @@ export function useMediaQuery(query: string): boolean {
 export function useIsDesktop(): boolean {
   return useMediaQuery(DESKTOP_QUERY);
 }
+
+/** Quem pediu menos movimento no sistema: animações viram troca direta. */
+export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';

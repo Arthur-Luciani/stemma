@@ -49,6 +49,15 @@ Linha de comando do instalador usada pela tarefa: `/VERYSILENT /SUPPRESSMSGBOXES
 
 Ensaio sem publicar release (como foi feito na F5c): `UPDATE_RELEASES_URL=file:///C:/…/releases.json` no `.env` (lista no formato da API do GitHub) e `-InstallerPath <exe>` (com `-SimulateFailure`, se for o caso) nos argumentos da tarefa.
 
+### Capa das músicas antigas (depois de atualizar para a capa em LED)
+
+Músicas novas ganham a capa em LED sozinhas, no download (ADR 0021). As que já existiam ficam com o ícone do app até rodar, uma vez, na pasta `C:\stemma\current\backend`, com o mesmo `.env` do serviço:
+
+- `uv run python -m app.cli covers --dry-run`: lista as músicas sem capa;
+- `uv run python -m app.cli covers`: baixa só a thumb de cada uma (1 por segundo) e gera a capa. Roda com o app no ar; recarregue a Biblioteca para ver. `--limit N` faz só as N mais novas.
+
+As que falharem (vídeo removido, YouTube pedindo login) aparecem no fim e podem ser tentadas de novo depois; vídeo sem thumb fica com o ícone do app.
+
 ## Ícone na bandeja, parar e iniciar
 
 O Stemma fica sempre no ar, como o Tailscale: um **serviço do Windows** sobe com o Windows (início automático atrasado, mesmo sem login) e reinicia sozinho se cair (10 s, 30 s, depois a cada 60 s). Ocioso, usa ~250 MB de RAM e nada de CPU/GPU; a GPU só trabalha durante uma separação.

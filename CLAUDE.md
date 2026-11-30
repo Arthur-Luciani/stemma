@@ -91,6 +91,7 @@ uv run alembic revision --autogenerate -m "descrição"   # após mudar app/db/m
 uv run uvicorn app.main:app --reload --port 8010
 uv run python -m app.cli cleanup --dry-run   # órfãos parados há 60+ min + exports/backups além de EXPORTS_KEEP/BACKUPS_KEEP (sem --dry-run apaga)
 uv run python -m app.cli prune-backups --dry-run   # só os backups do banco além de BACKUPS_KEEP
+uv run python -m app.cli covers --dry-run   # sessões sem capa em LED (sem --dry-run baixa só a thumb e gera; ADR 0021)
 
 # frontend (Node >= 22.12)
 cd frontend && npm ci

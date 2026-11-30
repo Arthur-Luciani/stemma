@@ -49,6 +49,10 @@ Branch própria, testes junto (<os testes esperados>), conferência visual com o
 ```
 Dicas que vieram das sessões da F7:
 - O pipeline falso (`STEMMA_FAKE_PIPELINE=1`) não gera áudio: telas que tocam (mixer, barrinha) precisam de stems sintéticos ou da API simulada para a conferência visual.
+- Stems sintéticos com o pipeline falso: a sessão fica pronta sem a coluna `stems` no banco, então `/api/sessions/{id}/stems/*.mp3` responde 404 mesmo com os arquivos no lugar. Receita (com `STORAGE_ROOT` numa pasta temporária, `STEMMA_FAKE_PIPELINE=1` e `SERVE_FRONTEND_DIR` no `frontend/dist`):
+  1. crie e processe uma sessão pela API (`POST /api/sessions` e `POST /api/sessions/{id}/process`);
+  2. gere os 4 MP3 com o ffmpeg (ex.: `-f lavfi -i "sine=frequency=220:duration=60"`) em `sessions/{id}/stems/{stem}.mp3` e os peaks em `{stem}.peaks.json` (`{"duration_s": 60, "peaks": [0–1, ...]}`, ~1600 pontos), dentro do `STORAGE_ROOT`;
+  3. preencha no SQLite (`<STORAGE_ROOT>/stemma.db`) `sessions.stems` com o JSON `{"vocals": "sessions/{id}/stems/vocals.mp3", ...}` (caminhos relativos) e `duration_s`.
 - Depois do merge, o status da F7 (`docs/plan/README.md` e o checklist) vai num PR `docs:` à parte, antes do item seguinte.
 
 **Sessão curta de correção**: 

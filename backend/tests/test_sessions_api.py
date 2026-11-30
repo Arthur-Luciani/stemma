@@ -33,6 +33,8 @@ def test_cria_rascunho_com_codigo_sequencial(client: TestClient) -> None:
     assert first["state"] == "draft"
     assert first["progress"] == 0
     assert first["stems"] == []
+    # Rascunho ainda sem capa em LED: ela vem com o download (ADR 0021).
+    assert first["cover"] is None
     assert first["artist"] == "Queen"
     assert first["source_url"] == "https://www.youtube.com/watch?v=abc123"
     created_at = datetime.fromisoformat(str(first["created_at"]))

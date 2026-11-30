@@ -4,6 +4,10 @@ sem yt-dlp/Demucs. Serve para desenvolver o frontend e para testes.
 Título com `[falha]` faz o job falhar no meio da separação.
 """
 
+import base64
+import colorsys
+import zlib
+
 from app.domain.enums import SessionState
 from app.domain.errors import AppError
 from app.pipeline.queue import JobContext
@@ -29,3 +33,19 @@ class FakeProcessHandler:
                 if fail and stage is SessionState.SEPARATING and step * 2 >= steps:
                     raise AppError("fake_failure", "Falha simulada pelo pipeline falso.")
                 ctx.progress(100 * step / steps)
+            if stage is SessionState.DOWNLOADING:
+                ctx.save(session={"cover": fake_cover(ctx.session.title)})
+
+
+def fake_cover(title: str, size: int = 16) -> str:
+    """Ícone de capa (ADR 0021) inventado a partir do título: duas cores em diagonal, sempre
+    as mesmas para o mesmo título."""
+    hue = zlib.crc32(title.encode("utf-8")) % 360 / 360
+    out = bytearray()
+    for y in range(size):
+        for x in range(size):
+            t = (x + y) / (2 * size - 2)
+            h = (hue + 0.35 * t) % 1.0
+            light = 0.25 + 0.45 * (1 - abs(2 * t - 1))
+            out += bytes(round(c * 255) for c in colorsys.hls_to_rgb(h, light, 0.7))
+    return base64.b64encode(bytes(out)).decode("ascii")

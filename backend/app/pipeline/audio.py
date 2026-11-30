@@ -88,6 +88,28 @@ class Ffmpeg:
             samples.byteswap()
         return peaks_from_samples(samples, PEAKS_SAMPLE_RATE, points)
 
+    def decode_image(self, src: Path, width: int, *, ctx: Attachable | None = None) -> bytes:
+        """Primeiro quadro da imagem em RGB bruto (`rgb24`), com `width` de largura e a altura
+        na proporção (par). A altura sai do tamanho da saída."""
+        result = self._run(
+            [
+                "-i",
+                src,
+                "-frames:v",
+                "1",
+                "-vf",
+                f"scale={width}:-2:flags=area",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-",
+            ],
+            ctx=ctx,
+            capture_stdout=True,
+        )
+        return result.stdout
+
     def mixdown(
         self,
         stems: Mapping[Stem, Path],

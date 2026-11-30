@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.domain.enums import JobKind, JobState, SessionState
 from app.main import create_app, default_job_handlers
-from app.pipeline.fake import FakeProcessHandler
+from app.pipeline.fake import FakeProcessHandler, fake_cover
 from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.storage import Storage
 from tests.conftest import job_row, job_state, process_session, session_row
@@ -40,6 +40,8 @@ def test_pipeline_falso_passa_pelas_etapas_ate_pronta(fake_client: TestClient) -
     assert row.stage_durations is not None
     assert set(row.stage_durations) == {"downloading", "separating"}
     assert (session.state, session.progress) == (SessionState.READY, 100)
+    # Capa inventada, sempre a mesma para o mesmo título (ADR 0021).
+    assert session.cover == fake_cover(session.title)
 
 
 def test_pipeline_falso_falha_com_marcador_no_titulo(fake_client: TestClient) -> None:

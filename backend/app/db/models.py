@@ -55,6 +55,8 @@ class SessionModel(Base):
     source_title: Mapped[str | None] = mapped_column(Text)
     source_channel: Mapped[str | None] = mapped_column(Text)
     thumbnail_url: Mapped[str | None] = mapped_column(Text)
+    # Ícone da capa em LED (ADR 0021): 16x16 RGB cru, linha a linha, em base64.
+    cover: Mapped[str | None] = mapped_column(Text)
     artist: Mapped[str] = mapped_column(String(200))
     title: Mapped[str] = mapped_column(String(200))
     # Chaves normalizadas (sem acento/caixa) para autocomplete e busca.

@@ -62,6 +62,11 @@ class Storage:
         return f"{cls.stems_dir(session_id)}/{stem}.peaks.json"
 
     @classmethod
+    def cover_panel(cls, session_id: uuid.UUID) -> str:
+        """Painel grande da capa em LED (ADR 0021); o ícone fica no banco."""
+        return f"{cls.session_dir(session_id)}/cover.json"
+
+    @classmethod
     def exports_dir(cls, session_id: uuid.UUID) -> str:
         return f"{cls.session_dir(session_id)}/exports"
 

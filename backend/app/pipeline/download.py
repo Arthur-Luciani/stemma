@@ -37,6 +37,9 @@ _PROGRESS_RE = re.compile(r"\[stemma\] (\d+)/(\S+)/(\S+)")
 # Buscas que estouram o timeout continuam nesta pool até o yt-dlp desistir sozinho.
 _SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="search")
 SOURCE_STEM = "source"
+THUMBNAIL_STEM = "cover"
+THUMBNAIL_TIMEOUT_S = 60
+_IMAGE_EXTENSIONS = (".webp", ".jpg", ".jpeg", ".png")
 # Preferência entre os arquivos baixados, se sobrar mais de um.
 _AUDIO_EXTENSIONS = (".m4a", ".webm", ".opus", ".mp3", ".ogg", ".aac", ".wav", ".flac")
 
@@ -136,22 +139,60 @@ class YtDlpClient:
         return found
 
     def download_command(self, url: str, dest_dir: Path) -> list[str]:
-        cmd = [
-            self.python,
-            "-m",
-            "yt_dlp",
+        return [
+            *self._command_head(),
             "--format",
             "bestaudio/best",
             "--output",
             str(dest_dir / f"{SOURCE_STEM}.%(ext)s"),
-            "--no-playlist",
+            *self._thumbnail_args(dest_dir),
             "--force-overwrites",
-            "--quiet",
-            "--no-warnings",
             "--progress",
             "--newline",
             "--progress-template",
             _PROGRESS_TEMPLATE,
+            *self._command_tail(),
+            "--",
+            url,
+        ]
+
+    # --- só a thumb (backfill da capa, ADR 0021) -------------------------------
+
+    def download_thumbnail(
+        self, url: str, dest_dir: Path, ctx: Attachable | None = None
+    ) -> Path | None:
+        """Baixa só a thumb do vídeo em `dest_dir/cover.<ext>`; `None` se não veio nenhuma."""
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            result = run_process(
+                self.thumbnail_command(url, dest_dir),
+                timeout=THUMBNAIL_TIMEOUT_S,
+                ctx=ctx,
+                env={"PYTHONIOENCODING": "utf-8"},
+            )
+        except ProcessTimeoutError as exc:
+            raise AppError("thumbnail_timeout", "A capa do vídeo demorou demais.") from exc
+        if not result.ok:
+            raise map_ytdlp_error(error_lines(result.stderr_tail))
+        return find_thumbnail(dest_dir)
+
+    def thumbnail_command(self, url: str, dest_dir: Path) -> list[str]:
+        return [
+            *self._command_head(),
+            "--skip-download",
+            *self._thumbnail_args(dest_dir),
+            *self._command_tail(),
+            "--",
+            url,
+        ]
+
+    # --- interno -------------------------------------------------------------
+
+    def _command_head(self) -> list[str]:
+        return [self.python, "-m", "yt_dlp", "--no-playlist", "--quiet", "--no-warnings"]
+
+    def _command_tail(self) -> list[str]:
+        cmd = [
             "--socket-timeout",
             str(SOCKET_TIMEOUT_S),
             # Só os runtimes da config, na ordem dela.
@@ -161,9 +202,16 @@ class YtDlpClient:
             cmd += ["--js-runtimes", runtime]
         if self.cookie_file is not None:
             cmd += ["--cookies", str(self.cookie_file)]
-        return [*cmd, "--", url]
+        return cmd
 
-    # --- interno -------------------------------------------------------------
+    @staticmethod
+    def _thumbnail_args(dest_dir: Path) -> list[str]:
+        # A melhor thumb do vídeo, ao lado do áudio; falhar nela é só aviso do yt-dlp.
+        return [
+            "--write-thumbnail",
+            "--output",
+            f"thumbnail:{dest_dir / THUMBNAIL_STEM}.%(ext)s",
+        ]
 
     def _base_options(self) -> dict[str, Any]:
         options: dict[str, Any] = {
@@ -240,6 +288,16 @@ def to_search_result(entry: dict[str, Any]) -> SearchResult | None:
         artist=artist,
         title=title,
     )
+
+
+def find_thumbnail(dest_dir: Path) -> Path | None:
+    """A thumb gravada pelo `--write-thumbnail` (`cover.webp`, `cover.jpg`...), se houver."""
+    files = sorted(
+        f
+        for f in dest_dir.glob(f"{THUMBNAIL_STEM}.*")
+        if f.is_file() and f.suffix.lower() in _IMAGE_EXTENSIONS and f.stat().st_size > 0
+    )
+    return files[0] if files else None
 
 
 def find_downloaded(dest_dir: Path) -> Path | None:

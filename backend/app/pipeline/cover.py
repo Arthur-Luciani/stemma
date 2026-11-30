@@ -1,0 +1,216 @@
+"""Capa em painel de LED (ADR 0021): da thumb do YouTube às grades de cor.
+
+A thumb é decodificada pelo ffmpeg (subprocess, como o resto do pipeline) já reduzida para
+`DECODE_WIDTH` de largura em RGB bruto. Daqui para baixo é Python puro, testável sem ffmpeg:
+
+1. corta as faixas pretas das bordas (laterais nos vídeos "Topic", em cima e embaixo no
+   `hqdefault.jpg` 4:3);
+2. ícone: recorte quadrado central → 16x16 por média de área;
+3. painel grande (porta, #68): 48x48 do quadrado central, ou 60x34 se a imagem for larga.
+
+As grades guardam a **cor média crua** (sRGB, 3 bytes por LED, linha a linha). O tratamento de
+LED (cor reforçada, 7 níveis, apagado, cinza) é do frontend, para que mudar o visual não peça
+gerar tudo de novo.
+"""
+
+import base64
+import json
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from app.domain.errors import AppError
+from app.pipeline.audio import Ffmpeg
+from app.pipeline.proc import Attachable
+from app.storage import Storage
+
+DECODE_WIDTH = 192
+ICON_SIZE = 16
+PANEL_SQUARE = (48, 48)
+PANEL_WIDE = (60, 34)
+# A partir desta proporção (largura/altura), o painel grande é o 60x34.
+WIDE_RATIO = 1.5
+# Pixel "preto" de faixa: luminância abaixo disto (o JPEG deixa ruído perto do zero).
+DARK_LUMA = 24.0
+# Uma linha/coluna de borda é faixa se ao menos esta fração dos pixels for preta.
+DARK_SHARE = 0.95
+# Faixas são simétricas: as duas de um eixo diferem no máximo nesta fração do lado.
+SYMMETRY_TOLERANCE = 0.04
+# Menos que isto de cada lado não é faixa (só a borda do JPEG).
+MIN_BAR_SHARE = 0.02
+
+
+@dataclass(frozen=True)
+class Image:
+    width: int
+    height: int
+    rgb: bytes  # width * height * 3, linha a linha
+
+    def __post_init__(self) -> None:
+        if self.width <= 0 or self.height <= 0 or len(self.rgb) != self.width * self.height * 3:
+            raise ValueError("imagem com tamanho inválido")
+
+    def pixel(self, x: int, y: int) -> tuple[int, int, int]:
+        i = (y * self.width + x) * 3
+        return self.rgb[i], self.rgb[i + 1], self.rgb[i + 2]
+
+
+@dataclass(frozen=True)
+class CoverGrids:
+    icon: bytes  # ICON_SIZE² * 3
+    panel: bytes  # panel_cols * panel_rows * 3
+    panel_cols: int
+    panel_rows: int
+
+    @property
+    def icon_b64(self) -> str:
+        return base64.b64encode(self.icon).decode("ascii")
+
+    def panel_json(self) -> str:
+        return json.dumps(
+            {
+                "cols": self.panel_cols,
+                "rows": self.panel_rows,
+                "rgb": base64.b64encode(self.panel).decode("ascii"),
+            }
+        )
+
+
+# --- funções puras -------------------------------------------------------------
+
+
+def luma(r: int, g: int, b: int) -> float:
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def crop(image: Image, x: int, y: int, width: int, height: int) -> Image:
+    rows = []
+    for row in range(y, y + height):
+        start = (row * image.width + x) * 3
+        rows.append(image.rgb[start : start + width * 3])
+    return Image(width, height, b"".join(rows))
+
+
+def _dark_share(pixels: list[tuple[int, int, int]]) -> float:
+    return sum(1 for p in pixels if luma(*p) < DARK_LUMA) / len(pixels)
+
+
+def _row_share(image: Image, y: int) -> float:
+    return _dark_share([image.pixel(x, y) for x in range(image.width)])
+
+
+def _col_share(image: Image, x: int) -> float:
+    return _dark_share([image.pixel(x, y) for y in range(image.height)])
+
+
+def _bars(length: int, share_at: Callable[[int], float]) -> tuple[int, int]:
+    """Tamanho das faixas pretas nas duas pontas de um eixo (nunca mais que um terço)."""
+    limit = length // 3
+    start = 0
+    while start < limit and share_at(start) >= DARK_SHARE:
+        start += 1
+    end = 0
+    while end < limit and share_at(length - 1 - end) >= DARK_SHARE:
+        end += 1
+    return start, end
+
+
+def _is_bar_pair(start: int, end: int, length: int) -> bool:
+    # Chegou no limite: o escuro continua para dentro (imagem escura), não é faixa.
+    if max(start, end) >= length // 3:
+        return False
+    if min(start, end) < length * MIN_BAR_SHARE:
+        return False
+    return abs(start - end) <= length * SYMMETRY_TOLERANCE
+
+
+def trim_black(image: Image) -> Image:
+    """Corta as faixas pretas das bordas. Só corta um eixo se as duas faixas dele existirem e
+    forem parecidas (faixa de vídeo é simétrica); assim, uma capa escura com o desenho fora do
+    centro não perde o fundo."""
+    left, right = _bars(image.width, lambda x: _col_share(image, x))
+    top, bottom = _bars(image.height, lambda y: _row_share(image, y))
+    if not _is_bar_pair(left, right, image.width):
+        left = right = 0
+    if not _is_bar_pair(top, bottom, image.height):
+        top = bottom = 0
+    if not (left or right or top or bottom):
+        return image
+    return crop(image, left, top, image.width - left - right, image.height - top - bottom)
+
+
+def center_crop(image: Image, ratio: float) -> Image:
+    """Maior recorte central com a proporção (largura/altura) dada."""
+    if image.width / image.height > ratio:
+        width = max(1, round(image.height * ratio))
+        return crop(image, (image.width - width) // 2, 0, width, image.height)
+    height = max(1, round(image.width / ratio))
+    return crop(image, 0, (image.height - height) // 2, image.width, height)
+
+
+def box_average(image: Image, cols: int, rows: int) -> bytes:
+    """Reduz para `cols`x`rows` pela média de cada região (cada célula pega ≥ 1 pixel)."""
+    out = bytearray()
+    for cy in range(rows):
+        y0 = cy * image.height // rows
+        y1 = max(y0 + 1, (cy + 1) * image.height // rows)
+        for cx in range(cols):
+            x0 = cx * image.width // cols
+            x1 = max(x0 + 1, (cx + 1) * image.width // cols)
+            total = [0, 0, 0]
+            count = 0
+            for y in range(y0, min(y1, image.height)):
+                for x in range(x0, min(x1, image.width)):
+                    r, g, b = image.pixel(x, y)
+                    total[0] += r
+                    total[1] += g
+                    total[2] += b
+                    count += 1
+            out += bytes(round(channel / count) for channel in total)
+    return bytes(out)
+
+
+def build_cover(image: Image) -> CoverGrids:
+    trimmed = trim_black(image)
+    square = center_crop(trimmed, 1.0)
+    icon = box_average(square, ICON_SIZE, ICON_SIZE)
+    if trimmed.width / trimmed.height >= WIDE_RATIO:
+        cols, rows = PANEL_WIDE
+        panel = box_average(center_crop(trimmed, cols / rows), cols, rows)
+    else:
+        cols, rows = PANEL_SQUARE
+        panel = box_average(square, cols, rows)
+    return CoverGrids(icon=icon, panel=panel, panel_cols=cols, panel_rows=rows)
+
+
+def image_from_raw(raw: bytes, width: int) -> Image:
+    """Lê a saída `rawvideo rgb24` do ffmpeg, cuja altura sai do tamanho."""
+    row = width * 3
+    if width <= 0 or len(raw) < row or len(raw) % row:
+        raise AppError("cover_failed", "Não deu para ler a capa do vídeo.")
+    return Image(width, len(raw) // row, raw)
+
+
+# --- com ffmpeg e disco ----------------------------------------------------------
+
+
+def decode_thumbnail(ffmpeg: Ffmpeg, src: Path, *, ctx: Attachable | None = None) -> Image:
+    return image_from_raw(ffmpeg.decode_image(src, DECODE_WIDTH, ctx=ctx), DECODE_WIDTH)
+
+
+def save_cover(
+    storage: Storage,
+    ffmpeg: Ffmpeg,
+    session_id: uuid.UUID,
+    thumbnail: Path,
+    *,
+    ctx: Attachable | None = None,
+) -> str:
+    """Gera as grades da thumb, grava o painel em `Storage.cover_panel` e devolve o ícone em
+    base64 (vai para `sessions.cover`). Levanta `AppError` se a imagem não der para ler."""
+    grids = build_cover(decode_thumbnail(ffmpeg, thumbnail, ctx=ctx))
+    panel_path = storage.resolve(Storage.cover_panel(session_id))
+    panel_path.parent.mkdir(parents=True, exist_ok=True)
+    panel_path.write_text(grids.panel_json(), encoding="utf-8")
+    return grids.icon_b64

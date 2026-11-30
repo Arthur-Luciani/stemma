@@ -11,7 +11,8 @@ from typing import Protocol
 from app.domain.enums import STEMS, ExportFormat, SessionState, Stem
 from app.domain.errors import AppError
 from app.pipeline.audio import Ffmpeg
-from app.pipeline.download import Progress
+from app.pipeline.cover import save_cover
+from app.pipeline.download import Progress, find_thumbnail
 from app.pipeline.proc import Attachable
 from app.pipeline.queue import JobContext
 from app.pipeline.separate import Separation
@@ -60,6 +61,8 @@ class ProcessHandler:
         try:
             ctx.set_stage(SessionState.DOWNLOADING)
             source = self.downloader.download(ctx.session.source_url, raw_dir, ctx)
+            # Antes de separar: o ícone cinza já existe quando os pixels começam a acender.
+            self._make_cover(raw_dir, ctx)
 
             ctx.set_stage(SessionState.SEPARATING)
             separation = self.separator.separate(
@@ -95,6 +98,20 @@ class ProcessHandler:
         finally:
             _remove(raw_dir)
             _remove(work_dir)
+
+    def _make_cover(self, raw_dir: Path, ctx: JobContext) -> None:
+        """Capa em LED da thumb baixada junto com o áudio (ADR 0021). Sem thumb, ou se a
+        imagem não der para ler, a sessão segue sem capa: nunca falha o job."""
+        thumbnail = find_thumbnail(raw_dir)
+        if thumbnail is None:
+            logger.info("Sessão %s sem thumb para a capa", ctx.session.code)
+            return
+        try:
+            icon = save_cover(self.storage, self.ffmpeg, ctx.session.id, thumbnail, ctx=ctx)
+        except (AppError, OSError, ValueError) as exc:
+            logger.warning("Capa da sessão %s não foi gerada: %s", ctx.session.code, exc)
+            return
+        ctx.save(session={"cover": icon})
 
 
 class ExportHandler:

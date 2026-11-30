@@ -183,7 +183,7 @@ export function DevEnginePage() {
                 setLoopA(engine.getPosition());
               }}
             >
-              {strings.mixer.markA}
+              {strings.devEngine.markA}
             </Button>
             <Button
               size="sm"
@@ -191,7 +191,7 @@ export function DevEnginePage() {
                 setLoopB(engine.getPosition());
               }}
             >
-              {strings.mixer.markB}
+              {strings.devEngine.markB}
             </Button>
             <Button
               size="sm"
@@ -201,7 +201,7 @@ export function DevEnginePage() {
                 setLoopB(null);
               }}
             >
-              {strings.mixer.clearLoop}
+              {strings.devEngine.clearLoop}
             </Button>
             <span className={styles.mono}>
               {t.loop}: {loop ? `${loop.a.toFixed(1)}–${loop.b.toFixed(1)} s` : t.noLoop}

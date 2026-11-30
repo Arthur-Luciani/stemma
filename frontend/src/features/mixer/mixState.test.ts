@@ -5,9 +5,6 @@ import {
   DEFAULT_STEM,
   effectiveVolume,
   formatPan,
-  loopFromDrag,
-  markA,
-  markB,
   fromServer,
   matchPreset,
   mixerReducer,
@@ -21,7 +18,7 @@ const byName = (name: string): MixPreset => {
   if (!found) throw new Error(name);
   return found;
 };
-const original = (): MixerState => ({ stems: applyPreset(byName('Original')), loop: null });
+const original = (): MixerState => ({ stems: applyPreset(byName('Original')) });
 const matchName = (state: MixerState) => matchPreset(state.stems, presets)?.name ?? null;
 
 describe('presets', () => {
@@ -88,13 +85,11 @@ describe('presets', () => {
     expect(matchName(mixerReducer(state, { type: 'mute', stem: 'vocals' }))).toBe('Original');
   });
 
-  it('aplicar um preset limpa solo e pan, mas mantém o loop', () => {
-    let state = mixerReducer(original(), { type: 'loop', loop: { a: 10, b: 20 } });
-    state = mixerReducer(state, { type: 'solo', stem: 'bass' });
+  it('aplicar um preset limpa solo e pan', () => {
+    let state = mixerReducer(original(), { type: 'solo', stem: 'bass' });
     state = mixerReducer(state, { type: 'pan', stem: 'bass', value: 0.5 });
     state = mixerReducer(state, { type: 'preset', preset: byName('Original') });
     expect(state.stems.bass).toEqual({ volume: 100, pan: 0, mute: false, solo: false });
-    expect(state.loop).toEqual({ a: 10, b: 20 });
   });
 });
 
@@ -122,30 +117,18 @@ describe('mixerReducer', () => {
 });
 
 describe('ida e volta com a API', () => {
-  it('fromServer completa stems faltando e ignora loop inválido', () => {
+  it('fromServer completa stems faltando', () => {
     const state = fromServer({
       stems: { vocals: { volume: 50, pan: 0, mute: false, solo: false } },
-      loop_a_s: 30,
-      loop_b_s: 10,
       updated_at: null,
     });
     expect(state.stems.vocals.volume).toBe(50);
     expect(state.stems.other).toEqual({ volume: 100, pan: 0, mute: false, solo: false });
-    expect(state.loop).toBeNull();
   });
 
-  it('toMixStateIn manda os stems e o loop, sem preset', () => {
+  it('toMixStateIn manda só os stems: sem preset e sem loop (ADR 0022)', () => {
     const noBass = applyPreset(byName('Sem baixo'));
-    const state = mixerReducer(
-      { stems: noBass, loop: null },
-      { type: 'loop', loop: { a: 58, b: 86 } },
-    );
-    expect(toMixStateIn(state)).toEqual({
-      stems: noBass,
-      loop_a_s: 58,
-      loop_b_s: 86,
-    });
-    expect(toMixStateIn(original()).loop_a_s).toBeNull();
+    expect(toMixStateIn({ stems: noBass })).toEqual({ stems: noBass });
   });
 });
 
@@ -161,40 +144,12 @@ describe('formatPan', () => {
   });
 });
 
-describe('marcar loop A–B', () => {
-  it('A e depois B fecham o loop', () => {
-    const first = markA(10, null);
-    expect(first).toEqual({ loop: null, pendingA: 10 });
-    expect(markB(20, first.loop, first.pendingA)).toEqual({
-      loop: { a: 10, b: 20 },
-      pendingA: null,
-    });
-  });
-
-  it('A antes do B de um loop existente move o A; depois do B recomeça', () => {
-    const loop = { a: 10, b: 20 };
-    expect(markA(5, loop)).toEqual({ loop: { a: 5, b: 20 }, pendingA: null });
-    expect(markA(25, loop)).toEqual({ loop: null, pendingA: 25 });
-  });
-
-  it('B sem A começa do início; B antes do A é ignorado', () => {
-    expect(markB(8, null, null)).toEqual({ loop: { a: 0, b: 8 }, pendingA: null });
-    expect(markB(9, { a: 10, b: 20 }, null)).toEqual({ loop: { a: 10, b: 20 }, pendingA: null });
-    expect(markB(10.2, null, 10)).toEqual({ loop: null, pendingA: 10 });
-  });
-
-  it('arrasto vira loop em qualquer direção, se tiver o tamanho mínimo', () => {
-    expect(loopFromDrag(30, 12)).toEqual({ a: 12, b: 30 });
-    expect(loopFromDrag(12, 12.2)).toBeNull();
-  });
-});
-
 describe('effectiveVolume', () => {
   it('é o volume, ou 0 se mudo ou fora do solo', () => {
     let stems = applyPreset(byName('Sem bateria'));
     expect(effectiveVolume(stems, 'drums')).toBe(0);
     expect(effectiveVolume(stems, 'vocals')).toBe(100);
-    stems = mixerReducer({ stems, loop: null }, { type: 'solo', stem: 'bass' }).stems;
+    stems = mixerReducer({ stems }, { type: 'solo', stem: 'bass' }).stems;
     expect(effectiveVolume(stems, 'vocals')).toBe(0);
     expect(effectiveVolume(stems, 'bass')).toBe(100);
   });

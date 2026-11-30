@@ -1,0 +1,220 @@
+/* Peças da tela de Trechos (celular) e da coluna Trechos do PC. */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-1);
+  box-sizing: border-box;
+  border: none;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pc .row {
+  min-height: 52px;
+}
+
+.row:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
+.on {
+  background: var(--paper);
+}
+
+.num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.on .num {
+  border: none;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body-size);
+  font-weight: var(--text-strong-weight);
+}
+
+.range {
+  font-size: var(--text-label-size);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  flex: none;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.tagOn {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  background: var(--offset);
+  color: var(--on-offset);
+  font-weight: var(--text-strong-weight);
+}
+
+/* A e B: −0,1 · Marcar aqui · +0,1. */
+.edges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.edge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edgeValue {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.edgeKey {
+  font-size: 18px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.edgeTime {
+  font-size: 17px;
+  font-weight: var(--text-strong-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.nudge,
+.here {
+  flex: none;
+  height: var(--touch-min);
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.nudge {
+  width: 50px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.here {
+  padding: 0 var(--space-2);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--text-label-size);
+}
+
+.nudge:focus-visible,
+.here:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* Mapa da música: faixas dos trechos e o cursor. */
+.map {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.map:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.segment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-inline: var(--divider) solid var(--ink);
+  background: var(--faint);
+}
+
+.segmentOn {
+  background: var(--halftone), var(--offset);
+}
+
+.mapHead {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: calc(var(--progress, 0) * 100%);
+  width: 3px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.confirmText {
+  flex: 1;
+  min-width: 140px;
+  font-weight: var(--text-strong-weight);
+}
+
+.remove {
+  align-self: flex-start;
+  color: var(--bad-text);
+}

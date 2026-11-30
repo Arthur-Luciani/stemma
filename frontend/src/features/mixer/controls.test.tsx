@@ -4,7 +4,6 @@ import { useState } from 'react';
 
 import { formatDb } from '../../lib/format';
 import { Fader } from './Fader';
-import { LoopABControl } from './LoopABControl';
 import { MetricsBadge } from './MetricsBadge';
 import type { MixPreset } from '../../api/types';
 import { makeDefaultPresets, makePreset } from '../../test/fixtures';
@@ -231,41 +230,6 @@ describe('PresetSelector', () => {
   });
 });
 
-describe('LoopABControl', () => {
-  it('desktop: marca A e B, mostra o intervalo e limpa', async () => {
-    const handlers = { onMarkA: vi.fn(), onMarkB: vi.fn(), onClear: vi.fn() };
-    const { rerender } = render(
-      <LoopABControl variant="bar" loop={null} pendingA={null} {...handlers} />,
-    );
-    expect(screen.getByText('Sem loop')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar A' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar B' }));
-    expect(handlers.onMarkA).toHaveBeenCalledOnce();
-    expect(handlers.onMarkB).toHaveBeenCalledOnce();
-
-    rerender(<LoopABControl variant="bar" loop={null} pendingA={58} {...handlers} />);
-    expect(screen.getByText('A em 0:58 · marque o B')).toBeInTheDocument();
-
-    rerender(<LoopABControl variant="bar" loop={{ a: 58, b: 86 }} pendingA={null} {...handlers} />);
-    expect(screen.getByText('0:58 → 1:26')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Limpar loop' }));
-    expect(handlers.onClear).toHaveBeenCalledOnce();
-  });
-
-  it('celular: sem loop, ensina a arrastar; com loop, "Limpar"', () => {
-    const handlers = { onMarkA: vi.fn(), onMarkB: vi.fn(), onClear: vi.fn() };
-    const { rerender } = render(
-      <LoopABControl variant="practice" loop={null} pendingA={null} {...handlers} />,
-    );
-    expect(screen.getByText('Arraste na waveform para marcar o loop A–B')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    rerender(
-      <LoopABControl variant="practice" loop={{ a: 1, b: 9 }} pendingA={null} {...handlers} />,
-    );
-    expect(screen.getByRole('button', { name: 'Limpar' })).toBeInTheDocument();
-  });
-});
-
 describe('MetricsBadge', () => {
   it('formata LUFS e dBTP (positivo em destaque) e mostra — sem medida', () => {
     expect(formatDb(-10.64)).toBe('−10.6');
@@ -284,34 +248,39 @@ describe('linha do tempo', () => {
     expect(rulerTicks(0)).toEqual([]);
   });
 
-  function Timeline({ onSeek, onLoop }: { onSeek: () => void; onLoop: () => void }) {
-    const { handlers, preview } = useTimelineGesture({ duration: 100, onSeek, onLoop });
-    return (
-      <div data-testid="timeline" {...handlers}>
-        {preview ? `${String(preview.a)}-${String(preview.b)}` : 'sem prévia'}
-      </div>
-    );
+  function Timeline({
+    onSeek,
+    onScrub,
+  }: {
+    onSeek: () => void;
+    onScrub: (s: number | null) => void;
+  }) {
+    const { handlers } = useTimelineGesture({ duration: 100, onSeek, onScrub });
+    return <div data-testid="timeline" {...handlers} />;
   }
 
-  it('toque faz seek; arrastar mostra prévia e marca o loop', () => {
+  it('toque faz seek; arrastar só move o cursor e faz seek ao soltar (sem loop)', () => {
     const onSeek = vi.fn();
-    const onLoop = vi.fn();
-    render(<Timeline onSeek={onSeek} onLoop={onLoop} />);
+    const onScrub = vi.fn();
+    render(<Timeline onSeek={onSeek} onScrub={onScrub} />);
     const el = screen.getByTestId('timeline');
     stubRect(el);
 
     fireEvent.pointerDown(el, { clientX: 100, pointerId: 1, button: 0 });
-    fireEvent.pointerMove(el, { clientX: 103, pointerId: 1 });
-    fireEvent.pointerUp(el, { clientX: 103, pointerId: 1 });
-    expect(onSeek).toHaveBeenCalledWith(50);
-    expect(onLoop).not.toHaveBeenCalled();
+    fireEvent.pointerUp(el, { clientX: 100, pointerId: 1 });
+    expect(onSeek).toHaveBeenLastCalledWith(50);
 
     fireEvent.pointerDown(el, { clientX: 100, pointerId: 2, button: 0 });
     fireEvent.pointerMove(el, { clientX: 40, pointerId: 2 });
-    expect(el).toHaveTextContent('20-50');
-    fireEvent.pointerUp(el, { clientX: 40, pointerId: 2 });
-    expect(onLoop).toHaveBeenCalledWith({ a: 20, b: 50 });
-    expect(el).toHaveTextContent('sem prévia');
+    expect(onScrub).toHaveBeenLastCalledWith(20);
     expect(onSeek).toHaveBeenCalledOnce();
+    fireEvent.pointerUp(el, { clientX: 40, pointerId: 2 });
+    expect(onScrub).toHaveBeenLastCalledWith(null);
+    expect(onSeek).toHaveBeenLastCalledWith(20);
+
+    fireEvent.pointerDown(el, { clientX: 100, pointerId: 3, button: 0 });
+    fireEvent.pointerCancel(el, { pointerId: 3 });
+    expect(onScrub).toHaveBeenLastCalledWith(null);
+    expect(onSeek).toHaveBeenCalledTimes(2);
   });
 });

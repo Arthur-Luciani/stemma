@@ -21,6 +21,7 @@ from app.domain.enums import (
     UpdateState,
 )
 from app.domain.presets import MAX_PRESET_NAME
+from app.domain.sections import MAX_SECTION_NAME
 
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -165,8 +166,22 @@ class MixStateModel(Base):
     )
     # {stem: {volume: 0–100, pan: -1..1, mute: bool, solo: bool}}
     stems: Mapped[dict[str, Any]] = mapped_column(JSON)
-    loop_a_s: Mapped[float | None]
-    loop_b_s: Mapped[float | None]
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class SectionModel(Base):
+    """Trecho da música com nome, A e B (ADR 0022). O loop é o trecho ativo na tela, não salvo."""
+
+    __tablename__ = "session_sections"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(MAX_SECTION_NAME))
+    start_s: Mapped[float]
+    end_s: Mapped[float]
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 

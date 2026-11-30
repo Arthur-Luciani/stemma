@@ -1,12 +1,20 @@
+import type { Section } from '../../api/types';
+import { useUrlParam } from '../../app/useUrlParam';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { strings } from '../../strings';
+import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';
 import styles from './JumpGrid.module.css';
-import { useCurrentSection, type JumpSection } from './sections';
+import { useCurrentSection } from './sections';
 import { formatShortClock } from './views';
 
+/** Teclas da grade 2×2. Com mais trechos, as 3 primeiras + "Todos · N". */
+const GRID_KEYS = 4;
+/** `?ir=todos`: a lista inteira dos trechos (back do Android fecha). */
+const ALL_PARAM = 'ir';
+
 interface JumpGridProps {
-  sections: readonly JumpSection[];
+  sections: readonly Section[];
   engine: AudioEngine | null;
   /** Pula para o começo do trecho. Não liga o loop. */
   onJump: (seconds: number) => void;
@@ -14,11 +22,13 @@ interface JumpGridProps {
 }
 
 /**
- * "Ir para" do mixer simples (A): os trechos em grade 2×2. Tocar pula para o começo, sem
- * loop; o trecho atual fica destacado. Sem trechos, o lugar tracejado ensina onde eles vão.
+ * "Ir para" do mixer simples (A): os trechos em grade 2×2, pela ordem do tempo. Tocar pula
+ * para o começo, sem loop; o trecho atual fica destacado. Com mais de 4, a 4ª tecla abre a
+ * lista inteira. Sem trechos, o lugar tracejado ensina onde eles vão.
  */
 export function JumpGrid({ sections, engine, onJump, className }: JumpGridProps) {
   const current = useCurrentSection(engine, sections);
+  const [all, openAll, closeAll] = useUrlParam(ALL_PARAM);
 
   if (sections.length === 0) {
     return (
@@ -28,34 +38,72 @@ export function JumpGrid({ sections, engine, onJump, className }: JumpGridProps)
     );
   }
 
+  const overflow = sections.length > GRID_KEYS;
+  const shown = overflow ? sections.slice(0, GRID_KEYS - 1) : sections;
+  const key = (section: Section, index: number, onPick: () => void, extra?: string) => {
+    const here = index === current;
+    const time = formatShortClock(section.start_s);
+    return (
+      <button
+        key={section.id}
+        type="button"
+        aria-label={strings.mixer.simple.jumpLabel(section.name, time)}
+        aria-current={here ? 'true' : undefined}
+        className={cx(styles.jump, here && styles.here, extra)}
+        onClick={onPick}
+      >
+        <span className={styles.num} aria-hidden="true">
+          {index + 1}
+        </span>
+        <span className={styles.text} aria-hidden="true">
+          <span className={styles.name}>{section.name}</span>
+          <span className={styles.time}>
+            {here ? `${time} · ${strings.mixer.simple.now}` : time}
+          </span>
+        </span>
+      </button>
+    );
+  };
+
   return (
-    <div className={cx(styles.grid, className)}>
-      {sections.map((section, index) => {
-        const here = index === current;
-        const time = formatShortClock(section.a);
-        return (
+    <>
+      <div className={cx(styles.grid, className)}>
+        {shown.map((section, index) =>
+          key(section, index, () => {
+            onJump(section.start_s);
+          }),
+        )}
+        {overflow && (
           <button
-            key={section.id}
             type="button"
-            aria-label={strings.mixer.simple.jumpLabel(section.name, time)}
-            aria-current={here ? 'true' : undefined}
-            className={cx(styles.jump, here && styles.here)}
+            className={cx(styles.jump, styles.all, current >= GRID_KEYS - 1 && styles.here)}
+            aria-label={strings.sections.jumpAllLabel(sections.length)}
             onClick={() => {
-              onJump(section.a);
+              openAll('todos');
             }}
           >
-            <span className={styles.num} aria-hidden="true">
-              {index + 1}
-            </span>
-            <span className={styles.text} aria-hidden="true">
-              <span className={styles.name}>{section.name}</span>
-              <span className={styles.time}>
-                {here ? `${time} · ${strings.mixer.simple.now}` : time}
-              </span>
-            </span>
+            <span className={styles.allText}>{strings.sections.jumpAll(sections.length)}</span>
           </button>
-        );
-      })}
-    </div>
+        )}
+      </div>
+      {overflow && (
+        <BottomSheet open={all !== null} onClose={closeAll} label={strings.sections.jumpAllTitle}>
+          <h2 className={styles.sheetTitle}>{strings.sections.jumpAllTitle}</h2>
+          <div className={styles.sheetList}>
+            {sections.map((section, index) =>
+              key(
+                section,
+                index,
+                () => {
+                  onJump(section.start_s);
+                  closeAll();
+                },
+                styles.sheetKey,
+              ),
+            )}
+          </div>
+        </BottomSheet>
+      )}
+    </>
   );
 }

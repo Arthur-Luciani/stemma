@@ -10,6 +10,7 @@ export const queryKeys = {
   session: (id: string) => ['sessions', 'detail', id] as const,
   peaks: (id: string, stem: Stem) => ['sessions', 'peaks', id, stem] as const,
   mix: (id: string) => ['sessions', 'mix', id] as const,
+  sections: (id: string) => ['sessions', 'sections', id] as const,
   exports: (id: string) => ['sessions', 'exports', id] as const,
   presets: ['presets'] as const,
   jobs: ['jobs'] as const,

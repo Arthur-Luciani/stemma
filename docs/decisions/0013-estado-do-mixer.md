@@ -2,7 +2,7 @@
 
 - **Status:** aceita (2026-10-05)
 - A seção "Presets" foi mudada pela [0018](0018-presets-editaveis.md): presets editáveis, com pan no match e sem `preset` no `PUT /mix`.
-- A seção "Loop A–B" ganhou uma nota na #74: o mixer simples desliga o loop ao abrir.
+- A seção "Loop A–B" ganhou uma nota na #74 e foi **substituída pela [0022](0022-trechos-e-loop.md)** (#73): o loop é o trecho ativo na tela de Trechos e saiu do `PUT /mix`.
 - Complementa a [0011](0011-frontend-dados-ao-vivo-e-url.md) (dados ao vivo e URL) e a [0012](0012-audio-engine-sincronia.md) (AudioEngine).
 
 ## Contexto
@@ -25,7 +25,7 @@ Os presets da v1 (vocal, bateria, karaokê) não correspondem aos da v2 (Origina
 
 ### Estado na tela
 - Enquanto o mixer está aberto, **o estado local é a verdade** (`useMixer`, um por sessão). O mix chega uma vez pelo TanStack Query e um refetch não atropela o que está na tela.
-- Cada mudança vai na hora para o `AudioEngine` (`setMix`/`setLoop`) e agenda um save.
+- Cada mudança vai na hora para o `AudioEngine` (`setMix`; o `setLoop` é da tela de Trechos desde a [0022](0022-trechos-e-loop.md)) e agenda um save.
 - Isto não fere a regra "o banco é a fonte da verdade" do backend: é estado de edição de uma tela só (single-user), que é salvo logo em seguida.
 
 ### Persistência
@@ -39,6 +39,8 @@ Os presets da v1 (vocal, bateria, karaokê) não correspondem aos da v2 (Origina
 - Falha no save vira toast. O próximo save tenta de novo.
 
 ### Loop A–B
+*Substituída pela [0022](0022-trechos-e-loop.md) (2026-11-30): o loop é o trecho ativo na tela de Trechos, não é salvo e não está mais no `PUT /mix`. O texto abaixo fica como histórico.*
+
 - Marcar A sem B deixa um "A pendente" só na tela, sem salvar. O loop salvo sempre tem os dois pontos (é o contrato da API).
 - Mexer no loop por outro caminho (limpar, arrastar na timeline) descarta o A pendente.
 - *Mudado na #74 (2026-11-30):* o **mixer simples do celular em pé (mixer A) não tem loop**. Ao abrir, ele desliga o loop salvo (`dispatch` com `loop: null`, que é salvo como qualquer mudança), e arrastar na onda só move o cursor. É o primeiro passo da regra da #73, "o loop só existe na tela de Trechos". Até lá, o loop continua no 1e (gaveta), no 1g e no PC.

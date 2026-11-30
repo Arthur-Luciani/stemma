@@ -6,6 +6,7 @@ import type {
   MixState,
   PresetStem,
   SearchResult,
+  Section,
   Session,
   SessionList,
   SessionState,
@@ -112,9 +113,22 @@ export function makeMix(overrides: Partial<MixState> = {}): MixState {
       bass: { ...STEM_DEFAULT },
       other: { ...STEM_DEFAULT },
     },
-    loop_a_s: null,
-    loop_b_s: null,
     updated_at: null,
+    ...overrides,
+  };
+}
+
+let sectionSeq = 0;
+
+export function makeSection(overrides: Partial<Section> = {}): Section {
+  sectionSeq += 1;
+  return {
+    id: `section-${String(sectionSeq)}`,
+    name: `Trecho ${String(sectionSeq)}`,
+    start_s: 0,
+    end_s: 10,
+    created_at: `2026-11-30T12:00:${String(sectionSeq % 60).padStart(2, '0')}Z`,
+    updated_at: '2026-11-30T12:00:00Z',
     ...overrides,
   };
 }

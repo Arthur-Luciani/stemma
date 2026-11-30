@@ -89,3 +89,35 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* Mais de 4 trechos: a 4ª tecla abre a lista inteira. */
+.all {
+  justify-content: center;
+}
+
+.allText {
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.sheetTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  font-style: italic;
+}
+
+.sheetList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+.sheetKey {
+  flex: none;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 
 import type { Session } from '../../api/types';
@@ -21,10 +21,17 @@ import styles from './MixerPage.module.css';
 import { PresetManager } from './PresetManager';
 import { presetStemsFromMix } from './presets';
 import { SavePresetDialog } from './SavePresetDialog';
+import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
-import { EDIT_PARAM, EXPORT_PARAM, type MixerViewProps } from './views';
+import {
+  EDIT_PARAM,
+  EXPORT_PARAM,
+  SECTIONS_VIEW,
+  type MixerViewProps,
+  type SectionKeys,
+} from './views';
 
 export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 600px)';
 
@@ -77,7 +84,9 @@ function MixerScreen({ session }: { session: Session }) {
   const { engine, error } = useAudioEngine(session.id);
   const peaks = usePeaks(session.id);
   const mixer = useMixer(session.id, engine);
-  const { state, dispatch, markA, markB } = mixer;
+  const { state, dispatch } = mixer;
+  // A e B marcam no trecho ativo da coluna Trechos (PC), que registra o "Marcar aqui" aqui.
+  const sectionKeys = useRef<SectionKeys | null>(null);
 
   const onShortcut = useCallback(
     (action: ShortcutAction) => {
@@ -93,14 +102,14 @@ function MixerScreen({ session }: { session: Session }) {
           dispatch({ type: action.type, stem: action.stem });
           break;
         case 'markA':
-          if (engine) markA(engine.getPosition());
+          sectionKeys.current?.mark('a');
           break;
         case 'markB':
-          if (engine) markB(engine.getPosition());
+          sectionKeys.current?.mark('b');
           break;
       }
     },
-    [engine, dispatch, markA, markB],
+    [engine, dispatch],
   );
   useMixerShortcuts(isDesktop && state !== null, onShortcut);
 
@@ -144,13 +153,18 @@ function MixerScreen({ session }: { session: Session }) {
       openPanel('presets');
     },
   };
+  const openSections = () => {
+    setView(SECTIONS_VIEW);
+  };
 
   return (
     <>
       {isDesktop ? (
-        <DesktopMixer {...props} />
+        <DesktopMixer {...props} sectionKeysRef={sectionKeys} />
+      ) : view === SECTIONS_VIEW ? (
+        <SectionsScreen {...props} onBack={clearView} />
       ) : landscape ? (
-        <ConsoleMixer {...props} />
+        <ConsoleMixer {...props} onOpenSections={openSections} />
       ) : view === 'ajustar' ? (
         <LanesMixer {...props} onBack={clearView} />
       ) : (
@@ -159,6 +173,7 @@ function MixerScreen({ session }: { session: Session }) {
           onOpenMixing={() => {
             setView('ajustar');
           }}
+          onOpenSections={openSections}
         />
       )}
       {!isDesktop && (

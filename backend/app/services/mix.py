@@ -1,4 +1,4 @@
-"""Estado do mixer por sessão (volume/pan/mute/solo por stem, preset e loop A–B)."""
+"""Estado do mixer por sessão: volume/pan/mute/solo por stem. O loop não é salvo (ADR 0022)."""
 
 import uuid
 
@@ -7,7 +7,6 @@ from sqlalchemy.dialects.sqlite import insert
 from app.db.models import MixStateModel
 from app.db.types import utcnow
 from app.domain.enums import STEMS
-from app.domain.errors import InvalidInputError
 from app.schemas.mix import MixStateIn, MixStateOut, StemMix
 from app.services.sessions import SessionService
 
@@ -32,25 +31,14 @@ class MixService:
         return MixStateOut.model_validate(
             {
                 "stems": row.stems,
-                "loop_a_s": row.loop_a_s,
-                "loop_b_s": row.loop_b_s,
                 "updated_at": row.updated_at,
             }
         )
 
     def save(self, session_id: uuid.UUID, data: MixStateIn) -> MixStateOut:
-        session = self.sessions.get(session_id)
-        if (
-            data.loop_b_s is not None
-            and session.duration_s is not None
-            and data.loop_b_s > session.duration_s
-        ):
-            raise InvalidInputError("loop_out_of_range", "O loop A–B passa do fim da música.")
-
+        self.sessions.get(session_id)
         values = {
             "stems": {stem.value: data.stems[stem].model_dump() for stem in STEMS},
-            "loop_a_s": data.loop_a_s,
-            "loop_b_s": data.loop_b_s,
             "updated_at": utcnow(),
         }
         # Upsert atômico: dois saves simultâneos do primeiro mix não colidem na PK.

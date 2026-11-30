@@ -16,9 +16,7 @@ const SESSION = '00000000-0000-4000-8000-00000000abcd';
 function setup({ debounceMs = 40, engine = null as AudioEngine | null } = {}) {
   const puts: MixStateIn[] = [];
   server.use(
-    http.get('*/api/sessions/:id/mix', () =>
-      HttpResponse.json(makeMix({ loop_a_s: 5, loop_b_s: 9 })),
-    ),
+    http.get('*/api/sessions/:id/mix', () => HttpResponse.json(makeMix())),
     http.put('*/api/sessions/:id/mix', async ({ request }) => {
       const body = (await request.json()) as MixStateIn;
       puts.push(body);
@@ -41,7 +39,6 @@ describe('useMixer', () => {
     await waitFor(() => {
       expect(result.current.state).not.toBeNull();
     });
-    expect(result.current.state?.loop).toEqual({ a: 5, b: 9 });
     // O mix salvo é tudo em 100 sem mute: bate com o Original da lista.
     await waitFor(() => {
       expect(result.current.preset?.name).toBe('Original');
@@ -66,7 +63,8 @@ describe('useMixer', () => {
     expect(puts[0]?.stems.bass?.volume).toBe(20);
     expect(puts[0]?.stems.vocals?.mute).toBe(true);
     expect(puts[0]).not.toHaveProperty('preset');
-    expect(puts[0]?.loop_a_s).toBe(5);
+    // O loop não vai no mix: é o trecho ativo na tela de Trechos (ADR 0022).
+    expect(puts[0]).not.toHaveProperty('loop_a_s');
   });
 
   it('não salva se o mix voltou ao que estava salvo', async () => {
@@ -95,13 +93,13 @@ describe('useMixer', () => {
     expect(puts.map((p) => p.stems.drums?.mute)).toEqual([true]);
 
     act(() => {
-      result.current.dispatch({ type: 'loop', loop: null });
+      result.current.dispatch({ type: 'volume', stem: 'other', value: 40 });
     });
     unmount();
     await waitFor(() => {
       expect(puts).toHaveLength(2);
     });
-    expect(puts[1]?.loop_a_s).toBeNull();
+    expect(puts[1]?.stems.other?.volume).toBe(40);
   });
 
   it('falha no save tenta de novo no próximo', async () => {
@@ -128,44 +126,17 @@ describe('useMixer', () => {
     expect(puts).toHaveLength(1);
   });
 
-  it('marca A e depois B; limpar descarta um A pendente', async () => {
-    const { result } = setup({ debounceMs: 60_000 });
-    await waitFor(() => {
-      expect(result.current.state).not.toBeNull();
-    });
-    act(() => {
-      result.current.markA(30);
-    });
-    expect(result.current.pendingA).toBe(30);
-    expect(result.current.state?.loop).toBeNull();
-    act(() => {
-      result.current.markB(45);
-    });
-    expect(result.current.state?.loop).toEqual({ a: 30, b: 45 });
-    expect(result.current.pendingA).toBeNull();
-
-    act(() => {
-      result.current.markA(50);
-    });
-    expect(result.current.pendingA).toBe(50);
-    act(() => {
-      result.current.dispatch({ type: 'loop', loop: null });
-    });
-    expect(result.current.pendingA).toBeNull();
-  });
-
-  it('aplica o mix e o loop no AudioEngine', async () => {
+  it('aplica o mix no AudioEngine e não mexe no loop', async () => {
     const engine = { setMix: vi.fn(), setLoop: vi.fn() };
     const { result } = setup({ engine: engine as unknown as AudioEngine });
     await waitFor(() => {
       expect(engine.setMix).toHaveBeenCalled();
     });
-    expect(engine.setLoop).toHaveBeenLastCalledWith(5, 9);
     act(() => {
       result.current.dispatch({ type: 'mute', stem: 'other' });
     });
     const last = engine.setMix.mock.lastCall?.[0] as Record<string, { mute: boolean }>;
     expect(last.other?.mute).toBe(true);
-    expect(engine.setLoop).toHaveBeenCalledTimes(1);
+    expect(engine.setLoop).not.toHaveBeenCalled();
   });
 });

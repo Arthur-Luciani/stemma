@@ -1,13 +1,19 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 
 import type { MixPreset } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
-import { makeDefaultPresets, makePreset } from '../../test/fixtures';
+import { makeDefaultPresets, makePreset, makeSection } from '../../test/fixtures';
 import { JumpGrid } from './JumpGrid';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
-import { sectionAt, type JumpSection } from './sections';
+import { sectionAt } from './sections';
+
+/** O "Todos · N" abre um sheet com URL própria: a grade precisa do router. */
+const inRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 const presets = makeDefaultPresets();
 const named = (name: string): MixPreset => {
@@ -69,11 +75,11 @@ describe('PresetKeys', () => {
 });
 
 describe('Ir para', () => {
-  const sections: JumpSection[] = [
-    { id: '1', name: 'Intro', a: 0, b: 41 },
-    { id: '2', name: 'Tema', a: 41, b: 130 },
-    { id: '3', name: 'Solo de piano', a: 241, b: 333 },
-    { id: '4', name: 'Solo de bateria', a: 432, b: 485 },
+  const sections = [
+    makeSection({ name: 'Intro', start_s: 0, end_s: 41 }),
+    makeSection({ name: 'Tema', start_s: 41, end_s: 130 }),
+    makeSection({ name: 'Solo de piano', start_s: 241, end_s: 333 }),
+    makeSection({ name: 'Solo de bateria', start_s: 432, end_s: 485 }),
   ];
 
   function fakeEngine(position: number) {
@@ -100,7 +106,7 @@ describe('Ir para', () => {
 
   it('tocar num trecho pula para o começo sem ligar o loop', async () => {
     const engine = fakeEngine(10);
-    render(
+    inRouter(
       <JumpGrid
         sections={sections}
         engine={engine as unknown as AudioEngine}
@@ -117,7 +123,7 @@ describe('Ir para', () => {
 
   it('o trecho atual fica destacado e acompanha a posição', async () => {
     const engine = fakeEngine(50);
-    render(
+    inRouter(
       <JumpGrid
         sections={sections}
         engine={engine as unknown as AudioEngine}
@@ -142,8 +148,39 @@ describe('Ir para', () => {
   });
 
   it('sem trechos, mostra onde eles vão aparecer', () => {
-    render(<JumpGrid sections={[]} engine={null} onJump={vi.fn()} />);
+    inRouter(<JumpGrid sections={[]} engine={null} onJump={vi.fn()} />);
     expect(screen.getByText('Os trechos que você marcar aparecem aqui')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('com mais de 4, mostra os 3 primeiros e "Todos · N" com a lista inteira', async () => {
+    const more = [...sections, makeSection({ name: 'Final', start_s: 500, end_s: 560 })];
+    const engine = fakeEngine(510);
+    const onJump = vi.fn();
+    inRouter(
+      <JumpGrid sections={more} engine={engine as unknown as AudioEngine} onJump={onJump} />,
+    );
+
+    expect(screen.getAllByRole('button', { name: /^Ir para / })).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Ir para Solo de bateria, em 7:12' })).toBeNull();
+    const all = screen.getByRole('button', { name: 'Todos os 5 trechos' });
+    expect(all).toHaveTextContent('Todos · 5');
+
+    await userEvent.click(all);
+    const sheet = await screen.findByRole('dialog', { name: 'Ir para' });
+    const keys = within(sheet).getAllByRole('button', { name: /^Ir para / });
+    expect(keys).toHaveLength(5);
+    // A numeração é a da ordem do tempo, igual à da grade; o atual fica marcado.
+    await waitFor(() => {
+      expect(within(sheet).getByRole('button', { name: 'Ir para Final, em 8:20' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ir para Final, em 8:20' }));
+    expect(onJump).toHaveBeenCalledWith(500);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

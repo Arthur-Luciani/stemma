@@ -78,29 +78,27 @@
   font-size: 38px;
 }
 
-/* Modo prática (1f): 68 / 104 / 68, para tocar com o celular na estante. */
-.practice {
-  gap: 24px;
+/* Mixer simples (A): −5 e +5 com borda (84×80), play em tinta ocupando o resto. */
+.simple {
+  gap: var(--space-2);
 }
 
-.practice .skip {
-  width: 68px;
-  height: 68px;
-  background: var(--paper);
-  border-color: var(--faint);
+.simple .skip {
+  width: 84px;
+  height: 80px;
+  background: transparent;
+  border: var(--stroke) solid var(--ink);
+  font-size: 24px;
+  font-weight: 900;
 }
 
-.practice .skip span {
-  font-size: 32px;
+.simple .play {
+  flex: 1;
+  height: 80px;
 }
 
-.practice .play {
-  width: 104px;
-  height: 104px;
-}
-
-.practice .play span {
-  font-size: 56px;
+.simple .play span {
+  font-size: 48px;
 }
 
 /* Paisagem (1g): 48 / 60 / 48. */

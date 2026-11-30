@@ -130,11 +130,12 @@ A cor do preset é uma das 4 dos stems ou uma destas extras:
 - **M4 Processamento**: sheet com etapas (Baixado → Separando 62% → Pronto), ETA, Cancelar; fila; job falho com Tentar de novo/Descartar; job pronto com Abrir mixer.
 - **M5 Biblioteca**: busca, filtros, cards de sessão com chip e ⋯ (abre bottom sheet de ações).
 - **M6 Exportar**: resumo da mixagem (preset, LUFS, níveis por stem), formato WAV / MP3 320, progresso, exports anteriores com tamanho e download.
-- **Mixer** — 4 variações:
-  - **1d Console vertical**: 4 channel strips com faders ~230px, pan como knob, M/S; waveform única do mix + transport embaixo.
-  - **1e Lanes compactas**: faders horizontais quase da largura da tela, M/S sempre visíveis; toque no pan abre ajuste fino; transport em gaveta fixa na zona do polegar.
-  - **1f Modo prática**: tempo 44px, play 104px, presets 72px, loop A–B arrastando na timeline; botão "Ajustar" abre o mixer fino.
-  - **1g Paisagem**: console horizontal.
+- **Mixer** — variações:
+  - **Mixer A (simples, #74)**, a tela do mixer em pé, painel "Telas · Impresso" (`Mixer (modo prática)`): ‹ e ⋯ no topo; **visor com moldura** (capa 44, título 22/900 itálico, artista · `ST-###`, tempo 64/900 itálico + total 22, onda 52px em tinta com cursor laranja e alça de 20×14, **sem loop**: arrastar move só o cursor e o seek acontece ao soltar); "Presets" + link **Mixagem** e **3 teclas de 92px** (tinta cheia na ativa, marca e nome em até 2 linhas); "Ir para" com os trechos em **grade 2×2** de 56px (número em quadrado de 26px, nome e início; o atual em papel com o número em `--offset` e "· agora"; tocar pula sem ligar loop); transporte com −5 e +5 de 84×80 com borda e play em tinta ocupando o resto (80px). Sem rolagem a 390×844.
+  - **1d Console vertical**: 4 channel strips com faders ~230px, pan como knob, M/S; waveform única do mix + transport embaixo (não implementado).
+  - **1e Lanes compactas**: faders horizontais quase da largura da tela, M/S sempre visíveis; toque no pan abre ajuste fino; transport em gaveta fixa na zona do polegar. Até a #75, é a **Mixagem** do mixer A.
+  - **1f Modo prática** (substituído pelo mixer A na #74): tempo 44px, play 104px, presets 72px, loop A–B arrastando na timeline; botão "Ajustar" abria o 1e.
+  - **1g Paisagem**: console horizontal (até a #84).
 
 ## Mini player (barrinha de reprodução global)
 
@@ -164,7 +165,7 @@ Reservado para a fila (#45): um botão "próxima" de 44 entre Tocar/Pausar e Fec
 
 ## Decisões pendentes
 
-- [x] **Mixer no celular** (decidido na F4a, 2026-10-05): **1f (Modo prática) é a tela inicial do mixer**; "Ajustar" abre **1e (Lanes compactas)**; ao girar para paisagem, **1g**.
+- [x] **Mixer no celular** (decidido na F4a, 2026-10-05): **1f (Modo prática) é a tela inicial do mixer**; "Ajustar" abre **1e (Lanes compactas)**; ao girar para paisagem, **1g**. Na F7 (#74), o 1f virou o **mixer A**, e o "Ajustar" virou o link **Mixagem** (ainda o 1e, até a #75).
 - [x] **Identidade visual** (#66, #69): direção **Impresso**, decidida em 2026-11-28 e implementada na F7 ([exploracao-identidade.md](exploracao-identidade.md), seção "Sessão 2").
 
 ## Funcionalidades que o design adicionou ao escopo
@@ -281,6 +282,17 @@ Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-paine
 - **Sem capa** (vídeo sem thumb, música antiga antes do `covers`): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
 - **Adicionar** continua com a thumb crua do YouTube (resultados da busca), e o **Media Session** (tela de bloqueio) também.
 - **Acender**: anima ~400 ms entre dois avisos de progresso (chegam a cada ~0,5 s); ao abrir uma tela, a capa já aparece no progresso atual, sem animar do zero.
+
+Feitos na #74 (mixer simples no celular em pé), de propósito. Recorte da F7, que tem a #74 antes da #73 (trechos) e da #76 (Na Mixagem):
+
+- **Ir para vazio até a #73**: a grade (`JumpGrid`) já recebe a lista de trechos, mas o mixer passa uma lista vazia. No lugar dela fica um quadro tracejado ("Os trechos que você marcar aparecem aqui") com a altura da grade 2×2. O link **Trechos e loop** só aparece com a #73.
+- **As 3 teclas** são os 3 primeiros presets com "Mostrar no seletor", na ordem do usuário, e não "Original + 2 escolhidos" (isso é o "Na Mixagem" da #76). Com menos de 3, a sobra fica tracejada. Um preset ativo fora das teclas, ou o **Personalizado**, aparece em texto apagado ao lado de "Presets" (o painel não mostra esse caso).
+- **Mixagem** abre o 1e atual (`?view=ajustar`, com Mais, Salvar e Gerenciar) até a #75.
+- **Loop**: abrir o mixer A desliga o loop salvo (vai `null` para o servidor). Até a #73, no celular em pé, o loop é marcado arrastando na gaveta do 1e e some ao voltar para o A. O 1g e o PC continuam com o loop como antes.
+- **⋯** abre um sheet com Exportar mixagem e Editar artista e título (o painel só mostra o botão).
+- **Marca do preset**: a da #62 (ícone ou barrinhas, na cor), e não só as mini-barras do painel, até a #76 trocar em todos os seletores.
+- **Onda**: uma só, a do mix, com os níveis atuais, em tinta (tocado cheio, resto a 28%). Sem as divisões dos trechos até a #73.
+- **Sem movimento**: a tinta entrando no preset ou trecho ativo (140 ms) e o afundar dos botões ficam com a #68.
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda:
 

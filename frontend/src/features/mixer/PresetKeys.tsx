@@ -1,0 +1,80 @@
+import { useRef, type KeyboardEvent } from 'react';
+
+import type { MixPreset } from '../../api/types';
+import { strings } from '../../strings';
+import { cx } from '../../ui/cx';
+import { PresetMark } from './PresetMark';
+import styles from './PresetKeys.module.css';
+import { SIMPLE_PRESET_SLOTS } from './presets';
+
+interface PresetKeysProps {
+  /** Os presets das teclas (até 3), já escolhidos por `simplePresets`. */
+  keys: readonly MixPreset[];
+  /** Preset derivado do mix (`null` = Personalizado). */
+  value: MixPreset | null;
+  onChange: (preset: MixPreset) => void;
+  className?: string;
+}
+
+/**
+ * As 3 teclas grandes de preset do mixer simples (A), como grupo de rádio: tinta cheia na
+ * ativa, marca e nome em até 2 linhas. Lugar sem preset fica tracejado.
+ */
+export function PresetKeys({ keys, value, onChange, className }: PresetKeysProps) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeIndex = keys.findIndex((p) => p.id === value?.id);
+  const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
+
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (delta === undefined) return;
+    event.preventDefault();
+    // As setas do grupo não são o ±5 s do mixer.
+    event.stopPropagation();
+    const next = (index + delta + keys.length) % keys.length;
+    const preset = keys[next];
+    if (!preset) return;
+    onChange(preset);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={strings.mixer.presets}
+      className={cx(styles.keys, className)}
+    >
+      {keys.map((preset, index) => {
+        const checked = index === activeIndex;
+        return (
+          <button
+            key={preset.id}
+            ref={(el) => {
+              refs.current[index] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            // Sem preset ativo nas teclas, a primeira recebe o Tab.
+            tabIndex={checked || (activeIndex < 0 && index === 0) ? 0 : -1}
+            className={cx(styles.key, checked && styles.active)}
+            onClick={() => {
+              onChange(preset);
+            }}
+            onKeyDown={(event) => {
+              onKeyDown(event, index);
+            }}
+          >
+            <PresetMark preset={preset} />
+            <span className={styles.name}>{preset.name}</span>
+          </button>
+        );
+      })}
+      {Array.from({ length: free }, (_, i) => (
+        <span key={`free-${String(i)}`} className={styles.free}>
+          <span className={styles.srOnly}>{strings.mixer.simple.freeSlot}</span>
+        </span>
+      ))}
+    </div>
+  );
+}

@@ -43,3 +43,23 @@ export function useUrlParam(key: string) {
 
   return [value, set, clear] as const;
 }
+
+/**
+ * Troca um parâmetro aberto por outro sem empilhar (ex.: do sheet de ações para o export):
+ * quem fechar o novo volta no histórico como se ele tivesse sido aberto direto.
+ */
+export function useSwapUrlParam() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return useCallback(
+    (from: string, to: string, value: string) => {
+      const search = new URLSearchParams(location.search);
+      const pushed = (location.state as UrlParamState | null)?.urlParam === from;
+      search.delete(from);
+      search.set(to, value);
+      const state: unknown = pushed ? ({ urlParam: to } satisfies UrlParamState) : location.state;
+      void navigate({ search: search.toString() }, { replace: true, state });
+    },
+    [location.search, location.state, navigate],
+  );
+}

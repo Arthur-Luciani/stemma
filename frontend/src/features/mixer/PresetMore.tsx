@@ -17,15 +17,13 @@ interface PresetMoreProps {
   onChange: (preset: MixPreset) => void;
   onSave?: () => void;
   onManage?: () => void;
-  /** Botão grande do Modo prática. */
-  large?: boolean;
 }
 
 /**
  * "Mais · N": os presets fora do seletor, mais Salvar e Gerenciar no rodapé. Popover ancorado
  * no desktop, bottom sheet no celular. Tocar num preset aplica e fecha.
  */
-export function PresetMore({ hidden, active, onChange, onSave, onManage, large }: PresetMoreProps) {
+export function PresetMore({ hidden, active, onChange, onSave, onManage }: PresetMoreProps) {
   const [open, setOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -111,7 +109,7 @@ export function PresetMore({ hidden, active, onChange, onSave, onManage, large }
     <div ref={rootRef} className={styles.root}>
       <button
         type="button"
-        className={cx(styles.trigger, large && styles.large, open && styles.open)}
+        className={cx(styles.trigger, open && styles.open)}
         aria-label={strings.mixer.preset.morePresets}
         aria-haspopup="dialog"
         aria-expanded={open}

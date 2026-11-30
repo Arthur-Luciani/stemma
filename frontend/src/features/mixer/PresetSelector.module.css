@@ -120,68 +120,6 @@
   background: var(--paper);
 }
 
-/* Grade do Modo prática (1f): botões de 72px. `minmax(0, …)`: nome longo não alarga a coluna. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.grid .item,
-.grid .custom {
-  height: 72px;
-  padding: 0 var(--space-4);
-  font-size: 18px;
-}
-
-.grid .item {
-  justify-content: flex-start;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 var(--space-3);
-  font-size: 16px;
-  font-weight: 800;
-  text-align: start;
-  white-space: normal;
-}
-
-/* Nome longo quebra em até 2 linhas e termina em reticências. */
-.grid .label {
-  display: -webkit-box;
-  max-width: none;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
-
-.grid .item > :global(*) {
-  flex: none;
-}
-
-.grid .item > .label {
-  flex: 1 1 auto;
-}
-
-.grid .item:not(.active) {
-  background: var(--paper);
-  border-color: var(--faint);
-  color: var(--ink);
-}
-
-.grid .active {
-  font-weight: 700;
-}
-
-.grid .custom {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 700;
-}
-
 @media (hover: hover) {
   .segmented .item:not(.active):hover {
     color: var(--ink);
@@ -198,15 +136,6 @@
 
 .pillsWrap .group {
   flex: 1;
-  min-width: 0;
-}
-
-.gridWrap {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.gridWrap > :global(*) {
   min-width: 0;
 }
 
@@ -243,9 +172,4 @@
   font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
-}
-
-.gridWrap :global(button[aria-haspopup]) {
-  width: 100%;
-  justify-content: space-between;
 }

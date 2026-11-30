@@ -297,9 +297,8 @@ describe('Mixer', () => {
     expect(calls.some((c) => c.startsWith('post'))).toBe(false);
   });
 
-  it('celular: Modo prática primeiro, "Ajustar" abre as lanes e o back volta', async () => {
-    const { session } = fakeBackend();
-    const { router } = renderApp(`/sessions/${session.id}/mix`);
+  async function openPhone(path: string) {
+    const result = renderApp(path);
     await screen.findByRole('heading', { name: 'Do It' });
     await waitFor(() => {
       expect(audio.media).toHaveLength(4);
@@ -307,16 +306,95 @@ describe('Mixer', () => {
     act(() => {
       audio.load(221);
     });
+    await screen.findByRole('radiogroup', { name: 'Presets' });
+    return result;
+  }
 
-    // 1f: grade de presets com "Personalizado" e play grande, sem faders.
-    expect(await screen.findByText('Personalizado')).toBeInTheDocument();
+  it('celular: mixer simples com 3 presets, Ir para vazio e transporte, sem faders', async () => {
+    const { session, puts } = fakeBackend();
+    await openPhone(`/sessions/${session.id}/mix`);
+
+    // Os 3 primeiros presets visíveis; o mix salvo (bateria muda) é o "Sem bateria".
+    const keys = screen.getAllByRole('radio');
+    expect(keys.map((k) => k.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
+    expect(keys[2]).toHaveAccessibleName('Sem bateria');
+    expect(screen.queryByText('Personalizado')).not.toBeInTheDocument();
+    expect(screen.getByText('Os trechos que você marcar aparecem aqui')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trechos e loop' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('navigation', { name: 'Navegação principal' }),
     ).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ajustar' }));
+    // Tocar numa tecla aplica o preset e salva.
+    await userEvent.click(screen.getByRole('radio', { name: 'Original' }));
+    expect(screen.getByRole('radio', { name: 'Original' })).toHaveAttribute('aria-checked', 'true');
+    await waitFor(
+      () => {
+        expect(puts.at(-1)?.stems.drums?.mute).toBe(false);
+      },
+      { timeout: 2000 },
+    );
+  });
+
+  it('celular: abrir o mixer simples desliga o loop salvo, e arrastar na onda só move o cursor', async () => {
+    const { session, puts } = fakeBackend();
+    server.use(
+      http.get('*/api/sessions/:id/mix', () =>
+        HttpResponse.json(makeMix({ loop_a_s: 10, loop_b_s: 20 })),
+      ),
+    );
+    await openPhone(`/sessions/${session.id}/mix`);
+    const engine = player.getSnapshot().engine;
+    await waitFor(
+      () => {
+        expect(puts.at(-1)).toMatchObject({ loop_a_s: null, loop_b_s: null });
+      },
+      { timeout: 2000 },
+    );
+    expect(engine?.getLoop()).toBeNull();
+
+    const wave = screen.getByRole('group', {
+      name: 'Forma de onda da música: arraste para mover o cursor',
+    });
+    vi.spyOn(wave, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 52,
+      width: 200,
+      height: 52,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    fireEvent.pointerDown(wave, { clientX: 20, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(wave, { clientX: 60, pointerId: 1 });
+    expect(wave.style.getPropertyValue('--progress')).toBe('0.3');
+    fireEvent.pointerMove(wave, { clientX: 100, pointerId: 1 });
+    fireEvent.pointerUp(wave, { clientX: 100, pointerId: 1 });
+    expect(wave.style.getPropertyValue('--progress')).toBe('');
+    expect(engine?.getPosition()).toBeCloseTo(110.5, 1);
+    expect(engine?.getLoop()).toBeNull();
+  });
+
+  it('celular: "Mixagem" abre as lanes, o ⋯ leva ao export e o back volta', async () => {
+    const { session } = fakeBackend();
+    const { router } = await openPhone(`/sessions/${session.id}/mix`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar mixagem' }));
+    expect(router.state.location.search).toBe('?export=1');
+    expect(await screen.findByRole('dialog', { name: 'Exportar mixagem' })).toBeInTheDocument();
+    act(() => {
+      void router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('');
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
     expect(router.state.location.search).toBe('?view=ajustar');
     expect(screen.getByRole('slider', { name: 'Volume de Voz' })).toBeInTheDocument();
 
@@ -352,7 +430,7 @@ describe('Mixer', () => {
     act(() => {
       void router.navigate(-1);
     });
-    expect(await screen.findByRole('button', { name: 'Ajustar' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Mixagem' })).toBeInTheDocument();
   });
 
   it('sessão que não está pronta manda para a página da sessão', async () => {

@@ -18,10 +18,10 @@ import { ExportSheet } from './ExportPanel';
 import { useAudioEngine, usePeaks } from './hooks';
 import { LanesMixer } from './LanesMixer';
 import styles from './MixerPage.module.css';
-import { PracticeMixer } from './PracticeMixer';
 import { PresetManager } from './PresetManager';
 import { presetStemsFromMix } from './presets';
 import { SavePresetDialog } from './SavePresetDialog';
+import { SimpleMixer } from './SimpleMixer';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
 import type { MixerViewProps } from './views';
@@ -154,9 +154,9 @@ function MixerScreen({ session }: { session: Session }) {
       ) : view === 'ajustar' ? (
         <LanesMixer {...props} onBack={clearView} />
       ) : (
-        <PracticeMixer
+        <SimpleMixer
           {...props}
-          onAdjust={() => {
+          onOpenMixing={() => {
             setView('ajustar');
           }}
         />

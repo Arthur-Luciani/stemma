@@ -1,0 +1,65 @@
+/* Teclas de preset do mixer simples (A): 3 colunas, 92px, tinta cheia na ativa. */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.key,
+.free {
+  height: 92px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.key:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.active {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-body-size);
+  font-weight: var(--text-strong-weight);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* Lugar sem preset: tracejado ("ainda não"). */
+.free {
+  border-style: dashed;
+  border-color: var(--faint-line);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

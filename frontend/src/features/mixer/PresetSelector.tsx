@@ -18,11 +18,8 @@ interface PresetSelectorProps {
   /** Abrem "Salvar como preset" e o gerenciador. Sem eles, os botões somem. */
   onSave?: () => void;
   onManage?: () => void;
-  /**
-   * `segmented`: desktop. `pills`: celular (1e e paisagem). `grid`: botões grandes do Modo
-   * prática (1f), com "Personalizado" tracejado.
-   */
-  variant?: 'segmented' | 'pills' | 'grid';
+  /** `segmented`: desktop. `pills`: celular (1e e paisagem). */
+  variant?: 'segmented' | 'pills';
   className?: string;
 }
 
@@ -136,9 +133,9 @@ export function PresetSelector({
             </Fragment>
           );
         })}
-        {(custom || variant === 'grid') && (
-          <span role="status" className={cx(styles.custom, custom && styles.customActive)}>
-            {custom && <span className={styles.dot} aria-hidden="true" />}
+        {custom && (
+          <span role="status" className={cx(styles.custom, styles.customActive)}>
+            <span className={styles.dot} aria-hidden="true" />
             {strings.mixer.preset.custom}
           </span>
         )}
@@ -156,10 +153,9 @@ export function PresetSelector({
           onChange={onChange}
           onSave={onSave}
           onManage={onManage}
-          large={variant === 'grid'}
         />
       )}
-      {presets.length > 0 && onSave && variant !== 'grid' && (
+      {presets.length > 0 && onSave && (
         <Button
           variant="ghost"
           icon="bookmark_add"

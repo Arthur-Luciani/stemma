@@ -51,13 +51,15 @@ export function useEngineStats(engine: AudioEngine | null): EngineStats | null {
 
 /**
  * Playhead por rAF, fora do React: escreve `--progress` (0–1) no `container` e o tempo
- * (`1:12.4`, ou o `format` dado) no `time`, sem re-render.
+ * (`1:12.4`, ou o `format` dado) no `time`, sem re-render. Com `holdTime.current` ligado
+ * (arrastando o cursor), o tempo fica com quem arrasta.
  */
 export function usePlayhead(
   engine: AudioEngine | null,
   container: RefObject<HTMLElement | null>,
   time?: RefObject<HTMLElement | null>,
   format: (seconds: number) => string = formatClock,
+  holdTime?: RefObject<boolean>,
 ): void {
   useEffect(() => {
     if (!engine) return;
@@ -72,7 +74,7 @@ export function usePlayhead(
           '--progress',
           String(duration > 0 ? position / duration : 0),
         );
-        if (time?.current) time.current.textContent = format(position);
+        if (time?.current && !holdTime?.current) time.current.textContent = format(position);
       }
       frame = requestAnimationFrame(tick);
     };
@@ -80,7 +82,7 @@ export function usePlayhead(
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [engine, container, time, format]);
+  }, [engine, container, time, format, holdTime]);
 }
 
 /** Peaks dos 4 stems (arquivos imutáveis enquanto a sessão não for reprocessada). */

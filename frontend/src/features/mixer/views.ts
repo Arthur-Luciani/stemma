@@ -21,6 +21,10 @@ export interface MixerViewProps {
   onManagePresets: () => void;
 }
 
+/** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */
+export const EXPORT_PARAM = 'export';
+export const EDIT_PARAM = 'edit';
+
 /** Nome do stem em PT-BR. */
 export const stemLabel = (stem: Stem): string => strings.stems[stem];
 

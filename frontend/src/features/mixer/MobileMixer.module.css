@@ -1,4 +1,4 @@
-/* Telas do mixer no celular (1f, 1e e 1g): tela cheia, sem bottom nav. */
+/* Telas do mixer no celular (1e e 1g; o mixer simples tem o próprio CSS): tela cheia, sem bottom nav. */
 .screen {
   display: flex;
   flex-direction: column;
@@ -49,11 +49,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.spacer {
-  flex: 1;
-  min-height: var(--space-3);
-}
-
 .dot,
 .dotSmall {
   flex: none;
@@ -85,52 +80,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* ---------------------------------------------------------------- 1f Modo prática */
-
-.practicePresets {
-  flex: none;
-  padding: var(--space-2) var(--space-4) 0;
-}
-
-.practiceTimeline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  flex: none;
-  padding: 0 20px;
-}
-
-.bigTime {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
-}
-
-.bigNow {
-  font-size: 44px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.bigTotal {
-  font-size: 18px;
-  color: var(--muted);
-}
-
-.practiceWave {
-  height: 104px;
-  background: var(--paper);
-  overflow: hidden;
-}
-
-.practiceTransport {
-  flex: none;
-  padding: 20px 20px calc(var(--space-6) + env(safe-area-inset-bottom));
 }
 
 /* ---------------------------------------------------------------- 1e Lanes compactas */

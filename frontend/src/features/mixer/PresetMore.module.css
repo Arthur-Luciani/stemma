@@ -29,12 +29,6 @@
   background: var(--bg);
 }
 
-.large {
-  height: 72px;
-  padding: 0 var(--space-4);
-  font-size: 18px;
-}
-
 .popover {
   position: absolute;
   top: calc(100% + 6px);

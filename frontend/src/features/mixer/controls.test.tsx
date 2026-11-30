@@ -171,18 +171,6 @@ describe('PresetSelector', () => {
     expect(screen.getByRole('radio', { name: 'Original' })).toHaveFocus();
   });
 
-  it('a grade do Modo prática sempre mostra "Personalizado"', () => {
-    render(
-      <PresetSelector
-        presets={presets}
-        value={named('Original')}
-        onChange={vi.fn()}
-        variant="grid"
-      />,
-    );
-    expect(screen.getByText('Personalizado')).toBeInTheDocument();
-  });
-
   it('presets escondidos ficam atrás do "Mais"', async () => {
     const onChange = vi.fn<(preset: MixPreset) => void>();
     const hiddenVoice = { ...named('Sem voz'), visible: false };
@@ -224,7 +212,7 @@ describe('PresetSelector', () => {
         presets={[named('Sem voz'), plain]}
         value={null}
         onChange={vi.fn()}
-        variant="grid"
+        variant="pills"
       />,
     );
     const withIcon = screen.getByRole('radio', { name: 'Sem voz' });

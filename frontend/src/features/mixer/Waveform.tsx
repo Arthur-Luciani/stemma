@@ -11,8 +11,11 @@ const GAP = 1;
 
 interface WaveformProps {
   peaks: readonly number[] | undefined;
-  /** Cor: a do stem, ou `mix` (waveform única do celular: cinza e âmbar no já tocado). */
-  tone: Stem | 'mix';
+  /**
+   * Cor: a do stem; `mix` (waveform única do celular: tinta e laranja no já tocado); `ink`
+   * (mixer simples: tinta cheia no já tocado, apagada no resto).
+   */
+  tone: Stem | 'mix' | 'ink';
   /** Stem mudo: cor a 30% e waveform tracejada. */
   muted?: boolean;
   duration: number;

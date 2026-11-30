@@ -34,6 +34,15 @@
   color: var(--offset);
 }
 
+.ink {
+  --wave-color: var(--ink);
+}
+
+/* Mixer simples: o resto a 28%, como no painel. */
+.ink .rest {
+  opacity: 0.28;
+}
+
 .rest,
 .played {
   position: absolute;

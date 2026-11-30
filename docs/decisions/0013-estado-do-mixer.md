@@ -2,6 +2,7 @@
 
 - **Status:** aceita (2026-10-05)
 - A seção "Presets" foi mudada pela [0018](0018-presets-editaveis.md): presets editáveis, com pan no match e sem `preset` no `PUT /mix`.
+- A seção "Loop A–B" ganhou uma nota na #74: o mixer simples desliga o loop ao abrir.
 - Complementa a [0011](0011-frontend-dados-ao-vivo-e-url.md) (dados ao vivo e URL) e a [0012](0012-audio-engine-sincronia.md) (AudioEngine).
 
 ## Contexto
@@ -40,6 +41,7 @@ Os presets da v1 (vocal, bateria, karaokê) não correspondem aos da v2 (Origina
 ### Loop A–B
 - Marcar A sem B deixa um "A pendente" só na tela, sem salvar. O loop salvo sempre tem os dois pontos (é o contrato da API).
 - Mexer no loop por outro caminho (limpar, arrastar na timeline) descarta o A pendente.
+- *Mudado na #74 (2026-11-30):* o **mixer simples do celular em pé (mixer A) não tem loop**. Ao abrir, ele desliga o loop salvo (`dispatch` com `loop: null`, que é salvo como qualquer mudança), e arrastar na onda só move o cursor. É o primeiro passo da regra da #73, "o loop só existe na tela de Trechos". Até lá, o loop continua no 1e (gaveta), no 1g e no PC.
 
 ## Consequências
 - Recarregar a página (ou fechar a aba) logo depois de mexer não perde o mix.

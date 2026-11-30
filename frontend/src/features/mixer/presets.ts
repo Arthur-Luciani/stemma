@@ -97,3 +97,30 @@ export function useReorderPresets() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.presets }),
   });
 }
+
+/** Quantas teclas de preset o mixer simples (A) mostra. */
+export const SIMPLE_PRESET_SLOTS = 3;
+
+export interface SimplePresets {
+  /** Os presets das teclas (até 3); a sobra vira lugar livre. */
+  keys: MixPreset[];
+  /**
+   * O que dizer ao lado de "Presets" quando nenhuma tecla está ativa: o nome do preset ativo
+   * fora das teclas, `custom` (Personalizado) ou `null` (o ativo está numa tecla).
+   */
+  aside: { kind: 'preset'; name: string } | { kind: 'custom' } | null;
+}
+
+/**
+ * Teclas do mixer simples: os 3 primeiros presets com "Mostrar no seletor", na ordem do
+ * usuário. Provisório até o "Na Mixagem" da #76 (Original fixo + 2 escolhidos).
+ */
+export function simplePresets(
+  presets: readonly MixPreset[],
+  value: MixPreset | null,
+): SimplePresets {
+  const keys = presets.filter((p) => p.visible).slice(0, SIMPLE_PRESET_SLOTS);
+  if (value === null) return { keys, aside: { kind: 'custom' } };
+  if (keys.some((p) => p.id === value.id)) return { keys, aside: null };
+  return { keys, aside: { kind: 'preset', name: value.name } };
+}

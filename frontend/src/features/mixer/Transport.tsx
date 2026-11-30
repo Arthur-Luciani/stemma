@@ -10,9 +10,10 @@ interface TransportProps {
   engine: AudioEngine | null;
   /**
    * `bar`: barra do desktop (início, −5, play 48, +5). `drawer`: gaveta do 1e (play 68).
-   * `practice`: Modo prática (play 104). `console`: paisagem (play 60).
+   * `simple`: mixer simples (−5 e +5 de 84×80 com borda, play ocupando o resto).
+   * `console`: paisagem (play 60).
    */
-  variant: 'bar' | 'drawer' | 'practice' | 'console';
+  variant: 'bar' | 'drawer' | 'simple' | 'console';
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function Transport({ engine, variant, className }: TransportProps) {
   const state = usePlaybackState(engine);
   const playing = state === 'playing' || state === 'buffering';
   const disabled = !engine;
+  const simple = variant === 'simple';
 
   return (
     <div className={cx(styles.transport, styles[variant], className)}>
@@ -46,7 +48,7 @@ export function Transport({ engine, variant, className }: TransportProps) {
           if (engine) skip(engine, -SKIP_S);
         }}
       >
-        <Icon name="replay_5" />
+        {simple ? <span aria-hidden="true">−5</span> : <Icon name="replay_5" />}
       </button>
       <button
         type="button"
@@ -68,7 +70,7 @@ export function Transport({ engine, variant, className }: TransportProps) {
           if (engine) skip(engine, SKIP_S);
         }}
       >
-        <Icon name="forward_5" />
+        {simple ? <span aria-hidden="true">+5</span> : <Icon name="forward_5" />}
       </button>
     </div>
   );

@@ -22,15 +22,18 @@ export const DRAG_THRESHOLD_PX = 8;
 interface TimelineGestureOptions {
   duration: number;
   onSeek: (seconds: number) => void;
-  /** Sem ele, arrastar não marca loop (só o toque faz seek). */
+  /** Sem ele, arrastar não marca loop: move só o cursor (`onScrub`) e faz seek ao soltar. */
   onLoop?: (loop: { a: number; b: number }) => void;
+  /** Sem `onLoop`: posição (s) sob o dedo enquanto arrasta; `null` ao soltar ou cancelar. */
+  onScrub?: (seconds: number | null) => void;
 }
 
 /**
  * Toque/clique na linha do tempo faz seek; arrastar marca o loop A–B (com prévia enquanto
- * arrasta). Os handlers vão no elemento que cobre a linha do tempo.
+ * arrasta) ou, sem `onLoop`, move só o cursor e faz seek ao soltar (mixer simples). Os
+ * handlers vão no elemento que cobre a linha do tempo.
  */
-export function useTimelineGesture({ duration, onSeek, onLoop }: TimelineGestureOptions) {
+export function useTimelineGesture({ duration, onSeek, onLoop, onScrub }: TimelineGestureOptions) {
   const start = useRef<{ x: number; seconds: number; dragging: boolean } | null>(null);
   const [preview, setPreview] = useState<{ a: number; b: number } | null>(null);
 
@@ -45,10 +48,16 @@ export function useTimelineGesture({ duration, onSeek, onLoop }: TimelineGesture
       if (event.button !== 0 || !(duration > 0)) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       start.current = { x: event.clientX, seconds: secondsAt(event), dragging: false };
+      if (!onLoop) onScrub?.(start.current.seconds);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const s = start.current;
-      if (!s || !onLoop) return;
+      if (!s) return;
+      if (!onLoop) {
+        s.seconds = secondsAt(event);
+        onScrub?.(s.seconds);
+        return;
+      }
       if (!s.dragging && Math.abs(event.clientX - s.x) < DRAG_THRESHOLD_PX) return;
       s.dragging = true;
       setPreview(loopFromDrag(s.seconds, secondsAt(event)));
@@ -58,14 +67,26 @@ export function useTimelineGesture({ duration, onSeek, onLoop }: TimelineGesture
       start.current = null;
       setPreview(null);
       if (!s) return;
+      if (!onLoop) {
+        onScrub?.(null);
+        onSeek(secondsAt(event));
+        return;
+      }
       if (!s.dragging) {
         onSeek(s.seconds);
         return;
       }
       const loop = loopFromDrag(s.seconds, secondsAt(event));
-      if (loop) onLoop?.(loop);
+      if (loop) onLoop(loop);
     },
     onPointerCancel: () => {
+      if (start.current && !onLoop) onScrub?.(null);
+      start.current = null;
+      setPreview(null);
+    },
+    // Perder a captura sem up/cancel (re-render, janela sem foco) também encerra o gesto.
+    onLostPointerCapture: () => {
+      if (start.current && !onLoop) onScrub?.(null);
       start.current = null;
       setPreview(null);
     },

@@ -24,3 +24,21 @@
   text-align: center;
   pointer-events: none;
 }
+
+/* Mixer simples: alça de 20×14 sob o cursor, para pegar com o dedo. */
+.grip {
+  margin-bottom: 18px;
+}
+
+.handle {
+  position: absolute;
+  bottom: -22px;
+  left: calc(var(--progress, 0) * 100%);
+  width: 20px;
+  height: 14px;
+  margin-left: -10px;
+  box-sizing: border-box;
+  background: var(--offset);
+  border: var(--cursor-outline) solid var(--ink);
+  pointer-events: none;
+}

@@ -80,7 +80,8 @@
   --track: 12px;
   --inset: 14px;
   --thumb: 20px;
-  --thumb-travel: calc(var(--inset) * 2);
+  /* Literal: o Fader lê este valor com parseFloat (um calc() viraria 0). = 2 × --inset. */
+  --thumb-travel: 28px;
 
   height: var(--touch-min);
   touch-action: none;

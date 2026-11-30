@@ -84,7 +84,6 @@ export function MixingScreen({
           type="button"
           className={cx(styles.save, custom && styles.saveReady)}
           disabled={!custom}
-          title={custom ? undefined : strings.mixer.mixing.saveHint}
           onClick={onSavePreset}
         >
           {strings.mixer.mixing.save}
@@ -338,10 +337,16 @@ function AllPresetsSheet({
             {strings.mixer.preset.manageShort}
           </button>
         </div>
-        <h3 className={styles.label}>{strings.mixer.mixing.pinned}</h3>
-        <ul className={styles.rows} aria-label={strings.mixer.mixing.pinned}>
-          {pinned.map(row)}
-        </ul>
+        {presets.length === 0 ? (
+          <p className={styles.allHint}>{strings.mixer.preset.empty}</p>
+        ) : (
+          <>
+            <h3 className={styles.label}>{strings.mixer.mixing.pinned}</h3>
+            <ul className={styles.rows} aria-label={strings.mixer.mixing.pinned}>
+              {pinned.map(row)}
+            </ul>
+          </>
+        )}
         {others.length > 0 && (
           <>
             <h3 className={cx(styles.label, styles.othersLabel)}>{strings.mixer.mixing.others}</h3>

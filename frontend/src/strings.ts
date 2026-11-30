@@ -339,7 +339,6 @@ export const strings = {
       title: 'Mixagem',
       back: 'Voltar para o mixer',
       save: 'Salvar preset',
-      saveHint: 'Mexa num canal para salvar o mix como preset',
       activeHidden: (name: string) => `Ativo: ${name}`,
       all: (count: number) => `Todos · ${String(count)}`,
       allTitle: 'Todos os presets',

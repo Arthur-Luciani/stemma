@@ -663,7 +663,8 @@ describe('Mixer', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
       expect(router.state.location.search).toBe('?view=mixagem');
       expect(await screen.findByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
-      // Sem rolagem: só presets, as 4 faixas e o transporte compacto (sem onda nem capa).
+      // Sem rolagem: só presets, as 4 faixas e o transporte compacto (sem onda nem capa). O jsdom
+      // não tem layout: a altura (scrollHeight = 844 a 390×844) é conferida com o Playwright.
       for (const name of ['Voz', 'Bateria', 'Baixo', 'Outros']) {
         expect(within(lane(name)).getByRole('slider', { name: `Volume de ${name}` })).toBeVisible();
       }
@@ -811,6 +812,19 @@ describe('Mixer', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
       expect(screen.getByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
+    });
+
+    it('sem nenhum preset, a gaveta Todos diz isso em vez de seções vazias', async () => {
+      const { session } = fakeBackend();
+      server.use(http.get('*/api/presets', () => HttpResponse.json({ items: [] })));
+      await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+
+      expect(screen.getByRole('status')).toHaveTextContent('Personalizado');
+      expect(screen.getByRole('button', { name: 'Salvar preset' })).toBeEnabled();
+      await userEvent.click(screen.getByRole('button', { name: 'Todos · 0' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Todos os presets' });
+      expect(within(sheet).getByText('Nenhum preset ainda')).toBeInTheDocument();
+      expect(within(sheet).queryByRole('list')).not.toBeInTheDocument();
     });
 
     it('Gerenciar troca a gaveta pelo gerenciador, e o back volta para a Mixagem', async () => {

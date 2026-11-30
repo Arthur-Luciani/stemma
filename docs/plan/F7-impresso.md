@@ -51,7 +51,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #69 linguagem Impresso (tokens, fonte, componentes, telas sem issue própria) — PR #88
 - [x] #67 navegação + ADR 0020 — PR #93
 - [x] #80 capa em painel de LED + ADR 0021 — PR #95
-- [ ] #74 mixer simples no celular
+- [x] #74 mixer simples no celular (recorte: Ir para vazio, 3 primeiros presets visíveis) — PR #98
 - [ ] #73 trechos com nome e loop preciso
 - [ ] #75 Mixagem em tela cheia
 - [ ] #76 gerenciar presets com solo salvo

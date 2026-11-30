@@ -300,7 +300,7 @@ Feitos na #73 (trechos com nome e loop preciso, [ADR 0022](../decisions/0022-tre
 - **Renomear e excluir**: o painel não mostra. Um lápis de 44px ao lado do nome do trecho ativo (no visor do celular e em "Ajustar o loop de …" no PC) abre um diálogo com o nome (até 40 letras), Cancelar/Salvar e **Excluir trecho**, que confirma na própria linha (Manter/Excluir).
 - **Ao entrar, nenhum trecho ativo**: a música toca inteira, o visor mostra o título da música e "música inteira", e no lugar das linhas A/B vem a dica "Toque num trecho para tocar em loop…" (o texto do PC). Tocar no trecho ativo desliga o loop (no PC também pelo × do chip).
 - **Novo trecho** nasce "Trecho N" no cursor, com 10 s (sem passar do fim), já ativo; a dica pede para levar o cursor ao fim e marcar o B. Sem trechos, a lista dá lugar a um texto que ensina isso.
-- **Lista com rolagem** quando passa de 4 trechos (no painel ela corta). O mapa tem 44px de altura (32 no painel), para o toque.
+- **Lista com rolagem** quando passa de 4 trechos (no painel ela corta). O mapa tem 44px de altura (32 no painel), para o toque. Tocar no mapa fora de todo trecho desliga o loop. O mapa fica fora do Tab: pelo teclado, a lista faz o mesmo.
 - **Onda dos Trechos** em tinta como a do mixer A (tocado cheio, resto apagado), com a faixa do loop em laranja a 22% por cima; no painel, a parte dentro do trecho é que fica escura.
 - **Ir para com mais de 4 trechos**: os 3 primeiros e a tecla **"Todos · N"**, que abre um sheet com a lista inteira (`?ir=todos`). O painel só mostra 4.
 - **Deitado**: a tela de Trechos abre com o layout em pé, só sem quebrar; o desenho deitado é da #84. O 1g ganhou o link "Trechos e loop" no lugar da linha de loop.

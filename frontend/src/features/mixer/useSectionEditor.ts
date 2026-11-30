@@ -18,6 +18,14 @@ import {
   type Edge,
 } from './sections';
 
+/** O menor N sem um "Trecho N" na lista (excluir o 1 não repete o 2). */
+function nextNumber(list: readonly Section[]): number {
+  const taken = new Set(list.map((s) => s.name));
+  let n = 1;
+  while (taken.has(strings.sections.newName(n))) n += 1;
+  return n;
+}
+
 /** Ajustes de A e B (±0,1 em sequência) viram um PATCH só. */
 export const SECTION_SAVE_DEBOUNCE_MS = 400;
 
@@ -188,7 +196,10 @@ export function useSectionEditor(
       engine?.seek(seconds);
       const list = listRef.current ?? [];
       const hit = list[sectionAt(list, seconds)];
-      if (hit && hit.id !== activeId) activate(hit, { seek: false });
+      // Fora de todo trecho, o loop termina: a música toca inteira a partir dali.
+      if (!hit) {
+        if (activeId !== null) activate(null);
+      } else if (hit.id !== activeId) activate(hit, { seek: false });
     },
     [engine, activate, activeId],
   );
@@ -242,7 +253,7 @@ export function useSectionEditor(
     if (creating) return;
     const list = listRef.current ?? [];
     const range = newSectionRange(engine?.getPosition() ?? 0, duration);
-    const body = { name: strings.sections.newName(list.length + 1), ...range };
+    const body = { name: strings.sections.newName(nextNumber(list)), ...range };
     setCreating(true);
     // Na fila: um ajuste salvo antes não chega depois da criação.
     flush();

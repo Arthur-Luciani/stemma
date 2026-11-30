@@ -514,6 +514,25 @@ describe('Mixer', () => {
       expect(screen.getByText('O A precisa ficar antes do B (2:09,9).')).toBeInTheDocument();
       expect(engine()?.getLoop()).toEqual({ a: 50, b: 129.9 });
 
+      // Tocar no mapa fora de todo trecho termina o loop.
+      const map = screen.getByRole('button', { name: 'Mapa da música: toque para ir a um trecho' });
+      vi.spyOn(map, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 221,
+        bottom: 44,
+        width: 221,
+        height: 44,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      fireEvent.click(map, { clientX: 200, detail: 1 });
+      expect(engine()?.getLoop()).toBeNull();
+      expect(engine()?.getPosition()).toBeCloseTo(200, 0);
+      await userEvent.click(screen.getByRole('button', { name: /^Tema, 0:50–2:09\./ }));
+      expect(engine()?.getLoop()).toEqual({ a: 50, b: 129.9 });
+
       // Tocar no ativo desliga o loop; ligar de novo e sair (back) também desliga.
       await userEvent.click(
         screen.getByRole('button', { name: /^Tema, 0:50–2:09, tocando em loop/ }),
@@ -579,6 +598,12 @@ describe('Mixer', () => {
       expect(getSections()).toEqual([]);
       expect(engine()?.getLoop()).toBeNull();
       expect(screen.getByText(/Nenhum trecho ainda/)).toBeInTheDocument();
+
+      // Depois de excluir, o nome padrão volta ao menor número livre.
+      await userEvent.click(screen.getByRole('button', { name: 'Novo trecho' }));
+      await waitFor(() => {
+        expect(sectionCalls.at(-1)).toMatchObject({ method: 'POST', body: { name: 'Trecho 1' } });
+      });
     });
 
     it('erro ao salvar avisa e volta para o que o servidor tem', async () => {

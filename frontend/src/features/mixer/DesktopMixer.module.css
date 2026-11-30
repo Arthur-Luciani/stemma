@@ -121,7 +121,7 @@
   flex: none;
   align-items: center;
   gap: var(--space-1);
-  height: var(--touch-min);
+  height: 48px;
   max-width: 360px;
   padding: 0 var(--space-1) 0 var(--space-3);
   box-sizing: border-box;
@@ -144,7 +144,7 @@
   justify-content: center;
   flex: none;
   width: var(--touch-min);
-  height: 40px;
+  height: var(--touch-min);
   border: none;
   background: none;
   color: var(--ink);

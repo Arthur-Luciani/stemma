@@ -141,7 +141,8 @@ interface SectionMapProps {
 
 /**
  * Mapa da música: os trechos como faixas na largura toda (o ativo com retícula laranja) e o
- * cursor, pela CSS var `--progress` de um ancestral (escrita pelo `usePlayhead`).
+ * cursor, pela CSS var `--progress` de um ancestral (escrita pelo `usePlayhead`). É um atalho
+ * de toque e mouse; pelo teclado, a lista faz o mesmo (por isso fica fora do Tab).
  */
 export function SectionMap({ sections, activeId, duration, onJump, className }: SectionMapProps) {
   const pct = (seconds: number) => `${String(duration > 0 ? (seconds / duration) * 100 : 0)}%`;
@@ -150,7 +151,10 @@ export function SectionMap({ sections, activeId, duration, onJump, className }: 
       type="button"
       className={cx(styles.map, className)}
       aria-label={strings.sections.map}
+      tabIndex={-1}
       onClick={(event) => {
+        // Enter/Espaço não têm posição (clientX 0): não pula para o início.
+        if (event.detail === 0) return;
         const rect = event.currentTarget.getBoundingClientRect();
         if (rect.width <= 0 || !(duration > 0)) return;
         onJump(Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1) * duration);

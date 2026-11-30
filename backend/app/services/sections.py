@@ -58,11 +58,14 @@ class SectionService:
     ) -> SectionOut:
         session = self.sessions.get(session_id)
         row = self._get_row(session_id, section_id)
-        start = row.start_s if data.start_s is None else data.start_s
-        end = row.end_s if data.end_s is None else data.end_s
-        _check_range(start, end, session.duration_s)
-        row.start_s = start
-        row.end_s = end
+        # Só confere A e B quando eles mudam: renomear não pode falhar por um trecho que ficou
+        # além do fim depois de reprocessar a música.
+        if data.start_s is not None or data.end_s is not None:
+            start = row.start_s if data.start_s is None else data.start_s
+            end = row.end_s if data.end_s is None else data.end_s
+            _check_range(start, end, session.duration_s)
+            row.start_s = start
+            row.end_s = end
         if data.name is not None:
             row.name = data.name
         self.db.commit()

@@ -82,3 +82,20 @@ def test_lista_empata_pelo_criado_primeiro(client: TestClient, service: SectionS
     service.create(session_id, SectionCreate(name="Segundo", start_s=5, end_s=8))
 
     assert [s.name for s in service.list(session_id)] == ["Primeiro", "Segundo"]
+
+
+def test_renomear_vale_mesmo_com_o_trecho_alem_do_fim(
+    client: TestClient, service: SectionService
+) -> None:
+    session_id = _session(client)
+    created = service.create(session_id, SectionCreate(name="Fim", start_s=90, end_s=100))
+    # A música foi reprocessada e ficou mais curta.
+    service.sessions.get(session_id).duration_s = 95
+    service.db.commit()
+
+    renamed = service.update(session_id, created.id, SectionUpdate(name="Final"))
+
+    assert (renamed.name, renamed.end_s) == ("Final", 100)
+    with pytest.raises(AppError) as error:
+        service.update(session_id, created.id, SectionUpdate(start_s=89))
+    assert error.value.code == "section_out_of_range"

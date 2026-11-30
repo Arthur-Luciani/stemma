@@ -377,6 +377,14 @@ describe('Mixer', () => {
     expect(wave.style.getPropertyValue('--progress')).toBe('');
     expect(engine?.getPosition()).toBeCloseTo(110.5, 1);
     expect(engine?.getLoop()).toBeNull();
+
+    // Cancelar o arrasto devolve o cursor e o tempo para a posição real.
+    const clock = screen.getByLabelText('Tempo');
+    fireEvent.pointerDown(wave, { clientX: 180, pointerId: 2, button: 0 });
+    expect(clock).toHaveTextContent('3:18');
+    fireEvent.pointerCancel(wave, { pointerId: 2 });
+    expect(clock).toHaveTextContent('1:50');
+    expect(engine?.getPosition()).toBeCloseTo(110.5, 1);
   });
 
   it('celular: "Mixagem" abre as lanes, o ⋯ leva ao export e o back volta', async () => {

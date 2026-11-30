@@ -14,7 +14,7 @@ import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
-import { formatShortClock, type MixerViewProps } from './views';
+import { EDIT_PARAM, EXPORT_PARAM, formatShortClock, type MixerViewProps } from './views';
 
 /** Trechos do "Ir para": chegam com a #73. Até lá, o estado vazio. */
 const NO_SECTIONS: readonly JumpSection[] = [];
@@ -99,23 +99,24 @@ export function SimpleMixer({
             onSeek={(seconds) => engine?.seek(seconds)}
             onScrub={(seconds) => {
               scrubbing.current = seconds !== null;
-              if (seconds !== null && time.current) {
-                time.current.textContent = formatShortClock(seconds);
-              }
+              // Ao soltar ou cancelar, o tempo volta para a posição real (o seek, se houver,
+              // vem logo depois e o playhead atualiza).
+              const shown = seconds ?? engine?.getPosition() ?? 0;
+              if (time.current) time.current.textContent = formatShortClock(shown);
             }}
           />
         </Frame>
       </div>
 
       <div className={styles.sectionHead}>
-        <h2 className={styles.label}>
-          {strings.mixer.simple.presets}
+        <div className={styles.labelRow}>
+          <h2 className={styles.label}>{strings.mixer.simple.presets}</h2>
           {aside && (
             <span className={styles.aside} role="status">
               {aside.kind === 'custom' ? strings.mixer.simple.asideCustom : aside.name}
             </span>
           )}
-        </h2>
+        </div>
         <button type="button" className={styles.link} onClick={onOpenMixing}>
           {strings.mixer.simple.mixing}
         </button>
@@ -150,14 +151,14 @@ export function SimpleMixer({
             icon="ios_share"
             label={strings.exports.title}
             onSelect={() => {
-              swap(ACTIONS_PARAM, 'export', '1');
+              swap(ACTIONS_PARAM, EXPORT_PARAM, '1');
             }}
           />
           <SheetAction
             icon="edit"
             label={strings.mixer.editIdentity}
             onSelect={() => {
-              swap(ACTIONS_PARAM, 'edit', '1');
+              swap(ACTIONS_PARAM, EDIT_PARAM, '1');
             }}
           />
         </div>

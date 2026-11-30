@@ -343,7 +343,6 @@ export const strings = {
     lufs: 'LUFS',
     dbtp: 'dBTP',
     metricsHint: 'Loudness do áudio original',
-    adjust: 'Ajustar',
     adjustHint: 'Toque no pan para o ajuste fino · toque duplo no fader volta a 100%',
     waveHint: 'Arraste na waveform para marcar o loop A–B',
     simple: {

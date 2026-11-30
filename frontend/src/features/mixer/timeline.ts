@@ -84,6 +84,12 @@ export function useTimelineGesture({ duration, onSeek, onLoop, onScrub }: Timeli
       start.current = null;
       setPreview(null);
     },
+    // Perder a captura sem up/cancel (re-render, janela sem foco) também encerra o gesto.
+    onLostPointerCapture: () => {
+      if (start.current && !onLoop) onScrub?.(null);
+      start.current = null;
+      setPreview(null);
+    },
   };
 
   return { handlers, preview };

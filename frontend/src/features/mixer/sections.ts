@@ -17,7 +17,7 @@ export function sectionAt(sections: readonly JumpSection[], position: number): n
 
 /**
  * Trecho atual a partir do engine, por rAF fora do React: o estado só muda quando o índice
- * muda (o React descarta o mesmo valor), então não re-renderiza a 60 fps.
+ * muda, então não re-renderiza a 60 fps.
  */
 export function useCurrentSection(
   engine: AudioEngine | null,
@@ -28,8 +28,13 @@ export function useCurrentSection(
   useEffect(() => {
     if (!engine || sections.length === 0) return;
     let frame = 0;
+    let last: number | null = null;
     const tick = () => {
-      setCurrent(sectionAt(sections, engine.getPosition()));
+      const index = sectionAt(sections, engine.getPosition());
+      if (index !== last) {
+        last = index;
+        setCurrent(index);
+      }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

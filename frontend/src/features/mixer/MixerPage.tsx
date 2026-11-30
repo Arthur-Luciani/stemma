@@ -24,7 +24,7 @@ import { SavePresetDialog } from './SavePresetDialog';
 import { SimpleMixer } from './SimpleMixer';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
-import type { MixerViewProps } from './views';
+import { EDIT_PARAM, EXPORT_PARAM, type MixerViewProps } from './views';
 
 export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 600px)';
 
@@ -69,8 +69,8 @@ function MixerScreen({ session }: { session: Session }) {
   const isDesktop = useIsDesktop();
   const landscape = useMediaQuery(LANDSCAPE_QUERY);
   const [view, setView, clearView] = useUrlParam('view');
-  const [exportParam, openExport, closeExport] = useUrlParam('export');
-  const [edit, openEdit, closeEdit] = useUrlParam('edit');
+  const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
+  const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
   const [panel, openPanel, closePanel] = useUrlParam('painel');
   const [saving, setSaving] = useState(false);
 

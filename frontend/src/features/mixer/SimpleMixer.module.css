@@ -100,11 +100,15 @@
   margin: 14px var(--space-4) 0;
 }
 
-.label {
+.labelRow {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.label {
+  flex: none;
   margin: 0;
   font-size: var(--text-label-size);
   font-weight: var(--text-label-weight);
@@ -115,7 +119,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: var(--text-body-weight);
+  font-size: var(--text-label-size);
   color: var(--muted);
 }
 

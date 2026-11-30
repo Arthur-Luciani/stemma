@@ -53,7 +53,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #80 capa em painel de LED + ADR 0021 — PR #95
 - [x] #74 mixer simples no celular (recorte: Ir para vazio, 3 primeiros presets visíveis) — PR #98
 - [x] #73 trechos com nome e loop preciso + ADR 0022 (loop = trecho ativo, fora do `PUT /mix`; coluna Trechos no PC; loop sai do 1e e do 1g) — PR #101
-- [x] #75 Mixagem em tela cheia (`?view=mixagem`, gaveta Todos com Na Mixagem / Outros, pan em gaveta, Salvar preset na URL; o 1e saiu) — PR #PR75
+- [x] #75 Mixagem em tela cheia (`?view=mixagem`, gaveta Todos com Na Mixagem / Outros, pan em gaveta, Salvar preset na URL; o 1e saiu) — PR #103
 - [ ] #76 gerenciar presets com solo salvo
 - [ ] #92 tela da música e mixer numa só
 - [ ] #82 "Escolher outro vídeo"

@@ -69,8 +69,8 @@ Um processo uvicorn (1 worker) serve `/api`, `/ws` e o `frontend/dist` na mesma 
 - CI verde é obrigatório. Não desabilite regra de lint para passar; corrija.
 - Antes de mudanças transversais (que tocam muitos arquivos), **liste tudo o que será afetado e só depois implemente** num passo consistente.
 - Ao terminar uma fase, atualize o checklist e a seção **Handoff** do arquivo da fase e a tabela de status em `docs/plan/README.md`.
-- Handoff, tabela de status e pegadinhas entram **no PR da fase, antes de pedir o merge**. Avise quando o último commit estiver no PR e o CI estiver verde.
-- O que ficar de fora do merge (uma pegadinha achada depois, o status "mergeado", o release) vira **na hora** um PR `docs:` à parte, antes de começar a fase seguinte. Nada fica anotado para depois.
+- Handoff, tabela de status e pegadinhas entram **no PR da fase ou do item, antes de pedir o merge**, já com o status "mergeado" (checklist com o número do PR e a tabela de `docs/plan/README.md`): o squash merge torna isso verdade, e cada entrega é um merge só. Avise quando o último commit estiver no PR e o CI estiver verde.
+- Só o que não dá para saber antes do merge (uma pegadinha achada depois, o release) vira **na hora** um PR `docs:` à parte, antes de começar a fase ou o item seguinte. Nada fica anotado para depois.
 - Decisão de arquitetura nova ou mudada → ADR em `docs/decisions/`.
 - Issues seguem `docs/issues.md`: abrir pelo template do tipo; antes de implementar uma, ler corpo **e** comentários e resolver o "Em aberto" com o usuário; o PR leva `Closes #N`.
 

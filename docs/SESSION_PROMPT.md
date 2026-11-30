@@ -12,8 +12,8 @@ Vamos trabalhar no Stemma.
 3. Entre em plan mode e me apresente o plano da sessão: o que vai fazer, em que ordem, quais arquivos vai criar/alterar e como vai verificar cada item do critério de pronto. Liste antes tudo o que for transversal.
 4. Depois que eu aprovar: crie uma branch, implemente com testes junto, rode lint/typecheck/testes localmente e mantenha o checklist da fase atualizado.
 5. Antes do PR, rode /code-review e corrija o que for relevante.
-6. Antes de me pedir o merge, preencha o Handoff da fase (feito, pendente, decisões, pegadinhas), atualize a tabela de status e crie ADR se alguma decisão de arquitetura mudou, tudo no mesmo PR.
-7. Abra o PR (título em Conventional Commits), acompanhe o CI até ficar verde e só então me diga que pode mergear. O que ficar de fora do merge vira na hora um PR `docs:` à parte.
+6. Antes de me pedir o merge, preencha o Handoff da fase (feito, pendente, decisões, pegadinhas), atualize o checklist e a tabela de status já como mergeados e crie ADR se alguma decisão de arquitetura mudou, tudo no mesmo PR.
+7. Abra o PR (título em Conventional Commits), acompanhe o CI até ficar verde e só então me diga que pode mergear. Só o que não dá para saber antes do merge (uma pegadinha achada depois, o release) vira na hora um PR `docs:` à parte.
 
 Regras: siga o CLAUDE.md à risca; não expanda o escopo além da fase sem me perguntar; se travar numa decisão que é minha, pergunte; se a sessão ficar longa demais, pare num ponto estável, faça o Handoff e me diga para abrir uma sessão nova.
 ```
@@ -45,7 +45,7 @@ Se houver decisão de arquitetura, escreva a ADR <número> no mesmo PR (ou atual
 
 <Se for transversal:> A mudança é transversal (<camadas: backend, migration, gen:api, componentes>). Em plan mode, liste tudo o que será afetado e só implemente depois que eu aprovar.
 
-Branch própria, testes junto (<os testes esperados>), conferência visual com o Playwright a 390×844 e 1440×900, claro e escuro (<como ter os dados: pipeline falso, API simulada ou stems sintéticos com o ffmpeg>), /code-review antes do PR e PR com "Closes #<N>". Lembre que o PR de release do release-please fica aberto até o fim da F7.
+Branch própria, testes junto (<os testes esperados>), conferência visual com o Playwright a 390×844 e 1440×900, claro e escuro (<como ter os dados: pipeline falso, API simulada ou stems sintéticos com o ffmpeg>), /code-review antes do PR e PR com "Closes #<N>". O status da F7 (checklist e docs/plan/README.md) entra no mesmo PR, para um merge só. Lembre que o PR de release do release-please fica aberto até o fim da F7.
 ```
 Dicas que vieram das sessões da F7:
 - O pipeline falso (`STEMMA_FAKE_PIPELINE=1`) não gera áudio: telas que tocam (mixer, barrinha) precisam de stems sintéticos ou da API simulada para a conferência visual.
@@ -53,7 +53,7 @@ Dicas que vieram das sessões da F7:
   1. crie e processe uma sessão pela API (`POST /api/sessions` e `POST /api/sessions/{id}/process`);
   2. gere os 4 MP3 com o ffmpeg (ex.: `-f lavfi -i "sine=frequency=220:duration=60"`) em `sessions/{id}/stems/{stem}.mp3` e os peaks em `{stem}.peaks.json` (`{"duration_s": 60, "peaks": [0–1, ...]}`, ~1600 pontos), dentro do `STORAGE_ROOT`;
   3. preencha no SQLite (`<STORAGE_ROOT>/stemma.db`) `sessions.stems` com o JSON `{"vocals": "sessions/{id}/stems/vocals.mp3", ...}` (caminhos relativos) e `duration_s`.
-- Depois do merge, o status da F7 (`docs/plan/README.md` e o checklist) vai num PR `docs:` à parte, antes do item seguinte.
+- O status da F7 (`docs/plan/README.md` e o checklist com o número do PR) entra no próprio PR do item, já como mergeado: um merge só por item.
 
 **Sessão curta de correção**: 
 ```

@@ -28,8 +28,8 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 
    A #81 (capa do álbum, capa gerada, Trocar capa) fica de fora: por enquanto a grade vem só da thumb.
 4. **Celular em pé, família do mixer:**
-   - #74 mixer simples (presets à vista e "Ir para"). Vem antes da #73 e da #76, com um recorte (decidido em 2026-11-30, na issue): Ir para vazio, os 3 primeiros presets visíveis, Mixagem → 1e e Trechos e loop escondido. A #73 e a #76 só ligam os dados: a #73 troca o `NO_SECTIONS` do `SimpleMixer.tsx` pelos trechos (tipo `JumpSection` em `sections.ts`), mostra o link "Trechos e loop" e tira o loop do 1e; a #76 troca o `simplePresets` (`presets.ts`) pelo "Na Mixagem" e a marca da #62 pelas mini-barras;
-   - #73 trechos com nome e loop preciso;
+   - #74 mixer simples (presets à vista e "Ir para"). Vem antes da #73 e da #76, com um recorte (decidido em 2026-11-30, na issue): Ir para vazio, os 3 primeiros presets visíveis, Mixagem → 1e e Trechos e loop escondido. A #73 e a #76 só ligam os dados: a #73 trocou a lista vazia do "Ir para" pelos trechos (`useSections` em `sections.ts`), mostrou o link "Trechos e loop" e tirou o loop do 1e e do 1g ([ADR 0022](../decisions/0022-trechos-e-loop.md)); a #76 troca o `simplePresets` (`presets.ts`) pelo "Na Mixagem" e a marca da #62 pelas mini-barras;
+   - #73 trechos com nome e loop preciso. Recorte (decidido em 2026-11-30, na issue): o loop é o trecho ativo e sai do `PUT /mix`; tela `?view=trechos`; coluna Trechos no PC já agora (o resto do mixer do PC é da #85); Ir para com mais de 4 = 3 + "Todos · N";
    - #75 Mixagem em tela cheia;
    - #76 gerenciar presets (com solo salvo, que pede migration);
    - #92 tela da música e mixer numa só: processando no esqueleto do mixer (depois da #74; direção na ADR 0020).
@@ -52,7 +52,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #67 navegação + ADR 0020 — PR #93
 - [x] #80 capa em painel de LED + ADR 0021 — PR #95
 - [x] #74 mixer simples no celular (recorte: Ir para vazio, 3 primeiros presets visíveis) — PR #98
-- [x] #73 trechos com nome e loop preciso + ADR 0022 (loop = trecho ativo, fora do `PUT /mix`; coluna Trechos no PC; loop sai do 1e e do 1g)
+- [x] #73 trechos com nome e loop preciso + ADR 0022 (loop = trecho ativo, fora do `PUT /mix`; coluna Trechos no PC; loop sai do 1e e do 1g) — PR #101
 - [ ] #75 Mixagem em tela cheia
 - [ ] #76 gerenciar presets com solo salvo
 - [ ] #92 tela da música e mixer numa só

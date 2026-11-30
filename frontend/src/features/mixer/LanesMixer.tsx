@@ -7,6 +7,7 @@ import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
+import { SessionCover } from '../session/SessionCover';
 import { Fader } from './Fader';
 import { usePlayhead } from './hooks';
 import styles from './MobileMixer.module.css';
@@ -51,6 +52,7 @@ export function LanesMixer({
           label={strings.mixer.back}
           onClick={onBack}
         />
+        <SessionCover session={session} size={44} className={styles.cover} />
         <div className={styles.identity}>
           <h1 className={styles.title}>{session.title}</h1>
           <div className={styles.meta}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
 import type { Session } from '../../api/types';
@@ -11,6 +11,7 @@ import { Icon } from '../../ui/Icon';
 import { Spinner } from '../../ui/Spinner';
 import { usePlaybackState, usePlayhead } from '../mixer/hooks';
 import { useSession } from '../session/hooks';
+import { SessionCover } from '../session/SessionCover';
 import styles from './MiniPlayer.module.css';
 import { useMediaSession, usePlayerSnapshot } from './hooks';
 
@@ -63,7 +64,7 @@ function Bar({
         className={styles.open}
         aria-label={strings.player.openMixer(title, artist)}
       >
-        <Cover url={session?.thumbnail_url ?? null} />
+        <SessionCover session={session} className={styles.cover} />
         <span className={styles.text}>
           <span className={styles.title}>{title}</span>
           <span className={styles.artist}>{artist}</span>
@@ -104,31 +105,5 @@ function Bar({
         <div className={styles.fill} />
       </div>
     </section>
-  );
-}
-
-/** Miniatura da música; sem imagem (ou se falhar), o ícone do app com as 4 barras dos stems. */
-function Cover({ url }: { url: string | null }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  if (url !== null && url !== failedUrl) {
-    return (
-      <img
-        src={url}
-        alt=""
-        referrerPolicy="no-referrer"
-        className={styles.cover}
-        onError={() => {
-          setFailedUrl(url);
-        }}
-      />
-    );
-  }
-  return (
-    <span className={cx(styles.cover, styles.fallback)} aria-hidden="true">
-      <span />
-      <span />
-      <span />
-      <span />
-    </span>
   );
 }

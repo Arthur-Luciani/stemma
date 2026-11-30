@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
+import { SessionCover } from '../session/SessionCover';
 import { usePlayhead } from './hooks';
 import { LoopABControl } from './LoopABControl';
 import styles from './MobileMixer.module.css';
@@ -39,6 +40,7 @@ export function PracticeMixer({
           iconOnly
           label={strings.mixer.back}
         />
+        <SessionCover session={session} size={44} className={styles.cover} />
         <div className={styles.identity}>
           <h1 className={styles.title}>{session.title}</h1>
           <div className={styles.meta}>{session.artist}</div>

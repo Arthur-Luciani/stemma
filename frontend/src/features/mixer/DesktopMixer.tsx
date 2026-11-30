@@ -4,6 +4,7 @@ import { STEMS, stemColorVar } from '../../audio/stems';
 import { formatClock, formatDuration, formatShortDate } from '../../lib/format';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { SessionCover } from '../session/SessionCover';
 import styles from './DesktopMixer.module.css';
 import { ExportPopover } from './ExportPanel';
 import { Fader } from './Fader';
@@ -52,6 +53,7 @@ export function DesktopMixer({
   return (
     <div ref={root} className={styles.mixer}>
       <header className={styles.header}>
+        <SessionCover session={session} size={44} className={styles.cover} />
         <div className={styles.identity}>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{session.title}</h1>

@@ -1,4 +1,4 @@
-import type { Job, SessionState } from '../api/types';
+import type { Job, Session, SessionState } from '../api/types';
 import { strings } from '../strings';
 
 /** Estados com job ativo (o chip "Em andamento" da biblioteca soma os três). */
@@ -35,4 +35,17 @@ export function queuePositions(jobs: readonly Job[] | undefined): Map<string, nu
       map.set(job.session_id, job.position);
   }
   return map;
+}
+
+/**
+ * Como a capa em LED aparece para o estado da sessão (ADR 0021): em cor quando pronta; em
+ * cinza no resto. Só a separação acende LEDs, na proporção do progresso dela.
+ */
+export function coverProps(session: Pick<Session, 'state' | 'progress'>): {
+  mode: 'color' | 'gray';
+  lit: number | null;
+} {
+  if (session.state === 'ready') return { mode: 'color', lit: null };
+  if (session.state === 'separating') return { mode: 'gray', lit: session.progress / 100 };
+  return { mode: 'gray', lit: null };
 }

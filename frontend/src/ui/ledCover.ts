@@ -1,0 +1,141 @@
+/**
+ * Capa em painel de LED (ADR 0021): do ícone que vem do servidor (16×16 RGB cru, base64) às
+ * cores de cada LED. Funções puras; quem desenha é o `LedCover`.
+ *
+ * Fórmulas do componente "Capa em LED" do painel Impresso:
+ * - em cor: saturação reforçada (×1,45 em volta da luz) e brilho ×1,12, reduzidos a 7 níveis
+ *   por canal; o quase preto vira LED apagado;
+ * - em cinza: 70 + 0,7 × luminância da cor original;
+ * - acender: os LEDs ganham cor espalhados, numa ordem que depende só da capa; os últimos 4%
+ *   acesos clareiam até 45% (o recém-aceso brilha e assenta).
+ */
+
+export const LED_GRID = 16;
+export const LED_COUNT = LED_GRID * LED_GRID;
+
+export type Rgb = readonly [number, number, number];
+
+/** LED apagado: as regiões pretas da capa (cor do "hardware", igual nos dois temas). */
+export const LED_OFF: Rgb = [34, 32, 27];
+
+const LEVELS = 6; // 7 níveis: 0..6
+const SATURATION = 1.45;
+const BRIGHTNESS = 1.12;
+const OFF_LUMA = 16;
+const FRESH_SHARE = 0.04;
+const GLOW_MAX = 0.45;
+
+export function luma(r: number, g: number, b: number): number {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+/** Ícone do servidor → bytes RGB (768); `null` se não veio ou está malformado. */
+export function decodeCover(cover: string | null | undefined): Uint8Array | null {
+  if (!cover) return null;
+  let binary: string;
+  try {
+    binary = atob(cover);
+  } catch {
+    return null;
+  }
+  if (binary.length !== LED_COUNT * 3) return null;
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+const clamp = (value: number) => Math.max(0, Math.min(255, value));
+const quantize = (value: number) => Math.round((value / 255) * LEVELS) * (255 / LEVELS);
+
+export function ledColor(r: number, g: number, b: number): Rgb {
+  const light = (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+  const boost = (c: number) => quantize(clamp((light + (c - light) * SATURATION) * BRIGHTNESS));
+  const out: Rgb = [boost(r), boost(g), boost(b)];
+  return luma(...out) < OFF_LUMA ? LED_OFF : out;
+}
+
+export function ledGray(r: number, g: number, b: number): Rgb {
+  const y = 70 + luma(r, g, b) * 0.7;
+  return [y, y, y];
+}
+
+/** Semente da ordem de acender: FNV-1a do próprio ícone (mesma capa, mesma ordem). */
+export function coverSeed(cover: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < cover.length; i++) {
+    hash ^= cover.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/** Posição de cada LED na fila de acender (embaralhamento Fisher–Yates com mulberry32). */
+export function litRanks(seed: number, count = LED_COUNT): Uint16Array {
+  let state = seed | 0;
+  const random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const order = Array.from({ length: count }, (_, i) => i);
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j] ?? 0, order[i] ?? 0];
+  }
+  const ranks = new Uint16Array(count);
+  order.forEach((cell, position) => {
+    ranks[cell] = position;
+  });
+  return ranks;
+}
+
+/** Quantos LEDs acesos para o progresso (0–1). */
+export function litCount(lit: number, count = LED_COUNT): number {
+  return Math.round(Math.min(1, Math.max(0, lit)) * count);
+}
+
+/** Brilho extra (0–0,45) de um LED aceso há pouco; 0 se apagado ou já assentado. */
+export function glowAmount(rank: number, lit: number, count = LED_COUNT): number {
+  if (rank >= lit) return 0;
+  const fresh = Math.max(1, count * FRESH_SHARE);
+  const age = lit - rank;
+  return age < fresh ? (1 - age / fresh) * GLOW_MAX : 0;
+}
+
+export type LedMode = 'color' | 'gray';
+
+export interface LedFrame {
+  pixels: Uint8Array;
+  mode: LedMode;
+  /** Só no cinza: quantos LEDs já acenderam (com `ranks`); `null` = nenhum. */
+  lit: number | null;
+  ranks: Uint16Array | null;
+  glow: boolean;
+}
+
+/** Cor de cada LED (`rgb(...)`), linha a linha. */
+export function ledColors({ pixels, mode, lit, ranks, glow }: LedFrame): string[] {
+  const out: string[] = [];
+  for (let cell = 0; cell < LED_COUNT; cell++) {
+    const r = pixels[cell * 3] ?? 0;
+    const g = pixels[cell * 3 + 1] ?? 0;
+    const b = pixels[cell * 3 + 2] ?? 0;
+    const rank = ranks?.[cell] ?? LED_COUNT;
+    const on = mode === 'color' || (lit !== null && rank < lit);
+    let rgb = on ? ledColor(r, g, b) : ledGray(r, g, b);
+    if (on && mode === 'gray' && glow && lit !== null) {
+      const f = glowAmount(rank, lit);
+      if (f > 0)
+        rgb = [
+          rgb[0] + (255 - rgb[0]) * f,
+          rgb[1] + (255 - rgb[1]) * f,
+          rgb[2] + (255 - rgb[2]) * f,
+        ];
+    }
+    out.push(
+      `rgb(${String(Math.round(rgb[0]))},${String(Math.round(rgb[1]))},${String(Math.round(rgb[2]))})`,
+    );
+  }
+  return out;
+}

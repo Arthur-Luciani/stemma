@@ -241,3 +241,8 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* Capa em LED ao lado do título (ADR 0021); o contorno de tinta fica por fora. */
+.cover {
+  align-self: center;
+}

@@ -1,15 +1,20 @@
 import { STANDALONE_QUERY } from '../lib/standaloneMode';
-import { DESKTOP_QUERY } from '../ui/useMediaQuery';
+import { DESKTOP_QUERY, REDUCED_MOTION_QUERY } from '../ui/useMediaQuery';
 
 let desktop = false;
 let standalone = false;
+let reducedMotion = false;
 const listeners = new Set<() => void>();
 
-/** `matchMedia` falso: só entende as queries de desktop e de app instalado. Padrão: celular no navegador. */
+/** `matchMedia` falso: só entende as queries de desktop, de app instalado e de menos movimento.
+ * Padrão: celular no navegador, com animação. */
 export function installMatchMedia(): void {
   window.matchMedia = (query: string) =>
     ({
-      matches: (query === DESKTOP_QUERY && desktop) || (query === STANDALONE_QUERY && standalone),
+      matches:
+        (query === DESKTOP_QUERY && desktop) ||
+        (query === STANDALONE_QUERY && standalone) ||
+        (query === REDUCED_MOTION_QUERY && reducedMotion),
       media: query,
       onchange: null,
       addEventListener: (_: string, listener: () => void) => listeners.add(listener),
@@ -31,7 +36,12 @@ export function setStandalone(value: boolean): void {
   standalone = value;
 }
 
+export function setReducedMotion(value: boolean): void {
+  reducedMotion = value;
+}
+
 export function resetViewport(): void {
   desktop = false;
   standalone = false;
+  reducedMotion = false;
 }

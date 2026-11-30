@@ -4,6 +4,7 @@ import { STEMS, stemColorVar } from '../../audio/stems';
 import { strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
+import { SessionCover } from '../session/SessionCover';
 import { Fader } from './Fader';
 import { LoopABControl } from './LoopABControl';
 import { usePlayhead } from './hooks';
@@ -105,6 +106,7 @@ export function ConsoleMixer({
             iconOnly
             label={strings.mixer.back}
           />
+          <SessionCover session={session} size={36} className={styles.cover} />
           <div className={styles.identity}>
             <h1 className={cx(styles.title, styles.titleSmall)}>{session.title}</h1>
             <div className={styles.meta}>

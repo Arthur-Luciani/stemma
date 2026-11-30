@@ -245,6 +245,9 @@ export function LibraryPage() {
         <thead>
           <tr>
             <th scope="col">{c.code}</th>
+            <th scope="col">
+              <span className={styles.visuallyHidden}>{c.cover}</span>
+            </th>
             <th scope="col">{c.song}</th>
             <th scope="col">{c.state}</th>
             <th scope="col">{c.duration}</th>

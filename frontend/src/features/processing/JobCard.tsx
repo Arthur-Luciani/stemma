@@ -4,9 +4,9 @@ import { displayName, mixPath } from '../../lib/session';
 import { ordinal, strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
-import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { useReprocessSession } from '../session/hooks';
+import { SessionCover } from '../session/SessionCover';
 import { suggestsYtDlpUpdate } from '../ytdlp/status';
 import { YtDlpHint } from '../ytdlp/YtDlpHint';
 import { useCancelJob, useDiscardJob } from './hooks';
@@ -61,7 +61,10 @@ function RunningCard({ job, compact, embedded }: JobCardProps) {
         <span className={styles.code}>{job.session.code}</span>
         <span className={styles.now}>{strings.processing.now}</span>
       </div>
-      <div className={styles.name}>{displayName(job.session)}</div>
+      <div className={styles.nameRow}>
+        <SessionCover session={job.session} size={36} />
+        <div className={styles.name}>{displayName(job.session)}</div>
+      </div>
       <ProgressBar value={pct} label={strings.processing.progressLabel} thin />
       <JobStages job={job} compact={compact} />
       <div className={styles.footer}>
@@ -86,6 +89,7 @@ function QueuedCard({ job, compact, embedded, startsInS }: JobCardProps) {
       )}
     >
       <span className={styles.position}>{ordinal(job.position ?? 1)}</span>
+      <SessionCover session={job.session} size={36} />
       <div className={styles.text}>
         <div className={styles.name}>{name}</div>
         <div className={styles.meta}>
@@ -114,7 +118,7 @@ function FailedCard({ job, compact }: JobCardProps) {
   return (
     <div className={cx(styles.card, styles.failed, compact && styles.compact)}>
       <div className={styles.head}>
-        <Icon name="error" size={18} className={styles.badIcon} />
+        <SessionCover session={job.session} size={36} />
         <span className={styles.name}>{displayName(job.session)}</span>
         <span className={styles.code}>{job.session.code}</span>
       </div>
@@ -151,7 +155,7 @@ function DoneCard({ job, compact, replaceOnNavigate }: JobCardProps) {
   const discard = useDiscardJob();
   return (
     <div className={cx(styles.card, styles.row, compact && styles.compact)}>
-      <Icon name="check_circle" className={styles.goodIcon} />
+      <SessionCover session={job.session} size={36} />
       <div className={styles.text}>
         <div className={styles.name}>{displayName(job.session)}</div>
         <div className={styles.meta}>

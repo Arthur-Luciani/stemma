@@ -9,10 +9,9 @@ import { STEMS } from '../../audio/stems';
 
 export type StemsMix = Record<Stem, StemMix>;
 
+/** Estado da tela do mixer. O loop não está aqui: é o trecho ativo na tela de Trechos (ADR 0022). */
 export interface MixerState {
   stems: StemsMix;
-  /** Loop A–B em segundos, ou `null`. */
-  loop: { a: number; b: number } | null;
 }
 
 export const DEFAULT_STEM: StemMix = { volume: 100, pan: 0, mute: false, solo: false };
@@ -43,18 +42,12 @@ export function fromServer(mix: MixState): MixerState {
   const stems = Object.fromEntries(
     STEMS.map((stem) => [stem, { ...DEFAULT_STEM, ...mix.stems[stem] }]),
   ) as StemsMix;
-  const a = mix.loop_a_s ?? null;
-  const b = mix.loop_b_s ?? null;
-  return { stems, loop: a !== null && b !== null && a < b ? { a, b } : null };
+  return { stems };
 }
 
 /** Corpo do `PUT /mix`. O preset não vai: é derivado na tela. */
 export function toMixStateIn(state: MixerState): MixStateIn {
-  return {
-    stems: state.stems,
-    loop_a_s: state.loop?.a ?? null,
-    loop_b_s: state.loop?.b ?? null,
-  };
+  return { stems: state.stems };
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -65,8 +58,7 @@ export type MixerAction =
   | { type: 'pan'; stem: Stem; value: number }
   | { type: 'mute'; stem: Stem; value?: boolean }
   | { type: 'solo'; stem: Stem; value?: boolean }
-  | { type: 'preset'; preset: MixPreset }
-  | { type: 'loop'; loop: { a: number; b: number } | null };
+  | { type: 'preset'; preset: MixPreset };
 
 function patchStem(state: MixerState, stem: Stem, patch: Partial<StemMix>): MixerState {
   return { ...state, stems: { ...state.stems, [stem]: { ...state.stems[stem], ...patch } } };
@@ -93,41 +85,7 @@ export function mixerReducer(state: MixerState, action: MixerAction): MixerState
       });
     case 'preset':
       return { ...state, stems: applyPreset(action.preset) };
-    case 'loop':
-      return { ...state, loop: action.loop };
   }
-}
-
-/** Loop mais curto que isso (s) não vale. */
-export const MIN_LOOP_S = 0.5;
-
-type LoopRange = NonNullable<MixerState['loop']>;
-
-export interface LoopMark {
-  loop: LoopRange | null;
-  /** A marcado esperando o B (só na tela, não é salvo). */
-  pendingA: number | null;
-}
-
-/** Tecla/botão A: com um B à frente, move o A; senão o A fica esperando o B. */
-export function markA(position: number, loop: LoopRange | null): LoopMark {
-  if (loop && position < loop.b - MIN_LOOP_S)
-    return { loop: { a: position, b: loop.b }, pendingA: null };
-  return { loop: null, pendingA: position };
-}
-
-/** Tecla/botão B: fecha o loop a partir do A pendente (ou do A atual, ou do início). */
-export function markB(position: number, loop: LoopRange | null, pendingA: number | null): LoopMark {
-  const a = pendingA ?? loop?.a ?? 0;
-  if (position > a + MIN_LOOP_S) return { loop: { a, b: position }, pendingA: null };
-  return { loop, pendingA };
-}
-
-/** Arrasto na timeline (s, em qualquer ordem): loop se tiver o tamanho mínimo. */
-export function loopFromDrag(from: number, to: number): LoopRange | null {
-  const a = Math.max(0, Math.min(from, to));
-  const b = Math.max(from, to);
-  return b - a >= MIN_LOOP_S ? { a, b } : null;
 }
 
 /** Volume que sai de fato (0–100): mudo, ou fora de um solo, é 0. */

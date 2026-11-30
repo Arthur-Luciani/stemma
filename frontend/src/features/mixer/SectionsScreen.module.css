@@ -1,0 +1,136 @@
+/* Trechos no celular (`?view=trechos`): tela cheia; só a lista rola. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - env(safe-area-inset-top));
+  overflow: hidden;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) 0 var(--space-1);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+}
+
+.map {
+  flex: none;
+  width: auto;
+  margin: 14px var(--space-4) 0;
+}
+
+/* A lista rola sozinha: 4 linhas à vista, o visor fica no lugar. */
+.listWrap {
+  flex: 0 1 auto;
+  min-height: 60px;
+  max-height: 244px;
+  margin: var(--space-3) var(--space-4) 0;
+  overflow-y: auto;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-1);
+  border-top: var(--stroke) solid var(--ink);
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.visorWrap {
+  flex: none;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.visor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 10px var(--space-3) var(--space-3);
+}
+
+.visorHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+
+.activeName {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.whole {
+  flex: none;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}
+
+.wave {
+  height: 64px;
+  margin-top: 18px;
+}
+
+.hint {
+  min-height: 18px;
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.spacer {
+  flex: 1;
+  min-height: var(--space-3);
+}
+
+.bottom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-4) calc(18px + env(safe-area-inset-bottom));
+  border-top: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+.clock {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.now {
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 110%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}

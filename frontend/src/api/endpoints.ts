@@ -9,6 +9,9 @@ import type {
   MixStateIn,
   PresetCreate,
   PresetUpdate,
+  Section,
+  SectionCreate,
+  SectionUpdate,
   SearchResult,
   Session,
   SessionCreate,
@@ -116,6 +119,43 @@ export function saveMix(
 ): Promise<MixState> {
   return call(() =>
     apiClient.PUT('/api/sessions/{session_id}/mix', { ...path(id), body, keepalive }),
+  );
+}
+
+export async function listSections(id: string, signal?: AbortSignal): Promise<Section[]> {
+  const data = await call(() =>
+    apiClient.GET('/api/sessions/{session_id}/sections', { ...path(id), signal }),
+  );
+  return data.items;
+}
+
+export function createSection(id: string, body: SectionCreate): Promise<Section> {
+  return call(() => apiClient.POST('/api/sessions/{session_id}/sections', { ...path(id), body }));
+}
+
+const sectionPath = (id: string, sectionId: string) => ({
+  params: { path: { session_id: id, section_id: sectionId } },
+});
+
+export function updateSection(
+  id: string,
+  sectionId: string,
+  body: SectionUpdate,
+): Promise<Section> {
+  return call(() =>
+    apiClient.PATCH('/api/sessions/{session_id}/sections/{section_id}', {
+      ...sectionPath(id, sectionId),
+      body,
+    }),
+  );
+}
+
+export async function deleteSection(id: string, sectionId: string): Promise<void> {
+  await call(() =>
+    apiClient.DELETE(
+      '/api/sessions/{session_id}/sections/{section_id}',
+      sectionPath(id, sectionId),
+    ),
   );
 }
 

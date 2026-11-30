@@ -117,7 +117,7 @@ A cor do preset é uma das 4 dos stems ou uma destas extras:
 
 ### Desktop (1440×900)
 - **Topbar** 60px, sem abas ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): logo + `stemma` (vai para a Biblioteca, `/`); à direita, aviso de versão nova, Sobre, yt-dlp, Abrir no celular e **+ Adicionar** (tinta cheia com moldura, `/add`).
-- **Mixer**: cabeçalho (título 26/600 + editar, artista · código · duração · data) e presets em segmented à direita. Transport em barra 64px: início, −5s, play 48px accent, +5s, tempo `1:12.4 / 3:41.0`, loop A–B (chip accent-soft com intervalo), LUFS/dBTP, botão **Exportar** que abre **popover** (formato WAV/MP3, progresso do export atual, lista "Anteriores" com Baixar). Régua de tempo. 4 lanes de 136px: cabeçalho 280px (ponto de cor, nome, M, S, Vol com %, Pan com valor) + waveform na cor do stem (parte já tocada opaca, restante a 35%). Região A–B destacada e playhead branco atravessando as lanes. Rodapé com dicas de atalho: `Espaço` play · `← →` 5s · `1–4` mute · `⇧1–4` solo · `A / B` marcar loop.
+- **Mixer**: cabeçalho (título 26/600 + editar, artista · código · duração · data) e presets em segmented à direita. Transport em barra 64px: início, −5s, play 48px accent, +5s, tempo `1:12.4 / 3:41.0`, chip "Loop · trecho · intervalo ×" quando há trecho ativo (#73), LUFS/dBTP, botão **Exportar** que abre **popover** (formato WAV/MP3, progresso do export atual, lista "Anteriores" com Baixar). Régua de tempo. 4 lanes de 136px: cabeçalho 280px (ponto de cor, nome, M, S, Vol com %, Pan com valor) + waveform na cor do stem (parte já tocada opaca, restante a 35%). Faixa do loop (o trecho ativo) e playhead atravessando as lanes; clicar ou arrastar move só o cursor. **Coluna Trechos** de 340px à direita (#73, [ADR 0022](../decisions/0022-trechos-e-loop.md)): "Trechos" + "+ Novo trecho", a lista (tocar = loop) e, com um trecho ativo, "Ajustar o loop de …" com o lápis e A/B com −0,1 · Marcar aqui · +0,1. Rodapé com dicas de atalho: `Espaço` play · `← →` 5s · `1–4` mute · `⇧1–4` solo · `A / B` marcar no cursor.
 - **Adicionar** (`/add`, antes Descobrir): título "Adicionar", busca 60px com dica de colar link; lista de resultados (thumb 128×72 com duração, título, canal; selecionado com borda accent). À direita, card "Passo 2 de 2 · Confirme artista e título": artista com indicação "já usado · N sessões", título, texto "Vai entrar como ST-046, 2º na fila", botão Separar.
 - **Biblioteca**: título + contagem, busca (`/` foca), filtros segmentados (Todas, Prontas, Em andamento · N, Rascunhos, Falhou), ordenação; tabela Código · Música · Estado · Duração · Criada · ações (ação principal contextual: Abrir mixer / Acompanhar / Continuar / Tentar de novo, + menu ⋯ com Editar artista e título, Reprocessar, Excluir…).
 - **Dock de processamento** expandido: job atual com barra, etapa, % e ETA, Cancelar; fila com posição.
@@ -131,11 +131,12 @@ A cor do preset é uma das 4 dos stems ou uma destas extras:
 - **M5 Biblioteca**: busca, filtros, cards de sessão com chip e ⋯ (abre bottom sheet de ações).
 - **M6 Exportar**: resumo da mixagem (preset, LUFS, níveis por stem), formato WAV / MP3 320, progresso, exports anteriores com tamanho e download.
 - **Mixer** — variações:
-  - **Mixer A (simples, #74)**, a tela do mixer em pé, painel "Telas · Impresso" (`Mixer (modo prática)`): ‹ e ⋯ no topo; **visor com moldura** (capa 44, título 22/900 itálico, artista · `ST-###`, tempo 64/900 itálico + total 22, onda 52px em tinta com cursor laranja e alça de 20×14, **sem loop**: arrastar move só o cursor e o seek acontece ao soltar); "Presets" + link **Mixagem** e **3 teclas de 92px** (tinta cheia na ativa, marca e nome em até 2 linhas); "Ir para" com os trechos em **grade 2×2** de 56px (número em quadrado de 26px, nome e início; o atual em papel com o número em `--offset` e "· agora"; tocar pula sem ligar loop); transporte com −5 e +5 de 84×80 com borda e play em tinta ocupando o resto (80px). Sem rolagem a 390×844.
+  - **Mixer A (simples, #74)**, a tela do mixer em pé, painel "Telas · Impresso" (`Mixer (modo prática)`): ‹ e ⋯ no topo; **visor com moldura** (capa 44, título 22/900 itálico, artista · `ST-###`, tempo 64/900 itálico + total 22, onda 52px em tinta com cursor laranja e alça de 20×14, **sem loop**: arrastar move só o cursor e o seek acontece ao soltar); "Presets" + link **Mixagem** e **3 teclas de 92px** (tinta cheia na ativa, marca e nome em até 2 linhas); "Ir para" com os trechos em **grade 2×2** de 56px (número em quadrado de 26px, nome e início; o atual em papel com o número em `--offset` e "· agora"; tocar pula sem ligar loop); transporte com −5 e +5 de 84×80 com borda e play em tinta ocupando o resto (80px). Sem rolagem a 390×844. Desde a #73, a onda mostra o começo de cada trecho e o link **Trechos e loop** abre a tela de Trechos.
+  - **Trechos (#73)**, `?view=trechos`, painel "Telas · Impresso" (`Trechos e loop preciso`): ‹ (volta ao mixer) + título "Trechos" 28/900 itálico + **Novo trecho**; mapa da música (44px, trechos como faixas, o ativo com retícula laranja, cursor de tinta); lista dos trechos (linhas de 60px, número em quadrado de 30px, nome, intervalo e "Tocar"/selo **Loop**; só a lista rola, 4 à vista); visor com moldura: nome do trecho ativo + lápis (ou o título da música e "música inteira"), a onda inteira e fixa com a faixa do loop, etiquetas A e B e o cursor com alça, a dica em `aria-live` e as linhas A/B (−0,1 · Marcar aqui · +0,1, 44px); embaixo, o tempo com décimos (`4:01,2`) e o transporte compacto (52 / 72×52 / 52). O loop só existe nesta tela ([ADR 0022](../decisions/0022-trechos-e-loop.md)).
   - **1d Console vertical**: 4 channel strips com faders ~230px, pan como knob, M/S; waveform única do mix + transport embaixo (não implementado).
-  - **1e Lanes compactas**: faders horizontais quase da largura da tela, M/S sempre visíveis; toque no pan abre ajuste fino; transport em gaveta fixa na zona do polegar. Até a #75, é a **Mixagem** do mixer A.
+  - **1e Lanes compactas**: faders horizontais quase da largura da tela, M/S sempre visíveis; toque no pan abre ajuste fino; transport em gaveta fixa na zona do polegar (a onda da gaveta só move o cursor desde a #73). Até a #75, é a **Mixagem** do mixer A.
   - **1f Modo prática** (substituído pelo mixer A na #74): tempo 44px, play 104px, presets 72px, loop A–B arrastando na timeline; botão "Ajustar" abria o 1e.
-  - **1g Paisagem**: console horizontal (até a #84).
+  - **1g Paisagem**: console horizontal (até a #84). Sem loop desde a #73: o link "Trechos e loop" abre a tela de Trechos.
 
 ## Mini player (barrinha de reprodução global)
 
@@ -172,7 +173,7 @@ Reservado para a fila (#45): um botão "próxima" de 44 entre Tocar/Pausar e Fec
 
 Todas já refletidas nas fases (`docs/plan/`):
 - Export em **WAV ou MP3 320**, com tamanho do arquivo e LUFS do export.
-- **Loop A–B** (marcar com teclas A/B ou arrastando na timeline).
+- ~~**Loop A–B** (marcar com teclas A/B ou arrastando na timeline).~~ Virou **trechos com nome** na #73: o loop é o trecho ativo na tela de Trechos ([ADR 0022](../decisions/0022-trechos-e-loop.md)).
 - Autocomplete de artista com **contagem de sessões** por artista.
 - **Posição na fila e ETA** por job; **Cancelar** job; **Descartar** job falho.
 - **Duração** da faixa na biblioteca e no mixer.
@@ -200,11 +201,11 @@ Feitos na F4b (mixer e export), de propósito:
 
 - **Mixer no celular é tela cheia**: sem a navegação (hoje a linha de pé, antes a bottom nav) e sem a pílula de processamento, como no 1e/1f/1g/M6. Para sair, use o "‹" do cabeçalho (ou o back do Android).
 - **1e: ícone de editar no lugar do ⋯.** O menu só teria "Editar artista e título", então o atalho vai direto.
-- **Desktop: botões A e B (e ×) ao lado do chip de loop.** O design só mostra o chip. Os botões deixam marcar o loop sem teclado. Arrastar nas lanes também marca o loop, como na timeline do celular.
-- **1f: sem botões A/B.** O loop é marcado arrastando na waveform. Sem loop, o chip fica apagado e o texto ao lado ensina o gesto.
+- ~~**Desktop: botões A e B (e ×) ao lado do chip de loop.**~~ Saíram na #73: o loop é o trecho ativo da coluna Trechos.
+- ~~**1f: sem botões A/B.**~~ O 1f virou o mixer A (#74), e o loop saiu dele.
 - **Export**: o formato começa em **MP3 320** (o design mostra WAV): é o arquivo mais leve para baixar no celular. O popover e o M6 ganharam um botão explícito "Exportar MP3 320". O design mostra só o seletor e o progresso.
 - **LUFS/dBTP do transport e do resumo do M6 são do áudio original** (medidos no processamento). O LUFS da mixagem aparece em cada export pronto, na lista "Anteriores".
-- **1g (paisagem)**: nome do stem numa linha e knob de pan com o valor na de baixo (no design ficam lado a lado e o nome não cabe). Os presets quebram linha em vez de rolar, para todos e o "Personalizado" ficarem à vista. Há uma linha de loop A–B (o design não tem) e a waveform ocupa o espaço livre.
+- **1g (paisagem)**: nome do stem numa linha e knob de pan com o valor na de baixo (no design ficam lado a lado e o nome não cabe). Os presets quebram linha em vez de rolar, para todos e o "Personalizado" ficarem à vista. A waveform ocupa o espaço livre. (A linha de loop A–B que havia aqui saiu na #73.)
 - **Stem mudo no celular**: apaga nome, valor e fader, mas não os botões M/S (no design o card inteiro fica a 55%). Assim o M ativo continua legível.
 - **Desktop = 900px de largura e 600px de altura.** O celular deitado fica no layout de celular (no mixer, o 1g), e não no desktop espremido. Abaixo de 1180px de largura, o transport do desktop esconde LUFS/dBTP.
 
@@ -285,14 +286,26 @@ Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-paine
 
 Feitos na #74 (mixer simples no celular em pé), de propósito. Recorte da F7, que tem a #74 antes da #73 (trechos) e da #76 (Na Mixagem):
 
-- **Ir para vazio até a #73**: a grade (`JumpGrid`) já recebe a lista de trechos, mas o mixer passa uma lista vazia. No lugar dela fica um quadro tracejado ("Os trechos que você marcar aparecem aqui") com a altura da grade 2×2. O link **Trechos e loop** só aparece com a #73.
+- **Ir para sem trechos**: no lugar da grade fica um quadro tracejado ("Os trechos que você marcar aparecem aqui") com a altura da grade 2×2. Até a #73 a lista era sempre vazia; agora são os trechos da música.
 - **As 3 teclas** são os 3 primeiros presets com "Mostrar no seletor", na ordem do usuário, e não "Original + 2 escolhidos" (isso é o "Na Mixagem" da #76). Com menos de 3, a sobra fica tracejada. Um preset ativo fora das teclas, ou o **Personalizado**, aparece em texto apagado ao lado de "Presets" (o painel não mostra esse caso).
 - **Mixagem** abre o 1e atual (`?view=ajustar`, com Mais, Salvar e Gerenciar) até a #75.
-- **Loop**: abrir o mixer A desliga o loop salvo (vai `null` para o servidor). Até a #73, no celular em pé, o loop é marcado arrastando na gaveta do 1e e some ao voltar para o A. O 1g e o PC continuam com o loop como antes.
+- **Loop**: o mixer A não tem loop. Na #74 ele desligava o loop salvo ao abrir; desde a #73 o loop nem é salvo ([ADR 0022](../decisions/0022-trechos-e-loop.md)).
 - **⋯** abre um sheet com Exportar mixagem e Editar artista e título (o painel só mostra o botão).
 - **Marca do preset**: a da #62 (ícone ou barrinhas, na cor), e não só as mini-barras do painel, até a #76 trocar em todos os seletores.
-- **Onda**: uma só, a do mix, com os níveis atuais, em tinta (tocado cheio, resto a 28%). Sem as divisões dos trechos até a #73.
+- **Onda**: uma só, a do mix, com os níveis atuais, em tinta (tocado cheio, resto a 28%). As divisões dos trechos entraram com a #73.
 - **Sem movimento**: a tinta entrando no preset ou trecho ativo (140 ms) e o afundar dos botões ficam com a #68.
+
+Feitos na #73 (trechos com nome e loop preciso, [ADR 0022](../decisions/0022-trechos-e-loop.md)), de propósito:
+
+- **Renomear e excluir**: o painel não mostra. Um lápis de 44px ao lado do nome do trecho ativo (no visor do celular e em "Ajustar o loop de …" no PC) abre um diálogo com o nome (até 40 letras), Cancelar/Salvar e **Excluir trecho**, que confirma na própria linha (Manter/Excluir).
+- **Ao entrar, nenhum trecho ativo**: a música toca inteira, o visor mostra o título da música e "música inteira", e no lugar das linhas A/B vem a dica "Toque num trecho para tocar em loop…" (o texto do PC). Tocar no trecho ativo desliga o loop (no PC também pelo × do chip).
+- **Novo trecho** nasce "Trecho N" no cursor, com 10 s (sem passar do fim), já ativo; a dica pede para levar o cursor ao fim e marcar o B. Sem trechos, a lista dá lugar a um texto que ensina isso.
+- **Lista com rolagem** quando passa de 4 trechos (no painel ela corta). O mapa tem 44px de altura (32 no painel), para o toque.
+- **Onda dos Trechos** em tinta como a do mixer A (tocado cheio, resto apagado), com a faixa do loop em laranja a 22% por cima; no painel, a parte dentro do trecho é que fica escura.
+- **Ir para com mais de 4 trechos**: os 3 primeiros e a tecla **"Todos · N"**, que abre um sheet com a lista inteira (`?ir=todos`). O painel só mostra 4.
+- **Deitado**: a tela de Trechos abre com o layout em pé, só sem quebrar; o desenho deitado é da #84. O 1g ganhou o link "Trechos e loop" no lugar da linha de loop.
+- **PC**: só a coluna Trechos e o chip do loop entram agora. A régua com as marcas dos trechos, "Todos · N" dos presets, o cabeçalho de 72px e as teclas T e L são da #85. O dock de processamento fica por cima do pé da coluna, que reserva espaço para ele.
+- **Tempo das pontas e dos Trechos com vírgula** (`4:01,2`), como no painel; o transporte do PC continua com ponto (`1:12.4`).
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda:
 

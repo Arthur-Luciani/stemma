@@ -16,6 +16,7 @@ from app.api import (
     mix,
     presets,
     search,
+    sections,
     sessions,
     system,
 )
@@ -132,6 +133,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(sessions.router)
     app.include_router(mix.router)
+    app.include_router(sections.router)
     app.include_router(presets.router)
     app.include_router(artists.router)
     app.include_router(jobs.router)

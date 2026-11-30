@@ -215,3 +215,51 @@ def test_0007_capa_led_sobe_e_desce_sem_perder_as_sessoes(settings: Settings) ->
     finally:
         engine.dispose()
     command.upgrade(config, "head")
+
+
+def test_0008_converte_o_loop_salvo_em_trecho(settings: Settings) -> None:
+    from alembic import command
+
+    from tests.conftest import alembic_config
+
+    config = alembic_config(settings.database_url)
+    command.upgrade(config, "0007")
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            for n in (1, 2):
+                conn.execute(
+                    text(
+                        "INSERT INTO sessions (id, code, source_url, artist, title, artist_key,"
+                        " search_key, state, progress, created_at, updated_at) VALUES ("
+                        f"'0000000000000000000000000000000{n}', 'ST-00{n}', 'https://youtu.be/a',"
+                        " 'Yes', 'Roundabout', 'yes', 'yes roundabout', 'ready', 100,"
+                        " '2026-11-30 00:00:00', '2026-11-30 00:00:00')"
+                    )
+                )
+            # Só a primeira tem loop; a segunda tem mix sem loop.
+            conn.execute(
+                text(
+                    "INSERT INTO mix_states (session_id, stems, loop_a_s, loop_b_s, updated_at)"
+                    " VALUES ('00000000000000000000000000000001', '{}', 12.5, 30,"
+                    " '2026-11-30 00:00:00'), ('00000000000000000000000000000002', '{}', NULL,"
+                    " NULL, '2026-11-30 00:00:00')"
+                )
+            )
+        command.upgrade(config, "head")
+        with engine.connect() as conn:
+            assert conn.execute(
+                text("SELECT session_id, name, start_s, end_s FROM session_sections")
+            ).all() == [("00000000000000000000000000000001", "Loop salvo", 12.5, 30)]
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(mix_states)"))}
+            assert {"loop_a_s", "loop_b_s"}.isdisjoint(columns)
+            assert conn.execute(text("SELECT count(*) FROM mix_states")).scalar() == 2
+        command.downgrade(config, "0007")
+        with engine.connect() as conn:
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(mix_states)"))}
+            assert {"loop_a_s", "loop_b_s"} <= columns
+            tables = {row[0] for row in conn.execute(text("SELECT name FROM sqlite_master"))}
+            assert "session_sections" not in tables
+            assert conn.execute(text("SELECT count(*) FROM mix_states")).scalar() == 2
+    finally:
+        engine.dispose()

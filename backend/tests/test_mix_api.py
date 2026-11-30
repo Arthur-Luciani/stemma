@@ -17,8 +17,6 @@ def _mix(**overrides: object) -> dict[str, object]:
             "bass": {"volume": 100, "pan": 0.25, "mute": False, "solo": True},
             "other": {"volume": 64.5, "pan": 1, "mute": False, "solo": False},
         },
-        "loop_a_s": 12.5,
-        "loop_b_s": 30,
     }
     body.update(overrides)
     return body
@@ -32,8 +30,6 @@ def test_mix_padrao_quando_nao_salvo(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "stems": {s: {"volume": 100, "pan": 0, "mute": False, "solo": False} for s in STEMS},
-        "loop_a_s": None,
-        "loop_b_s": None,
         "updated_at": None,
     }
 
@@ -50,7 +46,7 @@ def test_salva_e_restaura_mix(client: TestClient) -> None:
     body = restored.json()
     assert body["stems"]["other"]["volume"] == 64.5
     assert body["stems"]["bass"]["solo"] is True
-    assert (body["loop_a_s"], body["loop_b_s"]) == (12.5, 30)
+    assert "loop_a_s" not in body
     assert datetime.fromisoformat(body["updated_at"]).tzinfo is not None
 
 
@@ -59,18 +55,16 @@ def test_salvar_de_novo_substitui(client: TestClient) -> None:
     url = f"/api/sessions/{session['id']}/mix"
     client.put(url, json=_mix())
 
-    client.put(url, json=_mix(loop_a_s=None, loop_b_s=None))
+    level = {"volume": 70, "pan": 0, "mute": False, "solo": False}
+    client.put(url, json=_mix(stems=dict.fromkeys(STEMS, level)))
 
     body = client.get(url).json()
-    assert body["loop_a_s"] is None
+    assert body["stems"]["vocals"]["volume"] == 70
 
 
 @pytest.mark.parametrize(
     ("overrides", "expected"),
     [
-        ({"loop_a_s": 10, "loop_b_s": None}, "loop precisa dos dois pontos"),
-        ({"loop_a_s": 30, "loop_b_s": 10}, "ponto A do loop precisa vir antes"),
-        ({"loop_a_s": -1, "loop_b_s": 10}, "loop_a_s"),
         ({"preset": "original"}, "preset"),
         ({"stems": {"vocals": {"volume": 50}}}, "faltam os stems: drums, bass, other"),
     ],
@@ -104,13 +98,19 @@ def test_valores_de_stem_fora_da_faixa(client: TestClient, stem: dict[str, objec
     assert response.status_code == 422
 
 
-def test_loop_alem_da_duracao(client: TestClient) -> None:
+@pytest.mark.parametrize(
+    "legacy", [{"loop_a_s": 12.5, "loop_b_s": 30}, {"loop_a_s": None, "loop_b_s": None}]
+)
+def test_loop_de_app_antigo_e_ignorado(client: TestClient, legacy: dict[str, object]) -> None:
+    # O loop saiu do mix (ADR 0022); um app antigo aberto ainda manda os campos até recarregar.
     session = create_session(client, duration_s=20)
+    url = f"/api/sessions/{session['id']}/mix"
 
-    response = client.put(f"/api/sessions/{session['id']}/mix", json=_mix())
+    response = client.put(url, json=_mix(**legacy))
 
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "loop_out_of_range"
+    assert response.status_code == 200
+    assert "loop_a_s" not in response.json()
+    assert "loop_a_s" not in client.get(url).json()
 
 
 def test_mix_de_sessao_inexistente(client: TestClient) -> None:

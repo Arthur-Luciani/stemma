@@ -169,7 +169,7 @@ describe('SavePresetDialog', () => {
 });
 
 describe('PresetManager', () => {
-  const state: MixerState = { stems: STEMS, loop: null };
+  const state: MixerState = { stems: STEMS };
   const mixer = (preset: MixPreset | null, dispatch = vi.fn()) => ({
     state,
     preset,

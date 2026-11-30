@@ -11,9 +11,9 @@ interface TransportProps {
   /**
    * `bar`: barra do desktop (início, −5, play 48, +5). `drawer`: gaveta do 1e (play 68).
    * `simple`: mixer simples (−5 e +5 de 84×80 com borda, play ocupando o resto).
-   * `console`: paisagem (play 60).
+   * `console`: paisagem (play 60). `compact`: Trechos (−5 e +5 de 52 com borda, play 72×52).
    */
-  variant: 'bar' | 'drawer' | 'simple' | 'console';
+  variant: 'bar' | 'drawer' | 'simple' | 'console' | 'compact';
   className?: string;
 }
 
@@ -22,7 +22,7 @@ export function Transport({ engine, variant, className }: TransportProps) {
   const state = usePlaybackState(engine);
   const playing = state === 'playing' || state === 'buffering';
   const disabled = !engine;
-  const simple = variant === 'simple';
+  const simple = variant === 'simple' || variant === 'compact';
 
   return (
     <div className={cx(styles.transport, styles[variant], className)}>

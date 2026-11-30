@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { useSwapUrlParam, useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
@@ -8,16 +8,13 @@ import { Frame } from '../../ui/Frame';
 import { SessionCover } from '../session/SessionCover';
 import { usePlayhead } from './hooks';
 import { JumpGrid } from './JumpGrid';
-import type { JumpSection } from './sections';
 import { MixWaveform } from './MixWaveform';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
+import { useSections } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
 import { EDIT_PARAM, EXPORT_PARAM, formatShortClock, type MixerViewProps } from './views';
-
-/** Trechos do "Ir para": chegam com a #73. Até lá, o estado vazio. */
-const NO_SECTIONS: readonly JumpSection[] = [];
 
 /** ⋯ (Exportar e Editar) na URL; escolher troca pelo `export`/`edit` do `MixerPage`. */
 const ACTIONS_PARAM = 'acoes';
@@ -25,7 +22,8 @@ const ACTIONS_PARAM = 'acoes';
 /**
  * Mixer simples (A), a tela do mixer no celular em pé: visor com moldura (capa, tempo e a
  * onda sem loop), 3 presets à vista, "Ir para" os trechos e o transporte grande. Feito para
- * ficar na mesinha. "Mixagem" abre o ajuste fino (hoje, as lanes do 1e).
+ * ficar na mesinha. "Mixagem" abre o ajuste fino (hoje, as lanes do 1e); "Trechos e loop", a
+ * tela de Trechos. Aqui não há loop: ele só existe nos Trechos (ADR 0022).
  */
 export function SimpleMixer({
   session,
@@ -34,7 +32,8 @@ export function SimpleMixer({
   mixer,
   duration,
   onOpenMixing,
-}: MixerViewProps & { onOpenMixing: () => void }) {
+  onOpenSections,
+}: MixerViewProps & { onOpenMixing: () => void; onOpenSections: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   const scrubbing = useRef(false);
@@ -43,12 +42,8 @@ export function SimpleMixer({
   const { keys, aside } = simplePresets(presets, preset);
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
   const swap = useSwapUrlParam();
-
-  // Aqui não há loop: ele só existe no ajuste (e, com a #73, nos Trechos).
-  const loop = state.loop;
-  useEffect(() => {
-    if (loop) dispatch({ type: 'loop', loop: null });
-  }, [loop, dispatch]);
+  const sections = useSections(session.id);
+  const marks = useMemo(() => sections.map((s) => s.start_s), [sections]);
 
   return (
     <div ref={root} className={styles.screen}>
@@ -92,7 +87,7 @@ export function SimpleMixer({
             className={styles.wave}
             peaks={peaks}
             stems={state.stems}
-            loop={null}
+            marks={marks}
             duration={duration}
             grip
             label={strings.mixer.simple.wave}
@@ -132,11 +127,13 @@ export function SimpleMixer({
 
       <div className={styles.sectionHead}>
         <h2 className={styles.label}>{strings.mixer.simple.jumpTo}</h2>
-        {/* "Trechos e loop" chega com a #73. */}
+        <button type="button" className={styles.link} onClick={onOpenSections}>
+          {strings.mixer.simple.sectionsLink}
+        </button>
       </div>
       <JumpGrid
         className={styles.block}
-        sections={NO_SECTIONS}
+        sections={sections}
         engine={engine}
         onJump={(seconds) => engine?.seek(seconds)}
       />

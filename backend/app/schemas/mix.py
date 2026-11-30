@@ -1,9 +1,11 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domain.enums import Stem
+
+_LEGACY_LOOP_KEYS = frozenset({"loop_a_s", "loop_b_s"})
 
 
 class StemMix(BaseModel):
@@ -19,8 +21,15 @@ class MixStateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     stems: dict[Stem, StemMix]
-    loop_a_s: Annotated[float, Field(ge=0)] | None = None
-    loop_b_s: Annotated[float, Field(ge=0)] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_loop(cls, data: Any) -> Any:
+        # O loop saiu do mix (ADR 0022). Um app antigo ainda aberto manda `loop_a_s`/`loop_b_s`
+        # até recarregar; o save não pode falhar por isso.
+        if isinstance(data, dict) and ("loop_a_s" in data or "loop_b_s" in data):
+            return {k: v for k, v in data.items() if k not in _LEGACY_LOOP_KEYS}
+        return data
 
     @field_validator("stems")
     @classmethod
@@ -29,15 +38,6 @@ class MixStateIn(BaseModel):
         if missing:
             raise ValueError(f"faltam os stems: {', '.join(missing)}")
         return value
-
-    @model_validator(mode="after")
-    def _loop(self) -> "MixStateIn":
-        a, b = self.loop_a_s, self.loop_b_s
-        if (a is None) != (b is None):
-            raise ValueError("o loop precisa dos dois pontos (A e B) ou de nenhum")
-        if a is not None and b is not None and a >= b:
-            raise ValueError("o ponto A do loop precisa vir antes do B")
-        return self
 
 
 class MixStateOut(MixStateIn):

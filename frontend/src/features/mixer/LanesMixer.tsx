@@ -149,12 +149,8 @@ export function LanesMixer({
           className={styles.drawerWave}
           peaks={peaks}
           stems={state.stems}
-          loop={state.loop}
           duration={duration}
           onSeek={(seconds) => engine?.seek(seconds)}
-          onLoop={(loop) => {
-            dispatch({ type: 'loop', loop });
-          }}
         />
         <div className={styles.drawerRow}>
           <span ref={time} className={styles.smallTime} aria-label={strings.mixer.time}>

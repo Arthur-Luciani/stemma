@@ -1,27 +1,33 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { STEMS, stemColorVar } from '../../audio/stems';
 import { formatClock, formatDuration, formatShortDate } from '../../lib/format';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { SessionCover } from '../session/SessionCover';
 import styles from './DesktopMixer.module.css';
 import { ExportPopover } from './ExportPanel';
 import { Fader } from './Fader';
 import { usePlayhead } from './hooks';
-import { LoopABControl } from './LoopABControl';
 import { MetricsBadge } from './MetricsBadge';
 import { MuteSoloButton } from './MuteSoloButton';
 import { formatPan } from './mixState';
 import { PanControl } from './PanControl';
 import { PresetSelector } from './PresetSelector';
+import { formatSectionRange } from './sections';
+import { SectionsPanel } from './SectionsPanel';
 import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
 import { Transport } from './Transport';
-import { stemLabel, type MixerViewProps } from './views';
+import { useSectionEditor } from './useSectionEditor';
+import { stemLabel, type MixerViewProps, type SectionKeys } from './views';
 import { Waveform } from './Waveform';
 
-/** Mixer do desktop (1440×900): cabeçalho, transport, régua, 4 lanes e dicas de atalho. */
+/**
+ * Mixer do desktop (1440×900): cabeçalho, transport, régua, 4 lanes, a coluna Trechos e dicas
+ * de atalho. O loop é o trecho ativo na coluna (ADR 0022); arrastar nas lanes move só o cursor.
+ */
 export function DesktopMixer({
   session,
   engine,
@@ -34,21 +40,35 @@ export function DesktopMixer({
   onEdit,
   onSavePreset,
   onManagePresets,
-}: MixerViewProps) {
+  sectionKeysRef,
+}: MixerViewProps & { sectionKeysRef: { current: SectionKeys | null } }) {
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   usePlayhead(engine, root, time);
 
   const { state, presets, preset, dispatch } = mixer;
-  const { handlers, preview } = useTimelineGesture({
+  const editor = useSectionEditor(session.id, engine, duration);
+  const { active } = editor;
+  const timeline = useRef<HTMLDivElement>(null);
+  const { handlers } = useTimelineGesture({
     duration,
     onSeek: (seconds) => engine?.seek(seconds),
-    onLoop: (loop) => {
-      dispatch({ type: 'loop', loop });
+    // Enquanto arrasta, o playhead segue o mouse (CSS var na própria linha do tempo).
+    onScrub: (seconds) => {
+      const el = timeline.current;
+      if (!el) return;
+      if (seconds === null || !(duration > 0)) el.style.removeProperty('--progress');
+      else el.style.setProperty('--progress', String(seconds / duration));
     },
   });
-  const loop = preview ?? state.loop;
-  const position = () => engine?.getPosition() ?? 0;
+
+  const mark = editor.mark;
+  useEffect(() => {
+    sectionKeysRef.current = { mark };
+    return () => {
+      sectionKeysRef.current = null;
+    };
+  }, [sectionKeysRef, mark]);
 
   return (
     <div ref={root} className={styles.mixer}>
@@ -94,21 +114,25 @@ export function DesktopMixer({
           <span ref={time}>{formatClock(0)}</span>
           <span className={styles.total}> / {formatClock(duration)}</span>
         </div>
-        <span className={styles.divider} />
-        <LoopABControl
-          variant="bar"
-          loop={state.loop}
-          pendingA={mixer.pendingA}
-          onMarkA={() => {
-            mixer.markA(position());
-          }}
-          onMarkB={() => {
-            mixer.markB(position());
-          }}
-          onClear={() => {
-            dispatch({ type: 'loop', loop: null });
-          }}
-        />
+        {active && (
+          <>
+            <span className={styles.divider} />
+            <span className={styles.loopChip}>
+              <span className={styles.loopText}>
+                {strings.sections.chip(active.name, formatSectionRange(active))}
+              </span>
+              <button
+                type="button"
+                className={styles.loopOff}
+                aria-label={strings.sections.loopOff}
+                title={strings.sections.loopOff}
+                onClick={editor.deactivate}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </span>
+          </>
+        )}
         <MetricsBadge metrics={session.metrics} className={styles.metrics} />
         <span className={styles.divider} />
         <ExportPopover
@@ -120,86 +144,89 @@ export function DesktopMixer({
         />
       </div>
 
-      <div className={styles.lanesArea}>
-        <TimeRuler duration={duration} className={styles.ruler} />
-        <div className={styles.lanes}>
-          {STEMS.map((stem) => {
-            const control = state.stems[stem];
-            const name = stemLabel(stem);
-            return (
-              <section key={stem} className={styles.lane} aria-label={name}>
-                <div className={styles.laneHeader}>
-                  <div className={styles.laneTop}>
-                    <span className={styles.dot} style={{ background: stemColorVar(stem) }} />
-                    <h2 className={styles.stemName}>{name}</h2>
-                    <MuteSoloButton
-                      kind="mute"
-                      size="sm"
-                      stem={name}
-                      active={control.mute}
-                      onToggle={() => {
-                        dispatch({ type: 'mute', stem });
-                      }}
-                    />
-                    <MuteSoloButton
-                      kind="solo"
-                      size="sm"
-                      stem={name}
-                      active={control.solo}
-                      onToggle={() => {
-                        dispatch({ type: 'solo', stem });
-                      }}
-                    />
+      <div className={styles.body}>
+        <div className={styles.lanesArea}>
+          <TimeRuler duration={duration} className={styles.ruler} />
+          <div className={styles.lanes}>
+            {STEMS.map((stem) => {
+              const control = state.stems[stem];
+              const name = stemLabel(stem);
+              return (
+                <section key={stem} className={styles.lane} aria-label={name}>
+                  <div className={styles.laneHeader}>
+                    <div className={styles.laneTop}>
+                      <span className={styles.dot} style={{ background: stemColorVar(stem) }} />
+                      <h2 className={styles.stemName}>{name}</h2>
+                      <MuteSoloButton
+                        kind="mute"
+                        size="sm"
+                        stem={name}
+                        active={control.mute}
+                        onToggle={() => {
+                          dispatch({ type: 'mute', stem });
+                        }}
+                      />
+                      <MuteSoloButton
+                        kind="solo"
+                        size="sm"
+                        stem={name}
+                        active={control.solo}
+                        onToggle={() => {
+                          dispatch({ type: 'solo', stem });
+                        }}
+                      />
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span className={styles.controlLabel}>{strings.mixer.vol}</span>
+                      <Fader
+                        value={control.volume}
+                        label={strings.mixer.volume(name)}
+                        color={stemColorVar(stem)}
+                        onChange={(value) => {
+                          dispatch({ type: 'volume', stem, value });
+                        }}
+                      />
+                      <span className={styles.value}>{control.volume}%</span>
+                    </div>
+                    <div className={styles.controlRow}>
+                      <span className={styles.controlLabel}>{strings.mixer.panShort}</span>
+                      <PanControl
+                        value={control.pan}
+                        label={strings.mixer.pan(name)}
+                        onChange={(value) => {
+                          dispatch({ type: 'pan', stem, value });
+                        }}
+                      />
+                      <span className={styles.value}>{formatPan(control.pan)}</span>
+                    </div>
                   </div>
-                  <div className={styles.controlRow}>
-                    <span className={styles.controlLabel}>{strings.mixer.vol}</span>
-                    <Fader
-                      value={control.volume}
-                      label={strings.mixer.volume(name)}
-                      color={stemColorVar(stem)}
-                      onChange={(value) => {
-                        dispatch({ type: 'volume', stem, value });
-                      }}
-                    />
-                    <span className={styles.value}>{control.volume}%</span>
-                  </div>
-                  <div className={styles.controlRow}>
-                    <span className={styles.controlLabel}>{strings.mixer.panShort}</span>
-                    <PanControl
-                      value={control.pan}
-                      label={strings.mixer.pan(name)}
-                      onChange={(value) => {
-                        dispatch({ type: 'pan', stem, value });
-                      }}
-                    />
-                    <span className={styles.value}>{formatPan(control.pan)}</span>
-                  </div>
-                </div>
-                <Waveform
-                  className={styles.wave}
-                  tone={stem}
-                  peaks={peaks[stem]?.peaks}
-                  muted={control.mute}
-                  duration={duration}
-                  playhead={false}
+                  <Waveform
+                    className={styles.wave}
+                    tone={stem}
+                    peaks={peaks[stem]?.peaks}
+                    muted={control.mute}
+                    duration={duration}
+                    playhead={false}
+                  />
+                </section>
+              );
+            })}
+            {/* Loop (o trecho ativo) e playhead atravessam as lanes; clicar ou arrastar move o cursor. */}
+            <div ref={timeline} className={styles.timeline} {...handlers}>
+              {active && duration > 0 && (
+                <div
+                  className={styles.loop}
+                  style={{
+                    left: `${String((active.start_s / duration) * 100)}%`,
+                    width: `${String(((active.end_s - active.start_s) / duration) * 100)}%`,
+                  }}
                 />
-              </section>
-            );
-          })}
-          {/* Loop A–B e playhead atravessam as lanes; clicar faz seek, arrastar marca o loop. */}
-          <div className={styles.timeline} {...handlers}>
-            {loop && duration > 0 && (
-              <div
-                className={styles.loop}
-                style={{
-                  left: `${String((loop.a / duration) * 100)}%`,
-                  width: `${String(((loop.b - loop.a) / duration) * 100)}%`,
-                }}
-              />
-            )}
-            <div className={styles.playhead} />
+              )}
+              <div className={styles.playhead} />
+            </div>
           </div>
         </div>
+        <SectionsPanel editor={editor} className={styles.sections} />
       </div>
 
       <footer className={styles.hints}>

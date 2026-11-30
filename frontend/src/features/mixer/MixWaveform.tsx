@@ -1,11 +1,11 @@
 import { useMemo, useRef } from 'react';
 
 import type { Stem, StemPeaks } from '../../api/types';
-import { effectiveGains } from '../../audio/mixLogic';
+import { effectiveGains, type Loop } from '../../audio/mixLogic';
 import { STEMS } from '../../audio/stems';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import type { MixerState } from './mixState';
+import type { StemsMix } from './mixState';
 import styles from './MixWaveform.module.css';
 import { mixPeaks } from './peaks';
 import { useTimelineGesture } from './timeline';
@@ -13,15 +13,16 @@ import { Waveform } from './Waveform';
 
 interface MixWaveformProps {
   peaks: Partial<Record<Stem, StemPeaks>>;
-  stems: MixerState['stems'];
-  loop: MixerState['loop'];
+  stems: StemsMix;
+  /** Loop (o trecho ativo, na tela de Trechos), destacado na onda. */
+  loop?: Loop | null;
+  /** Começo de cada trecho (s): divisões finas na onda (mixer simples). */
+  marks?: readonly number[];
   duration: number;
   onSeek: (seconds: number) => void;
-  /** Sem ele (mixer simples), arrastar move só o cursor e o seek acontece ao soltar. */
-  onLoop?: (loop: { a: number; b: number }) => void;
-  /** Sem `onLoop`: posição sob o dedo enquanto arrasta (`null` ao soltar). */
+  /** Posição sob o dedo enquanto arrasta (`null` ao soltar). */
   onScrub?: (seconds: number | null) => void;
-  /** Mostra as etiquetas A e B nas bordas do loop (paisagem). */
+  /** Mostra as etiquetas A e B nas bordas do loop. */
   markers?: boolean;
   /** Cursor com alça embaixo e onda em tinta (mixer simples). */
   grip?: boolean;
@@ -31,16 +32,16 @@ interface MixWaveformProps {
 }
 
 /**
- * Waveform única do mix (celular): reflete os níveis atuais. Toque faz seek; arrastar marca
- * o loop A–B ou, sem `onLoop`, move só o cursor.
+ * Waveform única do mix (celular): reflete os níveis atuais. Toque faz seek; arrastar move só
+ * o cursor e o seek acontece ao soltar (o loop é o trecho ativo, ADR 0022).
  */
 export function MixWaveform({
   peaks,
   stems,
-  loop,
+  loop = null,
+  marks,
   duration,
   onSeek,
-  onLoop,
   onScrub,
   markers = false,
   grip = false,
@@ -56,10 +57,9 @@ export function MixWaveform({
     }
     return mixPeaks(byStem, effectiveGains(stems));
   }, [peaks, stems]);
-  const { handlers, preview } = useTimelineGesture({
+  const { handlers } = useTimelineGesture({
     duration,
     onSeek,
-    onLoop,
     // Enquanto arrasta, o cursor segue o dedo (CSS var no próprio elemento, sem re-render).
     onScrub: (seconds) => {
       const el = root.current;
@@ -70,7 +70,7 @@ export function MixWaveform({
       onScrub?.(seconds);
     },
   });
-  const shown = preview ?? loop;
+  const shown = loop;
 
   return (
     <div
@@ -87,6 +87,15 @@ export function MixWaveform({
         duration={duration}
         loop={shown}
       />
+      {duration > 0 &&
+        marks?.map((at) => (
+          <span
+            key={at}
+            className={styles.mark}
+            style={{ left: `${String((at / duration) * 100)}%` }}
+            aria-hidden="true"
+          />
+        ))}
       {grip && <span className={styles.handle} aria-hidden="true" />}
       {markers && shown && duration > 0 && (
         <>

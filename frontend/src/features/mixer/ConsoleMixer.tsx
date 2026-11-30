@@ -6,7 +6,6 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { SessionCover } from '../session/SessionCover';
 import { Fader } from './Fader';
-import { LoopABControl } from './LoopABControl';
 import { usePlayhead } from './hooks';
 import styles from './MobileMixer.module.css';
 import { formatPan } from './mixState';
@@ -17,7 +16,10 @@ import { PresetSelector } from './PresetSelector';
 import { Transport } from './Transport';
 import { formatShortClock, stemLabel, type MixerViewProps } from './views';
 
-/** Console em paisagem (1g): 4 strips verticais à esquerda, presets e transport à direita. */
+/**
+ * Console em paisagem (1g): 4 strips verticais à esquerda, presets e transport à direita. Sem
+ * loop: o link "Trechos e loop" abre a tela de Trechos (o desenho deitado é da #84).
+ */
 export function ConsoleMixer({
   session,
   engine,
@@ -27,7 +29,8 @@ export function ConsoleMixer({
   onOpenExport,
   onSavePreset,
   onManagePresets,
-}: MixerViewProps) {
+  onOpenSections,
+}: MixerViewProps & { onOpenSections: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   usePlayhead(engine, root, time, formatShortClock);
@@ -138,28 +141,12 @@ export function ConsoleMixer({
             className={styles.consoleWave}
             peaks={peaks}
             stems={state.stems}
-            loop={state.loop}
             duration={duration}
-            markers
             onSeek={(seconds) => engine?.seek(seconds)}
-            onLoop={(loop) => {
-              dispatch({ type: 'loop', loop });
-            }}
           />
-          <LoopABControl
-            variant="practice"
-            loop={state.loop}
-            pendingA={mixer.pendingA}
-            onMarkA={() => {
-              mixer.markA(engine?.getPosition() ?? 0);
-            }}
-            onMarkB={() => {
-              mixer.markB(engine?.getPosition() ?? 0);
-            }}
-            onClear={() => {
-              dispatch({ type: 'loop', loop: null });
-            }}
-          />
+          <button type="button" className={styles.consoleLink} onClick={onOpenSections}>
+            {strings.mixer.simple.sectionsLink}
+          </button>
         </div>
         <div className={styles.drawerRow}>
           <span className={styles.smallTime} aria-label={strings.mixer.time}>

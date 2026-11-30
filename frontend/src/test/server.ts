@@ -14,6 +14,7 @@ export const server = setupServer(
   http.get('*/api/jobs', () => HttpResponse.json({ items: [] })),
   http.get('*/api/sessions', () => HttpResponse.json(sessionList([]))),
   http.get('*/api/presets', () => HttpResponse.json({ items: makeDefaultPresets() })),
+  http.get('*/api/sessions/:id/sections', () => HttpResponse.json({ items: [] })),
   http.get('*/api/artists', () => HttpResponse.json([])),
   http.get('*/api/system/update', () => HttpResponse.json(makeSystemUpdate())),
   http.get('*/api/system/disk', () => HttpResponse.json(makeDiskUsage())),

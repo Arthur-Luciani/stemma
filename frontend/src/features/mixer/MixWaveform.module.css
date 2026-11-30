@@ -25,6 +25,18 @@
   pointer-events: none;
 }
 
+/* Começo de cada trecho (mixer simples): divisão fina, só decorativa. */
+.mark {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 /* Mixer simples: alça de 20×14 sob o cursor, para pegar com o dedo. */
 .grip {
   margin-bottom: 18px;

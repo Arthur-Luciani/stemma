@@ -28,7 +28,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 
    A #81 (capa do álbum, capa gerada, Trocar capa) fica de fora: por enquanto a grade vem só da thumb.
 4. **Celular em pé, família do mixer:**
-   - #74 mixer simples (presets à vista e "Ir para"). Vem antes da #73 e da #76, com um recorte (decidido em 2026-11-30, na issue): Ir para vazio, os 3 primeiros presets visíveis, Mixagem → 1e e Trechos e loop escondido. A #73 e a #76 só ligam os dados;
+   - #74 mixer simples (presets à vista e "Ir para"). Vem antes da #73 e da #76, com um recorte (decidido em 2026-11-30, na issue): Ir para vazio, os 3 primeiros presets visíveis, Mixagem → 1e e Trechos e loop escondido. A #73 e a #76 só ligam os dados: a #73 troca o `NO_SECTIONS` do `SimpleMixer.tsx` pelos trechos (tipo `JumpSection` em `sections.ts`), mostra o link "Trechos e loop" e tira o loop do 1e; a #76 troca o `simplePresets` (`presets.ts`) pelo "Na Mixagem" e a marca da #62 pelas mini-barras;
    - #73 trechos com nome e loop preciso;
    - #75 Mixagem em tela cheia;
    - #76 gerenciar presets (com solo salvo, que pede migration);

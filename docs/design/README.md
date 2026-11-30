@@ -134,7 +134,7 @@ A cor do preset é uma das 4 dos stems ou uma destas extras:
   - **Mixer A (simples, #74)**, a tela do mixer em pé, painel "Telas · Impresso" (`Mixer (modo prática)`): ‹ e ⋯ no topo; **visor com moldura** (capa 44, título 22/900 itálico, artista · `ST-###`, tempo 64/900 itálico + total 22, onda 52px em tinta com cursor laranja e alça de 20×14, **sem loop**: arrastar move só o cursor e o seek acontece ao soltar); "Presets" + link **Mixagem** e **3 teclas de 92px** (tinta cheia na ativa, marca e nome em até 2 linhas); "Ir para" com os trechos em **grade 2×2** de 56px (número em quadrado de 26px, nome e início; o atual em papel com o número em `--offset` e "· agora"; tocar pula sem ligar loop); transporte com −5 e +5 de 84×80 com borda e play em tinta ocupando o resto (80px). Sem rolagem a 390×844. Desde a #73, a onda mostra o começo de cada trecho e o link **Trechos e loop** abre a tela de Trechos.
   - **Trechos (#73)**, `?view=trechos`, painel "Telas · Impresso" (`Trechos e loop preciso`): ‹ (volta ao mixer) + título "Trechos" 28/900 itálico + **Novo trecho**; mapa da música (44px, trechos como faixas, o ativo com retícula laranja, cursor de tinta); lista dos trechos (linhas de 60px, número em quadrado de 30px, nome, intervalo e "Tocar"/selo **Loop**; só a lista rola, 4 à vista); visor com moldura: nome do trecho ativo + lápis (ou o título da música e "música inteira"), a onda inteira e fixa com a faixa do loop, etiquetas A e B e o cursor com alça, a dica em `aria-live` e as linhas A/B (−0,1 · Marcar aqui · +0,1, 44px); embaixo, o tempo com décimos (`4:01,2`) e o transporte compacto (52 / 72×52 / 52). O loop só existe nesta tela ([ADR 0022](../decisions/0022-trechos-e-loop.md)).
   - **1d Console vertical**: 4 channel strips com faders ~230px, pan como knob, M/S; waveform única do mix + transport embaixo (não implementado).
-  - **1e Lanes compactas**: faders horizontais quase da largura da tela, M/S sempre visíveis; toque no pan abre ajuste fino; transport em gaveta fixa na zona do polegar (a onda da gaveta só move o cursor desde a #73). Até a #75, é a **Mixagem** do mixer A.
+  - **Mixagem (#75)**, `?view=mixagem` (antes `?view=ajustar`, o 1e), painel "Telas · Impresso" (`Mixagem: presets e canais`): tela cheia sem rolagem a 390×844. Cabeçalho com ‹ (volta ao mixer A), título "Mixagem" 28/900 itálico e **Salvar preset** (apagado a 50% até o mix virar Personalizado; aí, tinta cheia), com borda de 3px embaixo. "Presets" + etiqueta tracejada (**Personalizado**, ou **Ativo: …** com o preset ativo fora das teclas) + link **Todos · N**; **3 teclas de 64px** (as mesmas do mixer A), com a tecla de origem de um Personalizado tracejada. O espaço livre fica entre os presets e as faixas. **4 faixas** de papel com borda: quadrado de 20px na cor do stem com retícula, nome, valor (`N%`, `mudo` ou `calado` fora de um solo), **M · S · pan** numa linha (44×44, 44×44 e 56×44 com "pan" e o valor) e o **fader inteiro** embaixo (44px de alvo, trilho de 12px com borda e **14px de folga** em cada lado, preenchimento na cor com retícula, polegar de tinta 20×36). Mudo ou calado: sem fundo, quadrado vazio, nome apagado, fader hachurado. Rodapé de papel: barra de progresso (8px, cabeça laranja, arrastar só move o cursor), tempo 30/900 itálico + total e o transporte compacto (52 / 72×52 / 52). O pan abre uma gaveta (`?pan=<stem>`): "Pan de …" + valor 30/900, slider de 56px (trilho de 12px com borda, marca do centro, polegar 24×36), Esquerda · Centro · Direita, **Centralizar** e **Pronto**. **Todos · N** abre a gaveta "Todos os presets" (`?todos=1`): Gerenciar, **Na Mixagem** e **Outros presets** em linhas de 48px (marca, nome, selo **Ativo**); tocar aplica e fecha.
   - **1f Modo prática** (substituído pelo mixer A na #74): tempo 44px, play 104px, presets 72px, loop A–B arrastando na timeline; botão "Ajustar" abria o 1e.
   - **1g Paisagem**: console horizontal (até a #84). Sem loop desde a #73: o link "Trechos e loop" abre a tela de Trechos.
 
@@ -166,7 +166,7 @@ Reservado para a fila (#45): um botão "próxima" de 44 entre Tocar/Pausar e Fec
 
 ## Decisões pendentes
 
-- [x] **Mixer no celular** (decidido na F4a, 2026-10-05): **1f (Modo prática) é a tela inicial do mixer**; "Ajustar" abre **1e (Lanes compactas)**; ao girar para paisagem, **1g**. Na F7 (#74), o 1f virou o **mixer A**, e o "Ajustar" virou o link **Mixagem** (ainda o 1e, até a #75).
+- [x] **Mixer no celular** (decidido na F4a, 2026-10-05): **1f (Modo prática) é a tela inicial do mixer**; "Ajustar" abre **1e (Lanes compactas)**; ao girar para paisagem, **1g**. Na F7, o 1f virou o **mixer A** (#74), e o "Ajustar" virou o link **Mixagem**, que trocou o 1e pela tela cheia da #75.
 - [x] **Identidade visual** (#66, #69): direção **Impresso**, decidida em 2026-11-28 e implementada na F7 ([exploracao-identidade.md](exploracao-identidade.md), seção "Sessão 2").
 
 ## Funcionalidades que o design adicionou ao escopo
@@ -288,7 +288,7 @@ Feitos na #74 (mixer simples no celular em pé), de propósito. Recorte da F7, q
 
 - **Ir para sem trechos**: no lugar da grade fica um quadro tracejado ("Os trechos que você marcar aparecem aqui") com a altura da grade 2×2. Até a #73 a lista era sempre vazia; agora são os trechos da música.
 - **As 3 teclas** são os 3 primeiros presets com "Mostrar no seletor", na ordem do usuário, e não "Original + 2 escolhidos" (isso é o "Na Mixagem" da #76). Com menos de 3, a sobra fica tracejada. Um preset ativo fora das teclas, ou o **Personalizado**, aparece em texto apagado ao lado de "Presets" (o painel não mostra esse caso).
-- **Mixagem** abre o 1e atual (`?view=ajustar`, com Mais, Salvar e Gerenciar) até a #75.
+- **Mixagem** abria o 1e (`?view=ajustar`, com Mais, Salvar e Gerenciar) até a #75; agora abre a Mixagem (`?view=mixagem`).
 - **Loop**: o mixer A não tem loop. Na #74 ele desligava o loop salvo ao abrir; desde a #73 o loop nem é salvo ([ADR 0022](../decisions/0022-trechos-e-loop.md)).
 - **⋯** abre um sheet com Exportar mixagem e Editar artista e título (o painel só mostra o botão).
 - **Marca do preset**: a da #62 (ícone ou barrinhas, na cor), e não só as mini-barras do painel, até a #76 trocar em todos os seletores.
@@ -306,6 +306,18 @@ Feitos na #73 (trechos com nome e loop preciso, [ADR 0022](../decisions/0022-tre
 - **Deitado**: a tela de Trechos abre com o layout em pé, só sem quebrar; o desenho deitado é da #84. O 1g ganhou o link "Trechos e loop" no lugar da linha de loop.
 - **PC**: só a coluna Trechos e o chip do loop entram agora. A régua com as marcas dos trechos, "Todos · N" dos presets, o cabeçalho de 72px e as teclas T e L são da #85. O dock de processamento fica por cima do pé da coluna, que reserva espaço para ele.
 - **Tempo das pontas e dos Trechos com vírgula** (`4:01,2`), como no painel; o transporte do PC continua com ponto (`1:12.4`).
+
+Feitos na #75 (Mixagem em tela cheia), de propósito. Recorte da F7, que tem a #75 antes da #76 (Na Mixagem, mini-barras):
+
+- **As 3 teclas e o "Na Mixagem"** são os mesmos do mixer A: os 3 primeiros presets com "Mostrar no seletor", na ordem do usuário. "Outros presets" são todos os demais, visíveis ou não. O "Original + 2 escolhidos" é da #76, que só troca a função (`simplePresets` e `mixingSections` em `presets.ts`).
+- **Marca** da #62 (ícone ou barrinhas, na cor) nas teclas e na gaveta Todos, e não as mini-barras do painel: a #76 troca em todos os seletores ao mesmo tempo.
+- **Origem tracejada**: a tecla do último preset aplicado fica tracejada enquanto o mix está Personalizado. Ela é lembrada só na tela: ao abrir a Mixagem já Personalizado, nenhuma fica tracejada (o preset continua derivado do mix, [ADR 0018](../decisions/0018-presets-editaveis.md)).
+- **Salvar preset** abre o diálogo atual (nome, ícone, cor e "Mostrar no seletor"), agora em `?salvar=1` em todas as telas do mixer, para o back do Android fechar o diálogo. A tela de criar da #76 vem depois.
+- **Gerenciar** (na gaveta Todos) abre o gerenciador atual (`?painel=presets`) no lugar da gaveta: o back volta direto para a Mixagem.
+- **Saíram do 1e**: a capa e o título da música, Exportar e Editar (estão no ⋯ do mixer A), a onda da gaveta e a dica do fader. O duplo toque no fader continua voltando a 100%.
+- **M ativo em tinta cheia** (e não vermelho, como no 1g e no PC), como no painel: o estado é forma, não cor. O S ativo continua âmbar.
+- **`?view=ajustar` antigo** abre o mixer A.
+- **Deitado e PC não mudam**: o 1g é da #84 e o mixer do PC é da #85; os dois seguem com o seletor de pílulas e o "Mais · N".
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda:
 

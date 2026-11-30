@@ -1,0 +1,380 @@
+/* Mixagem no celular em pé: tela cheia, sem rolagem a 390×844 (painel "Telas · Impresso"). */
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - env(safe-area-inset-top));
+  overflow: hidden;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-1);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+}
+
+/* Salvar preset: apagado até o mix virar Personalizado; aí, tinta cheia. */
+.save {
+  flex: none;
+  height: var(--touch-min);
+  padding: 0 14px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.saveReady {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.save:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  overflow: hidden;
+}
+
+.presetsHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 6px;
+}
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  flex: none;
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+/* Personalizado, ou o preset ativo fora das teclas: etiqueta tracejada ("ainda não"). */
+.tag {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: var(--divider) dashed var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.link {
+  flex: none;
+  height: var(--touch-min);
+  margin-right: -10px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.spacer {
+  flex: 1;
+  min-height: var(--space-3);
+}
+
+.lanes {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lane {
+  padding: 6px var(--space-2) var(--space-1);
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+/* Mudo ou calado (fora de um solo): sem fundo, cor vazia, nome apagado. */
+.quiet {
+  background: transparent;
+}
+
+.laneTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  background: var(--halftone), var(--stem);
+}
+
+.quiet .chip {
+  background: transparent;
+}
+
+.stemName {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body-size);
+  font-weight: var(--text-strong-weight);
+}
+
+.quiet .stemName {
+  color: var(--muted);
+}
+
+.value {
+  flex: none;
+  min-width: 42px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.pan {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panLabel {
+  font-size: 10px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.pan:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 1px;
+}
+
+.bottom {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px var(--space-4) calc(18px + env(safe-area-inset-bottom));
+  border-top: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+.bottomRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.clock {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 110%;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  font-size: var(--text-body-size);
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- gavetas */
+
+.sheetTitle {
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: 900;
+  font-style: italic;
+}
+
+.all {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.allHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.othersLabel {
+  margin-top: 6px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-1);
+  border: none;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
+.rowActive {
+  background: var(--paper);
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body-size);
+  font-weight: var(--text-strong-weight);
+}
+
+.activeTag {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  padding: 0 var(--space-2);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+}
+
+.allHint {
+  margin: 0;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}
+
+.panSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.panValue {
+  font-size: 30px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O .slider do PanControl tem flex: 1; na coluna isso age na altura e zera a área de toque
+   (bug #42). Seletor composto para vencer a ordem de carga dos CSS Modules. */
+.panSheet .panSlider {
+  flex: none;
+  height: 56px;
+}
+
+.panScale {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.panActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}

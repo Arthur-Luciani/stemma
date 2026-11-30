@@ -625,7 +625,7 @@ describe('Mixer', () => {
     });
   });
 
-  it('celular: "Mixagem" abre as lanes, o ⋯ leva ao export e o back volta', async () => {
+  it('celular: o ⋯ leva ao export e o back volta', async () => {
     const { session } = fakeBackend();
     const { router } = await openPhone(`/sessions/${session.id}/mix`);
 
@@ -639,44 +639,236 @@ describe('Mixer', () => {
     await waitFor(() => {
       expect(router.state.location.search).toBe('');
     });
+  });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
-    expect(router.state.location.search).toBe('?view=ajustar');
-    expect(screen.getByRole('slider', { name: 'Volume de Voz' })).toBeInTheDocument();
+  describe('Mixagem', () => {
+    async function openMixing(path: string) {
+      const result = renderApp(path);
+      await screen.findByRole('heading', { name: 'Mixagem' });
+      await waitFor(() => {
+        expect(audio.media).toHaveLength(4);
+      });
+      act(() => {
+        audio.load(221);
+      });
+      return result;
+    }
 
-    // Pan fino num sheet com URL própria.
-    await userEvent.click(screen.getByRole('button', { name: 'Pan de Baixo: C' }));
-    const sheet = screen.getByRole('dialog', { name: 'Pan de Baixo' });
-    const pan = within(sheet).getByRole('slider', { name: 'Pan de Baixo' });
-    pan.focus();
-    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Pan de Baixo: R2' })).toBeInTheDocument();
-    // Toque e arrasto na gaveta (issue #42).
-    vi.spyOn(pan, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      right: 200,
-      bottom: 44,
-      width: 200,
-      height: 44,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-    fireEvent.pointerDown(pan, { clientX: 150, pointerId: 1, button: 0 });
-    fireEvent.pointerMove(pan, { clientX: 20, pointerId: 1 });
-    expect(screen.getByRole('button', { name: 'Pan de Baixo: L80' })).toBeInTheDocument();
-    act(() => {
-      void router.navigate(-1);
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const lane = (name: string) => screen.getByRole('region', { name });
+
+    it('abre pelo link do mixer A, em tela cheia, e o back do Android volta', async () => {
+      const { session } = fakeBackend();
+      const { router } = await openPhone(`/sessions/${session.id}/mix`);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
+      expect(router.state.location.search).toBe('?view=mixagem');
+      expect(await screen.findByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
+      // Sem rolagem: só presets, as 4 faixas e o transporte compacto (sem onda nem capa).
+      for (const name of ['Voz', 'Bateria', 'Baixo', 'Outros']) {
+        expect(within(lane(name)).getByRole('slider', { name: `Volume de ${name}` })).toBeVisible();
+      }
+      expect(screen.getAllByRole('radio')).toHaveLength(3);
+      expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: /Progresso da música/ })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: /Forma de onda/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Do It' })).not.toBeInTheDocument();
+      expect(within(lane('Bateria')).getByText('mudo')).toBeInTheDocument();
+
+      act(() => {
+        void router.navigate(-1);
+      });
+      expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('');
     });
 
-    act(() => {
-      void router.navigate(-1);
+    it('o ‹ volta para o mixer A, e o ?view=ajustar antigo abre o mixer A', async () => {
+      const { session } = fakeBackend();
+      const { router } = await openPhone(`/sessions/${session.id}/mix?view=ajustar`);
+      expect(screen.queryByRole('heading', { name: 'Mixagem' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Voltar para o mixer' }));
+      expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('');
     });
-    expect(await screen.findByRole('button', { name: 'Mixagem' })).toBeInTheDocument();
+
+    it('mexer vira Personalizado, com a origem tracejada, e libera o Salvar preset', async () => {
+      const { session, puts } = fakeBackend();
+      const posts: unknown[] = [];
+      server.use(
+        http.post('*/api/presets', async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          posts.push(body);
+          return HttpResponse.json(
+            { id: 'novo', position: 5, icon: null, color: null, ...body },
+            { status: 201 },
+          );
+        }),
+      );
+      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+
+      const save = screen.getByRole('button', { name: 'Salvar preset' });
+      expect(save).toBeDisabled();
+      expect(screen.getByRole('radio', { name: 'Sem bateria' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+
+      const voice = within(lane('Voz')).getByRole('slider', { name: 'Volume de Voz' });
+      voice.focus();
+      await userEvent.keyboard('{PageDown}');
+      expect(within(lane('Voz')).getByText('90%')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Personalizado');
+      const origin = screen.getByRole('radio', { name: 'Sem bateria' });
+      expect(origin).toHaveAttribute('aria-checked', 'false');
+      expect(origin.className).toMatch(/origin/);
+      await waitFor(() => {
+        expect(puts.at(-1)?.stems.vocals?.volume).toBe(90);
+      });
+
+      expect(save).toBeEnabled();
+      await userEvent.click(save);
+      expect(router.state.location.search).toContain('salvar=1');
+      const dialog = await screen.findByRole('dialog', { name: 'Salvar mix como preset' });
+      await userEvent.type(within(dialog).getByLabelText('Nome do preset'), 'Voz baixa');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => {
+        expect(posts).toHaveLength(1);
+      });
+      expect(posts[0]).toMatchObject({
+        name: 'Voz baixa',
+        stems: { vocals: { volume: 90, pan: 0, mute: false }, drums: { mute: true } },
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=mixagem');
+    });
+
+    it('M e S numa linha: solo cala as outras faixas', async () => {
+      const { session, puts } = fakeBackend();
+      await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+
+      await userEvent.click(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' }));
+      await waitFor(() => {
+        expect(puts.at(-1)?.stems.bass?.solo).toBe(true);
+      });
+      expect(within(lane('Voz')).getByText('calado')).toBeInTheDocument();
+      expect(within(lane('Baixo')).getByText('100%')).toBeInTheDocument();
+      expect(within(lane('Bateria')).getByText('mudo')).toBeInTheDocument();
+    });
+
+    it('a gaveta Todos aplica qualquer preset e o back a fecha', async () => {
+      const { session, puts } = fakeBackend();
+      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
+      expect(router.state.location.search).toBe('?view=mixagem&todos=1');
+      const sheet = await screen.findByRole('dialog', { name: 'Todos os presets' });
+      const pinned = within(sheet).getByRole('list', { name: 'Na Mixagem' });
+      const others = within(sheet).getByRole('list', { name: 'Outros presets' });
+      const names = (list: HTMLElement) =>
+        within(list)
+          .getAllByRole('button')
+          .map((b) => b.querySelector('[class*="rowName"]')?.textContent);
+      expect(names(pinned)).toEqual(['Original', 'Sem voz', 'Sem bateria']);
+      expect(names(others)).toEqual(['Sem baixo', 'Só voz']);
+      expect(within(pinned).getByRole('button', { name: /^Sem bateria\s*Ativo$/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      // Um preset fora das teclas: aplica, fecha e aparece como "Ativo: …".
+      await userEvent.click(within(others).getByRole('button', { name: 'Só voz' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=mixagem');
+      expect(screen.getByRole('status')).toHaveTextContent('Ativo: Só voz');
+      expect(within(lane('Baixo')).getByText('mudo')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(puts.at(-1)?.stems.bass?.mute).toBe(true);
+      });
+
+      // Um da Mixagem também.
+      await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
+      const again = await screen.findByRole('dialog', { name: 'Todos os presets' });
+      await userEvent.click(within(again).getByRole('button', { name: 'Original' }));
+      await waitFor(() => {
+        expect(screen.getByRole('radio', { name: 'Original' })).toHaveAttribute(
+          'aria-checked',
+          'true',
+        );
+      });
+
+      // O back do Android fecha a gaveta sem sair da Mixagem.
+      await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
+      await screen.findByRole('dialog', { name: 'Todos os presets' });
+      act(() => {
+        void router.navigate(-1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(screen.getByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
+    });
+
+    it('Gerenciar troca a gaveta pelo gerenciador, e o back volta para a Mixagem', async () => {
+      const { session } = fakeBackend();
+      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Todos os presets' });
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Gerenciar' }));
+      expect(router.state.location.search).toBe('?view=mixagem&painel=presets');
+      expect(await screen.findByRole('dialog', { name: 'Presets' })).toBeInTheDocument();
+
+      act(() => {
+        void router.navigate(-1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=mixagem');
+    });
+
+    it('pan em retrato: a gaveta do pan responde ao toque e ao arrasto (#42)', async () => {
+      const { session } = fakeBackend();
+      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+
+      await userEvent.click(
+        within(lane('Baixo')).getByRole('button', { name: 'Pan de Baixo: C. Toque para ajustar' }),
+      );
+      expect(router.state.location.search).toBe('?view=mixagem&pan=bass');
+      const sheet = screen.getByRole('dialog', { name: 'Pan de Baixo' });
+      const pan = within(sheet).getByRole('slider', { name: 'Pan de Baixo' });
+      pan.focus();
+      await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+      expect(within(sheet).getByText('R2')).toBeInTheDocument();
+      vi.spyOn(pan, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 56,
+        width: 200,
+        height: 56,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      fireEvent.pointerDown(pan, { clientX: 150, pointerId: 1, button: 0 });
+      fireEvent.pointerMove(pan, { clientX: 20, pointerId: 1 });
+      expect(within(sheet).getByText('L80')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Personalizado');
+
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Centralizar' }));
+      expect(within(sheet).getByText('C')).toBeInTheDocument();
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Pronto' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=mixagem');
+    });
   });
 
   it('sessão que não está pronta manda para a página da sessão', async () => {

@@ -13,14 +13,26 @@ interface PresetKeysProps {
   /** Preset derivado do mix (`null` = Personalizado). */
   value: MixPreset | null;
   onChange: (preset: MixPreset) => void;
+  /** Preset de onde veio o Personalizado: a tecla dele fica tracejada (Mixagem). */
+  origin?: MixPreset | null;
+  /** `lg`: 92px (mixer A). `md`: 64px (Mixagem). */
+  size?: 'lg' | 'md';
   className?: string;
 }
 
 /**
- * As 3 teclas grandes de preset do mixer simples (A), como grupo de rádio: tinta cheia na
- * ativa, marca e nome em até 2 linhas. Lugar sem preset fica tracejado.
+ * As 3 teclas de preset do mixer simples (A) e da Mixagem, como grupo de rádio: tinta cheia na
+ * ativa, marca e nome em até 2 linhas. Lugar sem preset fica tracejado, e a tecla de origem de
+ * um Personalizado também.
  */
-export function PresetKeys({ keys, value, onChange, className }: PresetKeysProps) {
+export function PresetKeys({
+  keys,
+  value,
+  onChange,
+  origin = null,
+  size = 'lg',
+  className,
+}: PresetKeysProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIndex = keys.findIndex((p) => p.id === value?.id);
   const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
@@ -42,7 +54,7 @@ export function PresetKeys({ keys, value, onChange, className }: PresetKeysProps
     <div
       role="radiogroup"
       aria-label={strings.mixer.presets}
-      className={cx(styles.keys, className)}
+      className={cx(styles.keys, styles[size], className)}
     >
       {keys.map((preset, index) => {
         const checked = index === activeIndex;
@@ -57,7 +69,11 @@ export function PresetKeys({ keys, value, onChange, className }: PresetKeysProps
             aria-checked={checked}
             // Sem preset ativo nas teclas, a primeira recebe o Tab.
             tabIndex={checked || (activeIndex < 0 && index === 0) ? 0 : -1}
-            className={cx(styles.key, checked && styles.active)}
+            className={cx(
+              styles.key,
+              checked && styles.active,
+              value === null && preset.id === origin?.id && styles.origin,
+            )}
             onClick={() => {
               onChange(preset);
             }}

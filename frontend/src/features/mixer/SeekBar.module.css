@@ -1,0 +1,41 @@
+/* 24px de altura para o dedo; trilho de 8px em `--faint`, tocado em tinta, cabeça laranja. */
+.bar {
+  position: relative;
+  flex: none;
+  height: 24px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.track,
+.fill,
+.head {
+  position: absolute;
+  pointer-events: none;
+}
+
+.track,
+.fill {
+  top: 8px;
+  left: 0;
+  height: 8px;
+}
+
+.track {
+  right: 0;
+  background: var(--faint);
+}
+
+.fill {
+  width: calc(var(--progress, 0) * 100%);
+  background: var(--ink);
+}
+
+.head {
+  top: 0;
+  left: calc(var(--progress, 0) * 100% - var(--cursor-w) / 2);
+  width: var(--cursor-w);
+  height: 24px;
+  background: var(--offset);
+}

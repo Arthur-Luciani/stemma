@@ -49,6 +49,28 @@
   overflow-wrap: anywhere;
 }
 
+/* Mixagem: teclas de 64px, marca em cima e o nome logo abaixo. */
+.md .key,
+.md .free {
+  height: auto;
+  min-height: 64px;
+}
+
+.md .key {
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 7px 8px;
+}
+
+.md .name {
+  font-size: 15px;
+}
+
+/* Origem do Personalizado: tracejada ("ainda não"), como no painel. */
+.origin {
+  border-style: dashed;
+}
+
 /* Lugar sem preset: tracejado ("ainda não"). */
 .free {
   border-style: dashed;

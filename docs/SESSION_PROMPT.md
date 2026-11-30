@@ -25,10 +25,31 @@ Regras: siga o CLAUDE.md à risca; não expanda o escopo além da fase sem me pe
 **Sessões paralelas (backend e frontend ao mesmo tempo)**: acrescente
 `Trabalhe num git worktree próprio (EnterWorktree). Não altere arquivos fora de <backend/ ou frontend/> além do Handoff da sua fase.`
 
-**Sessão a partir de uma issue**:
+**Sessão a partir de uma issue** (na sessão na nuvem o `gh issue view` não funciona, porque o GraphQL é bloqueado; lá a issue se lê com `gh api repos/arthur-luciani/stemma/issues/<N>` e `.../issues/<N>/comments`):
 ```
 Leia o CLAUDE.md e o docs/issues.md. Tarefa: issue #<N>. Leia a issue com os comentários (gh issue view <N> --comments), confira se o que ela cita ainda existe e me pergunte o que estiver em "Em aberto". Depois plan mode, branch, testes junto e PR com "Closes #<N>".
 ```
+
+**Sessão de um item da F7 (UI Impresso)**: a "a partir de uma issue", com o painel, o recorte da fase e as perguntas do "Em aberto" já listadas. Troque `<N>`, o item da F7, as telas do painel e as perguntas:
+```
+Leia o CLAUDE.md, o docs/issues.md, o docs/plan/F7-impresso.md, o docs/design/README.md (inclusive os Desvios das issues da F7 já mergeadas) e o docs/design/exploracao-identidade.md (seção "Sessão 2", em especial "<seção das telas da issue>"). Consulte o painel Impresso citado no CLAUDE.md: <páginas e telas do painel, ex.: "Telas · Impresso" (Mixer A, claro e escuro)>.
+
+Tarefa: issue #<N> (item <X> da F7). Leia a issue com os comentários. Ela pode ter sido escrita antes de issues já mergeadas da F7: confira a proposta contra o painel e contra o código atual (<componentes, hooks e ADRs que ela toca>). Atualize a issue com o recorte da F7 antes de implementar.
+
+<O que a issue cita e ainda não existe (dependência de uma issue que vem depois na F7, por exemplo)>. Proponha o recorte e me pergunte, em especial:
+- <decisão 1>;
+- <decisão 2>;
+- ou se é melhor mudar a ordem da F7.
+
+Se houver decisão de arquitetura, escreva a ADR <número> no mesmo PR (ou atualize a ADR afetada).
+
+<Se for transversal:> A mudança é transversal (<camadas: backend, migration, gen:api, componentes>). Em plan mode, liste tudo o que será afetado e só implemente depois que eu aprovar.
+
+Branch própria, testes junto (<os testes esperados>), conferência visual com o Playwright a 390×844 e 1440×900, claro e escuro (<como ter os dados: pipeline falso, API simulada ou stems sintéticos com o ffmpeg>), /code-review antes do PR e PR com "Closes #<N>". Lembre que o PR de release do release-please fica aberto até o fim da F7.
+```
+Dicas que vieram das sessões da F7:
+- O pipeline falso (`STEMMA_FAKE_PIPELINE=1`) não gera áudio: telas que tocam (mixer, barrinha) precisam de stems sintéticos ou da API simulada para a conferência visual.
+- Depois do merge, o status da F7 (`docs/plan/README.md` e o checklist) vai num PR `docs:` à parte, antes do item seguinte.
 
 **Sessão curta de correção**: 
 ```

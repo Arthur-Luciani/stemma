@@ -99,9 +99,6 @@ const NON_TEXT = [
   '--stem-other',
   '--offset',
   '--bad',
-  '--preset-red',
-  '--preset-yellow',
-  '--preset-gray',
 ];
 
 describe.each([

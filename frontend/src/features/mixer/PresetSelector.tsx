@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { strings } from '../../strings';
@@ -6,8 +6,9 @@ import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
 import { hiddenEdges, scrollToShow } from './pillsScroll';
-import { PresetMark } from './PresetMark';
+import { PresetBars } from './PresetBars';
 import { PresetMore } from './PresetMore';
+import { mixingPresets } from './presets';
 import styles from './PresetSelector.module.css';
 
 interface PresetSelectorProps {
@@ -24,11 +25,10 @@ interface PresetSelectorProps {
 }
 
 /**
- * Presets como grupo de rádio (setas do teclado). Só os marcados como visíveis aparecem; os
- * outros ficam no "Mais · N". O preset ativo escondido ocupa o 1º lugar, com o ícone de
- * escondido. "Personalizado" não se escolhe: aparece quando o mix não bate com nenhum preset.
- * Cada preset aparece com a marca (ícone ou barrinhas, na cor dele) e o nome, cortado se faltar
- * espaço (ADR 0019).
+ * Presets como grupo de rádio (setas do teclado): o "Na Mixagem" (Original + 2 escolhidos); os
+ * Outros ficam no "Mais · N". Um preset ativo fora das pílulas aparece em texto ("Ativo: …"), e
+ * "Personalizado" quando o mix não bate com nenhum preset. Cada preset aparece com as
+ * mini-barras e o nome, cortado se faltar espaço (ADR 0023). Até a #84 (1g) e a #85 (PC).
  */
 export function PresetSelector({
   presets,
@@ -42,9 +42,8 @@ export function PresetSelector({
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const groupRef = useRef<HTMLDivElement>(null);
   const custom = value === null;
-  const hidden = presets.filter((p) => !p.visible);
-  const activeHidden = value && !value.visible ? value : null;
-  const shown = [...(activeHidden ? [activeHidden] : []), ...presets.filter((p) => p.visible)];
+  const { pinned: shown, others: hidden } = mixingPresets(presets);
+  const activeHidden = value && !shown.some((p) => p.id === value.id) ? value : null;
 
   const pills = variant === 'pills';
   const activeIndex = shown.findIndex((p) => p.id === value?.id);
@@ -101,38 +100,35 @@ export function PresetSelector({
         {shown.map((preset, index) => {
           const checked = preset.id === value?.id;
           return (
-            <Fragment key={preset.id}>
-              <button
-                ref={(el) => {
-                  refs.current[index] = el;
-                }}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                // Sem preset ativo, o primeiro recebe o Tab.
-                tabIndex={checked || (custom && index === 0) ? 0 : -1}
-                className={cx(styles.item, checked && styles.active)}
-                onClick={() => {
-                  onChange(preset);
-                }}
-                onKeyDown={(event) => {
-                  onKeyDown(event, index);
-                }}
-              >
-                {preset === activeHidden && (
-                  <Icon
-                    name="visibility_off"
-                    size={18}
-                    aria-label={strings.mixer.preset.hiddenActive}
-                  />
-                )}
-                <PresetMark preset={preset} />
-                <span className={styles.label}>{preset.name}</span>
-              </button>
-              {preset === activeHidden && <span className={styles.divider} aria-hidden="true" />}
-            </Fragment>
+            <button
+              key={preset.id}
+              ref={(el) => {
+                refs.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              // Sem preset ativo nas pílulas, o primeiro recebe o Tab.
+              tabIndex={checked || (activeIndex < 0 && index === 0) ? 0 : -1}
+              className={cx(styles.item, checked && styles.active)}
+              onClick={() => {
+                onChange(preset);
+              }}
+              onKeyDown={(event) => {
+                onKeyDown(event, index);
+              }}
+            >
+              <PresetBars preset={preset} size="sm" />
+              <span className={styles.label}>{preset.name}</span>
+            </button>
           );
         })}
+        {activeHidden && (
+          <span role="status" className={cx(styles.custom, styles.customActive)}>
+            <span className={styles.dot} aria-hidden="true" />
+            {strings.mixer.mixing.activeHidden(activeHidden.name)}
+          </span>
+        )}
         {custom && (
           <span role="status" className={cx(styles.custom, styles.customActive)}>
             <span className={styles.dot} aria-hidden="true" />

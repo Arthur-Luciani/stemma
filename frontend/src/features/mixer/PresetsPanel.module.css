@@ -1,0 +1,306 @@
+/* Painel Presets do PC, no lugar da coluna Trechos (340px, painel "PC · Impresso"). */
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  width: 340px;
+  min-height: 0;
+  padding-bottom: var(--space-3);
+  overflow-y: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.back {
+  height: var(--touch-min);
+  padding: 0 10px;
+  border: var(--stroke) solid var(--ink);
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+}
+
+.othersLabel {
+  margin-top: 6px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.others {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  border-bottom: var(--divider) solid var(--ink);
+}
+
+.num {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--text-label-size);
+  font-weight: 900;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+}
+
+.ask {
+  color: var(--bad-text);
+}
+
+.fixed {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.small {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: var(--divider) solid var(--ink);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.small[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.textButton {
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  border: var(--divider) solid var(--ink);
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.danger {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--on-ink);
+}
+
+.small:focus-visible,
+.textButton:focus-visible,
+.back:focus-visible,
+.newButton:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.newButton {
+  flex: none;
+  height: var(--touch-min);
+  margin-top: 4px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.note {
+  min-height: 18px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- editor */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.editTitle {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.counter {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.over {
+  color: var(--bad-text);
+}
+
+.input {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 12px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-size);
+}
+
+.input:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 0;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.error {
+  min-height: 18px;
+  margin: -6px 0 0;
+  font-size: var(--text-label-size);
+  color: var(--bad-text);
+}
+
+.tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+}
+
+.tracksTitle {
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+}
+
+.tracksBody {
+  font-size: var(--text-label-size);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.summary {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* Resumo de cada faixa: cor cheia (texto escuro), M vazio com borda, S no âmbar do solo. */
+.chip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 26px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--stem);
+  color: var(--on-offset);
+  font-size: 11px;
+  font-weight: var(--text-strong-weight);
+}
+
+.chipMute,
+.chipQuiet {
+  box-sizing: border-box;
+  border: var(--divider) solid var(--ink);
+  background: none;
+  color: var(--muted);
+}
+
+.chipSolo {
+  background: var(--solo);
+  color: var(--solo-ink);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: var(--offset-shift);
+}
+
+.save {
+  flex: 1;
+}
+
+.save:disabled {
+  opacity: 0.5;
+}

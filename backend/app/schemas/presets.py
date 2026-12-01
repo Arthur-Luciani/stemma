@@ -3,20 +3,22 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.domain.enums import PresetColor, PresetIcon, Stem
-from app.domain.presets import MAX_PRESET_NAME
+from app.domain.enums import Stem
+from app.domain.presets import MAX_PRESET_NAME, MIXING_SLOTS
 
+# O limite vale ao criar ou editar; nomes antigos maiores só saem do banco (ADR 0023).
 PresetName = Annotated[str, Field(min_length=1, max_length=MAX_PRESET_NAME)]
 
 
 class PresetStem(BaseModel):
-    """Nível de um stem no preset. Solo não entra: aplicar um preset limpa o solo."""
+    """Nível de um stem no preset. O solo também é salvo: aplicar o preset o restaura."""
 
     model_config = ConfigDict(extra="forbid")
 
     volume: Annotated[float, Field(ge=0, le=100)] = 100
     pan: Annotated[float, Field(ge=-1, le=1)] = 0
     mute: bool = False
+    solo: bool = False
 
 
 def _all_stems(value: dict[Stem, PresetStem]) -> dict[Stem, PresetStem]:
@@ -31,26 +33,17 @@ class PresetCreate(BaseModel):
 
     name: PresetName
     stems: dict[Stem, PresetStem]
-    visible: bool = True
-    icon: PresetIcon | None = None
-    color: PresetColor | None = None
 
     _stems = field_validator("stems")(_all_stems)
 
 
 class PresetUpdate(BaseModel):
-    """Só os campos enviados mudam (editar, atualizar o mix, mostrar/esconder).
-
-    `icon` e `color` enviados como `null` removem a marca; omitidos, ficam como estão.
-    """
+    """Só os campos enviados mudam. O Original não se edita."""
 
     model_config = ConfigDict(extra="forbid")
 
     name: PresetName | None = None
     stems: dict[Stem, PresetStem] | None = None
-    visible: bool | None = None
-    icon: PresetIcon | None = None
-    color: PresetColor | None = None
 
     @field_validator("stems")
     @classmethod
@@ -58,24 +51,23 @@ class PresetUpdate(BaseModel):
         return None if value is None else _all_stems(value)
 
 
-class PresetOrder(BaseModel):
-    """Todos os ids, na nova ordem."""
+class PresetMixing(BaseModel):
+    """Os presets "Na Mixagem" além do Original, na ordem (até 2)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    ids: list[uuid.UUID]
+    ids: Annotated[list[uuid.UUID], Field(max_length=MIXING_SLOTS)]
 
 
 class PresetOut(BaseModel):
     id: uuid.UUID
     name: str
     position: int
-    visible: bool
+    # 0 = o Original (fixo), 1 e 2 = os escolhidos "Na Mixagem"; nulo = Outros.
+    mixing_slot: int | None
     stems: dict[Stem, PresetStem]
-    icon: PresetIcon | None
-    color: PresetColor | None
 
 
 class PresetListOut(BaseModel):
-    # Na ordem do usuário.
+    # O Original, os 2 da Mixagem e os Outros na ordem de criação.
     items: list[PresetOut]

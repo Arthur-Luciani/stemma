@@ -180,8 +180,9 @@ export async function deletePreset(id: string): Promise<void> {
   );
 }
 
-export async function reorderPresets(ids: string[]): Promise<MixPreset[]> {
-  const data = await call(() => apiClient.PUT('/api/presets/order', { body: { ids } }));
+/** Os presets "Na Mixagem" além do Original (até 2), na ordem. Devolve a lista toda. */
+export async function setMixingPresets(ids: string[]): Promise<MixPreset[]> {
+  const data = await call(() => apiClient.PUT('/api/presets/mixing', { body: { ids } }));
   return data.items;
 }
 

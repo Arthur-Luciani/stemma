@@ -4,7 +4,7 @@ from fastapi import APIRouter, Response, status
 
 from app.api.deps import PresetServiceDep
 from app.api.errors import ERROR_RESPONSES
-from app.schemas.presets import PresetCreate, PresetListOut, PresetOrder, PresetOut, PresetUpdate
+from app.schemas.presets import PresetCreate, PresetListOut, PresetMixing, PresetOut, PresetUpdate
 
 router = APIRouter(prefix="/api/presets", tags=["presets"], responses=ERROR_RESPONSES)
 
@@ -19,9 +19,9 @@ def create_preset(data: PresetCreate, service: PresetServiceDep) -> PresetOut:
     return service.create(data)
 
 
-@router.put("/order")
-def reorder_presets(data: PresetOrder, service: PresetServiceDep) -> PresetListOut:
-    return PresetListOut(items=service.reorder(data))
+@router.put("/mixing")
+def set_mixing_presets(data: PresetMixing, service: PresetServiceDep) -> PresetListOut:
+    return PresetListOut(items=service.set_mixing(data))
 
 
 @router.patch("/{preset_id}")

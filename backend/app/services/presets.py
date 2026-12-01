@@ -1,4 +1,4 @@
-"""Presets de mix do usuário: perfis globais de volume/pan/mute por stem (ADR 0018)."""
+"""Presets de mix do usuário: perfis globais por stem, com "Na Mixagem" (ADR 0018 e 0023)."""
 
 import logging
 import uuid
@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from app.db.models import MixPresetModel
 from app.domain.enums import STEMS, Stem
 from app.domain.errors import ConflictError, InvalidInputError, NotFoundError
-from app.schemas.presets import PresetCreate, PresetOrder, PresetOut, PresetStem, PresetUpdate
+from app.domain.presets import ORIGINAL_SLOT
+from app.schemas.presets import PresetCreate, PresetMixing, PresetOut, PresetStem, PresetUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -19,14 +20,27 @@ def _name_taken() -> ConflictError:
     return ConflictError("preset_name_taken", "Já existe um preset com esse nome.")
 
 
+def _original_fixed() -> ConflictError:
+    return ConflictError("preset_original_fixed", "O Original não muda.")
+
+
 class PresetService:
     def __init__(self, db: Session) -> None:
         self.db = db
 
     def list_all(self) -> list[PresetOut]:
-        rows = self.db.scalars(
-            select(MixPresetModel).order_by(MixPresetModel.position, MixPresetModel.name)
-        ).all()
+        rows = self.db.scalars(select(MixPresetModel)).all()
+        # O Original, os da Mixagem na ordem e os Outros na ordem de criação: o match pega o
+        # primeiro que bate, então essa é também a ordem de desempate.
+        rows = sorted(
+            rows,
+            key=lambda r: (
+                r.mixing_slot is None,
+                r.mixing_slot or 0,
+                r.position,
+                r.name.lower(),
+            ),
+        )
         return [PresetOut.model_validate(_out(row)) for row in rows]
 
     def create(self, data: PresetCreate) -> PresetOut:
@@ -36,10 +50,8 @@ class PresetService:
         row = MixPresetModel(
             name=name,
             position=0 if last is None else last + 1,
-            visible=data.visible,
+            mixing_slot=None,
             stems=_stems_json(data.stems),
-            icon=data.icon,
-            color=data.color,
         )
         self.db.add(row)
         self.db.commit()
@@ -48,38 +60,65 @@ class PresetService:
 
     def update(self, preset_id: uuid.UUID, data: PresetUpdate) -> PresetOut:
         row = self._get_row(preset_id)
+        if row.mixing_slot == ORIGINAL_SLOT:
+            raise _original_fixed()
         if data.name is not None:
             name = data.name.strip()
             self._ensure_name_free(name, except_id=preset_id)
             row.name = name
         if data.stems is not None:
             row.stems = _stems_json(data.stems)
-        if data.visible is not None:
-            row.visible = data.visible
-        # `null` enviado remove; campo omitido não mexe.
-        if "icon" in data.model_fields_set:
-            row.icon = data.icon
-        if "color" in data.model_fields_set:
-            row.color = data.color
         self.db.commit()
         return PresetOut.model_validate(_out(row))
 
     def delete(self, preset_id: uuid.UUID) -> None:
         row = self._get_row(preset_id)
+        if row.mixing_slot == ORIGINAL_SLOT:
+            raise _original_fixed()
         self.db.delete(row)
+        self.db.flush()
+        # Um preset da Mixagem que sai libera o lugar; o que ficou sobe para o 1.
+        self._compact_slots()
         self.db.commit()
         logger.info("Preset %r excluído", row.name)
 
-    def reorder(self, data: PresetOrder) -> list[PresetOut]:
+    def set_mixing(self, data: PresetMixing) -> list[PresetOut]:
         rows = {row.id: row for row in self.db.scalars(select(MixPresetModel))}
-        if len(data.ids) != len(set(data.ids)) or set(data.ids) != set(rows):
+        if len(data.ids) != len(set(data.ids)):
             raise InvalidInputError(
-                "preset_order_invalid", "A ordem precisa listar todos os presets, uma vez cada."
+                "preset_mixing_invalid", "Um preset aparece uma vez só na Mixagem."
             )
-        for position, preset_id in enumerate(data.ids):
-            rows[preset_id].position = position
+        chosen = []
+        for preset_id in data.ids:
+            row = rows.get(preset_id)
+            if row is None:
+                raise NotFoundError("preset_not_found", "Preset não encontrado.")
+            if row.mixing_slot == ORIGINAL_SLOT:
+                raise _original_fixed()
+            chosen.append(row)
+        for row in rows.values():
+            if row.mixing_slot not in (None, ORIGINAL_SLOT):
+                row.mixing_slot = None
+        # Solta os lugares antes de ocupar de novo: a coluna é única.
+        self.db.flush()
+        for slot, row in enumerate(chosen, start=1):
+            row.mixing_slot = slot
         self.db.commit()
         return self.list_all()
+
+    def _compact_slots(self) -> None:
+        pinned = self.db.scalars(
+            select(MixPresetModel)
+            .where(MixPresetModel.mixing_slot > ORIGINAL_SLOT)
+            .order_by(MixPresetModel.mixing_slot)
+        ).all()
+        if [r.mixing_slot for r in pinned] == list(range(1, len(pinned) + 1)):
+            return
+        for row in pinned:
+            row.mixing_slot = None
+        self.db.flush()
+        for slot, row in enumerate(pinned, start=1):
+            row.mixing_slot = slot
 
     def _get_row(self, preset_id: uuid.UUID) -> MixPresetModel:
         row = self.db.get(MixPresetModel, preset_id)
@@ -105,8 +144,6 @@ def _out(row: MixPresetModel) -> dict[str, object]:
         "id": row.id,
         "name": row.name,
         "position": row.position,
-        "visible": row.visible,
+        "mixing_slot": row.mixing_slot,
         "stems": row.stems,
-        "icon": row.icon,
-        "color": row.color,
     }

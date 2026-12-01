@@ -1,291 +1,444 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter } from 'react-router';
 
-import type { MixPreset, PresetCreate, PresetUpdate } from '../../api/types';
-import { makeDefaultPresets, makePreset } from '../../test/fixtures';
-import { testQueryClient } from '../../test/render';
-import { apiError, server } from '../../test/server';
-import { ToastProvider } from '../../ui/Toast';
-import { PresetManager } from './PresetManager';
-import { applyPreset, type MixerState } from './mixState';
-import { SavePresetDialog } from './SavePresetDialog';
+import type { MixPreset, MixState, PresetCreate, PresetUpdate } from '../../api/types';
+import { stubAudioGlobals } from '../../test/audio';
+import { makeDefaultPresets, makeMix, makePreset, makeSession } from '../../test/fixtures';
+import { renderApp } from '../../test/render';
+import { server } from '../../test/server';
 
-const STEMS = applyPreset(makePreset('x', 0));
-
-function wrap(ui: React.ReactNode) {
-  const client = testQueryClient();
-  return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <ToastProvider>{ui}</ToastProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+/** Ordem do servidor: Original, os 2 da Mixagem e os Outros por posição (ADR 0023). */
+const ordered = (list: MixPreset[]) =>
+  [...list].sort(
+    (a, b) =>
+      Number(a.mixing_slot === null) - Number(b.mixing_slot === null) ||
+      (a.mixing_slot ?? 0) - (b.mixing_slot ?? 0) ||
+      a.position - b.position,
   );
+
+/** Sessão pronta com Sem bateria no mix, e um servidor de presets que guarda o que muda. */
+function backend(initial: MixPreset[] = makeDefaultPresets()) {
+  const session = makeSession({ title: 'Do It', artist: 'Nelly Furtado', duration_s: 221 });
+  let mix: MixState = makeMix();
+  mix = {
+    ...mix,
+    stems: { ...mix.stems, drums: { volume: 100, pan: 0, mute: true, solo: false } },
+  };
+  let presets = [...initial];
+  const calls: { method: string; id?: string; body?: unknown }[] = [];
+  server.use(
+    http.get('*/api/sessions/:id', () => HttpResponse.json(session)),
+    http.get('*/api/sessions/:id/mix', () => HttpResponse.json(mix)),
+    http.put('*/api/sessions/:id/mix', async ({ request }) => {
+      mix = { ...mix, ...((await request.json()) as Partial<MixState>) };
+      return HttpResponse.json(mix);
+    }),
+    http.get('*/api/sessions/:id/sections', () => HttpResponse.json({ items: [] })),
+    http.get('*/api/sessions/:id/exports', () => HttpResponse.json({ items: [] })),
+    http.get('*/api/sessions/:id/peaks/*', () =>
+      HttpResponse.json({ duration_s: 221, peaks: [0.2, 0.8, 0.5, 0.3] }),
+    ),
+    http.get('*/api/presets', () => HttpResponse.json({ items: ordered(presets) })),
+    http.post('*/api/presets', async ({ request }) => {
+      const body = (await request.json()) as PresetCreate;
+      calls.push({ method: 'POST', body });
+      const created = makePreset(body.name, Math.max(...presets.map((p) => p.position)) + 1);
+      created.stems = body.stems;
+      presets = [...presets, created];
+      return HttpResponse.json(created, { status: 201 });
+    }),
+    http.patch('*/api/presets/:id', async ({ request, params }) => {
+      const body = (await request.json()) as PresetUpdate;
+      const id = String(params.id);
+      calls.push({ method: 'PATCH', id, body });
+      presets = presets.map((p) => (p.id === id ? ({ ...p, ...body } as MixPreset) : p));
+      return HttpResponse.json(presets.find((p) => p.id === id));
+    }),
+    http.delete('*/api/presets/:id', ({ params }) => {
+      const id = String(params.id);
+      calls.push({ method: 'DELETE', id });
+      presets = presets.filter((p) => p.id !== id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.put('*/api/presets/mixing', async ({ request }) => {
+      const { ids } = (await request.json()) as { ids: string[] };
+      calls.push({ method: 'PUT', body: ids });
+      presets = presets.map((p) =>
+        p.mixing_slot === 0
+          ? p
+          : { ...p, mixing_slot: ids.includes(p.id) ? ids.indexOf(p.id) + 1 : null },
+      );
+      return HttpResponse.json({ items: ordered(presets) });
+    }),
+  );
+  const named = (name: string) => {
+    const found = presets.find((p) => p.name === name);
+    if (!found) throw new Error(name);
+    return found;
+  };
+  return { session, calls, named, getMix: () => mix };
 }
 
-describe('SavePresetDialog', () => {
-  const presets = makeDefaultPresets();
+describe('Gerenciar presets', () => {
+  let audio: ReturnType<typeof stubAudioGlobals>;
 
-  it('salva o mix atual com o nome e fecha', async () => {
-    const posts: PresetCreate[] = [];
-    server.use(
-      http.post('*/api/presets', async ({ request }) => {
-        const body = (await request.json()) as PresetCreate;
-        posts.push(body);
-        return HttpResponse.json(makePreset(body.name, 5), { status: 201 });
-      }),
-    );
-    const onClose = vi.fn();
-    wrap(
-      <SavePresetDialog
-        mode="create"
-        presets={presets}
-        stems={{
-          ...STEMS,
-          drums: { volume: 25, pan: 0, mute: false },
-        }}
-        onClose={onClose}
-      />,
-    );
-    const save = screen.getByRole('button', { name: 'Salvar' });
-    expect(save).toBeDisabled();
-    await userEvent.type(screen.getByLabelText('Nome do preset'), ' Bateria baixa ');
-    await userEvent.click(save);
+  beforeEach(() => {
+    audio = stubAudioGlobals();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function open(path: string, heading: string, { desktop = false } = {}) {
+    const result = renderApp(path, { desktop });
+    await screen.findByRole('heading', { name: heading });
     await waitFor(() => {
-      expect(onClose).toHaveBeenCalled();
+      expect(audio.media).toHaveLength(4);
     });
-    expect(posts[0]?.name).toBe('Bateria baixa');
-    expect(posts[0]?.visible).toBe(true);
-    expect(posts[0]?.stems.drums?.volume).toBe(25);
-  });
-
-  it('nome repetido (sem diferenciar caixa) bloqueia e oferece atualizar o existente', async () => {
-    const patches: PresetUpdate[] = [];
-    server.use(
-      http.patch('*/api/presets/:id', async ({ request }) => {
-        patches.push((await request.json()) as PresetUpdate);
-        return HttpResponse.json(presets[1]);
-      }),
-    );
-    const onClose = vi.fn();
-    wrap(<SavePresetDialog mode="create" presets={presets} stems={STEMS} onClose={onClose} />);
-    await userEvent.type(screen.getByLabelText('Nome do preset'), 'sem VOZ');
-    expect(screen.getByRole('alert')).toHaveTextContent('Já existe um preset com esse nome.');
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Atualizar Sem voz com este mix' }));
-    await waitFor(() => {
-      expect(onClose).toHaveBeenCalled();
+    act(() => {
+      audio.load(221);
     });
-    expect(patches[0]?.stems).toBeDefined();
-  });
+    return result;
+  }
 
-  it('nome com mais de 40 caracteres mostra o erro e bloqueia', async () => {
-    wrap(<SavePresetDialog mode="create" presets={presets} stems={STEMS} onClose={vi.fn()} />);
-    await userEvent.click(screen.getByLabelText('Nome do preset'));
-    await userEvent.paste('x'.repeat(41));
-    expect(screen.getByRole('alert')).toHaveTextContent('passa de 40 caracteres');
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
-  });
+  const list = (name: string) => screen.getByRole('list', { name });
+  const rowOf = (name: string) => {
+    const row = screen.getByText(name).closest('li');
+    if (!row) throw new Error(name);
+    return row;
+  };
+  const lane = (name: string) => screen.getByRole('region', { name });
+  /** Os nomes da lista, na ordem (sem o texto dos ícones). */
+  const names = (name: string) =>
+    within(list(name))
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('[class*="name"]')?.textContent);
 
-  it('mantém o diálogo aberto com o erro do servidor', async () => {
-    server.use(
-      http.post('*/api/presets', () => apiError(409, 'preset_name_taken', 'Já existe um preset.')),
-    );
-    const onClose = vi.fn();
-    wrap(<SavePresetDialog mode="create" presets={[]} stems={STEMS} onClose={onClose} />);
-    await userEvent.type(screen.getByLabelText('Nome do preset'), 'Novo');
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Já existe um preset.')).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Nome do preset')).toHaveValue('Novo');
-  });
+  describe('celular', () => {
+    it('Na Mixagem com o Original fixo, Outros com ✎ ↑ e lixeira, e as mini-barras', async () => {
+      const { session } = backend();
+      await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
 
-  it('editar permite o próprio nome, não mostra o interruptor e já marca ícone e cor', () => {
-    wrap(
-      <SavePresetDialog
-        mode="edit"
-        preset={presets[1] as MixPreset}
-        presets={presets}
-        onClose={vi.fn()}
-      />,
-    );
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
-    expect(screen.getByRole('radio', { name: 'Microfone desligado' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Azul (voz)' })).toBeChecked();
-  });
+      expect(names('Na Mixagem')).toEqual(['Original', 'Sem voz', 'Sem bateria']);
+      expect(rowOf('Original')).toHaveTextContent('sempre o 1º, não muda');
+      // O Original não se edita, não sai e não se exclui.
+      expect(within(rowOf('Original')).queryAllByRole('button')).toHaveLength(0);
+      expect(
+        within(rowOf('Sem voz'))
+          .getAllByRole('button')
+          .map((b) => b.title),
+      ).toEqual(['Editar Sem voz', 'Tirar Sem voz da Mixagem']);
+      expect(screen.getByText('cheia · tire um para pôr outro')).toBeInTheDocument();
 
-  it('salva com o ícone e a cor escolhidos', async () => {
-    const posts: PresetCreate[] = [];
-    server.use(
-      http.post('*/api/presets', async ({ request }) => {
-        const body = (await request.json()) as PresetCreate;
-        posts.push(body);
-        return HttpResponse.json(makePreset(body.name, 5), { status: 201 });
-      }),
-    );
-    const onClose = vi.fn();
-    wrap(<SavePresetDialog mode="create" presets={presets} stems={STEMS} onClose={onClose} />);
-    expect(screen.getByRole('radio', { name: 'Sem ícone (mostra a mistura)' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Sem cor' })).toBeChecked();
-    await userEvent.type(screen.getByLabelText('Nome do preset'), 'Treino');
-    await userEvent.click(screen.getByRole('radio', { name: 'Estudo' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Vermelho' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => {
-      expect(onClose).toHaveBeenCalled();
+      const others = list('Outros presets');
+      expect(within(others).getAllByRole('listitem')).toHaveLength(2);
+      const up = within(rowOf('Só voz')).getByRole('button', {
+        name: 'Mixagem cheia: tire um preset antes',
+      });
+      expect(up).toHaveAttribute('aria-disabled', 'true');
+      expect(within(rowOf('Só voz')).getByRole('button', { name: 'Excluir Só voz' })).toBeVisible();
+
+      // Mini-barras (4 por preset), sem o ícone da #62.
+      expect(rowOf('Sem voz').querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(4);
+      expect(screen.queryByText('mic_off')).not.toBeInTheDocument();
     });
-    expect(posts[0]).toMatchObject({ name: 'Treino', icon: 'school', color: 'red' });
+
+    it('↓ tira da Mixagem, ↑ põe de volta, e as teclas da Mixagem acompanham', async () => {
+      const { session, calls, named } = backend();
+      const { router } = await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Tirar Sem voz da Mixagem' }));
+      await waitFor(() => {
+        expect(calls.at(-1)).toEqual({ method: 'PUT', body: [named('Sem bateria').id] });
+      });
+      expect(await screen.findByText('“Sem voz” saiu da Mixagem.')).toBeInTheDocument();
+      expect(screen.getByText('1 lugar livre')).toBeInTheDocument();
+      expect(screen.getByText('Lugar livre: use a seta ↑ num preset abaixo')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pôr Só voz na Mixagem' }));
+      await waitFor(() => {
+        expect(calls.at(-1)).toEqual({
+          method: 'PUT',
+          body: [named('Sem bateria').id, named('Só voz').id],
+        });
+      });
+      await waitFor(() => {
+        expect(names('Na Mixagem')).toEqual(['Original', 'Sem bateria', 'Só voz']);
+      });
+
+      // As teclas do mixer A são o Na Mixagem.
+      act(() => {
+        void router.navigate(`/sessions/${session.id}/mix`);
+      });
+      await screen.findByRole('heading', { name: 'Do It' });
+      expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+        'Original',
+        'Sem bateria',
+        'Só voz',
+      ]);
+    });
+
+    it('excluir pede confirmação na própria linha', async () => {
+      const { session, calls, named } = backend();
+      await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      const id = named('Sem baixo').id;
+
+      await userEvent.click(screen.getByRole('button', { name: 'Excluir Sem baixo' }));
+      const row = rowOf('Excluir “Sem baixo”?');
+      expect(within(row).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+      await userEvent.click(within(row).getByRole('button', { name: 'Cancelar' }));
+      expect(screen.getByRole('button', { name: 'Excluir Sem baixo' })).toBeInTheDocument();
+      expect(calls).toHaveLength(0);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Excluir Sem baixo' }));
+      await userEvent.click(
+        within(rowOf('Excluir “Sem baixo”?')).getByRole('button', { name: 'Excluir' }),
+      );
+      await waitFor(() => {
+        expect(calls).toEqual([{ method: 'DELETE', id }]);
+      });
+      expect(await screen.findByText('“Sem baixo” excluído.')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText('Sem baixo')).not.toBeInTheDocument();
+      });
+    });
+
+    it('criar: nasce do Original, o nome tem até 24 letras e o solo vai junto', async () => {
+      const { session, calls } = backend();
+      const { router } = await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Novo preset' }));
+      expect(router.state.location.search).toBe('?view=presets&preset=novo');
+      expect(await screen.findByRole('heading', { name: 'Novo preset' })).toBeInTheDocument();
+      // Nasce do Original, não do mix (que tem a bateria muda).
+      expect(within(lane('Bateria')).getByText('100%')).toBeInTheDocument();
+
+      const save = screen.getByRole('button', { name: 'Salvar preset' });
+      expect(save).toBeDisabled();
+      const name = screen.getByLabelText(/^Nome/);
+      await userEvent.type(name, 'Um nome comprido demais aqui');
+      expect(screen.getByRole('alert')).toHaveTextContent('O nome passa de 24 letras.');
+      expect(save).toBeDisabled();
+      await userEvent.clear(name);
+      await userEvent.type(name, 'Sem voz');
+      expect(screen.getByRole('alert')).toHaveTextContent('Já existe um preset com esse nome.');
+      await userEvent.clear(name);
+      await userEvent.type(name, 'Só o baixo');
+      expect(screen.getByText('10/24')).toBeInTheDocument();
+
+      await userEvent.click(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' }));
+      expect(within(lane('Voz')).getByText('calado')).toBeInTheDocument();
+      await userEvent.click(save);
+
+      await waitFor(() => {
+        expect(calls).toHaveLength(1);
+      });
+      expect(calls[0]).toMatchObject({
+        method: 'POST',
+        body: {
+          name: 'Só o baixo',
+          stems: {
+            bass: { volume: 100, pan: 0, mute: false, solo: true },
+            drums: { volume: 100, pan: 0, mute: false, solo: false },
+          },
+        },
+      });
+      // Volta para a lista, com o aviso; o novo entra nos Outros.
+      expect(await screen.findByRole('heading', { name: 'Presets' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=presets');
+      expect(screen.getByText('“Só o baixo” criado. Use ↑ para pôr na Mixagem.')).toBeVisible();
+      await waitFor(() => {
+        expect(within(list('Outros presets')).getByText('Só o baixo')).toBeInTheDocument();
+      });
+    });
+
+    it('editar com solo; o ✕ e o back do Android voltam para a lista sem salvar', async () => {
+      const { session, calls, named } = backend();
+      const { router } = await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+
+      // O back do Android no editor volta para a lista.
+      await userEvent.click(screen.getByRole('button', { name: 'Editar Sem voz' }));
+      expect(await screen.findByRole('heading', { name: 'Editar preset' })).toBeInTheDocument();
+      act(() => {
+        void router.navigate(-1);
+      });
+      expect(await screen.findByRole('heading', { name: 'Presets' })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Editar Sem voz' }));
+      await screen.findByRole('heading', { name: 'Editar preset' });
+      expect(screen.getByLabelText(/^Nome/)).toHaveValue('Sem voz');
+      expect(within(lane('Voz')).getByText('mudo')).toBeInTheDocument();
+      await userEvent.click(within(lane('Outros')).getByRole('button', { name: 'Solo de Outros' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+      await waitFor(() => {
+        expect(calls).toHaveLength(1);
+      });
+      expect(calls[0]).toMatchObject({
+        method: 'PATCH',
+        id: named('Sem voz').id,
+        body: {
+          name: 'Sem voz',
+          stems: { vocals: { mute: true, solo: false }, other: { solo: true } },
+        },
+      });
+      expect(await screen.findByText('“Sem voz” atualizado.')).toBeInTheDocument();
+
+      // O ✕ volta sem salvar.
+      await userEvent.click(screen.getByRole('button', { name: 'Editar Sem bateria' }));
+      await screen.findByRole('heading', { name: 'Editar preset' });
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar e voltar para a lista' }));
+      expect(await screen.findByRole('heading', { name: 'Presets' })).toBeInTheDocument();
+      expect(calls).toHaveLength(1);
+      // O ‹ da lista aberta direto volta para o mixer.
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar para a mixagem' }));
+      expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+    });
+
+    it('nome antigo com mais de 24 letras fica intacto e só pede para encurtar ao editar', async () => {
+      const longo = 'Estudo lento do refrão com a voz baixa';
+      const { session, calls } = backend([
+        ...makeDefaultPresets(),
+        makePreset(longo, 5, { vocals: { volume: 40 } }),
+      ]);
+      await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+
+      expect(within(list('Outros presets')).getByText(longo)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: `Editar ${longo}` }));
+      await screen.findByRole('heading', { name: 'Editar preset' });
+      expect(screen.getByLabelText(/^Nome/)).toHaveValue(longo);
+      expect(screen.getByRole('alert')).toHaveTextContent('O nome passa de 24 letras.');
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeDisabled();
+      expect(calls).toHaveLength(0);
+    });
+
+    it('Ouvir toca a música aberta com o rascunho, e o mix volta ao sair', async () => {
+      const { session } = backend();
+      const { router } = await open(
+        `/sessions/${session.id}/mix?view=presets&preset=novo`,
+        'Novo preset',
+      );
+      const listen = screen.getByRole('button', { name: 'Ouvir a prévia com Do It' });
+      expect(listen).toHaveTextContent('com Do It');
+      await userEvent.click(listen);
+      expect(await screen.findByRole('button', { name: 'Pausar a prévia' })).toBeInTheDocument();
+
+      // O rascunho (bateria em 100%) toca; o mix salvo (bateria muda) não muda.
+      await userEvent.click(within(lane('Voz')).getByRole('button', { name: 'Silenciar Voz' }));
+      act(() => {
+        void router.navigate(`/sessions/${session.id}/mix`);
+      });
+      await screen.findByRole('heading', { name: 'Do It' });
+      expect(screen.getByRole('radio', { name: 'Sem bateria' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+    });
+
+    it('aplicar um preset com solo restaura o solo', async () => {
+      const { session } = backend([
+        makePreset('Original', 0, {}, 0),
+        makePreset('Só o baixo', 1, { bass: { solo: true } }, 1),
+      ]);
+      await open(`/sessions/${session.id}/mix?view=mixagem`, 'Mixagem');
+
+      await userEvent.click(screen.getByRole('radio', { name: 'Só o baixo' }));
+      expect(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(within(lane('Voz')).getByText('calado')).toBeInTheDocument();
+      // Mexer no S vira Personalizado.
+      await userEvent.click(within(lane('Voz')).getByRole('button', { name: 'Solo de Voz' }));
+      expect(screen.getByRole('status')).toHaveTextContent('Personalizado');
+    });
   });
 
-  it('editar tira o ícone e a cor mandando null', async () => {
-    const patches: PresetUpdate[] = [];
-    server.use(
-      http.patch('*/api/presets/:id', async ({ request }) => {
-        patches.push((await request.json()) as PresetUpdate);
-        return HttpResponse.json(presets[1]);
-      }),
-    );
-    const onClose = vi.fn();
-    wrap(
-      <SavePresetDialog
-        mode="edit"
-        preset={presets[1] as MixPreset}
-        presets={presets}
-        onClose={onClose}
-      />,
-    );
-    await userEvent.click(screen.getByRole('radio', { name: 'Sem ícone (mostra a mistura)' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Sem cor' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => {
-      expect(onClose).toHaveBeenCalled();
+  describe('PC', () => {
+    it('Gerenciar troca a coluna Trechos pelo painel, e ‹ Trechos volta', async () => {
+      const { session } = backend();
+      const { router } = await open(`/sessions/${session.id}/mix`, 'Do It', { desktop: true });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
+      expect(router.state.location.search).toBe('?painel=presets');
+      const panel = await screen.findByRole('complementary', { name: 'Presets' });
+      expect(within(panel).getByText('Na Mixagem · 3 de 3')).toBeInTheDocument();
+      expect(within(panel).getByText('Outros · 2')).toBeInTheDocument();
+      expect(
+        within(panel).getByText('A Mixagem está cheia: tire um com ↓ para subir outro.'),
+      ).toBeVisible();
+      expect(screen.queryByRole('heading', { name: 'Trechos' })).not.toBeInTheDocument();
+
+      await userEvent.click(within(panel).getByRole('button', { name: 'Voltar para os Trechos' }));
+      expect(await screen.findByRole('heading', { name: 'Trechos' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('');
     });
-    expect(patches[0]).toEqual({ name: 'Sem voz', icon: null, color: null });
-  });
-});
 
-describe('PresetManager', () => {
-  const state: MixerState = { stems: STEMS };
-  const mixer = (preset: MixPreset | null, dispatch = vi.fn()) => ({
-    state,
-    preset,
-    dispatch,
-  });
+    it('editar usa as faixas do mixer; Salvar grava com o solo e Cancelar devolve o mix', async () => {
+      const { session, calls, named, getMix } = backend();
+      await open(`/sessions/${session.id}/mix?painel=presets`, 'Do It', { desktop: true });
+      const panel = await screen.findByRole('complementary', { name: 'Presets' });
 
-  it('lista, aplica, mostra/esconde e exclui com confirmação', async () => {
-    let list = makeDefaultPresets();
-    const patches: { id: string; body: PresetUpdate }[] = [];
-    const deleted: string[] = [];
-    server.use(
-      http.get('*/api/presets', () => HttpResponse.json({ items: list })),
-      http.patch('*/api/presets/:id', async ({ request, params }) => {
-        const body = (await request.json()) as PresetUpdate;
-        patches.push({ id: String(params.id), body });
-        return HttpResponse.json(list[0]);
-      }),
-      http.delete('*/api/presets/:id', ({ params }) => {
-        deleted.push(String(params.id));
-        list = list.filter((p) => p.id !== params.id);
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    const dispatch = vi.fn();
-    wrap(
-      <PresetManager
-        mixer={mixer(list[0] ?? null, dispatch)}
-        onClose={vi.fn()}
-        onSaveCurrent={vi.fn()}
-      />,
-    );
+      // Editar Sem voz: as faixas recebem o preset (voz muda, bateria de volta).
+      await userEvent.click(within(panel).getByRole('button', { name: 'Editar Sem voz' }));
+      expect(within(panel).getByText('Editando Sem voz')).toBeInTheDocument();
+      expect(within(lane('Voz')).getByRole('button', { name: 'Silenciar Voz' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await userEvent.click(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' }));
+      expect(within(panel).getByText('Baixo S')).toBeInTheDocument();
+      await userEvent.click(within(panel).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => {
+        expect(calls).toHaveLength(1);
+      });
+      expect(calls[0]).toMatchObject({
+        method: 'PATCH',
+        id: named('Sem voz').id,
+        body: { name: 'Sem voz', stems: { vocals: { mute: true }, bass: { solo: true } } },
+      });
+      expect(await within(panel).findByText('“Sem voz” atualizado.')).toBeInTheDocument();
 
-    await screen.findByText('Sem voz');
-    expect(screen.getByText('Aplicado')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Aplicar Sem voz' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'preset', preset: list[1] });
-
-    await userEvent.click(screen.getByRole('switch', { name: 'Mostrar no seletor: Sem voz' }));
-    await waitFor(() => {
-      expect(patches).toHaveLength(1);
+      // Cancelar devolve o mix de antes de editar.
+      await userEvent.click(within(panel).getByRole('button', { name: 'Editar Sem bateria' }));
+      expect(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      await userEvent.click(within(panel).getByRole('button', { name: 'Cancelar' }));
+      await waitFor(() => {
+        expect(
+          within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+      });
+      await waitFor(() => {
+        expect(getMix().stems.bass?.solo).toBe(true);
+      });
+      expect(calls).toHaveLength(1);
     });
-    expect(patches[0]?.body).toEqual({ visible: false });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mais ações: Sem voz' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }));
-    const dialog = screen.getByRole('dialog', { name: /Excluir “Sem voz”\?/ });
-    expect(dialog).toHaveTextContent('O mix das músicas não muda');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }));
-    await waitFor(() => {
-      expect(deleted).toHaveLength(1);
+    it('Novo preset nasce do Original nas faixas', async () => {
+      const { session, calls } = backend();
+      await open(`/sessions/${session.id}/mix?painel=presets`, 'Do It', { desktop: true });
+      const panel = await screen.findByRole('complementary', { name: 'Presets' });
+
+      await userEvent.click(within(panel).getByRole('button', { name: '+ Novo preset' }));
+      expect(
+        within(lane('Bateria')).getByRole('button', { name: 'Silenciar Bateria' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+      await userEvent.type(within(panel).getByLabelText(/^Nome/), 'Limpo');
+      expect(within(panel).getByText('5 de 24')).toBeInTheDocument();
+      await userEvent.click(within(panel).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => {
+        expect(calls[0]).toMatchObject({
+          method: 'POST',
+          body: { name: 'Limpo', stems: { drums: { mute: false, solo: false } } },
+        });
+      });
     });
-    await waitFor(() => {
-      expect(screen.queryByText('Sem voz')).not.toBeInTheDocument();
-    });
-  });
-
-  it('atualizar com o mix atual pede confirmação e manda os níveis da tela', async () => {
-    const list = makeDefaultPresets();
-    const patches: PresetUpdate[] = [];
-    server.use(
-      http.get('*/api/presets', () => HttpResponse.json({ items: list })),
-      http.patch('*/api/presets/:id', async ({ request }) => {
-        patches.push((await request.json()) as PresetUpdate);
-        return HttpResponse.json(list[0]);
-      }),
-    );
-    wrap(<PresetManager mixer={mixer(null)} onClose={vi.fn()} onSaveCurrent={vi.fn()} />);
-    await screen.findByText('Sem voz');
-    await userEvent.click(screen.getByRole('button', { name: 'Mais ações: Sem voz' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Atualizar com o mix atual' }));
-    const dialog = screen.getByRole('dialog', { name: /Atualizar “Sem voz”\?/ });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Atualizar' }));
-    await waitFor(() => {
-      expect(patches).toHaveLength(1);
-    });
-    expect(patches[0]?.stems?.vocals).toEqual({ volume: 100, pan: 0, mute: false });
-  });
-
-  it('reordena com Subir/Descer mandando a lista completa de ids', async () => {
-    const list = makeDefaultPresets();
-    const orders: string[][] = [];
-    server.use(
-      http.get('*/api/presets', () => HttpResponse.json({ items: list })),
-      http.put('*/api/presets/order', async ({ request }) => {
-        const body = (await request.json()) as { ids: string[] };
-        orders.push(body.ids);
-        return HttpResponse.json({ items: list });
-      }),
-    );
-    wrap(<PresetManager mixer={mixer(null)} onClose={vi.fn()} onSaveCurrent={vi.fn()} />);
-    await screen.findByText('Sem voz');
-    await userEvent.click(screen.getByRole('button', { name: 'Mais ações: Sem voz' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Subir' }));
-    await waitFor(() => {
-      expect(orders).toHaveLength(1);
-    });
-    expect(orders[0]?.slice(0, 2)).toEqual([list[1]?.id, list[0]?.id]);
-    expect(orders[0]).toHaveLength(5);
-  });
-
-  it('lista vazia chama para salvar o mix atual; erro de rede oferece tentar de novo', async () => {
-    server.use(http.get('*/api/presets', () => HttpResponse.json({ items: [] })));
-    const onSaveCurrent = vi.fn();
-    const first = wrap(
-      <PresetManager mixer={mixer(null)} onClose={vi.fn()} onSaveCurrent={onSaveCurrent} />,
-    );
-    expect(await screen.findByText('Nenhum preset ainda')).toBeInTheDocument();
-    const buttons = screen.getAllByRole('button', { name: /Salvar/ });
-    await userEvent.click(buttons[buttons.length - 1] as HTMLElement);
-    expect(onSaveCurrent).toHaveBeenCalled();
-    first.unmount();
-
-    server.use(http.get('*/api/presets', () => apiError(500, 'internal', 'Falhou.')));
-    wrap(<PresetManager mixer={mixer(null)} onClose={vi.fn()} onSaveCurrent={vi.fn()} />);
-    expect(await screen.findByText('Não deu para carregar os presets.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
   });
 });

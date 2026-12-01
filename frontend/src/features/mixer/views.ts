@@ -17,7 +17,7 @@ export interface MixerViewProps {
   onOpenExport: () => void;
   onCloseExport: () => void;
   onEdit: () => void;
-  /** Abrem "Salvar como preset" e o gerenciador de presets. */
+  /** Abrem o editor de preset com o mix atual ("Salvar preset") e o gerenciador. */
   onSavePreset: () => void;
   onManagePresets: () => void;
 }
@@ -30,11 +30,18 @@ export interface SectionKeys {
 /** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */
 export const EXPORT_PARAM = 'export';
 export const EDIT_PARAM = 'edit';
-/** `?painel=presets`: o gerenciador de presets, sobre o mixer (ADR 0018). */
+/** PC: `?painel=presets` troca a coluna Trechos pelo painel Presets (ADR 0023). */
 export const PANEL_PARAM = 'painel';
 export const PRESETS_PANEL = 'presets';
-/** `?salvar=1`: "Salvar mix como preset". */
-export const SAVE_PARAM = 'salvar';
+/** Celular: `?view=presets`, a tela de gerenciar presets (ADR 0023). */
+export const PRESETS_VIEW = 'presets';
+/**
+ * `&preset=…`: criar ou editar. O id de um preset, `novo` (nasce do Original) ou `atual` (o
+ * "Salvar preset": nasce do mix que está tocando).
+ */
+export const PRESET_PARAM = 'preset';
+export const NEW_PRESET = 'novo';
+export const CURRENT_MIX_PRESET = 'atual';
 /** `?view=mixagem`: a Mixagem no celular em pé (antes `?view=ajustar`, o 1e). */
 export const MIXING_VIEW = 'mixagem';
 /** `?view=trechos`: a tela de Trechos no celular (o loop só existe nela, ADR 0022). */

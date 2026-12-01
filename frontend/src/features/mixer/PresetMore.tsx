@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
 import { useIsDesktop } from '../../ui/useMediaQuery';
-import { PresetMark } from './PresetMark';
+import { PresetBars } from './PresetBars';
 import styles from './PresetMore.module.css';
 
 interface PresetMoreProps {
@@ -65,7 +65,7 @@ export function PresetMore({ hidden, active, onChange, onSave, onManage }: Prese
                     onChange(preset);
                   }}
                 >
-                  <PresetMark preset={preset} />
+                  <PresetBars preset={preset} size="sm" />
                   <span className={styles.name}>{preset.name}</span>
                   {checked && <Icon name="check" size={18} />}
                 </button>

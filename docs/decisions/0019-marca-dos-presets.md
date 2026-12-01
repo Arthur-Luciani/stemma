@@ -1,6 +1,6 @@
 # 0019 — Marca dos presets: ícone e cor
 
-- **Status:** aceita (2026-10-16)
+- **Status:** substituída pela [0023](0023-presets-na-mixagem-e-solo.md) (2026-12-01): o ícone e a cor saíram, e cada preset é reconhecido pelas mini-barras do volume dos 4 stems. A migration 0009 apaga as colunas `icon` e `color`.
 - Complementa a [0018](0018-presets-editaveis.md) (presets editáveis); o resto dela continua valendo.
 - Issue [#62](https://github.com/Arthur-Luciani/stemma/issues/62).
 

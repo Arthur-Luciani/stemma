@@ -16,10 +16,10 @@ export interface MixerState {
 
 export const DEFAULT_STEM: StemMix = { volume: 100, pan: 0, mute: false, solo: false };
 
-/** Aplica o preset: volume, pan e mute dele; o solo sempre sai. */
-export function applyPreset(preset: MixPreset): StemsMix {
+/** Aplica o preset: volume, pan, mute e solo dele (ADR 0023). */
+export function applyPreset(preset: Pick<MixPreset, 'stems'>): StemsMix {
   return Object.fromEntries(
-    STEMS.map((stem) => [stem, { ...DEFAULT_STEM, ...preset.stems[stem], solo: false }]),
+    STEMS.map((stem) => [stem, { ...DEFAULT_STEM, ...preset.stems[stem] }]),
   ) as StemsMix;
 }
 
@@ -27,8 +27,13 @@ function matches(stems: StemsMix, preset: MixPreset): boolean {
   return STEMS.every((stem) => {
     const a = stems[stem];
     const b = { ...DEFAULT_STEM, ...preset.stems[stem] };
-    // Volume com tolerância de ±1; pan e mute exatos; o solo não conta (ADR 0018).
-    return Math.abs(a.volume - b.volume) <= 1 && a.pan === b.pan && a.mute === b.mute;
+    // Volume com tolerância de ±1; pan, mute e solo exatos (ADR 0023).
+    return (
+      Math.abs(a.volume - b.volume) <= 1 &&
+      a.pan === b.pan &&
+      a.mute === b.mute &&
+      a.solo === b.solo
+    );
   });
 }
 
@@ -58,7 +63,9 @@ export type MixerAction =
   | { type: 'pan'; stem: Stem; value: number }
   | { type: 'mute'; stem: Stem; value?: boolean }
   | { type: 'solo'; stem: Stem; value?: boolean }
-  | { type: 'preset'; preset: MixPreset };
+  | { type: 'preset'; preset: MixPreset }
+  /** Troca o mix inteiro (o editor de presets do PC: aplicar o rascunho, devolver o de antes). */
+  | { type: 'stems'; stems: StemsMix };
 
 function patchStem(state: MixerState, stem: Stem, patch: Partial<StemMix>): MixerState {
   return { ...state, stems: { ...state.stems, [stem]: { ...state.stems[stem], ...patch } } };
@@ -85,6 +92,8 @@ export function mixerReducer(state: MixerState, action: MixerAction): MixerState
       });
     case 'preset':
       return { ...state, stems: applyPreset(action.preset) };
+    case 'stems':
+      return { ...state, stems: action.stems };
   }
 }
 

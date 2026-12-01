@@ -3,7 +3,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import type { MixPreset } from '../../api/types';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { PresetMark } from './PresetMark';
+import { PresetBars } from './PresetBars';
 import styles from './PresetKeys.module.css';
 import { SIMPLE_PRESET_SLOTS } from './presets';
 
@@ -81,7 +81,7 @@ export function PresetKeys({
               onKeyDown(event, index);
             }}
           >
-            <PresetMark preset={preset} />
+            <PresetBars preset={preset} />
             <span className={styles.name}>{preset.name}</span>
           </button>
         );

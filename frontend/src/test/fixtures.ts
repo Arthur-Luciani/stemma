@@ -137,17 +137,14 @@ export function makePreset(
   name: string,
   position: number,
   levels: Partial<Record<Stem, Partial<PresetStem>>> = {},
-  visible = true,
-  mark: Pick<Partial<MixPreset>, 'icon' | 'color'> = {},
+  mixingSlot: number | null = null,
 ): MixPreset {
-  const stem = (s: Stem) => ({ volume: 100, pan: 0, mute: false, ...levels[s] });
+  const stem = (s: Stem) => ({ volume: 100, pan: 0, mute: false, solo: false, ...levels[s] });
   return {
     id: uuid(),
     name,
     position,
-    visible,
-    icon: mark.icon ?? null,
-    color: mark.color ?? null,
+    mixing_slot: mixingSlot,
     stems: {
       vocals: stem('vocals'),
       drums: stem('drums'),
@@ -157,18 +154,15 @@ export function makePreset(
   };
 }
 
-/** Os cinco presets que a migration cria, com a marca da 0006. */
+/** Os cinco presets de fábrica depois da 0009: Original (0), Sem voz (1) e Sem bateria (2) na Mixagem. */
 export function makeDefaultPresets(): MixPreset[] {
   const mute = { mute: true };
   return [
-    makePreset('Original', 0, {}, true, { icon: 'graphic_eq' }),
-    makePreset('Sem voz', 1, { vocals: mute }, true, { icon: 'mic_off', color: 'vocals' }),
-    makePreset('Sem bateria', 2, { drums: mute }, true, { icon: 'volume_off', color: 'drums' }),
-    makePreset('Sem baixo', 3, { bass: mute }, true, { icon: 'volume_off', color: 'bass' }),
-    makePreset('Só voz', 4, { drums: mute, bass: mute, other: mute }, true, {
-      icon: 'mic',
-      color: 'vocals',
-    }),
+    makePreset('Original', 0, {}, 0),
+    makePreset('Sem voz', 1, { vocals: mute }, 1),
+    makePreset('Sem bateria', 2, { drums: mute }, 2),
+    makePreset('Sem baixo', 3, { bass: mute }),
+    makePreset('Só voz', 4, { drums: mute, bass: mute, other: mute }),
   ];
 }
 

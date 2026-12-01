@@ -1,10 +1,5 @@
-/* Telas do mixer no celular (1e e 1g; o mixer simples tem o próprio CSS): tela cheia, sem bottom nav. */
-.screen {
-  display: flex;
-  flex-direction: column;
-  height: calc(100dvh - env(safe-area-inset-top));
-  overflow: hidden;
-}
+/* Celular deitado (1g): tela cheia, sem bottom nav. O mixer simples, a Mixagem e os Trechos
+   têm o próprio CSS. */
 
 .header {
   display: flex;
@@ -49,26 +44,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dot,
 .dotSmall {
   flex: none;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-}
-
-.dotSmall {
   width: 8px;
   height: 8px;
 }
 
 /* Stem mudo: nome e fader apagados; M e S continuam nítidos para desfazer. */
-.muted .stemName,
-.muted .dot,
-.muted .laneValue,
-.muted .laneFader,
 .muted .stripName,
 .muted .stripFader,
 .muted .stripValue {
@@ -82,98 +64,7 @@
   white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- 1e Lanes compactas */
-
-.pills {
-  flex: none;
-  padding: 0 var(--space-4) var(--space-3);
-}
-
-.laneList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  flex: 1;
-  min-height: 0;
-  padding: 0 var(--space-4);
-  overflow-y: auto;
-}
-
-.laneCard {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: none;
-  padding: var(--space-2) var(--space-2) 6px 14px;
-  border: var(--divider) solid var(--ink);
-  background: var(--paper);
-}
-
-.laneTop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.stemName {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.laneValue {
-  width: 44px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.panButton {
-  flex: none;
-  min-width: var(--touch-min);
-  height: var(--touch-min);
-  padding: 0 6px;
-  border: none;
-  background: var(--paper);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.panButton:focus-visible {
-  outline: var(--stroke) solid var(--offset);
-  outline-offset: 1px;
-}
-
-.hint {
-  margin: 0;
-  padding: 2px 0 var(--space-2);
-  text-align: center;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.drawer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: none;
-  margin-top: 10px;
-  padding: 14px var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
-  border-top: var(--divider) solid var(--ink);
-  background: var(--paper);
-}
-
-.drawerWave {
-  height: 44px;
-  flex: none;
-}
-
+/* Tempo do 1g (linha do transporte). */
 .drawerRow {
   display: flex;
   align-items: center;
@@ -193,33 +84,6 @@
 .smallTotal {
   color: var(--muted);
   text-align: right;
-}
-
-.panSheet {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.panSheetHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.panSheetTitle {
-  margin: 0;
-  font-size: var(--text-title-size);
-  font-weight: 800;
-  color: var(--ink);
-}
-
-/* O .slider do PanControl tem flex: 1; na coluna da gaveta isso age na altura (basis 0) e
-   zera a área de toque. Seletor composto para vencer a ordem de carga dos CSS Modules. */
-.panSheet .panSheetSlider {
-  flex: none;
-  height: var(--touch-min);
-  touch-action: none;
 }
 
 /* ---------------------------------------------------------------- 1g Paisagem */

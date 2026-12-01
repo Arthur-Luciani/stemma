@@ -59,6 +59,40 @@
   background: var(--ink);
 }
 
+/* Gaveta do pan da Mixagem (Impresso): trilho de papel com borda, marca do centro e polegar
+   de tinta 24×36, como no painel. */
+.wide {
+  height: 56px;
+  touch-action: none;
+}
+
+.wide .track {
+  top: 22px;
+  height: 12px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+.wide .center {
+  top: 10px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 36px;
+  background: var(--muted);
+}
+
+.wide .fill {
+  display: none;
+}
+
+.wide .thumb {
+  top: 10px;
+  left: calc(50% + var(--pan) * 50% - 12px);
+  width: 24px;
+  height: 36px;
+}
+
 /* Knob (celular): alvo de 44px, arrasto vertical. */
 .knob {
   display: grid;

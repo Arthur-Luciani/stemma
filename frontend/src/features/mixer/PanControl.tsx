@@ -10,8 +10,11 @@ interface PanControlProps {
   value: number;
   onChange: (value: number) => void;
   label: string;
-  /** `slider`: centrado com marca no meio (desktop). `knob`: 44px, arrasto vertical (celular). */
-  variant?: 'slider' | 'knob';
+  /**
+   * `slider`: centrado com marca no meio (desktop). `knob`: 44px, arrasto vertical (1g).
+   * `wide`: o slider da gaveta do pan da Mixagem (56px, trilho com borda, polegar 24×36).
+   */
+  variant?: 'slider' | 'knob' | 'wide';
   className?: string;
 }
 
@@ -68,7 +71,12 @@ export function PanControl({
       aria-valuemax={100}
       aria-valuenow={percent}
       aria-valuetext={formatPan(value)}
-      className={cx(styles.pan, styles[variant], className)}
+      className={cx(
+        styles.pan,
+        variant === 'knob' ? styles.knob : styles.slider,
+        variant === 'wide' && styles.wide,
+        className,
+      )}
       style={{ '--pan': value } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -81,7 +89,7 @@ export function PanControl({
         });
       }}
     >
-      {variant === 'slider' ? (
+      {variant !== 'knob' ? (
         <>
           <span className={styles.track} />
           <span className={styles.center} />

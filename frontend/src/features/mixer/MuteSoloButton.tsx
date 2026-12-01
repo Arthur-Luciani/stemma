@@ -8,11 +8,14 @@ interface MuteSoloButtonProps {
   onToggle: () => void;
   /** Nome do stem (para o rótulo acessível). */
   stem: string;
-  /** `sm`: 32×32 (desktop). `md`: 44×44 (celular). `wide`: ocupa a largura (console). */
-  size?: 'sm' | 'md' | 'wide';
+  /**
+   * `sm`: 32×32 (desktop). `md`: 44×44 (celular). `wide`: ocupa a largura (console).
+   * `lane`: 44×44 com borda de tinta (Mixagem); M ativo em tinta cheia, S em âmbar.
+   */
+  size?: 'sm' | 'md' | 'wide' | 'lane';
 }
 
-/** M ativo = bad; S ativo = solo. */
+/** M ativo = bad (tinta no `lane`); S ativo = solo. */
 export function MuteSoloButton({ kind, active, onToggle, stem, size = 'md' }: MuteSoloButtonProps) {
   const label = kind === 'mute' ? strings.mixer.mute(stem) : strings.mixer.solo(stem);
   return (

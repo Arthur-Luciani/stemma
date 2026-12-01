@@ -124,3 +124,16 @@ export function simplePresets(
   if (keys.some((p) => p.id === value.id)) return { keys, aside: null };
   return { keys, aside: { kind: 'preset', name: value.name } };
 }
+
+/**
+ * Seções da gaveta "Todos" da Mixagem: "Na Mixagem" são as teclas (`simplePresets`) e "Outros",
+ * o resto, na ordem do usuário. Provisório até o "Na Mixagem" da #76.
+ */
+export function mixingSections(presets: readonly MixPreset[]): {
+  pinned: MixPreset[];
+  others: MixPreset[];
+} {
+  const { keys: pinned } = simplePresets(presets, null);
+  const ids = new Set(pinned.map((p) => p.id));
+  return { pinned, others: presets.filter((p) => !ids.has(p.id)) };
+}

@@ -9,7 +9,7 @@ import type { AudioEngine } from '../../audio/AudioEngine';
 import { makeDefaultPresets, makePreset, makeSection } from '../../test/fixtures';
 import { JumpGrid } from './JumpGrid';
 import { PresetKeys } from './PresetKeys';
-import { simplePresets } from './presets';
+import { mixingSections, simplePresets } from './presets';
 import { sectionAt } from './sections';
 
 /** O "Todos · N" abre um sheet com URL própria: a grade precisa do router. */
@@ -47,6 +47,16 @@ describe('simplePresets', () => {
   });
 });
 
+describe('mixingSections', () => {
+  it('Na Mixagem são as teclas; Outros, o resto na ordem (até a #76)', () => {
+    const list = [{ ...named('Original'), visible: false }, ...presets.slice(1)];
+    const { pinned, others } = mixingSections(list);
+    expect(pinned.map((p) => p.name)).toEqual(['Sem voz', 'Sem bateria', 'Sem baixo']);
+    expect(others.map((p) => p.name)).toEqual(['Original', 'Só voz']);
+    expect(mixingSections([])).toEqual({ pinned: [], others: [] });
+  });
+});
+
 describe('PresetKeys', () => {
   it('3 teclas como rádio: tocar aplica e as setas andam', async () => {
     const onChange = vi.fn<(preset: MixPreset) => void>();
@@ -71,6 +81,24 @@ describe('PresetKeys', () => {
     expect(screen.getByText('Lugar livre')).toBeInTheDocument();
     await userEvent.tab();
     expect(screen.getByRole('radio', { name: 'Original' })).toHaveFocus();
+  });
+
+  it('no Personalizado, a tecla de origem fica tracejada; com preset ativo, não', () => {
+    const keys = presets.slice(0, 3);
+    const { rerender } = render(
+      <PresetKeys keys={keys} value={null} origin={named('Sem voz')} onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('radio', { name: 'Sem voz' }).className).toMatch(/origin/);
+    expect(screen.getByRole('radio', { name: 'Original' }).className).not.toMatch(/origin/);
+    rerender(
+      <PresetKeys
+        keys={keys}
+        value={named('Sem voz')}
+        origin={named('Sem voz')}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Sem voz' }).className).not.toMatch(/origin/);
   });
 });
 

@@ -73,6 +73,50 @@
   height: var(--touch-min);
 }
 
+/* Mixagem (Impresso): trilho de papel com borda, preenchimento na cor do stem com retícula e
+   polegar de tinta 20×36. O trilho tem 14px de folga em cada borda (longe do gesto de voltar
+   do Android); o centro do polegar anda de uma ponta do trilho à outra. */
+.horizontal.lane {
+  --track: 12px;
+  --inset: 14px;
+  --thumb: 20px;
+  /* Literal: o Fader lê este valor com parseFloat (um calc() viraria 0). = 2 × --inset. */
+  --thumb-travel: 28px;
+
+  height: var(--touch-min);
+  touch-action: none;
+}
+
+.horizontal.lane .track,
+.horizontal.lane .fill {
+  left: var(--inset);
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+}
+
+.horizontal.lane .track {
+  right: var(--inset);
+  background: var(--paper);
+}
+
+.horizontal.lane .fill {
+  width: calc(var(--fader-value) * (100% - var(--thumb-travel)));
+  background: var(--halftone), var(--fader-color);
+}
+
+.horizontal.lane .thumb {
+  top: 4px;
+  height: 36px;
+}
+
+.horizontal.lane.silent .fill {
+  background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 7px);
+}
+
+.lane.silent .thumb {
+  background: var(--muted);
+}
+
 /* Vertical (console em paisagem): trilho 6px, polegar 44×18, ocupa a altura que sobrar. */
 .vertical {
   --track: 6px;

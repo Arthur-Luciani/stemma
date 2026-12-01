@@ -4,6 +4,7 @@
 - Muda a seção "Presets" da [0013](0013-estado-do-mixer.md); o resto da 0013 (estado na tela, save com debounce, loop A–B) continua valendo.
 - Complementada pela [0019](0019-marca-dos-presets.md): ícone e cor do preset.
 - Issue [#43](https://github.com/Arthur-Luciani/stemma/issues/43).
+- **Nota (#75, 2026-11-30):** no celular em pé, o seletor com "Mais · N" deu lugar às 3 teclas do mixer A e da Mixagem e à gaveta "Todos · N" (`?todos=1`: Na Mixagem / Outros presets e Gerenciar, que abre o mesmo `?painel=presets`). O 1g e o PC continuam com o "Mais · N" até a #84 e a #85. O resto desta ADR vale.
 
 ## Contexto
 Os presets eram cinco fixos no código (enum `MixPreset` no backend, `PRESETS` no frontend), cada um só com mute e volume 100. Não dava para guardar um perfil de som próprio ("Bateria baixa") e reaplicá-lo em outra música.

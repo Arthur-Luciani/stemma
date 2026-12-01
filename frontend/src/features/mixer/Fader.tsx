@@ -12,8 +12,13 @@ interface FaderProps {
   /** Cor do preenchimento (token, ex.: `var(--stem-vocals)`). */
   color: string;
   orientation?: 'horizontal' | 'vertical';
-  /** `compact`: trilho 4px e thumb 16px (desktop); `touch`: trilho 8px e thumb 28px (celular). */
-  size?: 'compact' | 'touch';
+  /**
+   * `compact`: trilho 4px e thumb 16px (desktop); `touch`: trilho 8px e thumb 28px (1g);
+   * `lane`: Mixagem, trilho de 12px com borda, polegar 20×36 e folga de 14px nas bordas.
+   */
+  size?: 'compact' | 'touch' | 'lane';
+  /** Stem que não sai (mudo ou fora de um solo): preenchimento hachurado, polegar apagado. */
+  silent?: boolean;
   /** Duplo toque/clique volta para cá. */
   defaultValue?: number;
   className?: string;
@@ -30,6 +35,7 @@ export function Fader({
   orientation = 'horizontal',
   size = 'compact',
   defaultValue = 100,
+  silent = false,
   className,
 }: FaderProps) {
   const doubleTap = useDoubleTap(() => {
@@ -71,7 +77,13 @@ export function Fader({
       aria-valuemax={100}
       aria-valuenow={value}
       aria-valuetext={`${String(value)}%`}
-      className={cx(styles.fader, styles[orientation], styles[size], className)}
+      className={cx(
+        styles.fader,
+        styles[orientation],
+        styles[size],
+        silent && styles.silent,
+        className,
+      )}
       style={{ '--fader-value': value / 100, '--fader-color': color } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

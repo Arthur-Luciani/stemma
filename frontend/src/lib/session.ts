@@ -27,6 +27,15 @@ export function displayName(session: { artist: string; title: string }): string 
 /** A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL. */
 export const sessionPath = (id: string) => `/sessions/${id}`;
 
+/** Parâmetro do Adicionar que troca o vídeo de uma música que falhou (#82). */
+export const REPLACE_PARAM = 'troca';
+
+/** "Escolher outro vídeo" (#82): o Adicionar já buscando artista e título, em modo troca. */
+export function replacePath(session: Pick<Session, 'id' | 'artist' | 'title'>): string {
+  const q = [session.artist, session.title].filter(Boolean).join(' ');
+  return `/add?${new URLSearchParams({ q, [REPLACE_PARAM]: session.id }).toString()}`;
+}
+
 /** Posição na fila por sessão, a partir dos jobs de processamento ativos. */
 export function queuePositions(jobs: readonly Job[] | undefined): Map<string, number> {
   const map = new Map<string, number>();

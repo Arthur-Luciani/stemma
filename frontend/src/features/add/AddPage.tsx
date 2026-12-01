@@ -6,7 +6,7 @@ import type { SearchResult } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
 import { useUrlParam } from '../../app/useUrlParam';
 import { isLink } from '../../lib/links';
-import { sessionPath } from '../../lib/session';
+import { displayName, REPLACE_PARAM, sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
@@ -17,6 +17,7 @@ import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import styles from './AddPage.module.css';
 import { suggestsYtDlpUpdate } from '../ytdlp/status';
+import { useSession } from '../session/hooks';
 import { YtDlpHint } from '../ytdlp/YtDlpHint';
 import { useSearch } from './hooks';
 import { IdentityForm } from './IdentityForm';
@@ -77,6 +78,15 @@ export function AddPage() {
   const goBack = useGoBack();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
+  // Escolher outro vídeo (#82): só vale para uma música que (ainda) falhou.
+  const replaceId = params.get(REPLACE_PARAM);
+  const replaceQuery = useSession(replaceId ?? '', replaceId !== null);
+  const replacing =
+    replaceQuery.data?.state === 'failed' && replaceQuery.data.id === replaceId
+      ? replaceQuery.data
+      : undefined;
+  // Trocou o vídeo: volta para a música (a entrada de trás), que vira o processando no lugar.
+  const backToSong = useGoBack(replaceId ? sessionPath(replaceId) : '/');
   const [pick, setPick, clearPick] = useUrlParam('pick');
   const search = useSearch(q);
   const results = search.data;
@@ -100,26 +110,39 @@ export function AddPage() {
       void search.refetch();
       return;
     }
-    setParams({ q: next }, { replace: true });
+    setParams(withReplace({ q: next }), { replace: true });
   };
 
   const onClear = () => {
-    setParams({}, { replace: true });
+    setParams(withReplace({}), { replace: true });
+  };
+
+  // A busca troca a entrada sem perder o modo troca.
+  function withReplace(next: Record<string, string>): Record<string, string> {
+    return replaceId ? { ...next, [REPLACE_PARAM]: replaceId } : next;
+  }
+
+  const stopReplacing = () => {
+    const next = new URLSearchParams(params);
+    next.delete(REPLACE_PARAM);
+    setParams(next, { replace: true });
   };
 
   // Separou: fecha a escolha (o back do pick, no celular) e só então troca o /add pela tela da
   // música. Assim o histórico fica Biblioteca → música, e o back dela volta para a Biblioteca.
-  const separated = useRef<string | null>(null);
+  // Na troca de vídeo, volta para a música: o histórico continua Biblioteca → música.
+  const separated = useRef<{ id: string; replaced: boolean } | null>(null);
   const onSeparated = (sessionId?: string) => {
-    separated.current = sessionId ?? null;
+    separated.current = sessionId ? { id: sessionId, replaced: replacing !== undefined } : null;
     clearPick();
   };
   useEffect(() => {
-    const id = separated.current;
-    if (id === null || pick !== null) return;
+    const done = separated.current;
+    if (done === null || pick !== null) return;
     separated.current = null;
-    void navigate(sessionPath(id), { replace: true });
-  }, [pick, navigate]);
+    if (done.replaced) backToSong();
+    else void navigate(sessionPath(done.id), { replace: true });
+  }, [pick, navigate, backToSong]);
 
   const select = (index: number) => {
     // No desktop a escolha só troca o card; no celular abre o sheet (o back fecha).
@@ -184,6 +207,22 @@ export function AddPage() {
             )}
             <h1 className={styles.title}>{strings.add.title}</h1>
           </div>
+          {replacing && (
+            <div className={styles.replacing} role="status">
+              <div className={styles.replacingText}>
+                <span className={styles.replacingLabel}>{strings.add.replacing}</span>
+                <span className={styles.replacingName}>{displayName(replacing)}</span>
+                <span className={styles.replacingHint}>{strings.add.replacingHint}</span>
+              </div>
+              <Button
+                variant="ghost"
+                icon="close"
+                iconOnly
+                label={strings.add.stopReplacing}
+                onClick={stopReplacing}
+              />
+            </div>
+          )}
           <SearchBox query={q} onSearch={onSearch} onClear={onClear} />
           {body}
         </div>
@@ -194,6 +233,7 @@ export function AddPage() {
               result={picked}
               variant="card"
               onSeparated={onSeparated}
+              replacing={replacing}
             />
           </aside>
         )}
@@ -206,6 +246,7 @@ export function AddPage() {
               result={picked}
               variant="sheet"
               onSeparated={onSeparated}
+              replacing={replacing}
             />
           )}
         </BottomSheet>

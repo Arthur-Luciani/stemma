@@ -335,6 +335,26 @@ export interface paths {
         patch: operations["update_section_api_sessions__session_id__sections__section_id__patch"];
         trace?: never;
     };
+    "/api/sessions/{session_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace Session Source
+         * @description Troca o vídeo de uma sessão que falhou e a põe na fila (409 fora de "Falhou").
+         */
+        post: operations["replace_session_source_api_sessions__session_id__source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/stems/{stem}.mp3": {
         parameters: {
             query?: never;
@@ -969,6 +989,29 @@ export interface components {
          * @enum {string}
          */
         SessionSort: "newest" | "oldest" | "title" | "artist" | "longest" | "shortest";
+        /**
+         * SessionSourceReplace
+         * @description Outro vídeo para uma sessão que falhou (#82): fonte nova + identidade confirmada.
+         */
+        SessionSourceReplace: {
+            /** Artist */
+            artist: string;
+            /** Duration S */
+            duration_s?: number | null;
+            /** Source Channel */
+            source_channel?: string | null;
+            /** Source Title */
+            source_title?: string | null;
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+            /** Thumbnail Url */
+            thumbnail_url?: string | null;
+            /** Title */
+            title: string;
+        };
         /**
          * SessionState
          * @enum {string}
@@ -2420,6 +2463,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SectionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    replace_session_source_api_sessions__session_id__source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionSourceReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Não encontrado */

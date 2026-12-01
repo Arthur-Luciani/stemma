@@ -32,6 +32,10 @@ class SessionCreate(BaseModel):
     title: ShortText
 
 
+class SessionSourceReplace(SessionCreate):
+    """Outro vídeo para uma sessão que falhou (#82): fonte nova + identidade confirmada."""
+
+
 class SessionPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

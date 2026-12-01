@@ -7,7 +7,13 @@ from app.api.deps import JobServiceDep, SessionServiceDep
 from app.api.errors import ERROR_RESPONSES
 from app.domain.enums import SessionSort, SessionState
 from app.schemas.jobs import JobOut
-from app.schemas.sessions import SessionCreate, SessionListOut, SessionOut, SessionPatch
+from app.schemas.sessions import (
+    SessionCreate,
+    SessionListOut,
+    SessionOut,
+    SessionPatch,
+    SessionSourceReplace,
+)
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"], responses=ERROR_RESPONSES)
 
@@ -59,3 +65,11 @@ def process_session(session_id: uuid.UUID, service: JobServiceDep) -> JobOut:
 def reprocess_session(session_id: uuid.UUID, service: JobServiceDep) -> JobOut:
     """Processa de novo uma sessão pronta ou que falhou (409 se já houver job ativo)."""
     return service.reprocess(session_id)
+
+
+@router.post("/{session_id}/source", status_code=status.HTTP_201_CREATED)
+def replace_session_source(
+    session_id: uuid.UUID, data: SessionSourceReplace, service: JobServiceDep
+) -> JobOut:
+    """Troca o vídeo de uma sessão que falhou e a põe na fila (409 fora de "Falhou")."""
+    return service.replace_source(session_id, data)

@@ -155,3 +155,43 @@
   align-items: flex-start;
   gap: var(--space-3);
 }
+
+/* Escolher outro vídeo (#82): a música que falhou e vai ganhar o vídeo escolhido. */
+.replacing {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  background: var(--paper);
+  border: var(--stroke) solid var(--bad);
+}
+
+.replacingText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.replacingLabel {
+  font-size: 13px;
+  font-weight: var(--text-strong-weight);
+  color: var(--bad-text);
+}
+
+.replacingName {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.replacingHint {
+  font-size: 13px;
+  color: var(--muted);
+}

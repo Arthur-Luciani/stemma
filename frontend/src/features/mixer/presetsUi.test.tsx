@@ -101,6 +101,8 @@ describe('Gerenciar presets', () => {
     act(() => {
       audio.load(221);
     });
+    // O mixer pode remontar ao terminar de carregar o áudio: espera a tela de novo.
+    await screen.findByRole('heading', { name: heading });
     return result;
   }
 

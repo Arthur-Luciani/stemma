@@ -49,18 +49,54 @@
   color: var(--bad-text);
 }
 
-/* Dock do desktop: células mais baixas, sem o ✓, para caber "Separando 62%". */
-.compact {
-  grid-template-columns: 0.9fr 1.5fr 0.8fr;
-  gap: 4px;
+/* Fila do PC (#114, painel): uma etapa por linha, com a marca quadrada. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
 }
 
-.compact .step {
-  height: 30px;
-  padding: 0 4px;
-  font-size: 12px;
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.compact .check {
-  display: none;
+.mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: var(--divider) solid var(--muted);
+}
+
+.item_done .mark {
+  border: 0;
+  background: var(--good);
+}
+
+.item_current {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.item_current .mark {
+  border-color: var(--ink);
+  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+}
+
+.item_failed {
+  color: var(--bad-text);
+  font-weight: 800;
+}
+
+.item_failed .mark {
+  border: 0;
+  background: var(--bad);
 }

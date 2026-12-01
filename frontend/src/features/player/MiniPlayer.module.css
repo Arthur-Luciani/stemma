@@ -124,13 +124,16 @@
   }
 }
 
-/* Desktop (mesma query do `DESKTOP_QUERY`): canto inferior esquerdo, sem cobrir o dock. */
+/*
+ * Desktop (mesma query do `DESKTOP_QUERY`): canto inferior esquerdo, sem cobrir o dock. Na
+ * Biblioteca (#114), a casca põe a barrinha no pé da barra lateral pelas variáveis.
+ */
 @media (min-width: 900px) and (min-height: 600px) {
   .bar {
-    left: var(--space-5);
+    left: var(--player-left, var(--space-5));
     right: auto;
-    bottom: var(--space-5);
-    width: 360px;
+    bottom: var(--player-bottom, var(--space-5));
+    width: var(--player-width, 360px);
   }
 }
 

@@ -1,11 +1,11 @@
-/* Desktop */
+/* PC (#114, painel): linhas de 60px com divisória de 2px. */
 .row {
   height: 60px;
   border-bottom: var(--divider) solid var(--ink);
 }
 
 .row td {
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-2);
   vertical-align: middle;
 }
 
@@ -14,16 +14,9 @@
   background: var(--paper);
 }
 
-.code {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
 .row td.coverCell {
-  width: 36px;
+  width: 56px;
+  padding-left: var(--space-2);
   padding-right: 0;
 }
 
@@ -33,10 +26,9 @@
 }
 
 .songLink {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   color: inherit;
   text-decoration: none;
 }
@@ -47,6 +39,13 @@
   outline-offset: 2px;
 }
 
+.songTitle,
+.songArtist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .songTitle {
   font-size: 16px;
   font-weight: var(--text-strong-weight);
@@ -55,27 +54,57 @@
 }
 
 .songArtist {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
 }
 
-.mono {
-  font-size: 14px;
+.code {
+  width: 90px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.state {
+  width: 170px;
+  white-space: nowrap;
+}
+
+.mono {
+  width: 80px;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  width: 100px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1179px) {
+  .date {
+    display: none;
+  }
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: var(--space-1);
+  gap: 6px;
 }
 
 .actions a,
 .actions button {
-  min-height: 36px;
+  min-height: var(--touch-min);
+  white-space: nowrap;
 }
 
 /* Celular: linhas separadas por divisória de 2px, sem cartão. */

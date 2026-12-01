@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import type { SessionPatch } from '../../api/types';
+import type { AudioEngine } from '../../audio/AudioEngine';
+import { player } from '../../audio/player';
 import { makeJob, makeResult, makeSession, sessionList, solidCover } from '../../test/fixtures';
 import { withText } from '../../test/helpers';
 import { renderApp } from '../../test/render';
@@ -327,5 +329,112 @@ describe('Biblioteca', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
     expect(await screen.findByText('A última')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+  });
+
+  describe('PC (#114)', () => {
+    const many = Array.from({ length: 19 }, (_, i) =>
+      makeSession({ code: `ST-${String(200 + i)}`, title: `Faixa ${String(i + 1)}` }),
+    );
+
+    function pagedReturns(seen: URL[] = []) {
+      server.use(
+        http.get('*/api/sessions', ({ request }) => {
+          const url = new URL(request.url);
+          seen.push(url);
+          const offset = Number(url.searchParams.get('offset'));
+          const limit = Number(url.searchParams.get('limit'));
+          const list = sessionList(many, { failed: 0 });
+          return HttpResponse.json({ ...list, items: many.slice(offset, offset + limit) });
+        }),
+      );
+    }
+
+    it('8 por página com paginação numerada; a página vai para a URL e volta a 1 ao filtrar', async () => {
+      const seen: URL[] = [];
+      pagedReturns(seen);
+      const { router } = renderApp('/', { desktop: true });
+
+      const table = await screen.findByRole('table');
+      expect(within(table).getAllByRole('row')).toHaveLength(9);
+      expect(seen.at(-1)?.searchParams.get('limit')).toBe('8');
+      const pages = screen.getByRole('navigation', { name: 'Páginas' });
+      expect(within(pages).getByText('1–8 de 19')).toBeInTheDocument();
+      expect(within(pages).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
+      expect(within(pages).getByRole('button', { name: 'Página 1' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+
+      await userEvent.click(within(pages).getByRole('button', { name: 'Página 3' }));
+      expect(await screen.findByText('Faixa 17')).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?p=3');
+      expect(seen.at(-1)?.searchParams.get('offset')).toBe('16');
+      expect(within(pages).getByText('17–19 de 19')).toBeInTheDocument();
+      expect(within(pages).getByRole('button', { name: 'Próxima página' })).toBeDisabled();
+
+      await userEvent.click(within(pages).getByRole('button', { name: 'Página anterior' }));
+      expect(await screen.findByText('Faixa 9')).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?p=2');
+      // Trocar de página empilha: o back volta para a anterior.
+      await act(() => router.navigate(-1));
+      expect(router.state.location.search).toBe('?p=3');
+
+      await userEvent.click(screen.getByRole('radio', { name: 'Prontas · 19' }));
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?f=ready');
+      });
+      expect(seen.at(-1)?.searchParams.get('offset')).toBe('0');
+    });
+
+    it('página além do fim cai para a última', async () => {
+      pagedReturns();
+      const { router } = renderApp('/?p=9', { desktop: true });
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?p=3');
+      });
+      expect(await screen.findByText('Faixa 17')).toBeInTheDocument();
+    });
+
+    it('todas as pílulas de estado com a contagem, e a barra lateral com Todas as músicas', async () => {
+      libraryReturns();
+      renderApp('/', { desktop: true });
+      await screen.findByRole('table');
+      for (const name of [
+        'Todas · 5',
+        'Prontas · 1',
+        'Em andamento · 2',
+        'Rascunhos · 1',
+        'Falhou · 1',
+      ]) {
+        expect(screen.getByRole('radio', { name })).toBeInTheDocument();
+      }
+      const side = screen.getByRole('navigation', { name: 'Biblioteca' });
+      expect(within(side).getByRole('link', { name: /Todas as músicas/ })).toHaveTextContent('5');
+    });
+
+    it('a música da barrinha aparece como "Tocando"', async () => {
+      const engine = { state: 'playing', on: () => () => undefined };
+      const snapshot = {
+        ...player.getSnapshot(),
+        sessionId: ready.id,
+        engine: engine as unknown as AudioEngine,
+      };
+      vi.spyOn(player, 'getSnapshot').mockReturnValue(snapshot);
+      libraryReturns();
+      renderApp('/', { desktop: true });
+      const table = await screen.findByRole('table');
+      const row = withText(within(table).getAllByRole('row').slice(1), 'ST-042');
+      expect(within(row).getByText('Tocando')).toBeInTheDocument();
+      expect(within(table).queryAllByText('Tocando')).toHaveLength(1);
+      vi.restoreAllMocks();
+    });
+
+    it('celular continua sem barra lateral nem paginação', async () => {
+      libraryReturns();
+      renderApp('/');
+      expect(await screen.findByText('Do It')).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Páginas' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Todas as músicas/ })).not.toBeInTheDocument();
+    });
   });
 });

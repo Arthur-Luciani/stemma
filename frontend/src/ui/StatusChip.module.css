@@ -48,3 +48,12 @@
 .bad {
   color: var(--bad-text);
 }
+
+/* Na barrinha: tinta, com a marca laranja (painel PC). */
+.playing {
+  color: var(--ink);
+}
+
+.playing .dot {
+  background: var(--offset);
+}

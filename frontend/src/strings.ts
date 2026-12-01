@@ -38,6 +38,7 @@ export const strings = {
   about: {
     title: 'Sobre o Stemma',
     staleLabel: 'Sobre o Stemma · yt-dlp desatualizado',
+    versionLabel: (version: string) => `Stemma v${version} · Sobre o Stemma`,
     app: 'Aplicativo',
     installedHere: 'instalada no PC',
     notesOf: (version: string) => `Novidades da v${version}`,
@@ -111,6 +112,7 @@ export const strings = {
   chip: {
     queuedAt: (position: number) => `Na fila · ${ordinal(position)}`,
     progress: (label: string, pct: number) => `${label} ${String(Math.round(pct))}%`,
+    playing: 'Tocando',
   },
   errors: {
     title: 'Algo deu errado',
@@ -172,15 +174,23 @@ export const strings = {
     separating: 'Separando',
     ready: 'Pronto',
     remaining: (eta: string) => `${eta} restantes`,
-    inQueue: 'na fila',
     queuedStarts: (eta: string | null) => (eta ? `Na fila · começa em ${eta}` : 'Na fila'),
-    moreInQueue: (n: number) => `+${String(n)} na fila`,
     cancel: 'Cancelar',
     cancelQueued: (title: string) => `Tirar ${title} da fila`,
     discard: 'Descartar',
     readyAgo: (ago: string) => `Pronta ${ago}`,
     openMixer: 'Abrir mixer',
     failedFallback: 'O processamento falhou.',
+    /** Fila do PC (#114). */
+    queueTitle: (n: number) => `Fila · ${String(n)}`,
+    queueEmpty: 'Fila',
+    waiting: 'aguardando',
+    remove: 'Remover',
+    removeLabel: (title: string) => `Remover ${title} da fila`,
+    failedLine: (message: string) => `Falhou · ${message}`,
+    discardLabel: (title: string) => `Descartar ${title} da fila`,
+    showActive: 'Ver em andamento na lista',
+    nInQueue: (n: number) => `${String(n)} na fila`,
   },
   library: {
     title: 'Biblioteca',
@@ -199,6 +209,16 @@ export const strings = {
       failed: 'Falhou',
     },
     filterCount: (label: string, n: number) => (n > 0 ? `${label} · ${String(n)}` : label),
+    /** PC (#114): todos os estados com a contagem, até o zero. */
+    filterWithCount: (label: string, n: number) => `${label} · ${String(n)}`,
+    allSongs: 'Todas as músicas',
+    sidebar: 'Biblioteca',
+    pages: 'Páginas',
+    prevPage: 'Página anterior',
+    nextPage: 'Próxima página',
+    pageN: (n: number) => `Página ${String(n)}`,
+    range: (from: number, to: number, total: number) =>
+      `${String(from)}–${String(to)} de ${String(total)}`,
     sortLabel: 'Ordenar',
     sorts: {
       newest: 'Mais recentes',

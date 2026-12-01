@@ -7,6 +7,9 @@ export const queryKeys = {
   sessionList: (params: SessionListParams) => ['sessions', 'list', params] as const,
   sessionLibrary: (params: Omit<SessionListParams, 'offset' | 'limit'>) =>
     ['sessions', 'list', 'library', params] as const,
+  /** Biblioteca do PC: uma página numerada (#114). */
+  sessionLibraryPage: (params: Omit<SessionListParams, 'offset' | 'limit'>, page: number) =>
+    ['sessions', 'list', 'library-page', params, page] as const,
   session: (id: string) => ['sessions', 'detail', id] as const,
   peaks: (id: string, stem: Stem) => ['sessions', 'peaks', id, stem] as const,
   mix: (id: string) => ['sessions', 'mix', id] as const,

@@ -40,6 +40,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 7. **#85 PC**: dividir em sub-issues antes de implementar (mixer; Biblioteca com fila e dock; Adicionar em painel). O Sobre em diálogo já veio com a #83; falta só a topbar nova.
    - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
    - O ▶ de prévia do Adicionar fica de fora até a #79.
+   - Sub-issues (decididas em 2026-12-01, na #85), nesta ordem: **#114** Biblioteca do PC (topbar com o chip de versão sempre à vista, barra lateral com a barrinha no pé, tabela do painel, **8 por página** já com o `limit`/`offset` da API, dock e fila com "Escolher outro vídeo"; Artista ▾ fica com a #78); **#115** Adicionar em painel sobre a Biblioteca (↑↓, Enter, Esc); **#116** mixer do PC (cabeçalho com as 3 teclas, "Todos · N" e Salvar; transporte com moldura; régua com os trechos; atalhos P, T e L) com o **esqueleto do PC** no processando e na falha, no lugar do cartão da #69.
 8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar.
 9. **Fechamento**: ensaio no celular e no PC, checagem do design README, cores da bandeja (`installer/tray`) e do QR do instalador (`installer/qr.py`) no Impresso (pendência da #69), Handoff e merge do PR de release. Depois de instalar a release no PC, rodar uma vez `uv run python -m app.cli covers` para dar a capa em LED às músicas antigas (#80; ver `docs/operacao.md`).
 
@@ -62,6 +63,9 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #83 Sobre em tela cheia / diálogo (`/sobre` no celular, `?sobre=1` no PC, sem faixas no topo, Aparência no fim) — PR #112
 - [x] #84 celular deitado (mixer A, Trechos, Mixagem e editor de presets deitados; o 1g saiu; gavetas em painel lateral; telas só adaptadas na coluna em pé, com a barrinha e a linha de pé; girar não perde nada) — PR #113
 - [ ] #85 PC (sub-issues abertas e implementadas)
+  - [x] #114 Biblioteca do PC (topbar, barra lateral com a barrinha, tabela de 8 por página, dock e fila) — PR #117
+  - [ ] #115 Adicionar em painel
+  - [ ] #116 mixer do PC e esqueleto
 - [ ] #68 movimento
 - [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai
 - [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro

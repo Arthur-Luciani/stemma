@@ -23,7 +23,8 @@ export function AppLayout() {
   const isDesktop = useIsDesktop();
   const handles = useMatches().map((m) => m.handle as RouteHandle | undefined);
   const fullscreen = handles.some((h) => h?.fullscreen);
-  // A Biblioteca é a tela inicial: é nela que fica o Adicionar do celular.
+  // A Biblioteca é a tela inicial: é nela que fica o Adicionar do celular e, no PC, a barra
+  // lateral com a barrinha no pé (#114).
   const home = handles.some((h) => h?.home);
   // A tela da música que está no player já tem o transporte: a barrinha some só nela. Na tela
   // de outra música (processando, falhou, rascunho), ela continua à vista (#92).
@@ -37,6 +38,7 @@ export function AppLayout() {
     <div
       className={cx(
         isDesktop ? styles.desktop : fullscreen ? styles.fullscreen : styles.mobile,
+        isDesktop && home && styles.library,
         withBar && styles.withBar,
       )}
     >

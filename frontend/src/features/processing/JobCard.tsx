@@ -15,8 +15,6 @@ import { JobStages } from './JobStages';
 
 interface JobCardProps {
   job: Job;
-  /** Versão do dock do desktop (mais densa). */
-  compact?: boolean;
   /** Na tela da música, dentro do cartão com moldura: sem borda, % grande e barra com retícula. */
   embedded?: boolean;
   /** Dentro do sheet: links substituem a entrada do histórico que abriu o sheet. */
@@ -25,7 +23,7 @@ interface JobCardProps {
   startsInS?: number | null;
 }
 
-function RunningCard({ job, compact, embedded }: JobCardProps) {
+function RunningCard({ job, embedded }: JobCardProps) {
   const cancel = useCancelJob();
   const eta = formatEta(job.eta_s);
   const pct = Math.round(job.progress);
@@ -56,7 +54,7 @@ function RunningCard({ job, compact, embedded }: JobCardProps) {
     );
   }
   return (
-    <div className={cx(styles.card, styles.running, compact && styles.compact)}>
+    <div className={cx(styles.card, styles.running)}>
       <div className={styles.head}>
         <span className={styles.code}>{job.session.code}</span>
         <span className={styles.now}>{strings.processing.now}</span>
@@ -66,7 +64,7 @@ function RunningCard({ job, compact, embedded }: JobCardProps) {
         <div className={styles.name}>{displayName(job.session)}</div>
       </div>
       <ProgressBar value={pct} label={strings.processing.progressLabel} thin />
-      <JobStages job={job} compact={compact} />
+      <JobStages job={job} />
       <div className={styles.footer}>
         <span className={styles.eta}>{eta ? strings.processing.remaining(eta) : ''}</span>
         {cancelButton}
@@ -75,26 +73,17 @@ function RunningCard({ job, compact, embedded }: JobCardProps) {
   );
 }
 
-function QueuedCard({ job, compact, embedded, startsInS }: JobCardProps) {
+function QueuedCard({ job, embedded, startsInS }: JobCardProps) {
   const cancel = useCancelJob();
   const eta = formatEta(startsInS);
   const name = displayName(job.session);
   return (
-    <div
-      className={cx(
-        styles.card,
-        styles.row,
-        compact && styles.compact,
-        embedded && styles.embedded,
-      )}
-    >
+    <div className={cx(styles.card, styles.row, embedded && styles.embedded)}>
       <span className={styles.position}>{ordinal(job.position ?? 1)}</span>
       <SessionCover session={job.session} size={36} />
       <div className={styles.text}>
         <div className={styles.name}>{name}</div>
-        <div className={styles.meta}>
-          {compact ? strings.processing.inQueue : strings.processing.queuedStarts(eta)}
-        </div>
+        <div className={styles.meta}>{strings.processing.queuedStarts(eta)}</div>
       </div>
       <Button
         variant="ghost"
@@ -110,13 +99,13 @@ function QueuedCard({ job, compact, embedded, startsInS }: JobCardProps) {
   );
 }
 
-function FailedCard({ job, compact }: JobCardProps) {
+function FailedCard({ job }: JobCardProps) {
   const retry = useReprocessSession();
   const discard = useDiscardJob();
   const message =
     job.error_message ?? job.session.error_message ?? strings.processing.failedFallback;
   return (
-    <div className={cx(styles.card, styles.failed, compact && styles.compact)}>
+    <div className={cx(styles.card, styles.failed)}>
       <div className={styles.head}>
         <SessionCover session={job.session} size={36} />
         <span className={styles.name}>{displayName(job.session)}</span>
@@ -151,10 +140,10 @@ function FailedCard({ job, compact }: JobCardProps) {
   );
 }
 
-function DoneCard({ job, compact, replaceOnNavigate }: JobCardProps) {
+function DoneCard({ job, replaceOnNavigate }: JobCardProps) {
   const discard = useDiscardJob();
   return (
-    <div className={cx(styles.card, styles.row, compact && styles.compact)}>
+    <div className={cx(styles.card, styles.row)}>
       <SessionCover session={job.session} size={36} />
       <div className={styles.text}>
         <div className={styles.name}>{displayName(job.session)}</div>
@@ -177,7 +166,7 @@ function DoneCard({ job, compact, replaceOnNavigate }: JobCardProps) {
   );
 }
 
-/** Um job no sheet (celular) ou no dock (desktop), com as ações do seu estado. */
+/** Um job no sheet do celular ou na tela da música, com as ações do seu estado. */
 export function JobCard(props: JobCardProps) {
   switch (props.job.state) {
     case 'running':

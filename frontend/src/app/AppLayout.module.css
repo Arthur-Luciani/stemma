@@ -88,6 +88,18 @@
 }
 
 /*
+ * Biblioteca do PC (#114): a barra lateral vai até o pé da tela, e a barrinha fica no pé dela
+ * (280px − 24 à esquerda − 16 à direita). O respiro do pé (dock) fica dentro da Biblioteca.
+ */
+.desktop.library {
+  --player-left: var(--space-5);
+  --player-width: 240px;
+  --player-bottom: 20px;
+
+  padding-bottom: 0;
+}
+
+/*
  * Celular deitado (#84, mesma query do `LANDSCAPE_QUERY`). As telas só adaptadas (Biblioteca,
  * Adicionar, Sobre, a música processando ou com falha, rascunho, lista de presets) viram a
  * coluna do celular em pé, centralizada e rolando, com bordas e a retícula nas laterais. A

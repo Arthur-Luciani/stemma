@@ -266,6 +266,17 @@ describe('Sobre o Stemma no PC (?sobre=1)', () => {
     expect(screen.getByRole('button', { name: 'Atualizando…' })).toBeInTheDocument();
   });
 
+  it('em dia, o chip da topbar mostra a versão instalada e também abre o Sobre (#114)', async () => {
+    serveStatus(makeSystemUpdate());
+    const { router } = renderApp('/', { desktop: true });
+
+    const chip = await screen.findByRole('button', { name: 'Stemma v1.5.0 · Sobre o Stemma' });
+    expect(chip).toHaveTextContent('v1.5.0');
+    await userEvent.click(chip);
+    expect(await screen.findByRole('dialog', { name: 'Sobre o Stemma' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?sobre=1');
+  });
+
   it('o ✕ fecha', async () => {
     renderApp('/?sobre=1', { desktop: true });
     const dialog = await screen.findByRole('dialog', { name: 'Sobre o Stemma' });

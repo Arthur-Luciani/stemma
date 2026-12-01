@@ -461,7 +461,8 @@
   gap: 2px;
 }
 
-.links .chipInner {
+.links .chipInner,
+.plain .chipInner {
   padding: 0 10px;
   border: 0;
   background: none;

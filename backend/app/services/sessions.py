@@ -5,15 +5,23 @@ import shutil
 import uuid
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.engine import TEXT_COLLATION
-from app.db.models import CounterModel, JobModel, SessionEventModel, SessionModel
+from app.db.models import (
+    CounterModel,
+    ExportModel,
+    JobModel,
+    MixStateModel,
+    SectionModel,
+    SessionEventModel,
+    SessionModel,
+)
 from app.domain.enums import ACTIVE_JOB_STATES, SessionSort, SessionState
 from app.domain.errors import ConflictError, session_not_found
 from app.domain.text import normalize_artist, search_tokens
-from app.schemas.sessions import SessionCreate, SessionPatch
+from app.schemas.sessions import SessionCreate, SessionPatch, SessionSourceReplace
 from app.services.events import EventPublisher
 from app.storage import Storage
 
@@ -108,6 +116,43 @@ class SessionService:
         if after != before:
             self.events.session_updated(session.id)
         return session
+
+    def replace_source(self, session: SessionModel, data: SessionSourceReplace) -> tuple[str, ...]:
+        """Troca o vídeo e a identidade da sessão (#82), sem commit: quem chama põe na fila no
+        mesmo commit. O que era do vídeo antigo sai (capa, trechos, mix e exports). Devolve os
+        caminhos relativos a apagar do disco depois do commit."""
+        before = {
+            "source_url": session.source_url,
+            "artist": session.artist,
+            "title": session.title,
+        }
+        session.source_url = str(data.source_url)
+        session.source_title = data.source_title
+        session.source_channel = data.source_channel
+        session.thumbnail_url = str(data.thumbnail_url) if data.thumbnail_url else None
+        session.duration_s = data.duration_s
+        session.artist = data.artist
+        session.title = data.title
+        session.cover = None
+        session.stems = None
+        session.metrics = None
+        _refresh_keys(session)
+        for model in (SectionModel, MixStateModel, ExportModel):
+            self.db.execute(delete(model).where(model.session_id == session.id))
+        after = {"source_url": session.source_url, "artist": session.artist, "title": session.title}
+        self.log_event(session.id, "source_replaced", {"before": before, "after": after})
+        return (Storage.cover_panel(session.id), Storage.exports_dir(session.id))
+
+    def remove_files(self, rels: tuple[str, ...]) -> None:
+        """Apaga arquivos ou pastas da sessão; o que não sair fica no log (não falha)."""
+        for rel in rels:
+            path = self.storage.resolve(rel)
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
+            if path.exists():
+                logger.warning("Não deu para apagar %s", path)
 
     def delete(self, session_id: uuid.UUID) -> None:
         """Exclui a sessão, suas linhas dependentes (cascade) e a pasta no disco.

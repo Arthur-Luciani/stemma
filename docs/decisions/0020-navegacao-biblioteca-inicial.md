@@ -60,6 +60,12 @@ A tela da música e o mixer são uma tela só, em **`/sessions/:id`**. O `mixPat
 - A rota é `fullscreen` (sem a linha de pé) em todos os estados.
 - **O ‹ da tela da música** usa o `useGoBack('/')`, como o do Adicionar. O ‹ e o back do Android voltam para a Biblioteca sem empilhá-la de novo.
 
+### Trocar o vídeo (#82)
+Na falha, **Escolher outro vídeo** abre `/add?q=<artista título>&troca=<id>`, empilhando: o back do Android volta para a falha.
+- O Adicionar em modo troca mostra a faixa "Trocando o vídeo de …" (o ✕ tira o `troca` com `replace` e o Adicionar volta ao normal). Um `troca` de música que não está mais em Falhou é ignorado.
+- A confirmação vem com o artista e o título da música; **Trocar e separar** chama `POST /api/sessions/{id}/source` em vez de criar uma sessão. A rota troca a fonte e a identidade e põe na fila num commit só (só em Falhou e sem job ativo; 409 fora disso). A capa em LED, os trechos, o mix e os exports do vídeo antigo saem (linhas e arquivos), e o histórico da sessão ganha `source_replaced`. A música continua uma só, com o mesmo código.
+- Depois de trocar, o Adicionar fecha o pick e volta no histórico (`useGoBack(<música>)`): a tela da música vira o processando no lugar, e o histórico fica Biblioteca → música.
+
 ## Consequências
 - Sai o `lastSession` (localStorage `stemma.lastSession`). A chave antiga fica órfã no aparelho; não faz mal.
 - O token `--bottomnav-height` sai e entram `--foot-row-height` e `--foot-gap`. O `--z-nav` fica só para a topbar.

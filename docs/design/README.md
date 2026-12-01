@@ -124,7 +124,8 @@ Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de pap
     - "Presets" + "ficam prontos quando terminar" e as 3 teclas do Na Mixagem tracejadas, com nome e mini-barras apagadas e sem ação.
     - "Ir para" tracejado.
     - Embaixo, a dica da pílula (com "Depois desta: …" quando há fila) e **Cancelar separação** (80px, borda `--bad`).
-  - **Falhou:** moldura vermelha, "Falhou" 64px em `--bad-text`, o motivo numa caixa `--bad-soft` (`role=alert`), as etapas com a que falhou em vermelho e "!", e 3 lugares tracejados vazios. Embaixo, **Tentar de novo** (72px, com moldura) e **Descartar** (borda `--bad`).
+  - **Falhou:** moldura vermelha, "Falhou" 64px em `--bad-text`, o motivo numa caixa `--bad-soft` (`role=alert`), as etapas com a que falhou em vermelho e "!", e 3 lugares tracejados vazios. Embaixo, **Tentar de novo** (72px, com moldura) e, lado a lado (56px), **Escolher outro vídeo** (papel com borda) e **Descartar** (borda `--bad`).
+  - **Escolher outro vídeo (#82):** abre o Adicionar em `/add?q=<artista título>&troca=<id>`, com a faixa "Trocando o vídeo de …" (borda `--bad`, ✕ = "Adicionar como música nova") acima da busca. A confirmação vem com o artista e o título da música e o botão **Trocar e separar**; depois volta para a tela da música, que vira o processando no lugar.
   - **O ⋯** só tem "Editar artista e título".
   - **Ao ficar pronta,** vira o mixer A no lugar. Enquanto o mix carrega, o esqueleto fica em 100%, com "Preparando o mixer…" tracejado no lugar do transporte.
   - **O rascunho** continua com o formulário de identidade e Separar.
@@ -374,3 +375,10 @@ Feitos na #92 (tela da música e mixer numa só, [ADR 0020](../decisions/0020-na
 - **PC**: o cartão da #69 continua como esqueleto até a #85 e vira o mixer do PC no lugar.
 - **Deitado**: o esqueleto em pé numa coluna de até 420px, centralizada e rolando, até a #84.
 - **‹** volta no histórico (`useGoBack`), como o do Adicionar; antes era um link para `/`.
+
+Feitos na #82 (escolher outro vídeo, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
+
+- **Só no celular**: o cartão do PC, a fila e o dock continuam só com Tentar de novo até a #85 (a falha recente da fila do painel também só tem Tentar de novo).
+- **Em toda falha** (download, separação, cancelada), não só na do download, como no painel.
+- **A confirmação** vem com o artista e o título da música que falhou (não os do vídeo novo) e diz isso no PC ("Artista e título da música que falhou."). O painel não desenha o modo troca: a faixa "Trocando o vídeo de …" e o botão "Trocar e separar" são daqui.
+- **O vídeo novo leva** a capa em LED, os trechos, o mix e os exports do vídeo antigo (é outra gravação; os tempos não batem). A música fica com o mesmo código.

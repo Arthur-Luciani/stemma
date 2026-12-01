@@ -24,6 +24,7 @@ from app.domain.errors import ConflictError, job_not_found
 from app.pipeline.eta import QueueEstimator
 from app.pipeline.queue import JobRunner
 from app.schemas.jobs import JobOut
+from app.schemas.sessions import SessionSourceReplace
 from app.services.events import EventPublisher, build_job_out
 from app.services.sessions import SessionService
 from app.services.update_guard import ensure_not_updating
@@ -111,6 +112,22 @@ class JobService:
         if session.state not in REPROCESSABLE_STATES or self.sessions.has_active_job(session_id):
             raise _session_busy()
         return self._enqueue(session_id, from_states=REPROCESSABLE_STATES)
+
+    def replace_source(self, session_id: uuid.UUID, data: SessionSourceReplace) -> JobOut:
+        """Escolher outro vídeo (#82): troca a fonte de uma sessão que falhou e a põe na fila,
+        num commit só. A música continua a mesma (mesmo código), sem duplicar."""
+        session = self.sessions.get(session_id)
+        if self.sessions.has_active_job(session_id):
+            raise _session_busy()
+        if session.state is not SessionState.FAILED:
+            raise ConflictError(
+                "session_not_failed", "Só dá para trocar o vídeo de uma música que falhou."
+            )
+        stale = self.sessions.replace_source(session, data)
+        job = self._enqueue(session_id, from_states=(SessionState.FAILED,))
+        self.sessions.remove_files(stale)
+        logger.info("Sessão %s trocou de vídeo", session.code)
+        return job
 
     def cancel(self, job_id: uuid.UUID) -> None:
         job = self._get_model(job_id)

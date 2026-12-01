@@ -135,6 +135,9 @@ export const strings = {
     unavailableTitle: 'YouTube indisponível',
     unavailableBody: 'A busca não respondeu. Tente de novo em alguns segundos.',
     linkErrorTitle: 'Não deu para abrir o link',
+    replacing: 'Trocando o vídeo de',
+    replacingHint: 'Escolha outro vídeo da mesma música.',
+    stopReplacing: 'Adicionar como música nova',
   },
   identity: {
     step: 'Passo 2 de 2',
@@ -148,6 +151,8 @@ export const strings = {
     ahead: (n: number, eta: string | null) =>
       `${plural(n, 'job', 'jobs')} na frente${eta ? ` · começa em ${eta}` : ''}`,
     separate: 'Separar',
+    replaceSeparate: 'Trocar e separar',
+    prefilledSong: 'Artista e título da música que falhou.',
     required: 'Preencha artista e título.',
     queued: (code: string) => `${code} entrou na fila`,
     follow: 'Acompanhar',
@@ -251,6 +256,7 @@ export const strings = {
       cancel: 'Cancelar separação',
       preparing: 'Preparando o mixer…',
       discard: 'Descartar',
+      otherVideo: 'Escolher outro vídeo',
     },
   },
   stems: {

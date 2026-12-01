@@ -7,6 +7,7 @@ export type SessionState = Schemas['SessionState'];
 export type SessionSort = Schemas['SessionSort'];
 export type SessionCreate = Schemas['SessionCreate'];
 export type SessionPatch = Schemas['SessionPatch'];
+export type SessionSourceReplace = Schemas['SessionSourceReplace'];
 export type Job = Schemas['JobOut'];
 export type JobState = Schemas['JobState'];
 export type SearchResult = Schemas['SearchResultOut'];

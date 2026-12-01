@@ -36,7 +36,7 @@ No celular, o app avisa "Nova versão disponível" com o botão **Recarregar**.
 
 ### Atualizar pelo app (sem ir ao PC)
 
-Quando sai uma release nova (com o instalador já anexado), o app mostra **"vX.Y.Z disponível"**: um chip na topbar do desktop ou uma faixa no topo da Biblioteca no celular. **Ver** abre a versão atual → nova, as novidades e o botão **Atualizar** (ADR 0015):
+Quando sai uma release nova (com o instalador já anexado), o app mostra **"vX.Y.Z disponível"**: um chip na topbar do desktop ou no cabeçalho da Biblioteca no celular. Ele abre o **Sobre o Stemma** (tela cheia no celular, diálogo no PC), com a versão instalada, as novidades e o botão **Atualizar agora** (ADR 0015):
 
 - o backend roda a tarefa agendada `\Stemma\Atualizar` (SYSTEM), que baixa o `Stemma-Setup-vX.Y.Z.exe` da Release, confere o SHA256 e o roda em modo silencioso. É a mesma atualização de rodar o `.exe` à mão, com backup e rollback;
 - o app fica fora do ar por ~1 min, mostra "Atualizando…" e volta sozinho. Depois aparece o "Recarregar" do PWA;
@@ -155,7 +155,7 @@ Volta para a versão instalada imediatamente anterior. Faz backup do banco, desf
 O yt-dlp é a peça que mais quebra (o YouTube muda). Ele se atualiza sozinho ([ADR 0016](decisions/0016-atualizar-yt-dlp.md)):
 
 - **Todo dia às 5h** a tarefa `\Stemma\AtualizarYtDlp` confere o PyPI. Se o PC estava desligado, ela roda assim que ele ligar. Com versão nova e nenhum job na fila ou rodando, ela para o serviço, instala a versão nova no venv da versão no ar, sobe de novo e confere o `/health` (uns 30 s fora do ar). Se ele não voltar, ela reinstala a versão anterior. Com job ativo, fica para o dia seguinte.
-- **Pelo app**: quando um download ou uma busca falha com erro típico de yt-dlp velho e já existe versão nova, o card do job (ou o erro da busca) mostra **Atualizar yt-dlp**. Depois é só tocar em **Tentar de novo**. Se a tarefa diária não instalar uma versão que saiu há mais de 2 dias, aparece o aviso "yt-dlp desatualizado" no topo do app.
+- **Pelo app**: quando um download ou uma busca falha com erro típico de yt-dlp velho e já existe versão nova, o card do job (ou o erro da busca) mostra **Atualizar yt-dlp**. Depois é só tocar em **Tentar de novo**. Se a tarefa diária não instalar uma versão que saiu há mais de 2 dias, aparece o aviso "yt-dlp desatualizado" (chip na topbar do PC; no celular, um ponto no ⓘ da Biblioteca), e o **Sobre o Stemma** mostra a versão e o botão **Atualizar**.
 - **No PC** (administrador), o mesmo que a tarefa faz, na hora:
 
 ```powershell

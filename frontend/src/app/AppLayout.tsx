@@ -1,12 +1,10 @@
 import { Outlet, useMatch, useMatches } from 'react-router';
 
+import { AboutDialog } from '../features/about/AboutDialog';
 import { MiniPlayer } from '../features/player/MiniPlayer';
 import { usePlayerSnapshot } from '../features/player/hooks';
 import { ProcessingDock } from '../features/processing/ProcessingDock';
 import { ProcessingPill } from '../features/processing/ProcessingPill';
-import { UpdateBanner } from '../features/update/UpdateNotice';
-import { UpdateSheet } from '../features/update/UpdateSheet';
-import { YtDlpBanner } from '../features/ytdlp/YtDlpNotice';
 import { cx } from '../ui/cx';
 import { ToastProvider } from '../ui/Toast';
 import { useIsDesktop } from '../ui/useMediaQuery';
@@ -25,7 +23,7 @@ export function AppLayout() {
   const isDesktop = useIsDesktop();
   const handles = useMatches().map((m) => m.handle as RouteHandle | undefined);
   const fullscreen = handles.some((h) => h?.fullscreen);
-  // A Biblioteca é a tela inicial: é nela que ficam o Adicionar e os avisos do celular.
+  // A Biblioteca é a tela inicial: é nela que fica o Adicionar do celular.
   const home = handles.some((h) => h?.home);
   // A tela da música que está no player já tem o transporte: a barrinha some só nela. Na tela
   // de outra música (processando, falhou, rascunho), ela continua à vista (#92).
@@ -45,8 +43,6 @@ export function AppLayout() {
       <ToastProvider>
         <UpdatePrompt />
         {isDesktop && <Topbar />}
-        {!isDesktop && home && <UpdateBanner />}
-        {!isDesktop && home && <YtDlpBanner />}
         <main className={styles.main}>
           <Outlet />
         </main>
@@ -61,7 +57,7 @@ export function AppLayout() {
           )
         )}
         <MiniPlayer hidden={inMixer} />
-        <UpdateSheet />
+        <AboutDialog />
       </ToastProvider>
     </div>
   );

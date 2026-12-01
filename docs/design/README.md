@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila e a barrinha **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila, a barrinha e o Sobre (#83) **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). As outras telas (mixer, presets, export, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
@@ -111,6 +111,7 @@ Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de pap
 
 ### Desktop (1440×900)
 - **Topbar** 60px, sem abas ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): logo + `stemma` (vai para a Biblioteca, `/`); à direita, aviso de versão nova, Sobre, yt-dlp, Abrir no celular e **+ Adicionar** (tinta cheia com moldura, `/add`).
+- **Sobre o Stemma (#83)**, `?sobre=1`, painel "PC · Impresso" (Biblioteca com o Sobre aberto): diálogo de 920px com fundo `--bg`, borda 3px e moldura deslocada; cabeçalho de 64px com o título 28/900 itálico e **Esc ✕**; à esquerda (440px, divisória de 3px) **Aplicativo**; à direita **Download do YouTube**, **Espaço em disco** e **Aparência**. Abre pelo chip "vX disponível" e pelo ⓘ; Esc, ✕, o véu e o back fecham. As seções são as do celular.
 - **Mixer**: cabeçalho (título 26/600 + editar, artista · código · duração · data) e presets em segmented à direita. Gerenciar e Salvar preset (no "Mais · N" e no ícone ao lado) trocam a coluna Trechos pelo **painel Presets** (`?painel=presets`, #76). Transport em barra 64px: início, −5s, play 48px accent, +5s, tempo `1:12.4 / 3:41.0`, chip "Loop · trecho · intervalo ×" quando há trecho ativo (#73), LUFS/dBTP, botão **Exportar** que abre **popover** (formato WAV/MP3, progresso do export atual, lista "Anteriores" com Baixar). Régua de tempo. 4 lanes de 136px: cabeçalho 280px (ponto de cor, nome, M, S, Vol com %, Pan com valor) + waveform na cor do stem (parte já tocada opaca, restante a 35%). Faixa do loop (o trecho ativo) e playhead atravessando as lanes; clicar ou arrastar move só o cursor. **Coluna Trechos** de 340px à direita (#73, [ADR 0022](../decisions/0022-trechos-e-loop.md)): "Trechos" + "+ Novo trecho", a lista (tocar = loop) e, com um trecho ativo, "Ajustar o loop de …" com o lápis e A/B com −0,1 · Marcar aqui · +0,1. Rodapé com dicas de atalho: `Espaço` play · `← →` 5s · `1–4` mute · `⇧1–4` solo · `A / B` marcar no cursor.
 - **Adicionar** (`/add`, antes Descobrir): título "Adicionar", busca 60px com dica de colar link; lista de resultados (thumb 128×72 com duração, título, canal; selecionado com borda accent). À direita, card "Passo 2 de 2 · Confirme artista e título": artista com indicação "já usado · N sessões", título, texto "Vai entrar como ST-046, 2º na fila", botão Separar.
 - **Biblioteca**: título + contagem, busca (`/` foca), filtros segmentados (Todas, Prontas, Em andamento · N, Rascunhos, Falhou), ordenação; tabela Código · Música · Estado · Duração · Criada · ações (ação principal contextual: Abrir mixer / Acompanhar / Continuar / Tentar de novo, + menu ⋯ com Editar artista e título, Reprocessar, Excluir…).
@@ -129,6 +130,11 @@ Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de pap
   - **Ao ficar pronta,** vira o mixer A no lugar. Enquanto o mix carrega, o esqueleto fica em 100%, com "Preparando o mixer…" tracejado no lugar do transporte.
   - **O rascunho** continua com o formulário de identidade e Separar.
 - **Navegação** ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): sem bottom nav. A Biblioteca (`/`) é a tela inicial. No pé fica uma **linha fixa** com a **pílula de processamento** (abre o sheet) e, só na Biblioteca, o **Adicionar** (tinta cheia, moldura, 56px) à direita; a barrinha fica acima dela. O mixer é tela cheia, sem a linha.
+- **Sobre o Stemma (#83)**, `/sobre`, painel "Telas · Impresso" (`Sobre o Stemma`): tela cheia, com ‹ e o título 28/900 itálico sobre uma borda de 3px. Entra pelo chip "vX disponível" (ponto `--offset`, só texto) e pelo ⓘ do cabeçalho da Biblioteca.
+  - **Aplicativo** ("Verificado há X" à direita): cartão de papel com a marca 40, a versão 24/900 itálico + "instalada no PC" e o selo **vX disponível** (`--offset`, texto `--on-offset`). Com versão nova, o cartão ganha a moldura e mostra "Novidades da vX" (divisória de 2px), o aviso de ~1 min fora do ar, **Verificar** e **Atualizar agora** (52px). Instalando: caixa com spinner (`role=status`); atualizado: caixa `--good-soft`; falha: caixa `--bad-soft` com o motivo; com job ativo, o botão desabilitado e o aviso em `--warn`. Em dia, um **Verificar atualizações** largo.
+  - **Download do YouTube**: "yt-dlp <versão>" 16/800 e a nota (desatualizado em `--warn`, atualizando, em dia); **Atualizar** com versão nova.
+  - **Espaço em disco** ("X livres de Y" à direita): barra de 32px com borda 3px, dividida em stems (Voz com retícula), exportações (`--offset`), backups (Baixo), outros (hachura) e livre (papel), `role=img` com tudo no rótulo; legenda em 2 colunas com quadradinhos de 14px; a retenção embaixo.
+  - **Aparência**: o seletor de tema (Automático, Claro, Escuro).
 - **M1 Adicionar** (`/add`): "‹" (volta para a Biblioteca) + título "Adicionar", busca com botão colar. Vazio, só a busca.
 - **M2 Resultados**: lista tocável.
 - **M3 Identidade**: bottom sheet com o vídeo escolhido, artista com autocomplete (artistas já usados + contagem), título, previsão "1 job na frente · pronto em ~2 min", botão Separar.
@@ -232,9 +238,9 @@ Feitos na F5c (atualizar pelo app), de propósito:
 
 - **Aviso de versão nova do servidor** não tem tela no design. Ele usa peças existentes (decidido com o usuário):
   - desktop: chip discreto na topbar, à esquerda do QR (pílula `surface` com borda `line`, ponto `accent` e "vX.Y.Z disponível"; alvo de 44px);
-  - celular: faixa fina no topo da Biblioteca (até a #67, também do Descobrir) (card `surface`, ponto `accent`, "Stemma vX.Y.Z disponível" e botão **Ver**);
+  - ~~celular: faixa fina no topo da Biblioteca (até a #67, também do Descobrir) (card `surface`, ponto `accent`, "Stemma vX.Y.Z disponível" e botão **Ver**);~~ desde a #83, o chip "vX disponível" no cabeçalho da Biblioteca;
   - durante a atualização, os dois mostram um spinner e "Atualizando…".
-- **"Ver"** abre um Dialog (desktop) ou BottomSheet (celular) por `?atualizacao=1`, com:
+- ~~**"Ver"** abre um Dialog (desktop) ou BottomSheet (celular) por `?atualizacao=1`~~ (substituído pelo Sobre da #83: `/sobre` no celular, `?sobre=1` no PC), com:
   - "Instalada vX → Nova vY" em mono;
   - **Novidades** (seções do release-please em PT-BR, sem links nem hashes de commit);
   - "O Stemma fica fora do ar por ~1 min enquanto atualiza.";
@@ -255,7 +261,7 @@ Feitos na #44 (barrinha de reprodução), de propósito:
 
 Feitos na #69 (linguagem Impresso), de propósito:
 
-- **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma" atual, abaixo da versão. O painel não tem seletor; o usuário pediu, e o Sobre em tela cheia (#83) herda a seção.
+- **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma". O painel não tem seletor; o usuário pediu. Desde a #83 é a seção **Aparência**, no fim.
 - **Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79). O nome, a rota `/add` e a navegação nova vieram com a #67.
 - **Miniatura do YouTube** com borda de tinta no Adicionar; escolhida = contorno laranja de 4px. A capa em LED (#80) fica para as músicas, não para os resultados da busca.
 - **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. ~~Ainda não é o esqueleto do mixer.~~ Desde a #92, o celular usa o esqueleto do mixer, e o cartão ficou só no PC (até a #85). "Escolher outro vídeo" é da #82.
@@ -272,7 +278,7 @@ Feitos na #67 (navegação, [ADR 0020](../decisions/0020-navegacao-biblioteca-in
 - **Sem resultado**, a Biblioteca oferece "Buscar "q" no YouTube" (o painel não mostra esse estado).
 - **Toast depois de Separar** sem "Acompanhar": a tela da música já abre.
 - **`/add` no PC** continua uma página com as duas colunas de antes; o painel sobre a Biblioteca escurecida (com Esc) é da #85.
-- **Avisos do topo no celular** (versão nova, yt-dlp) continuam como faixas, agora só na Biblioteca; o chip "v1.9 disponível" no cabeçalho é da #83.
+- ~~**Avisos do topo no celular** (versão nova, yt-dlp) continuam como faixas, agora só na Biblioteca; o chip "v1.9 disponível" no cabeçalho é da #83.~~ Saíram na #83.
 
 Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-painel-de-led.md)), de propósito:
 
@@ -348,6 +354,14 @@ Feitos na #76 (gerenciar presets, [ADR 0023](../decisions/0023-presets-na-mixage
 - **1g e PC** continuam com as pílulas até a #84 e a #85: o Na Mixagem nas pílulas e os Outros no "Mais · N". O ativo fora das pílulas aparece como "Ativo: …" tracejado (antes, com o ícone de escondido no 1º lugar). O cabeçalho do PC com "Todos · N" e as 3 teclas de 60px é da #85.
 - **PC**: o painel ocupa a coluna Trechos também em "Salvar preset" e no Gerenciar do "Mais"; ‹ Trechos (ou o back do navegador) volta. As faixas recebem o preset ao abrir o editor, e Cancelar devolve o mix de antes; o loop ativo dos Trechos continua valendo enquanto o painel está aberto.
 - **Excluir no PC** confirma com Manter/Excluir (como no painel do PC); no celular, Cancelar/Excluir (como no painel do celular).
+
+Feitos na #83 (Sobre o Stemma, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
+
+- **Aparência** (o seletor de tema da #69) entra como 4ª seção; o painel não tem.
+- **yt-dlp desatualizado no celular** vira um ponto `--offset` no canto do ⓘ (com "· yt-dlp desatualizado" no rótulo); o painel não mostra esse caso fora do Sobre. No PC continua o chip **Atualizar yt-dlp** na topbar.
+- **PC com a topbar atual**: o diálogo abre pelo chip e pelo ⓘ de hoje; a topbar nova (chip de versão sempre à vista) e a barra lateral são da #85.
+- **Legenda do disco** com 5 itens em 2 colunas, como no painel; "Backups" são os do banco.
+- **Notas** com os títulos das seções do release-please (Novidades, Correções) e, com mais de uma versão, o número de cada uma.
 
 Feitos na #92 (tela da música e mixer numa só, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
 

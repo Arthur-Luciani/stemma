@@ -4,6 +4,7 @@ import { getYtDlp, startYtDlpUpdate } from '../../api/endpoints';
 import type { YtDlpStatus } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
+import { ytdlpView } from './status';
 import { UPDATE_CHECK_MS, UPDATE_POLL_MS, UPDATE_STALE_MS } from '../update/hooks';
 
 /**
@@ -38,4 +39,28 @@ export function useStartYtDlpUpdate() {
       void client.invalidateQueries({ queryKey: queryKeys.ytdlp });
     },
   });
+}
+
+/**
+ * Aviso de yt-dlp atrasado (ADR 0016): só quando a atualização diária não instalou uma
+ * versão que saiu há dias (`stale`), e enquanto ela roda. No PC é um chip na topbar; no
+ * celular, um ponto no ⓘ da Biblioteca e o aviso dentro do Sobre (#83).
+ */
+export function useYtDlpNotice() {
+  const { data } = useYtDlp();
+  const start = useStartYtDlpUpdate();
+  const view = data ? ytdlpView(data) : null;
+  const running = view?.kind === 'running';
+  const show =
+    data !== undefined &&
+    data.can_update &&
+    (running || (data.stale && view?.kind === 'available'));
+  return {
+    show,
+    running,
+    canStart: !running && data !== undefined && data.active_jobs === 0 && !start.isPending,
+    start: () => {
+      start.mutate();
+    },
+  };
 }

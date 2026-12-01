@@ -49,17 +49,17 @@ describe('rotas e layout', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('celular: os avisos do topo (versão nova, yt-dlp) saem só na Biblioteca', async () => {
+  it('celular: o chip de versão nova e o ⓘ ficam só no cabeçalho da Biblioteca', async () => {
     server.use(
       http.get('*/api/system/update', () =>
         HttpResponse.json(makeSystemUpdate({ latest_version: '1.5.1', available: true })),
       ),
     );
     const { router } = renderApp('/');
-    expect(await screen.findByText('Stemma v1.5.1 disponível')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'v1.5.1 disponível' })).toBeInTheDocument();
     await router.navigate('/add');
     expect(await screen.findByRole('heading', { name: 'Adicionar' })).toBeInTheDocument();
-    expect(screen.queryByText('Stemma v1.5.1 disponível')).not.toBeInTheDocument();
+    expect(screen.queryByText(/v1.5.1 disponível/)).not.toBeInTheDocument();
   });
 
   it('abre o /ws uma vez', async () => {

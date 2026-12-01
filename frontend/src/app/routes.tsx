@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 
+import { AboutPage } from '../features/about/AboutPage';
 import { AddPage } from '../features/add/AddPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { SessionPage } from '../features/session/SessionPage';
@@ -23,7 +24,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
 
 /**
  * `handle` das rotas: `fullscreen` esconde a linha de pé (pílula) no celular (tela da música); `home` marca
- * a Biblioteca, onde ficam o Adicionar e os avisos do celular (ADR 0020).
+ * a Biblioteca, onde fica o Adicionar do celular (ADR 0020).
  */
 export interface RouteHandle {
   fullscreen?: boolean;
@@ -41,6 +42,8 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <LibraryPage />, handle: { home: true } },
           { path: 'add', element: <AddPage /> },
+          // Sobre o Stemma (#83): tela cheia no celular; no PC vira o diálogo `?sobre=1`.
+          { path: 'sobre', element: <AboutPage />, handle: { fullscreen: true } },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },
           // A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL.
           { path: 'sessions/:id', element: <SessionPage />, handle: { fullscreen: true } },

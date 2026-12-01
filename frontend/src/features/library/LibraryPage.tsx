@@ -17,7 +17,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl';
 import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { useJobs } from '../processing/hooks';
-import { AboutButton } from '../update/UpdateNotice';
+import { AboutLinks } from '../about/AboutEntry';
 import { useMenuItems, type SessionAct } from './actions';
 import {
   FILTERS,
@@ -297,7 +297,7 @@ export function LibraryPage() {
         )}
         {!isDesktop && (
           <span className={styles.about}>
-            <AboutButton />
+            <AboutLinks />
           </span>
         )}
         <label className={styles.search}>

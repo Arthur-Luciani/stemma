@@ -20,6 +20,7 @@ O painel Impresso fecha a questão: a Biblioteca é a tela inicial, e adicionar 
 |---|---|
 | `/` | Biblioteca (busca `?q`, filtro `?f`, ordem `?sort`, ações `?act`) |
 | `/add` | Adicionar (antes Descobrir): busca no YouTube `?q`, escolha `?pick` |
+| `/sobre` | Sobre o Stemma em tela cheia no celular (#83); no PC, redireciona para o diálogo `?sobre=1` |
 | `/sessions` | redireciona para `/` com a mesma query (links e favoritos antigos) |
 | `/sessions/:id` | a tela da música: rascunho, processando, falhou ou o mixer (desde a #92) |
 | `/sessions/:id/mix` | redireciona para `/sessions/:id` com a mesma query (links, favoritos e o bundle antigo do PWA; #92) |
@@ -36,10 +37,10 @@ O `start_url` do PWA continua `/`, e agora abre na Biblioteca. O código do Adic
 - **A barrinha (0017) fica acima da linha.** Empilhamento: safe area → 12 → linha (56) → 8 → barrinha (64) → toast. Isso vem do `--foot-offset` do `AppLayout`, que a barrinha e os toasts leem. A pílula não sobe mais pelo `--player-offset`.
 - **Deitado**, linha e barrinha ficam à direita, com até 420px.
 - **O mixer continua em tela cheia**, sem a linha.
-- **Os avisos do topo** (versão nova, yt-dlp) ficam só na Biblioteca.
+- ~~**Os avisos do topo** (versão nova, yt-dlp) ficam só na Biblioteca.~~ Desde a #83 não há faixas: o cabeçalho da Biblioteca tem o chip "vX disponível" e o ⓘ (com um ponto quando o yt-dlp está atrasado), que abrem o `/sobre`.
 
 ### PC: topbar sem abas
-Logo (vai para `/`) e, à direita: aviso de versão nova, Sobre, yt-dlp, Abrir no celular e **+ Adicionar** (com moldura). O `/add` no PC continua uma página. O painel de duas colunas sobre a Biblioteca escurecida é da #85.
+Logo (vai para `/`) e, à direita: aviso de versão nova, Sobre, yt-dlp, Abrir no celular e **+ Adicionar** (com moldura). O aviso de versão nova e o Sobre abrem o diálogo do Sobre em `?sobre=1` (#83; o back fecha); o `?atualizacao=1` antigo vira `?sobre=1`. O `/add` no PC continua uma página. O painel de duas colunas sobre a Biblioteca escurecida é da #85.
 
 ### Ponte entre Biblioteca e Adicionar
 - **Busca sem resultado** na Biblioteca oferece "Buscar "q" no YouTube" (`/add?q=`).

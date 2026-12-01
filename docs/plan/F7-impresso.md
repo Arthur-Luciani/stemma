@@ -35,8 +35,9 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
    - #92 tela da música e mixer numa só: processando no esqueleto do mixer (depois da #74). Recorte (decidido em 2026-12-01, na issue): `/sessions/:id` é a tela única e `/mix` redireciona; esqueleto do mixer A no processando e na falha (Descartar = excluir; "Escolher outro vídeo" é da #82); rascunho em tela própria; virada no lugar sem tocar sozinho; no PC o cartão da #69 até a #85 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md), [0017](../decisions/0017-player-global.md)).
 5. **Celular em pé, o resto:** #82 "Escolher outro vídeo" e #83 Sobre em tela cheia.
    - #82. Recorte (decidido em 2026-12-01, na issue): `POST /api/sessions/{id}/source` troca o vídeo e põe na fila (só em Falhou; capa, trechos, mix e exports saem; mesmo código); `/add?q=&troca=<id>` com a faixa "Trocando o vídeo de …", artista e título da música e "Trocar e separar", que volta para a música; o botão só no esqueleto do celular, em toda falha (PC, fila e dock com a #85); seção na [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md).
+   - #83. Recorte (decidido em 2026-12-01, na issue): `/sobre` em tela cheia no celular, com Aplicativo, Download do YouTube, Espaço em disco e Aparência (o tema da #69); entra pelo chip "vX disponível" e pelo ⓘ da Biblioteca, e as faixas do topo saem (yt-dlp atrasado = ponto no ⓘ); no PC, o diálogo de duas colunas em `?sobre=1` pela topbar atual; `?atualizacao=1` leva ao Sobre e o `UpdateSheet` sai.
 6. **#84 Celular deitado**: mixer, Trechos e Mixagem com desenho próprio; as outras telas só não podem quebrar.
-7. **#85 PC**: dividir em sub-issues antes de implementar (mixer; Biblioteca com fila e dock; Adicionar em painel; Sobre em diálogo).
+7. **#85 PC**: dividir em sub-issues antes de implementar (mixer; Biblioteca com fila e dock; Adicionar em painel). O Sobre em diálogo já veio com a #83; falta só a topbar nova.
    - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
    - O ▶ de prévia do Adicionar fica de fora até a #79.
 8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar.
@@ -58,7 +59,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #76 gerenciar presets com solo salvo + ADR 0023 (Na Mixagem = Original fixo + 2 em `mixing_slot`, solo no match, mini-barras, `?view=presets` no celular, painel Presets no lugar dos Trechos no PC; ícone e cor da #62 saem) — PR #104
 - [x] #92 tela da música e mixer numa só (`/sessions/:id` única e `/mix` redireciona; esqueleto do mixer A no processando e na falha, com Descartar = excluir; virada no lugar sem autoplay; rascunho próprio; PC com o cartão da #69 até a #85) — PR #110
 - [x] #82 "Escolher outro vídeo" (`POST /source` só em Falhou, `/add?troca=` com volta para a música, só no esqueleto do celular) — PR #111
-- [ ] #83 Sobre em tela cheia / diálogo
+- [x] #83 Sobre em tela cheia / diálogo (`/sobre` no celular, `?sobre=1` no PC, sem faixas no topo, Aparência no fim) — PR #112
 - [ ] #84 celular deitado
 - [ ] #85 PC (sub-issues abertas e implementadas)
 - [ ] #68 movimento

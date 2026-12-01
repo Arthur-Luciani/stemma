@@ -46,13 +46,22 @@ function useActiveJob(sessionId: string) {
   return { job, next, startsIn };
 }
 
-/** Em que etapa a música falhou: a do último job de processamento dela (o dispensado também). */
-function useFailedStage(sessionId: string): 'downloading' | 'separating' {
-  const jobs = useJobs().data ?? [];
-  const failed = jobs
-    .filter((j) => j.kind === 'process' && j.session_id === sessionId && j.state === 'failed')
+/**
+ * Em que etapa a música falhou ou foi cancelada: a do último job de processamento encerrado dela
+ * (o dispensado também). `undefined` enquanto a fila carrega, para não marcar a etapa errada.
+ */
+function useFailedStage(sessionId: string): 'downloading' | 'separating' | undefined {
+  const { data } = useJobs();
+  if (!data) return undefined;
+  const ended = data
+    .filter(
+      (j) =>
+        j.kind === 'process' &&
+        j.session_id === sessionId &&
+        (j.state === 'failed' || j.state === 'cancelled'),
+    )
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  return failed?.stage === 'separating' ? 'separating' : 'downloading';
+  return ended?.stage === 'separating' ? 'separating' : 'downloading';
 }
 
 /**
@@ -188,7 +197,7 @@ function ProgressVisor({ session, mode }: { session: Session; mode: SkeletonMode
     <>
       <div className={mixerStyles.clock}>
         <span className={cx(mixerStyles.now, queued && styles.queued)}>
-          {queued ? t.queued(position ?? 1) : `${String(pct)}%`}
+          {queued ? (position ? t.queued(position) : t.queuedUnknown) : `${String(pct)}%`}
         </span>
         <span className={styles.eta}>
           {preparing ? '' : eta ? (queued ? t.startsIn(eta) : t.remaining(eta)) : ''}
@@ -208,7 +217,7 @@ function FailedVisor({ session }: { session: Session }) {
       <p role="alert" className={styles.failedBox}>
         {session.error_message ?? strings.processing.failedFallback}
       </p>
-      <JobStages failedAt={stage} />
+      <JobStages failedAt={stage} failed />
     </>
   );
 }

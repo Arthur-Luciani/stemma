@@ -24,11 +24,14 @@ export function JobStages({
   job,
   compact,
   failedAt,
+  failed,
   complete,
 }: {
   job?: Job;
   compact?: boolean;
   failedAt?: 'downloading' | 'separating';
+  /** Na falha, mas sem saber ainda a etapa (a fila carregando): as 3 pendentes. */
+  failed?: boolean;
   /** As 3 feitas: a música ficou pronta e o mixer ainda carrega (#92). */
   complete?: boolean;
 }) {
@@ -54,7 +57,7 @@ export function JobStages({
       </div>
     );
   }
-  if (!job || job.state === 'queued') {
+  if (failed || !job || job.state === 'queued') {
     return (
       <div className={cx(styles.stages, compact && styles.compact)}>
         <Step label={strings.processing.downloading} state="todo" />

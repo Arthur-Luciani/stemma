@@ -67,7 +67,7 @@ describe('Tela da música (#92)', () => {
       'process',
     ]);
     // Na fila, a mesma tela vira o esqueleto do mixer.
-    expect(await screen.findByText('1º na fila')).toBeInTheDocument();
+    expect(await screen.findByText(/^(1º na fila|Na fila)$/)).toBeInTheDocument();
   });
 
   it('processando: o esqueleto do mixer, sem tocar no player', async () => {
@@ -174,7 +174,15 @@ describe('Tela da música (#92)', () => {
     await waitFor(() => {
       expect(reprocessed).toBe(true);
     });
-    expect(await screen.findByText('1º na fila')).toBeInTheDocument();
+    expect(await screen.findByText(/^(1º na fila|Na fila)$/)).toBeInTheDocument();
+  });
+
+  it('cancelada na separação: a etapa marcada é a da separação', async () => {
+    const failed = makeSession({ state: 'failed', error_message: 'Processamento cancelado.' });
+    backend(failed, [makeJob({ state: 'cancelled', stage: 'separating' }, failed)]);
+    renderApp(`/sessions/${failed.id}`);
+    expect(await screen.findByText('Baixado')).toBeInTheDocument();
+    expect(screen.getByText('Separando')).toBeInTheDocument();
   });
 
   it('falhou: Descartar confirma, exclui e volta para a Biblioteca', async () => {

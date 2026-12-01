@@ -231,6 +231,7 @@ export const strings = {
     skeleton: {
       presetsLater: 'ficam prontos quando terminar',
       queued: (n: number) => `${String(n)}º na fila`,
+      queuedUnknown: 'Na fila',
       startsIn: (eta: string) => `começa em ${eta}`,
       remaining: (eta: string) => `falta ${eta}`,
       hint: 'Pode voltar para a biblioteca: o progresso segue na pílula.',

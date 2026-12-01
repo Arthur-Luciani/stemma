@@ -9,13 +9,14 @@ import styles from './Transport.module.css';
 interface TransportProps {
   engine: AudioEngine | null;
   /**
-   * `bar`: barra do desktop (início, −5, play 48, +5). `drawer`: gaveta do 1e (play 68).
+   * `pc`: transporte do mixer do PC (#116: −5 e +5 52×48 com borda, play 76×52). `drawer`:
+   * gaveta do 1e (play 68).
    * `simple`: mixer simples (−5 e +5 de 84×80 com borda, play ocupando o resto).
    * `compact`: Trechos e Mixagem (−5 e +5 de 52 com borda, play 72×52).
    * Deitado (#84): `wide`, o mixer (−5 e +5 de 76×56, play ocupando o resto); `slim`, o topo dos
    * Trechos (52×44, play 64×44).
    */
-  variant: 'bar' | 'drawer' | 'simple' | 'compact' | 'wide' | 'slim';
+  variant: 'pc' | 'drawer' | 'simple' | 'compact' | 'wide' | 'slim';
   className?: string;
 }
 
@@ -24,22 +25,10 @@ export function Transport({ engine, variant, className }: TransportProps) {
   const state = usePlaybackState(engine);
   const playing = state === 'playing' || state === 'buffering';
   const disabled = !engine;
-  const simple = variant !== 'bar' && variant !== 'drawer';
+  const simple = variant !== 'drawer';
 
   return (
     <div className={cx(styles.transport, styles[variant], className)}>
-      {variant === 'bar' && (
-        <button
-          type="button"
-          className={styles.skip}
-          aria-label={strings.mixer.toStart}
-          title={strings.mixer.toStart}
-          disabled={disabled}
-          onClick={() => engine?.seek(engine.getLoop()?.a ?? 0)}
-        >
-          <Icon name="skip_previous" />
-        </button>
-      )}
       <button
         type="button"
         className={styles.skip}

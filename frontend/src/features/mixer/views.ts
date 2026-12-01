@@ -22,9 +22,14 @@ export interface MixerViewProps {
   onManagePresets: () => void;
 }
 
-/** Teclas A e B do PC: o mixer que tem a coluna Trechos registra aqui o "Marcar aqui". */
+/**
+ * Teclas A, B, T e L do PC: o mixer que tem a coluna Trechos registra aqui o "Marcar aqui", o
+ * próximo trecho e o liga/desliga do loop.
+ */
 export interface SectionKeys {
   mark: (edge: Edge) => void;
+  next: () => void;
+  toggleLoop: () => void;
 }
 
 /** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */

@@ -38,21 +38,27 @@
   cursor: default;
 }
 
-/* Barra do desktop: ícones 40×40 sem fundo, play 48. */
-.bar .skip {
-  width: 40px;
-  height: 40px;
-  background: transparent;
-  color: var(--ink);
+/* PC (#116, painel): −5 e +5 de 52×48 com borda de tinta, play 76×52. */
+.pc {
+  gap: 10px;
 }
 
-.bar .play {
-  width: 48px;
+.pc .skip {
+  width: 52px;
   height: 48px;
+  border: var(--stroke) solid var(--ink);
+  background: transparent;
+  font-size: 17px;
+  font-weight: 900;
 }
 
-.bar .play span {
-  font-size: 28px;
+.pc .play {
+  width: 76px;
+  height: 52px;
+}
+
+.pc .play span {
+  font-size: 32px;
 }
 
 /* Gaveta do 1e: 52 / 68 / 52. */

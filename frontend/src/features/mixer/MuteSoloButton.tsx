@@ -12,7 +12,8 @@ interface MuteSoloButtonProps {
    * `sm`: 32×32 (desktop). `md`: 44×44 (celular). `lane`: 44×44 com borda de tinta (Mixagem);
    * M ativo em tinta cheia, S em âmbar. `strip`: o `lane` em meia faixa vertical (deitado).
    */
-  size?: 'sm' | 'md' | 'lane' | 'strip';
+  /** `pc`: faixas do mixer do PC (#116): 44px com borda de tinta, M ativo em tinta cheia. */
+  size?: 'sm' | 'md' | 'lane' | 'strip' | 'pc';
 }
 
 /** M ativo = bad (tinta no `lane`); S ativo = solo. */

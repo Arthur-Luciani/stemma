@@ -77,3 +77,22 @@
     color: var(--ink);
   }
 }
+
+/* PC (#116, painel): 44px com borda de tinta; o estado é forma (M em tinta cheia), S em âmbar. */
+.pc {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-color: var(--ink);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.pc.mute.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.pc.solo.active {
+  border-color: var(--ink);
+}

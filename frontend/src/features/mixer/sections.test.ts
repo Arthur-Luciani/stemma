@@ -2,7 +2,9 @@ import { makeSection } from '../../test/fixtures';
 import {
   formatSectionRange,
   formatSectionTime,
+  loopTarget,
   moveEdge,
+  nextSectionIndex,
   newSectionRange,
   sectionAt,
   sortSections,
@@ -56,5 +58,27 @@ describe('trechos: regras puras', () => {
     expect(formatSectionTime(0)).toBe('0:00,0');
     expect(formatSectionTime(59.96)).toBe('1:00,0');
     expect(formatSectionRange(tema)).toBe('0:41–2:10');
+  });
+});
+
+describe('teclas T e L do PC (#116)', () => {
+  const list = sortSections([
+    makeSection({ id: 'intro', start_s: 0, end_s: 41 }),
+    makeSection({ id: 'tema', start_s: 41, end_s: 130 }),
+    makeSection({ id: 'solo', start_s: 241, end_s: 333 }),
+  ]);
+
+  it('T: o seguinte ao ativo, voltando ao 1º; sem ativo, o 1º depois do cursor', () => {
+    expect(nextSectionIndex(list, 'intro', 10)).toBe(1);
+    expect(nextSectionIndex(list, 'solo', 300)).toBe(0);
+    expect(nextSectionIndex(list, null, 50)).toBe(2);
+    expect(nextSectionIndex(list, null, 400)).toBe(0);
+    expect(nextSectionIndex([], null, 0)).toBe(-1);
+  });
+
+  it('L: o trecho sob o cursor sem pular; fora de todos, o último usado', () => {
+    expect(loopTarget(list, 60, 'solo')).toEqual({ section: list[1], seek: false });
+    expect(loopTarget(list, 200, 'solo')).toEqual({ section: list[2], seek: true });
+    expect(loopTarget(list, 200, null)).toBeNull();
   });
 });

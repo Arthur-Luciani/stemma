@@ -284,6 +284,9 @@ export const strings = {
       preparing: 'Preparando o mixer…',
       discard: 'Descartar',
       otherVideo: 'Escolher outro vídeo',
+      /** PC (#116). */
+      sectionsLater: 'Os trechos que você marcar aparecem aqui quando a música ficar pronta.',
+      hintPc: 'Pode voltar para a biblioteca: o progresso segue no dock.',
     },
   },
   stems: {
@@ -355,13 +358,10 @@ export const strings = {
     volume: (stem: string) => `Volume de ${stem}`,
     pan: (stem: string) => `Pan de ${stem}`,
     loading: 'Carregando os stems…',
-    toStart: 'Voltar ao início',
     time: 'Tempo',
     presets: 'Presets',
     preset: {
       custom: 'Personalizado',
-      more: (count: number) => (count > 0 ? `Mais · ${String(count)}` : 'Mais'),
-      morePresets: 'Mais presets',
       save: 'Salvar preset',
       saveAs: 'Salvar como preset',
       manage: 'Gerenciar presets',
@@ -390,6 +390,8 @@ export const strings = {
       pinned: 'Na Mixagem',
       others: 'Outros presets',
       active: 'Ativo',
+      inMixing: 'na Mixagem',
+      activeLower: 'ativo',
       allHint: 'Escolha quais presets aparecem na Mixagem, crie e exclua no Gerenciar.',
       muted: 'mudo',
       silenced: 'calado',
@@ -422,12 +424,18 @@ export const strings = {
     waveform: 'Waveform',
     loadFailed: 'Não deu para carregar os stems desta sessão.',
     shortcuts: [
-      ['Espaço', 'play'],
-      ['← →', '5s'],
-      ['1–4', 'mute'],
+      ['Espaço', 'tocar'],
+      ['← →', '5 s'],
+      ['1–4', 'mutar'],
       ['⇧1–4', 'solo'],
+      ['P', 'próximo preset'],
+      ['T', 'próximo trecho'],
       ['A / B', 'marcar no cursor'],
+      ['L', 'loop'],
     ] as const,
+    /** "criada em 12/11", "criada hoje", "criada ontem"; sem data válida, o "—" de sempre. */
+    createdOn: (date: string) =>
+      date === '—' ? date : /^\d/.test(date) ? `criada em ${date}` : `criada ${date}`,
   },
   sections: {
     title: 'Trechos',

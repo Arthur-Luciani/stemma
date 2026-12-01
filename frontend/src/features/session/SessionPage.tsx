@@ -7,20 +7,17 @@ import { errorMessage } from '../../app/useErrorToast';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { ErrorState } from '../../ui/EmptyState';
-import { Frame } from '../../ui/Frame';
 import { SkeletonList } from '../../ui/Skeleton';
-import { StatusChip } from '../../ui/StatusChip';
 import { TextField } from '../../ui/TextField';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { useToast } from '../../ui/toastContext';
 import { ArtistField } from '../add/ArtistField';
 import { QueueForecast } from '../add/IdentityForm';
 import { MixerScreen } from '../mixer/MixerScreen';
-import { useProcessingJobs } from '../processing/hooks';
-import { ProcessingList } from '../processing/ProcessingList';
-import { usePatchSession, useProcessSession, useOpenedSession, useReprocessSession } from './hooks';
-import { SessionBack, SessionHeader } from './SessionHeader';
+import { usePatchSession, useProcessSession, useOpenedSession } from './hooks';
+import { SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
+import { DesktopSkeleton } from './DesktopSkeleton';
 import { SessionSkeleton } from './SessionSkeleton';
 
 /** Rascunho: confere a identidade e manda separar ("Continuar" da biblioteca). */
@@ -79,44 +76,10 @@ function DraftPanel({ session }: { session: Session }) {
   );
 }
 
-function ActivePanel({ session }: { session: Session }) {
-  const jobs = useProcessingJobs().filter(
-    (job) => job.session_id === session.id && (job.state === 'running' || job.state === 'queued'),
-  );
-  // O job ainda não chegou (fila recém-criada, /api/jobs carregando): o chip diz o estado.
-  if (jobs.length === 0) return <StatusChip state={session.state} progress={session.progress} />;
-  return <ProcessingList jobs={jobs} embedded />;
-}
-
-function FailedPanel({ session }: { session: Session }) {
-  const retry = useReprocessSession();
-  return (
-    <div className={styles.panel}>
-      <p className={styles.failedTitle}>{strings.states.failed}</p>
-      <p role="alert" className={styles.failedBox}>
-        {session.error_message ?? strings.processing.failedFallback}
-      </p>
-      <Button
-        variant="primary"
-        framed
-        size="lg"
-        icon="refresh"
-        block
-        disabled={retry.isPending}
-        onClick={() => {
-          retry.mutate(session.id);
-        }}
-      >
-        {strings.common.retry}
-      </Button>
-    </div>
-  );
-}
-
 /**
  * `/sessions/:id`: a tela da música (#92, ADR 0020). Uma só por música: o rascunho com a
- * identidade e Separar; processando ou com falha, o esqueleto do mixer (no PC, o cartão da #69
- * até a #85); pronta, o mixer. A virada acontece no lugar, pelo `/ws`, sem navegação.
+ * identidade e Separar; processando ou com falha, o esqueleto do mixer (no PC, o do mixer do PC,
+ * #116); pronta, o mixer. A virada acontece no lugar, pelo `/ws`, sem navegação.
  */
 export function SessionPage() {
   const { id = '' } = useParams();
@@ -149,7 +112,7 @@ export function SessionPage() {
 
   if (session.state === 'ready') {
     const fallback = isDesktop ? (
-      <SessionCard session={session} />
+      <DesktopSkeleton session={session} mode="preparing" />
     ) : (
       <SessionSkeleton session={session} mode="preparing" />
     );
@@ -165,37 +128,11 @@ export function SessionPage() {
       </div>
     );
   }
-  if (!isDesktop) {
-    return (
-      <SessionSkeleton
-        key={session.id}
-        session={session}
-        mode={session.state === 'failed' ? 'failed' : 'active'}
-      />
-    );
-  }
-  return <SessionCard session={session} />;
-}
-
-/** PC (até a #85): o cartão com moldura da #69 faz as vezes de esqueleto. */
-function SessionCard({ session }: { session: Session }) {
-  return (
-    <div className={styles.page}>
-      <SessionBack />
-      <Frame tone={session.state === 'failed' ? 'bad' : 'offset'} className={styles.card}>
-        <SessionHeader session={session} showChip={false} showBack={false} />
-        {session.state === 'failed' ? (
-          <FailedPanel session={session} />
-        ) : session.state === 'ready' ? (
-          <p role="status" className={styles.hint}>
-            {strings.session.skeleton.preparing}
-          </p>
-        ) : (
-          <ActivePanel session={session} />
-        )}
-      </Frame>
-      <SourceLink session={session} />
-    </div>
+  const mode = session.state === 'failed' ? 'failed' : 'active';
+  return isDesktop ? (
+    <DesktopSkeleton key={session.id} session={session} mode={mode} />
+  ) : (
+    <SessionSkeleton key={session.id} session={session} mode={mode} />
   );
 }
 

@@ -22,9 +22,10 @@ interface PresetKeysProps {
   pending?: boolean;
   /**
    * `lg`: 92px (mixer A). `md`: 64px (Mixagem). `sm`: 52px em 2×2, nome numa linha (deitado,
-   * #84), com a tecla `extra` ("Todos · N") no 4º lugar.
+   * #84), com a tecla `extra` ("Todos · N") no 4º lugar. `pc`: 60px numa linha, no cabeçalho do
+   * mixer do PC (#116).
    */
-  size?: 'lg' | 'md' | 'sm';
+  size?: 'lg' | 'md' | 'sm' | 'pc';
   /** Tecla que fecha a grade (deitado: "Todos · N"). Fica fora do grupo de rádio. */
   extra?: ReactNode;
   className?: string;
@@ -60,7 +61,7 @@ export function PresetKeys({
       >
         {keys.map((preset) => (
           <li key={preset.id} className={cx(styles.key, styles.pending)}>
-            <PresetBars preset={preset} muted />
+            <PresetBars preset={preset} muted size={size === 'pc' ? 'sm' : undefined} />
             <span className={styles.name}>{preset.name}</span>
           </li>
         ))}
@@ -149,7 +150,7 @@ function PresetRadios({
               onKeyDown(event, index);
             }}
           >
-            <PresetBars preset={preset} size={size === 'sm' ? 'sm' : 'md'} />
+            <PresetBars preset={preset} size={size === 'sm' || size === 'pc' ? 'sm' : 'md'} />
             <span className={styles.name}>{preset.name}</span>
           </button>
         );

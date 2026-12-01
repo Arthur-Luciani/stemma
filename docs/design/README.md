@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca (no PC, com a barra lateral, a tabela e a fila da #114), Adicionar, a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila, a barrinha, o Sobre (#83) e o celular deitado (#84) **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). As outras telas (mixer, presets, export, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca (no PC, com a barra lateral, a tabela e a fila da #114), Adicionar (no PC, em painel, #115), o mixer do PC e o esqueleto dele (#116), a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila, a barrinha, o Sobre (#83) e o celular deitado (#84) **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). O mixer do celular, os presets e o PC também já vieram com as próprias issues (#74, #73, #75, #76, #84, #85); o export ainda só herda tokens, fonte e bordas, e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
@@ -112,7 +112,14 @@ Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de pap
 ### Desktop (1440×900)
 - **Topbar** 60px, sem abas ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): logo 30 + `stemma` (vai para a Biblioteca, `/`); à direita, o **chip de versão sempre à vista** (#114: "vX disponível" com o ponto laranja, "Atualizando…" ou a versão instalada; abre o Sobre), o chip do yt-dlp desatualizado, Abrir no celular, ⓘ e **+ Adicionar** (tinta cheia com moldura, `/add`).
 - **Sobre o Stemma (#83)**, `?sobre=1`, painel "PC · Impresso" (Biblioteca com o Sobre aberto): diálogo de 920px com fundo `--bg`, borda 3px e moldura deslocada; cabeçalho de 64px com o título 28/900 itálico e **Esc ✕**; à esquerda (440px, divisória de 3px) **Aplicativo**; à direita **Download do YouTube**, **Espaço em disco** e **Aparência**. Abre pelo chip "vX disponível" e pelo ⓘ; Esc, ✕, o véu e o back fecham. As seções são as do celular.
-- **Mixer**: cabeçalho (título 26/600 + editar, artista · código · duração · data) e presets em segmented à direita. Gerenciar e Salvar preset (no "Mais · N" e no ícone ao lado) trocam a coluna Trechos pelo **painel Presets** (`?painel=presets`, #76). Transport em barra 64px: início, −5s, play 48px accent, +5s, tempo `1:12.4 / 3:41.0`, chip "Loop · trecho · intervalo ×" quando há trecho ativo (#73), LUFS/dBTP, botão **Exportar** que abre **popover** (formato WAV/MP3, progresso do export atual, lista "Anteriores" com Baixar). Régua de tempo. 4 lanes de 136px: cabeçalho 280px (ponto de cor, nome, M, S, Vol com %, Pan com valor) + waveform na cor do stem (parte já tocada opaca, restante a 35%). Faixa do loop (o trecho ativo) e playhead atravessando as lanes; clicar ou arrastar move só o cursor. **Coluna Trechos** de 340px à direita (#73, [ADR 0022](../decisions/0022-trechos-e-loop.md)): "Trechos" + "+ Novo trecho", a lista (tocar = loop) e, com um trecho ativo, "Ajustar o loop de …" com o lápis e A/B com −0,1 · Marcar aqui · +0,1. Rodapé com dicas de atalho: `Espaço` play · `← →` 5s · `1–4` mute · `⇧1–4` solo · `A / B` marcar no cursor.
+- **Mixer** (#116, painel "Mixer · PC"), uma tela só, sem rolar a página (com a janela baixa, só as faixas rolam):
+  - **cabeçalho** de 104px: ‹ (volta no histórico), capa em LED de 72, título 38/900 itálico + lápis (Editar artista e título) e "artista · ST-### · duração · criada em DD/MM"; à direita, **Personalizado** (tracejado) quando o mix não bate com um preset, as **3 teclas de 60px** do Na Mixagem (mini-barras e nome; a ativa em tinta; a de origem de um Personalizado tracejada), **Todos · N ▾** (popover de 340px com todos os presets, os da Mixagem primeiro e marcados, e **Gerenciar**, que troca a coluna Trechos pelo painel Presets, `?painel=presets`) e **Salvar preset** (só com o mix Personalizado; abre o mesmo painel com o mix atual);
+  - **transporte** de 72px com moldura: −5 e +5 (52×48 com borda), play 76×52, o tempo 40/900 itálico em décimos **com vírgula** (`4:12,0 / 9:35,0`), o chip "Loop · trecho · intervalo ×" com o trecho ativo, LUFS/dBTP e **Exportar ▾** (o popover de sempre);
+  - **régua** de 36px com os tempos e as **marcas numeradas dos trechos** (18×16, o ativo em laranja);
+  - **4 faixas** com cabeçalho de 240px: o quadrado do stem (18, borda e retícula), nome 17/800, **M** e **S** de 44px (M ativo em tinta cheia, S em âmbar), Vol (fader + %) e Pan (slider + valor); faixa muda ou calada pelo solo com hachura e o nome apagado; a onda na cor do stem (tocado cheio, resto apagado). A faixa do loop e o cursor (com a alça laranja em cima) atravessam as faixas; arrastar move só o cursor;
+  - **coluna Trechos** de 340px à direita (#73, [ADR 0022](../decisions/0022-trechos-e-loop.md)) ou o painel Presets (#76, [ADR 0023](../decisions/0023-presets-na-mixagem-e-solo.md));
+  - **rodapé** com os atalhos: Espaço tocar · ← → 5 s · 1–4 mutar · ⇧1–4 solo · **P** próximo preset (Original → 1 → 2 → Original; do Personalizado, a 1ª) · **T** próximo trecho (o loop passa para o seguinte ao ativo; sem ativo, o 1º depois do cursor; no fim, volta ao 1º) · A / B marcar no cursor · **L** loop (desliga; sem loop, liga o trecho sob o cursor sem pular, senão o último usado). Nada dispara em campo de texto nem com um diálogo aberto.
+- **Música processando ou com falha** (#116): o **esqueleto do mixer do PC**, no mesmo lugar: o cabeçalho com as 3 teclas tracejadas ("ficam prontos quando terminar"; vazias na falha); no transporte com moldura, a % grande (ou "2º na fila"), "falta ~X", a barra e **Cancelar separação**; as 3 etapas acima das 4 faixas tracejadas; a coluna Trechos tracejada com o link do vídeo de origem. Na falha, moldura vermelha, "Falhou", o motivo em `--bad-soft` e **Tentar de novo** no transporte, e **Escolher outro vídeo** (#82) e **Descartar** na coluna. Pronta, enquanto o mix carrega, fica em 100% com "Preparando o mixer…" e vira o mixer no lugar, sem tocar sozinho.
 - **Adicionar** (`/add`, #115, painel "Adicionar · PC"): um **painel de 1120×772** com borda de 3px e moldura, sobre a Biblioteca escurecida (a de onde se veio, com o mesmo filtro, sempre na 1ª página e inerte). Cabeçalho de 68px: "Adicionar" 30/900 itálico, a dica "↑↓ escolhe · Enter separa" e **Esc ✕**. Esquerda (600px, divisória de 3px): busca de 48px com o foco ao abrir, "N resultados do YouTube" e a lista (thumb 144×81 com a duração, título e canal; o escolhido em papel com a tarja de tinta de 6px à esquerda). O 1º resultado de toda busca já vem escolhido. Direita: a thumb grande (352×198) com a duração, o título do vídeo, "Confirme artista e título" (22/900 itálico, divisória de 3px em cima), Artista com o chip "Artista · já usado em N sessões" (ponto verde) ou "Artista novo na biblioteca" (tracejado), Título, e embaixo a previsão da fila e **Separar** com moldura e o selo "Enter". Teclado: ↑↓ trocam o escolhido (fora dos campos; num resultado com foco, partem dele), Enter separa (num resultado com foco que não é o escolhido, escolhe ele primeiro); Esc, ✕, o véu e o back fecham. O modo troca (#82) usa o mesmo painel.
 - **Biblioteca** (#114, painel "Biblioteca · PC"): **barra lateral** de 280px (borda direita 3px, até o pé da tela) com "Todas as músicas · N" em tinta cheia e a **barrinha no pé** (24 à esquerda, 20 do pé, 240 de largura); os Repertórios (#77) entram entre os dois. No conteúdo (padding 20/32): "Biblioteca" 38/900 itálico + "N sessões"; busca de 48px (`/` foca) e a ordenação ao lado; pílulas de estado de 40px **todas com a contagem** (`Todas · 18`, ativa em tinta); tabela capa 44 · Música (título 16/800 itálico, artista 13 embaixo) · Código · Estado · Duração · Criada · ação principal (Abrir mixer em tinta cheia; Acompanhar / Continuar / Tentar de novo em papel) + ⋯; cabeçalho de 36px com borda de 3px, linhas de 60px com divisória de 2px. A música que toca na barrinha aparece como **Tocando** (marca laranja). **8 por página** com a paginação centralizada (‹ 1 2 3 ›, teclas de 44px, atual em tinta, e "1–8 de N"); a página fica na URL (`?p=`), volta a 1 ao mudar busca, filtro ou ordenação, e uma página além do fim cai para a última.
 - **Dock de processamento** (#114): recolhido com 340×56 (capa 36, "Separando 62% · falta ~40s", "Artista — Título · N na fila", seta de 44 e barra de 4px na base). A seta abre a **fila** no mesmo canto (400px): cabeçalho "Fila · N" de 52px; a música atual com capa 44, Cancelar, as 3 etapas em lista (marca quadrada: feita em verde, atual pela metade, pendente vazia) e a barra; as próximas com "1º" e **Remover**; a falha com o motivo em vermelho, **Tentar de novo**, **Escolher outro vídeo** e ✕ (descartar); a pronta recente com Abrir mixer; e "Ver em andamento na lista" (`/?f=active`, recolhe a fila).
@@ -281,7 +288,7 @@ Feitos na #69 (linguagem Impresso), de propósito:
 - **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma". O painel não tem seletor; o usuário pediu. Desde a #83 é a seção **Aparência**, no fim.
 - **Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79). O nome, a rota `/add` e a navegação nova vieram com a #67.
 - **Miniatura do YouTube** com borda de tinta no Adicionar; escolhida = contorno laranja de 4px. A capa em LED (#80) fica para as músicas, não para os resultados da busca.
-- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. ~~Ainda não é o esqueleto do mixer.~~ Desde a #92, o celular usa o esqueleto do mixer, e o cartão ficou só no PC (até a #85). "Escolher outro vídeo" é da #82.
+- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. ~~Ainda não é o esqueleto do mixer.~~ Desde a #92, o celular usa o esqueleto do mixer, e o cartão ficou só no PC ~~(até a #85)~~; desde a #116, o PC também tem o esqueleto. "Escolher outro vídeo" é da #82.
 - **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78). As linhas ganharam a capa em LED na #80.
 - ~~**Etapas no dock do PC**: células mais baixas e sem o ✓, para "Separando 62%" caber nos 340px.~~ Desde a #114, a fila do PC tem as etapas em lista.
 - **Mixer, export, presets, update, yt-dlp, disco e QR** só trocaram tokens, fonte, bordas e o cursor: o desenho Impresso deles vem com as issues de cada um.
@@ -307,7 +314,7 @@ Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-paine
   - cabeçalho dos mixers (44; 36 no 1g);
   - fila (`JobCard`, 36);
   - dock recolhido (36).
-- **Mixer do PC com 44px**, e não os 72 do painel: o cabeçalho novo do PC é da #85.
+- ~~**Mixer do PC com 44px**, e não os 72 do painel: o cabeçalho novo do PC é da #85.~~ 72px desde a #116.
 - **Fila e dock**: a capa entra no lugar do ✓ (pronta) e do ! (falhou) e do spinner do dock recolhido; o estado continua no texto e na cor. A pílula do celular mantém o ícone de estado, como no painel.
 - **Sem capa** (vídeo sem thumb, música antiga antes do `covers`): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
 - **Adicionar** continua com a thumb crua do YouTube (resultados da busca), e o **Media Session** (tela de bloqueio) também.
@@ -333,7 +340,7 @@ Feitos na #73 (trechos com nome e loop preciso, [ADR 0022](../decisions/0022-tre
 - **Onda dos Trechos** em tinta como a do mixer A (tocado cheio, resto apagado), com a faixa do loop em laranja a 22% por cima; no painel, a parte dentro do trecho é que fica escura.
 - **Ir para com mais de 4 trechos**: os 3 primeiros e a tecla **"Todos · N"**, que abre um sheet com a lista inteira (`?ir=todos`). O painel só mostra 4.
 - ~~**Deitado**: a tela de Trechos abre com o layout em pé, só sem quebrar; o desenho deitado é da #84.~~ Desde a #84, os Trechos deitados têm desenho próprio.
-- **PC**: só a coluna Trechos e o chip do loop entram agora. A régua com as marcas dos trechos, "Todos · N" dos presets, o cabeçalho de 72px e as teclas T e L são da #85. O dock de processamento fica por cima do pé da coluna, que reserva espaço para ele.
+- **PC**: só a coluna Trechos e o chip do loop entram agora. ~~A régua com as marcas dos trechos, "Todos · N" dos presets, o cabeçalho de 72px e as teclas T e L são da #85.~~ (Vieram com a #116.) O dock de processamento fica por cima do pé da coluna, que reserva espaço para ele.
 - **Tempo das pontas e dos Trechos com vírgula** (`4:01,2`), como no painel; o transporte do PC continua com ponto (`1:12.4`).
 
 Feitos na #75 (Mixagem em tela cheia), de propósito. Recorte da F7, que tem a #75 antes da #76 (Na Mixagem, mini-barras):
@@ -346,7 +353,7 @@ Feitos na #75 (Mixagem em tela cheia), de propósito. Recorte da F7, que tem a #
 - **Saíram do 1e**: a capa e o título da música, Exportar e Editar (estão no ⋯ do mixer A), a onda da gaveta e a dica do fader. O duplo toque no fader continua voltando a 100%.
 - **M ativo em tinta cheia** (e não vermelho, como no 1g e no PC), como no painel: o estado é forma, não cor. O S ativo continua âmbar.
 - **`?view=ajustar` antigo** abre o mixer A.
-- **PC não muda**: o mixer do PC é da #85 e segue com o seletor e o "Mais · N". ~~Deitado também~~ (a Mixagem deitada veio na #84).
+- ~~**PC não muda**: o mixer do PC é da #85 e segue com o seletor e o "Mais · N".~~ Desde a #116, as 3 teclas e "Todos · N". ~~Deitado também~~ (a Mixagem deitada veio na #84).
 
 Feitos na #62 (marca dos presets), de propósito, sem tela no design ainda. **Substituídos na #76** ([ADR 0023](../decisions/0023-presets-na-mixagem-e-solo.md)): ficam como histórico.
 
@@ -368,7 +375,7 @@ Feitos na #76 (gerenciar presets, [ADR 0023](../decisions/0023-presets-na-mixage
 - **"Ouvir com …"** leva o título da música aberta (o editor só se abre pelo mixer); títulos longos cortam com reticências no botão de 120px.
 - **Erro e repetido**: nome repetido mostra "Já existe um preset com esse nome." embaixo do campo (o painel não mostra).
 - **Mini-barras com o volume que se ouve**: o painel desenha só volume e mudo; aqui o stem calado pelo solo de outro também vira traço.
-- **PC** continua com o seletor até a #85 (o 1g, com as pílulas, saiu na #84): o Na Mixagem nas pílulas e os Outros no "Mais · N". O ativo fora das pílulas aparece como "Ativo: …" tracejado (antes, com o ícone de escondido no 1º lugar). O cabeçalho do PC com "Todos · N" e as 3 teclas de 60px é da #85.
+- ~~**PC** continua com o seletor até a #85 (o 1g, com as pílulas, saiu na #84): o Na Mixagem nas pílulas e os Outros no "Mais · N". O ativo fora das pílulas aparece como "Ativo: …" tracejado (antes, com o ícone de escondido no 1º lugar). O cabeçalho do PC com "Todos · N" e as 3 teclas de 60px é da #85.~~ Veio com a #116: o seletor e o "Mais · N" saíram.
 - **PC**: o painel ocupa a coluna Trechos também em "Salvar preset" e no Gerenciar do "Mais"; ‹ Trechos (ou o back do navegador) volta. As faixas recebem o preset ao abrir o editor, e Cancelar devolve o mix de antes; o loop ativo dos Trechos continua valendo enquanto o painel está aberto.
 - **Excluir no PC** confirma com Manter/Excluir (como no painel do PC); no celular, Cancelar/Excluir (como no painel do celular).
 
@@ -389,13 +396,13 @@ Feitos na #92 (tela da música e mixer numa só, [ADR 0020](../decisions/0020-na
 - **Ao ficar pronta**, a tela vira o mixer sem animação (os tracejados se preenchendo são da #68). O mixer espera o play.
 - **Preparando o mixer…**: entre a virada e o mix carregar, o esqueleto fica em 100% com as etapas feitas.
 - **Barrinha** na tela de outra música (processando, falhou, rascunho): ela continua no pé, e a tela encolhe para não cobrir o Cancelar.
-- **PC**: o cartão da #69 continua como esqueleto até a #85 e vira o mixer do PC no lugar.
+- ~~**PC**: o cartão da #69 continua como esqueleto até a #85 e vira o mixer do PC no lugar.~~ Desde a #116, o esqueleto do mixer do PC.
 - ~~**Deitado**: o esqueleto em pé numa coluna de até 420px, centralizada e rolando, até a #84.~~ Desde a #84, a coluna em pé da casca (390px).
 - **‹** volta no histórico (`useGoBack`), como o do Adicionar; antes era um link para `/`.
 
 Feitos na #82 (escolher outro vídeo, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
 
-- **Só no celular**: o cartão do PC ~~, a fila e o dock~~ continua só com Tentar de novo até a #85 (#116). A fila do PC ganhou "Escolher outro vídeo" na #114.
+- ~~**Só no celular**: o cartão do PC, a fila e o dock continuam só com Tentar de novo até a #85.~~ A fila do PC ganhou "Escolher outro vídeo" na #114, e o esqueleto do PC na #116.
 - **Em toda falha** (download, separação, cancelada), não só na do download, como no painel.
 - **A confirmação** vem com o artista e o título da música que falhou (não os do vídeo novo) e diz isso no PC ("Artista e título da música que falhou."). O painel não desenha o modo troca: a faixa "Trocando o vídeo de …" e o botão "Trocar e separar" são daqui.
 - **O vídeo novo leva** a capa em LED, os trechos, o mix e os exports do vídeo antigo (é outra gravação; os tempos não batem). A música fica com o mesmo código.
@@ -434,4 +441,15 @@ Feitos na #115 (Adicionar em painel no PC, sub-issue da #85), de propósito:
 - **Chip do artista** só aparece quando a lista de artistas é a do texto atual (sem "Artista novo" piscando antes de carregar). O rascunho (`/sessions/:id`) continua com o "já usado · N sessões" dentro do campo.
 - **Modo troca** pela fila do PC: "Trocar e separar" volta para onde se estava (a Biblioteca), e não para a tela da música.
 - **Na coluna da direita** as setas rolam o formulário, e não trocam o vídeo.
+
+Feitos na #116 (mixer do PC, sub-issue da #85), de propósito:
+
+- **Pan** continua o slider (o painel alterna 5 posições a cada clique), como na #76 e na #84; por isso Vol e Pan ficam em duas linhas no cabeçalho da faixa.
+- **M e S de 44px** (40×36 no painel), para o alvo de toque.
+- **Lápis de Editar artista e título** continua ao lado do título; o painel não mostra.
+- **Sem o "voltar ao início"** no transporte, como no painel: o T, a lista dos Trechos e o arrastar no cursor fazem esse papel.
+- **Faixas com rolagem** quando a janela é baixa (cada faixa precisa de ~118px para os controles); o resto da tela não rola.
+- **Abaixo de 1180px**: LUFS some, o título desce para 30px, as teclas de preset ficam com 104px e a coluna Trechos com 300px.
+- **O popover "Todos"** leva o foco para dentro ao abrir, e os atalhos do mixer não disparam com ele aberto.
+- **Esqueleto do PC** desenhado aqui (o painel não tem): a estrutura do mixer, com a % e Cancelar no transporte e as ações da falha na coluna Trechos, junto do link do vídeo de origem.
 

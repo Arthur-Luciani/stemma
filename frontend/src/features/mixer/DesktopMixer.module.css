@@ -1,5 +1,6 @@
+/* Mixer do PC (#116, painel "Mixer · PC"): uma tela só, sem rolar a página. */
 .mixer {
-  --lane-header: 280px;
+  --lane-header: 240px;
 
   display: flex;
   flex-direction: column;
@@ -9,19 +10,27 @@
   margin-bottom: -96px;
 }
 
+/* --- Cabeçalho (104px): ‹, capa 72, título; à direita os presets ------------------------- */
 .header {
+  flex: none;
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-4);
-  padding: 20px var(--space-5) var(--space-4);
+  align-items: center;
+  gap: 18px;
+  height: 104px;
+  box-sizing: border-box;
+  padding: 16px 32px 0 20px;
+}
+
+.back {
+  flex: none;
 }
 
 .identity {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  flex: 1;
+  gap: 4px;
 }
 
 .titleRow {
@@ -36,14 +45,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: var(--text-display-tracking);
+  font-size: 38px;
+  line-height: 1;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
 .meta {
-  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -51,84 +66,101 @@
   font-variant-numeric: tabular-nums;
 }
 
-.transport {
+.presets {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 64px;
-  margin: 0 var(--space-5);
-  padding: 0 var(--space-3);
+}
+
+.customTag {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: var(--divider) dashed var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.save {
+  height: 60px;
+  padding: 0 14px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.save:disabled {
   background: var(--paper);
-  border: var(--divider) solid var(--ink);
+  color: var(--ink);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.save:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* --- Transporte (72px, com moldura) ------------------------------------------------------ */
+.transport {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 72px;
+  box-sizing: border-box;
+  margin: 14px calc(32px + var(--offset-shift)) 0 32px;
+  padding: 0 10px;
 }
 
 .time {
-  padding: 0 var(--space-3) 0 var(--space-2);
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ink);
+  margin-left: var(--space-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.now {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
 }
 
 .total {
-  font-size: 15px;
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
   color: var(--muted);
 }
 
-.divider {
-  flex: none;
-  width: 1px;
-  height: 28px;
-  margin: 0 6px;
-  background: var(--faint);
-}
-
-.metrics {
-  flex: none;
-  margin-left: auto;
-}
-
-/* Janela estreita: as métricas saem antes de algo encavalar no transport. */
-@media (max-width: 1180px) {
-  .transport .metrics {
-    display: none;
-  }
-
-  .metrics + .divider {
-    margin-left: auto;
-  }
-}
-
-/* Lanes à esquerda e a coluna Trechos à direita. */
-.body {
+.spacer {
   flex: 1;
-  min-height: 0;
-  display: flex;
-  gap: var(--space-5);
-  padding-right: var(--space-5);
-}
-
-.sections {
-  padding-top: var(--space-4);
-  /* O dock de processamento fica fixo no canto de baixo, sobre a coluna. */
-  padding-bottom: 88px;
 }
 
 .loopChip {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-1);
-  height: 48px;
+  min-width: 0;
+  height: var(--touch-min);
   max-width: 360px;
-  padding: 0 var(--space-1) 0 var(--space-3);
+  padding: 0 0 0 var(--space-3);
   box-sizing: border-box;
   background: color-mix(in srgb, var(--offset) 14%, transparent);
   border: var(--divider) solid var(--offset);
   font-size: 14px;
-  font-weight: var(--text-strong-weight);
+  font-weight: 800;
   color: var(--ink);
 }
 
@@ -143,8 +175,8 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: var(--touch-min);
-  height: var(--touch-min);
+  width: 40px;
+  height: 40px;
   border: none;
   background: none;
   color: var(--ink);
@@ -156,49 +188,82 @@
   outline-offset: 2px;
 }
 
+.metrics {
+  flex: none;
+}
+
+/* Janela estreita: as métricas saem antes de algo encavalar no transporte. */
+@media (max-width: 1180px) {
+  .metrics {
+    display: none;
+  }
+}
+
+/* --- Faixas e a coluna Trechos ---------------------------------------------------------- */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-5);
+  padding: 20px 32px 0;
+}
+
+.sections {
+  width: 340px;
+  flex: none;
+  /* O dock de processamento fica fixo no canto de baixo, sobre a coluna. */
+  padding-bottom: 88px;
+}
+
 .lanesArea {
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) 0 0 var(--space-5);
+  /* Janela baixa: as faixas não encolhem além do cabeçalho delas; a área rola. */
   overflow-y: auto;
 }
 
-/* A régua só cobre a coluna das waveforms (e não encolhe quando falta altura). */
+/* A régua só cobre a coluna das ondas. */
 .ruler {
   flex: none;
-  margin-left: calc(var(--lane-header) + 1px);
+  margin-left: calc(var(--lane-header) + var(--stroke) * 2);
 }
 
 .lanes {
-  flex: none;
+  flex: 1 0 auto;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .lane {
+  flex: 1;
+  min-height: 118px;
   display: flex;
-  height: 136px;
-  flex: none;
   background: var(--paper);
-  border: var(--divider) solid var(--ink);
+  border: var(--stroke) solid var(--ink);
   overflow: hidden;
+}
+
+/* Mudo ou calado: hachura no lugar do papel (estado por forma). */
+.silent {
+  background: var(--hatch), var(--bg);
 }
 
 .laneHeader {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 6px;
   flex: none;
   width: var(--lane-header);
-  padding: 14px var(--space-4);
+  padding: 8px 12px;
   box-sizing: border-box;
-  border-right: var(--divider) solid var(--ink);
+  border-right: var(--stroke) solid var(--ink);
 }
 
 .laneTop {
@@ -207,38 +272,52 @@
   gap: var(--space-2);
 }
 
-.dot {
+/* O quadrado do stem: cor com retícula e borda de tinta; calado, vazio. */
+.chip {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  background-image: var(--halftone);
+}
+
+.silent .chip {
+  background: transparent !important;
 }
 
 .stemName {
   flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--ink);
+}
+
+.silent .stemName {
+  color: var(--muted);
 }
 
 .controlRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .controlLabel {
-  width: 32px;
+  width: 26px;
   font-size: 12px;
   color: var(--muted);
 }
 
 .value {
-  width: 40px;
+  width: 48px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .wave {
@@ -249,11 +328,11 @@
 
 .timeline {
   position: absolute;
-  top: 0;
+  top: var(--space-2);
   bottom: 0;
-  left: calc(var(--lane-header) + 1px);
-  right: 1px;
-  cursor: pointer;
+  left: calc(var(--lane-header) + var(--stroke) * 2);
+  right: var(--stroke);
+  cursor: ew-resize;
   touch-action: none;
   user-select: none;
 }
@@ -262,17 +341,17 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--offset) 22%, transparent);
-  border-inline: var(--divider) solid var(--ink);
+  background: color-mix(in srgb, var(--offset) 16%, transparent);
+  border-inline: var(--stroke) solid var(--ink);
   pointer-events: none;
 }
 
+/* Cursor do Impresso: laranja com contorno de tinta e a alça em cima (painel). */
 .playhead {
   position: absolute;
-  top: 0;
+  top: -12px;
   bottom: 0;
   left: calc(var(--progress, 0) * 100%);
-  /* Cursor do Impresso: laranja com contorno de tinta (não some sobre a faixa da Bateria). */
   width: var(--cursor-w);
   margin-left: calc(var(--cursor-w) / -2);
   background: var(--offset);
@@ -280,25 +359,71 @@
   pointer-events: none;
 }
 
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 18px;
+  height: 12px;
+  box-sizing: border-box;
+  margin-left: -9px;
+  background: var(--offset);
+  border: var(--cursor-outline) solid var(--ink);
+}
+
 .hints {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 4px 18px;
   flex: none;
-  height: 44px;
-  padding: 0 var(--space-5);
-  font-size: 12px;
+  min-height: 40px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .kbd {
-  padding: 2px 6px;
-  background: var(--paper);
+  font-family: var(--font-ui);
+  font-weight: 800;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 
-/* Capa em LED ao lado do título (ADR 0021); o contorno de tinta fica por fora. */
-.cover {
-  align-self: center;
+/* PC estreito (< 1180px): o título precisa de espaço; teclas e rodapé encolhem. */
+@media (max-width: 1179px) {
+  .header {
+    gap: var(--space-3);
+    padding-right: 24px;
+  }
+
+  .title {
+    font-size: 30px;
+  }
+
+  .presets {
+    --preset-key-w: 104px;
+  }
+
+  .save {
+    padding: 0 10px;
+  }
+
+  .transport {
+    margin-left: 24px;
+    margin-right: calc(24px + var(--offset-shift));
+  }
+
+  .body {
+    gap: var(--space-4);
+    padding: 16px 24px 0;
+  }
+
+  .sections {
+    width: 300px;
+  }
+
+  .hints {
+    gap: 2px 12px;
+    font-size: 12px;
+  }
 }

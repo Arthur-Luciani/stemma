@@ -364,7 +364,7 @@ describe('Gerenciar presets', () => {
       const { session } = backend();
       const { router } = await open(`/sessions/${session.id}`, 'Do It', { desktop: true });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
+      await userEvent.click(screen.getByRole('button', { name: /^Todos · \d+$/ }));
       await userEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
       expect(router.state.location.search).toBe('?painel=presets');
       const panel = await screen.findByRole('complementary', { name: 'Presets' });

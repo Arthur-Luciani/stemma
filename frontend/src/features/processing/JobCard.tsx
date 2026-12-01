@@ -15,23 +15,20 @@ import { JobStages } from './JobStages';
 
 interface JobCardProps {
   job: Job;
-  /** Na tela da música, dentro do cartão com moldura: sem borda, % grande e barra com retícula. */
-  embedded?: boolean;
   /** Dentro do sheet: links substituem a entrada do histórico que abriu o sheet. */
   replaceOnNavigate?: boolean;
   /** Na fila: quando a GPU deve chegar neste job (ETA do job da frente). */
   startsInS?: number | null;
 }
 
-function RunningCard({ job, embedded }: JobCardProps) {
+function RunningCard({ job }: JobCardProps) {
   const cancel = useCancelJob();
   const eta = formatEta(job.eta_s);
   const pct = Math.round(job.progress);
   const cancelButton = (
     <Button
-      variant={embedded ? 'danger' : 'ghost'}
-      size={embedded ? 'lg' : 'sm'}
-      block={embedded}
+      variant="ghost"
+      size="sm"
       disabled={cancel.isPending}
       onClick={() => {
         cancel.mutate(job.id);
@@ -40,19 +37,6 @@ function RunningCard({ job, embedded }: JobCardProps) {
       {strings.processing.cancel}
     </Button>
   );
-  if (embedded) {
-    return (
-      <div className={cx(styles.card, styles.running, styles.embedded)}>
-        <div className={styles.big}>
-          <span className={styles.pct}>{`${String(pct)}%`}</span>
-          <span className={styles.bigEta}>{eta ? strings.processing.remaining(eta) : ''}</span>
-        </div>
-        <ProgressBar value={pct} label={strings.processing.progressLabel} size="lg" />
-        <JobStages job={job} />
-        {cancelButton}
-      </div>
-    );
-  }
   return (
     <div className={cx(styles.card, styles.running)}>
       <div className={styles.head}>
@@ -73,12 +57,12 @@ function RunningCard({ job, embedded }: JobCardProps) {
   );
 }
 
-function QueuedCard({ job, embedded, startsInS }: JobCardProps) {
+function QueuedCard({ job, startsInS }: JobCardProps) {
   const cancel = useCancelJob();
   const eta = formatEta(startsInS);
   const name = displayName(job.session);
   return (
-    <div className={cx(styles.card, styles.row, embedded && styles.embedded)}>
+    <div className={cx(styles.card, styles.row)}>
       <span className={styles.position}>{ordinal(job.position ?? 1)}</span>
       <SessionCover session={job.session} size={36} />
       <div className={styles.text}>

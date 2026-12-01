@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -6,11 +6,12 @@ import { formatDb } from '../../lib/format';
 import { Fader } from './Fader';
 import { MetricsBadge } from './MetricsBadge';
 import type { MixPreset } from '../../api/types';
-import { makeDefaultPresets, makePreset } from '../../test/fixtures';
+import { makeDefaultPresets, makeSection } from '../../test/fixtures';
 import { MuteSoloButton } from './MuteSoloButton';
 import { PanControl } from './PanControl';
-import { PresetSelector } from './PresetSelector';
+import { AllPresetsPopover } from './AllPresetsPopover';
 import { rulerTicks, useTimelineGesture } from './timeline';
+import { TimeRuler } from './TimeRuler';
 
 /** Retângulo de 200×40 em (0, 0) para o elemento (o jsdom não faz layout). */
 function stubRect(el: Element) {
@@ -129,7 +130,7 @@ describe('MuteSoloButton', () => {
   });
 });
 
-describe('PresetSelector', () => {
+describe('AllPresetsPopover ("Todos · N" do PC, #116)', () => {
   const presets = makeDefaultPresets();
   const named = (name: string): MixPreset => {
     const found = presets.find((p) => p.name === name);
@@ -137,81 +138,64 @@ describe('PresetSelector', () => {
     return found;
   };
 
-  it('marca o preset ativo e troca com clique e setas', async () => {
-    const onChange = vi.fn<(preset: MixPreset) => void>();
-    render(<PresetSelector presets={presets} value={named('Sem bateria')} onChange={onChange} />);
-    expect(screen.getByRole('radio', { name: 'Sem bateria' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    expect(screen.queryByText('Personalizado')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'Sem voz' }));
-    expect(onChange).toHaveBeenLastCalledWith(named('Sem voz'));
-    screen.getByRole('radio', { name: 'Sem bateria' }).focus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(onChange).toHaveBeenLastCalledWith(named('Original'));
-  });
-
-  it('com mix fora dos presets mostra "Personalizado" e o primeiro recebe o Tab', async () => {
-    render(<PresetSelector presets={presets} value={null} onChange={vi.fn()} />);
-    expect(screen.getByText('Personalizado')).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false'),
-    ).toBe(true);
-    await userEvent.tab();
-    expect(screen.getByRole('radio', { name: 'Original' })).toHaveFocus();
-  });
-
-  it('as pílulas são o Na Mixagem; os Outros ficam atrás do "Mais"', async () => {
-    const onChange = vi.fn<(preset: MixPreset) => void>();
-    render(<PresetSelector presets={presets} value={named('Original')} onChange={onChange} />);
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
-      'Original',
-      'Sem voz',
-      'Sem bateria',
-    ]);
-    await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
-    expect(screen.getByRole('button', { name: 'Mais presets' })).toHaveTextContent('Mais · 2');
-    await userEvent.click(screen.getByRole('button', { name: 'Só voz' }));
-    expect(onChange).toHaveBeenLastCalledWith(named('Só voz'));
-  });
-
-  it('o preset ativo fora das pílulas aparece em texto, e o Mais sempre existe para gerenciar', async () => {
-    const onManage = vi.fn();
+  it('lista todos (os da Mixagem primeiro e marcados); clicar aplica e fecha', async () => {
+    const onApply = vi.fn();
     render(
-      <PresetSelector
+      <AllPresetsPopover
         presets={presets}
-        value={named('Só voz')}
-        onChange={vi.fn()}
-        onManage={onManage}
+        active={named('Sem baixo')}
+        onApply={onApply}
+        onManage={vi.fn()}
       />,
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Ativo: Só voz');
+    await userEvent.click(
+      screen.getByRole('button', { name: `Todos · ${String(presets.length)}` }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Todos os presets' });
+    expect(within(dialog).getAllByRole('listitem')[0]).toHaveTextContent('Original');
     expect(
-      screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false'),
-    ).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
+      within(dialog).getByRole('button', { name: /Original.*na Mixagem/ }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Sem baixo.*ativo/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: /Só voz/ }));
+    expect(onApply).toHaveBeenCalledWith(named('Só voz'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('Gerenciar abre o painel; Esc fecha', async () => {
+    const onManage = vi.fn();
+    render(
+      <AllPresetsPopover presets={presets} active={null} onApply={vi.fn()} onManage={onManage} />,
+    );
+    const trigger = screen.getByRole('button', { name: /Todos/ });
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
     await userEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
-    expect(onManage).toHaveBeenCalledOnce();
+    expect(onManage).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+});
 
-  it('cada preset tem as mini-barras (o que se ouve) e o nome continua sendo o rótulo', () => {
-    const solo = makePreset('Aprendendo bateria com metrônomo', 0, { drums: { solo: true } }, 0);
-    render(<PresetSelector presets={[solo]} value={null} onChange={vi.fn()} />);
-    const radio = screen.getByRole('radio', { name: 'Aprendendo bateria com metrônomo' });
-    const bars = radio.querySelectorAll('[aria-hidden="true"] > span');
-    expect(bars).toHaveLength(4);
-    // Só a bateria em solo: as outras três ficam caladas (traço no pé).
-    expect([...bars].map((b) => b.hasAttribute('data-silent'))).toEqual([true, false, true, true]);
-  });
-
-  it('sem nenhum preset mostra "Personalizado" e a ação de salvar, sem Mais', async () => {
-    const onSave = vi.fn();
-    render(<PresetSelector presets={[]} value={null} onChange={vi.fn()} onSave={onSave} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Personalizado');
-    expect(screen.queryByRole('button', { name: 'Mais presets' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar como preset' }));
-    expect(onSave).toHaveBeenCalledOnce();
+describe('TimeRuler (#116)', () => {
+  it('marca o começo de cada trecho com o número, e o ativo fica destacado', () => {
+    const intro = makeSection({ id: 'i', start_s: 0, end_s: 40 });
+    const solo = makeSection({ id: 's', start_s: 120, end_s: 180 });
+    const { container } = render(
+      <TimeRuler duration={240} sections={[intro, solo]} activeId="s" />,
+    );
+    const marks = [...container.querySelectorAll('span')].filter((el) =>
+      /^\d$/.test(el.textContent),
+    );
+    expect(marks.map((m) => m.textContent)).toEqual(['1', '2']);
+    expect(marks[1]?.getAttribute('style')).toContain('50%');
+    expect(marks[1]?.className).toMatch(/active/);
+    expect(marks[0]?.className).not.toMatch(/active/);
   });
 });
 

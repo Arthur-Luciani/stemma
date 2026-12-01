@@ -150,7 +150,9 @@ describe('Mixer', () => {
       'true',
     );
     expect(screen.getByText('−10.6')).toBeInTheDocument();
-    expect(screen.getByText('ST-042 · 3:41 · hoje', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('ST-042 · 3:41 · criada hoje', { exact: false })).toBeInTheDocument();
+    // Salvar preset só com o mix Personalizado (painel).
+    expect(screen.getByRole('button', { name: 'Salvar preset' })).toBeDisabled();
 
     const vocals = screen.getByRole('region', { name: 'Voz' });
     await userEvent.click(within(vocals).getByRole('button', { name: 'Silenciar Voz' }));
@@ -158,6 +160,7 @@ describe('Mixer', () => {
     expect(
       screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false'),
     ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Salvar preset' })).toBeEnabled();
     await waitFor(() => {
       expect(puts).toHaveLength(1);
     });
@@ -217,6 +220,23 @@ describe('Mixer', () => {
     // O × do chip desliga o loop.
     await userEvent.click(screen.getByRole('button', { name: 'Desligar loop' }));
     expect(player.getSnapshot().engine?.getLoop()).toBeNull();
+
+    // P passa para a próxima das 3 teclas (do Personalizado, a 1ª: Original).
+    await userEvent.keyboard('p');
+    expect(screen.getByRole('radio', { name: 'Original' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard('p');
+    expect(screen.getByRole('radio', { name: 'Sem voz' })).toHaveAttribute('aria-checked', 'true');
+
+    // L religa o último trecho (o cursor está fora dele) e desliga de novo; T liga o seguinte.
+    for (const el of audio.media) el.currentTime = 100;
+    await userEvent.keyboard('l');
+    expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 30 });
+    await userEvent.keyboard('l');
+    expect(player.getSnapshot().engine?.getLoop()).toBeNull();
+    await userEvent.keyboard('t');
+    expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 30 });
+    expect(screen.getByText('Loop · Refrão · 0:10–0:30')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Desligar loop' }));
 
     // Setas num slider mexem nele, não no tempo.
     const fader = screen.getByRole('slider', { name: 'Volume de Baixo' });

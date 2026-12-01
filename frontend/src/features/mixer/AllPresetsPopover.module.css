@@ -1,0 +1,119 @@
+/* "Todos · N" do mixer do PC (#116, painel): tecla tracejada e o popover de 340px. */
+.wrap {
+  position: relative;
+}
+
+.trigger {
+  height: 60px;
+  padding: 0 14px;
+  border: var(--divider) dashed var(--muted);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:focus-visible,
+.manage:focus-visible,
+.row:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.popover {
+  position: absolute;
+  z-index: var(--z-nav);
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 340px;
+  max-height: min(480px, 70dvh);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: var(--offset-shift) var(--offset-shift) 0 var(--ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--ink);
+}
+
+.manage {
+  min-height: var(--touch-min);
+  margin-right: -6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0 6px;
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.on {
+  background: var(--paper);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

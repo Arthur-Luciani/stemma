@@ -1,0 +1,139 @@
+/*
+ * Esqueleto do mixer do PC (#116): a estrutura é a do `DesktopMixer.module.css`; aqui só o que
+ * muda. Tracejado = "ainda não".
+ */
+.later {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.visor {
+  gap: var(--space-4);
+}
+
+.big {
+  flex: none;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.queued {
+  font-size: 28px;
+  white-space: nowrap;
+}
+
+.eta {
+  flex: none;
+  min-width: 120px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bar {
+  flex: 1;
+  min-width: 120px;
+}
+
+.failedTitle {
+  color: var(--bad-text);
+}
+
+.failedBox {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  border: var(--divider) solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.stages {
+  flex: none;
+  margin-left: calc(var(--lane-header) + var(--stroke) * 2);
+  padding-bottom: var(--space-1);
+}
+
+/* Faixas "ainda não": tracejadas, sem onda nem controles. */
+.lane {
+  border-style: dashed;
+  border-color: var(--faint-line);
+  background: transparent;
+}
+
+.laneHeader {
+  border-right-style: dashed;
+  border-right-color: var(--faint-line);
+}
+
+.chip {
+  border-color: var(--faint-line);
+  background: transparent;
+}
+
+.stemName {
+  color: var(--muted);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sideTitle {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--ink);
+}
+
+.source {
+  order: 10;
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.placeholder {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--divider) dashed var(--faint-line);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.failedActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* PC estreito: o título fica com o espaço. */
+@media (max-width: 1179px) {
+  .later {
+    display: none;
+  }
+}

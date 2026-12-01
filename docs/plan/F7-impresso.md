@@ -55,7 +55,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #73 trechos com nome e loop preciso + ADR 0022 (loop = trecho ativo, fora do `PUT /mix`; coluna Trechos no PC; loop sai do 1e e do 1g) — PR #101
 - [x] #75 Mixagem em tela cheia (`?view=mixagem`, gaveta Todos com Na Mixagem / Outros, pan em gaveta, Salvar preset na URL; o 1e saiu) — PR #103
 - [x] #76 gerenciar presets com solo salvo + ADR 0023 (Na Mixagem = Original fixo + 2 em `mixing_slot`, solo no match, mini-barras, `?view=presets` no celular, painel Presets no lugar dos Trechos no PC; ícone e cor da #62 saem) — PR #104
-- [x] #92 tela da música e mixer numa só (`/sessions/:id` única e `/mix` redireciona; esqueleto do mixer A no processando e na falha, com Descartar = excluir; virada no lugar sem autoplay; rascunho próprio; PC com o cartão da #69 até a #85) — PR #PRNUM
+- [x] #92 tela da música e mixer numa só (`/sessions/:id` única e `/mix` redireciona; esqueleto do mixer A no processando e na falha, com Descartar = excluir; virada no lugar sem autoplay; rascunho próprio; PC com o cartão da #69 até a #85) — PR #110
 - [ ] #82 "Escolher outro vídeo"
 - [ ] #83 Sobre em tela cheia / diálogo
 - [ ] #84 celular deitado

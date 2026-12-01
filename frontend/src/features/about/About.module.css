@@ -1,0 +1,490 @@
+/* Sobre o Stemma (#83): tela cheia no celular, diálogo de duas colunas no PC. */
+
+/* --- Celular: /sobre -------------------------------------------------------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-1);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+
+/* --- Seções ------------------------------------------------------------------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.aside {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.card {
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  color: var(--ink);
+}
+
+.appCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-3);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Versão nova: o aplicativo é o elemento principal da tela, com a moldura deslocada. */
+.framed {
+  margin-right: var(--offset-shift);
+  box-shadow: var(--frame);
+}
+
+.appCard p {
+  margin: 0;
+}
+
+.versionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.versionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.version {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tinta escura sobre o laranja nos dois temas (4,78:1 no claro). */
+.badge {
+  flex: none;
+  padding: 3px var(--space-2);
+  background: var(--offset);
+  color: var(--on-offset);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--divider) solid var(--ink);
+}
+
+.notesTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.release {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.releaseVersion {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.releaseSection {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.items {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.warn {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--warn);
+}
+
+.strong {
+  font-weight: 800;
+}
+
+.progress {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--bg);
+  font-weight: 700;
+}
+
+.good,
+.bad {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 10px;
+}
+
+.good {
+  border: var(--stroke) solid var(--good);
+  background: var(--good-soft);
+}
+
+.bad {
+  border: var(--stroke) solid var(--bad);
+  background: var(--bad-soft);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.grow {
+  flex: 1;
+}
+
+/* Download do YouTube */
+.ytdlp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--space-3);
+}
+
+.ytdlpText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ytdlpVersion {
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Espaço em disco: barra dividida e legenda. */
+.diskBar {
+  display: flex;
+  height: 32px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+.diskPart {
+  flex: none;
+  box-sizing: border-box;
+}
+
+.diskPart + .diskPart {
+  border-left: var(--divider) solid var(--ink);
+}
+
+/* Depois da última parte usada vem o livre (papel): uma divisória de tinta. */
+.withFree .diskPart:last-child {
+  border-right: var(--divider) solid var(--ink);
+}
+
+.stems {
+  background: var(--halftone), var(--stem-vocals);
+}
+
+.exports {
+  background: var(--offset);
+}
+
+.backups {
+  background: var(--stem-bass);
+}
+
+.others {
+  background: var(--hatch);
+}
+
+.free {
+  background: var(--paper);
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px var(--space-3);
+  margin: 0;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+
+.legendItem dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.legendItem dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: var(--divider) solid var(--ink);
+}
+
+/* --- PC: diálogo em `?sobre=1` --------------------------------------------- */
+.dialogLayer {
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, calc(100% - var(--offset-shift)));
+  max-height: calc(100dvh - 2 * var(--space-5));
+  background: var(--bg);
+  box-shadow: var(--frame);
+}
+
+.dialogHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 10px 0 28px;
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.dialogTitle {
+  flex: 1;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  color: var(--ink);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.key {
+  padding: 1px 6px;
+  border: var(--divider) solid var(--ink);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.columns {
+  display: flex;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.left {
+  flex: none;
+  width: 440px;
+  box-sizing: border-box;
+  padding: 20px var(--space-5) 20px 28px;
+  border-right: var(--stroke) solid var(--ink);
+}
+
+.right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px 28px 20px var(--space-5);
+}
+
+/* --- Entradas: chip "vX disponível" e ⓘ ------------------------------------- */
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--offset);
+}
+
+/* Alvo de 44px, pílula visível de 32px. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.chipInner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip:focus-visible {
+  outline: none;
+}
+
+.chip:focus-visible .chipInner {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* Celular: no cabeçalho da Biblioteca, o chip é só texto, como no painel. */
+.links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.links .chipInner {
+  padding: 0 10px;
+  border: 0;
+  background: none;
+}
+
+.info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  color: var(--ink);
+}
+
+.info:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -2px;
+}
+
+.infoDot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: var(--divider) solid var(--bg);
+}

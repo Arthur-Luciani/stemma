@@ -18,8 +18,8 @@ Um botão fixo de "Atualizar yt-dlp" no app poluiria a interface com algo que qu
 - **Versão nova**: `GET /api/system/ytdlp` compara a versão instalada (`yt_dlp.version`) com a última do PyPI (`https://pypi.org/pypi/yt-dlp/json`), com cache em memória de 1 h (5 min na falha). O cache é mais curto que o do GitHub (6 h) porque, quando o YouTube quebra, a correção sai rápido. As versões são comparadas como números (`2023.07.06` do pacote = `2023.7.6` do PyPI).
 - **No app não há lugar fixo para o yt-dlp.** A ação aparece onde a falha aparece:
   - o card do job que falhou e o erro da busca mostram "Atualizar yt-dlp" quando o código de erro é típico de yt-dlp velho (`ytdlp_outdated`, `youtube_format_unavailable`) **e** existe versão nova. O botão só atualiza; o "Tentar de novo" de sempre reprocessa;
-  - o aviso "yt-dlp desatualizado" (faixa no celular, chip no desktop) só aparece quando uma versão publicada há mais de 2 dias continua sem instalar, ou seja, quando a tarefa diária está falhando;
-  - a versão instalada aparece numa linha discreta no sheet de atualização do Stemma.
+  - o aviso "yt-dlp desatualizado" (chip no desktop; no celular, desde a #83, um ponto no ⓘ da Biblioteca) só aparece quando uma versão publicada há mais de 2 dias continua sem instalar, ou seja, quando a tarefa diária está falhando;
+  - a versão instalada, o aviso e o Atualizar ficam na seção "Download do YouTube" do **Sobre o Stemma** (#83; antes, uma linha no sheet de atualização).
 - **Atualizar o Stemma não volta o yt-dlp.** Depois de criar o venv da release nova (serviço ainda no ar), o update compara o yt-dlp dela com o da release anterior e, se o anterior for mais novo, instala essa versão exata (`Sync-StemmaYtDlpFloor`). Se falhar, só avisa: a tarefa diária corrige. O rollback usa o venv da release anterior, que não muda.
 
 ## Alternativas descartadas

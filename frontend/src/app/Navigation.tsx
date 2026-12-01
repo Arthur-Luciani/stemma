@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { AboutButton, UpdateChip } from '../features/update/UpdateNotice';
+import { AboutButton, UpdateChip } from '../features/about/AboutEntry';
 import { YtDlpChip } from '../features/ytdlp/YtDlpNotice';
 import { strings } from '../strings';
 import { ButtonLink } from '../ui/Button';

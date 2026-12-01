@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -173,27 +173,6 @@ describe('aviso de yt-dlp atrasado', () => {
     expect(screen.queryByText('yt-dlp desatualizado')).not.toBeInTheDocument();
   });
 
-  it('celular: atrasado há dias mostra a faixa, que atualiza', async () => {
-    serveYtDlp(newer({ stale: true }));
-    let posted = 0;
-    server.use(
-      http.post('*/api/system/ytdlp', () => {
-        posted += 1;
-        return HttpResponse.json(makeUpdateRun({ target_version: '2025.10.22' }), {
-          status: 202,
-        });
-      }),
-    );
-    renderApp('/');
-
-    const text = await screen.findByText('yt-dlp desatualizado');
-    const banner = text.closest('[role="status"]') as HTMLElement;
-    await userEvent.click(within(banner).getByRole('button', { name: 'Atualizar' }));
-
-    expect(await screen.findByText('Atualizando o yt-dlp…')).toBeInTheDocument();
-    expect(posted).toBe(1);
-  });
-
   it('desktop: chip na topbar', async () => {
     serveYtDlp(newer({ stale: true }));
     renderApp('/', { desktop: true });
@@ -215,28 +194,5 @@ describe('ytdlpView', () => {
     expect(suggestsYtDlpUpdate('youtube_format_unavailable')).toBe(true);
     expect(suggestsYtDlpUpdate('video_unavailable')).toBe(false);
     expect(suggestsYtDlpUpdate(null)).toBe(false);
-  });
-});
-
-it('a versão do yt-dlp aparece no sheet de atualização do Stemma', async () => {
-  server.use(
-    http.get('*/api/system/update', () =>
-      HttpResponse.json({
-        current_version: '1.5.0',
-        check: 'ok',
-        checked_at: null,
-        latest_version: '1.5.1',
-        available: true,
-        notes: [],
-        can_update: true,
-        active_jobs: 0,
-        last_run: null,
-      }),
-    ),
-  );
-  renderApp('/sessions?atualizacao=1');
-  const sheet = await screen.findByRole('dialog', { name: 'Sobre o Stemma' });
-  await waitFor(() => {
-    expect(within(sheet).getByText('yt-dlp 2025.07.06')).toBeInTheDocument();
   });
 });

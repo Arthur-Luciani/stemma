@@ -20,7 +20,7 @@ Reescrita do `music-analyzer` sem o inspetor de bateria ([ADR 0001](../decisions
 | F5b Instalador | [F5b-instalador.md](F5b-instalador.md) | F5 | ✅ concluída — PRs #21 e #24 (mergeados), releases v1.4.0 e v1.4.1; rollback pelo `.exe` validado no ensaio da F5c (modo silencioso) |
 | F5c Atualizar pelo app | [F5c-atualizar-pelo-app.md](F5c-atualizar-pelo-app.md) | F5b | ✅ concluída — PR #29 (mergeado); critério com releases reais confirmado (atualizações pelo app até a v1.10.x) |
 | F6 Corte | [F6-corte.md](F6-corte.md) | F5c | ✅ concluída — v2 em uso diário desde a v1.4.x; desligar e arquivar a v1 são ações do usuário fora do repo (passos no Handoff) |
-| F7 UI Impresso | [F7-impresso.md](F7-impresso.md) | F6 | 🟡 em andamento (#69, #67, #80, #74, #73, #75, #76 e #92 mergeados) — release segurada até a UI inteira |
+| F7 UI Impresso | [F7-impresso.md](F7-impresso.md) | F6 | 🟡 em andamento (#69, #67, #80, #74, #73, #75, #76, #92 e #83 mergeados) — release segurada até a UI inteira |
 
 Legenda: ⬜ não iniciada · 🟡 em andamento · ✅ concluída · ⛔ bloqueada
 

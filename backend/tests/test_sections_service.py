@@ -45,6 +45,29 @@ def test_b_ate_o_fim_exato_vale(client: TestClient, service: SectionService) -> 
     assert section.end_s == 100
 
 
+def test_meio_segundo_exato_vale_mesmo_com_o_erro_do_float(
+    client: TestClient, service: SectionService
+) -> None:
+    session_id = _session(client)
+    created = service.create(session_id, SectionCreate(name="Curto", start_s=1.2, end_s=3))
+
+    # 1.7 - 1.2 == 0.4999999999999998 (#105).
+    updated = service.update(session_id, created.id, SectionUpdate(end_s=1.7))
+
+    assert updated.end_s == 1.7
+
+
+def test_b_pode_passar_um_pouco_da_duracao_dos_metadados(
+    client: TestClient, service: SectionService
+) -> None:
+    # O áudio decodificado tem 100,37 s; o yt-dlp disse 100 (#106).
+    session_id = _session(client)
+
+    section = service.create(session_id, SectionCreate(name="Fim", start_s=95, end_s=100.3))
+
+    assert section.end_s == 100.3
+
+
 def test_sem_duracao_nao_limita_o_fim(client: TestClient, service: SectionService) -> None:
     session_id = _session(client, duration_s=None)
 
@@ -58,7 +81,7 @@ def test_sem_duracao_nao_limita_o_fim(client: TestClient, service: SectionServic
     [
         (SectionUpdate(end_s=10.4), "section_too_short"),
         (SectionUpdate(start_s=19.6), "section_too_short"),
-        (SectionUpdate(end_s=100.1), "section_out_of_range"),
+        (SectionUpdate(end_s=101.1), "section_out_of_range"),
     ],
 )
 def test_ajuste_invalido_nao_muda_nada(

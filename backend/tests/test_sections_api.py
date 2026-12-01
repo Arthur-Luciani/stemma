@@ -76,7 +76,7 @@ def test_exclui(client: TestClient) -> None:
     [
         ({"start_s": 10, "end_s": 10.4}, "section_too_short"),
         ({"start_s": 20, "end_s": 10}, "section_too_short"),
-        ({"start_s": 300, "end_s": 354.5}, "section_out_of_range"),
+        ({"start_s": 300, "end_s": 355.1}, "section_out_of_range"),
         ({"name": "   "}, "validation_error"),
         ({"name": "x" * 41}, "validation_error"),
         ({"start_s": -1}, "validation_error"),

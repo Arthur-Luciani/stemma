@@ -44,6 +44,8 @@ export const NEW_PRESET = 'novo';
 export const CURRENT_MIX_PRESET = 'atual';
 /** `?view=mixagem`: a Mixagem no celular em pé (antes `?view=ajustar`, o 1e). */
 export const MIXING_VIEW = 'mixagem';
+/** `?trecho=1`: o diálogo de editar (renomear, excluir) o trecho ativo. */
+export const SECTION_EDIT_PARAM = 'trecho';
 /** `?view=trechos`: a tela de Trechos no celular (o loop só existe nela, ADR 0022). */
 export const SECTIONS_VIEW = 'trechos';
 

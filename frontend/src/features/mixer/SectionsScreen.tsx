@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+
+import { useUrlParam } from '../../app/useUrlParam';
 
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
@@ -10,7 +12,7 @@ import { formatSectionRange, formatSectionTime } from './sections';
 import styles from './SectionsScreen.module.css';
 import { Transport } from './Transport';
 import { useSectionEditor } from './useSectionEditor';
-import type { MixerViewProps } from './views';
+import { SECTION_EDIT_PARAM, type MixerViewProps } from './views';
 
 /**
  * Trechos (`?view=trechos`), no celular: mapa da música, a lista (tocar = loop), o visor com
@@ -35,7 +37,9 @@ export function SectionsScreen({
   const playing = playback === 'playing' || playback === 'buffering';
   const editor = useSectionEditor(session.id, engine, duration);
   const { sections, active } = editor;
-  const [editing, setEditing] = useState(false);
+  // O diálogo de editar o trecho fica na URL: o back do Android o fecha (#109).
+  const [editParam, openEdit, closeEdit] = useUrlParam(SECTION_EDIT_PARAM);
+  const editing = editParam !== null;
 
   return (
     <div ref={root} className={styles.screen}>
@@ -90,7 +94,7 @@ export function SectionsScreen({
                 iconOnly
                 label={strings.sections.edit(active.name)}
                 onClick={() => {
-                  setEditing(true);
+                  openEdit('1');
                 }}
               />
             ) : (
@@ -138,9 +142,7 @@ export function SectionsScreen({
       {editing && active && (
         <SectionDialog
           section={active}
-          onClose={() => {
-            setEditing(false);
-          }}
+          onClose={closeEdit}
           onRename={(name) => {
             editor.rename(active.id, name);
           }}

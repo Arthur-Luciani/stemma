@@ -13,7 +13,8 @@ import type {
 import { player } from '../../audio/player';
 import { stubAudioGlobals } from '../../test/audio';
 import { makeExport, makeMix, makeSection, makeSession } from '../../test/fixtures';
-import { renderApp } from '../../test/render';
+import { queryKeys } from '../../app/queryKeys';
+import { renderApp, testQueryClient } from '../../test/render';
 import { apiError, server } from '../../test/server';
 import { FakeWebSocket } from '../../test/websocket';
 
@@ -607,6 +608,43 @@ describe('Mixer', () => {
       await waitFor(() => {
         expect(sectionCalls.at(-1)).toMatchObject({ method: 'POST', body: { name: 'Trecho 1' } });
       });
+    });
+
+    it('o back do Android fecha o diálogo do trecho sem sair dos Trechos (#109)', async () => {
+      const solo = makeSection({ name: 'Solo', start_s: 10, end_s: 20 });
+      const { session } = fakeBackend({}, [solo]);
+      const { router } = await openSections(session.id);
+
+      await userEvent.click(await screen.findByRole('button', { name: /^Solo, 0:10–0:20/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Renomear ou excluir Solo' }));
+      expect(await screen.findByRole('dialog', { name: 'Trecho' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=trechos&trecho=1');
+
+      act(() => {
+        void router.navigate(-1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(screen.getByRole('heading', { name: 'Trechos' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=trechos');
+      // O loop continua.
+      expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 20 });
+    });
+
+    it('com cache velho, o editor mostra o que o servidor tem (#107)', async () => {
+      const atual = makeSection({ name: 'Ponte', start_s: 60, end_s: 80 });
+      const { session } = fakeBackend({}, [atual]);
+      const client = testQueryClient();
+      // Lista de antes, de outra tela ou de outro aparelho: o trecho já foi excluído no servidor.
+      client.setQueryData(queryKeys.sections(session.id), [
+        makeSection({ name: 'Excluído', start_s: 5, end_s: 9 }),
+      ]);
+      renderApp(`/sessions/${session.id}/mix?view=trechos`, { client });
+      await screen.findByRole('heading', { name: 'Trechos' });
+
+      expect(await screen.findByRole('button', { name: /^Ponte, 1:00–1:20/ })).toBeInTheDocument();
+      expect(screen.queryByText('Excluído')).not.toBeInTheDocument();
     });
 
     it('erro ao salvar avisa e volta para o que o servidor tem', async () => {

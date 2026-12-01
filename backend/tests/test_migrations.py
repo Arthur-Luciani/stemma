@@ -227,7 +227,7 @@ def test_0008_converte_o_loop_salvo_em_trecho(settings: Settings) -> None:
     engine = make_engine(settings.database_url)
     try:
         with engine.begin() as conn:
-            for n in (1, 2):
+            for n in (1, 2, 3):
                 conn.execute(
                     text(
                         "INSERT INTO sessions (id, code, source_url, artist, title, artist_key,"
@@ -237,30 +237,38 @@ def test_0008_converte_o_loop_salvo_em_trecho(settings: Settings) -> None:
                         " '2026-11-30 00:00:00', '2026-11-30 00:00:00')"
                     )
                 )
-            # Só a primeira tem loop; a segunda tem mix sem loop.
+            # A primeira tem loop; a segunda tem mix sem loop; a terceira, um loop curto demais.
             conn.execute(
                 text(
                     "INSERT INTO mix_states (session_id, stems, loop_a_s, loop_b_s, updated_at)"
                     " VALUES ('00000000000000000000000000000001', '{}', 12.5, 30,"
                     " '2026-11-30 00:00:00'), ('00000000000000000000000000000002', '{}', NULL,"
-                    " NULL, '2026-11-30 00:00:00')"
+                    " NULL, '2026-11-30 00:00:00'), ('00000000000000000000000000000003', '{}',"
+                    " 10.0, 10.3, '2026-11-30 00:00:00')"
                 )
             )
         command.upgrade(config, "head")
         with engine.connect() as conn:
+            # O loop curto ganha o mínimo de 0,5 s (#108).
             assert conn.execute(
-                text("SELECT session_id, name, start_s, end_s FROM session_sections")
-            ).all() == [("00000000000000000000000000000001", "Loop salvo", 12.5, 30)]
+                text(
+                    "SELECT session_id, name, start_s, end_s FROM session_sections"
+                    " ORDER BY session_id"
+                )
+            ).all() == [
+                ("00000000000000000000000000000001", "Loop salvo", 12.5, 30),
+                ("00000000000000000000000000000003", "Loop salvo", 10.0, 10.5),
+            ]
             columns = {row[1] for row in conn.execute(text("PRAGMA table_info(mix_states)"))}
             assert {"loop_a_s", "loop_b_s"}.isdisjoint(columns)
-            assert conn.execute(text("SELECT count(*) FROM mix_states")).scalar() == 2
+            assert conn.execute(text("SELECT count(*) FROM mix_states")).scalar() == 3
         command.downgrade(config, "0007")
         with engine.connect() as conn:
             columns = {row[1] for row in conn.execute(text("PRAGMA table_info(mix_states)"))}
             assert {"loop_a_s", "loop_b_s"} <= columns
             tables = {row[0] for row in conn.execute(text("SELECT name FROM sqlite_master"))}
             assert "session_sections" not in tables
-            assert conn.execute(text("SELECT count(*) FROM mix_states")).scalar() == 2
+            assert conn.execute(text("SELECT count(*) FROM mix_states")).scalar() == 3
     finally:
         engine.dispose()
 

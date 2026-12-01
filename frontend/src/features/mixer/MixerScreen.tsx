@@ -11,6 +11,7 @@ import { ExportSheet } from './ExportPanel';
 import { useAudioEngine, usePeaks } from './hooks';
 import styles from './MixerScreen.module.css';
 import { MixingScreen } from './MixingScreen';
+import { nextPinnedPreset } from './presets';
 import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
 import { SectionsScreen } from './SectionsScreen';
@@ -49,7 +50,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   const { engine, error } = useAudioEngine(session.id);
   const peaks = usePeaks(session.id);
   const mixer = useMixer(session.id, engine);
-  const { state, dispatch } = mixer;
+  const { state, dispatch, presets, preset } = mixer;
   // A e B marcam no trecho ativo da coluna Trechos (PC), que registra o "Marcar aqui" aqui.
   const sectionKeys = useRef<SectionKeys | null>(null);
 
@@ -72,9 +73,20 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         case 'markB':
           sectionKeys.current?.mark('b');
           break;
+        case 'nextSection':
+          sectionKeys.current?.next();
+          break;
+        case 'loop':
+          sectionKeys.current?.toggleLoop();
+          break;
+        case 'nextPreset': {
+          const next = nextPinnedPreset(presets, preset);
+          if (next) dispatch({ type: 'preset', preset: next });
+          break;
+        }
       }
     },
-    [engine, dispatch],
+    [engine, dispatch, presets, preset],
   );
   useMixerShortcuts(isDesktop && state !== null, onShortcut);
 

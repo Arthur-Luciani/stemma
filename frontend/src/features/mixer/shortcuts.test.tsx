@@ -26,6 +26,9 @@ describe('keyToAction', () => {
     });
     expect(keyToAction(key('KeyA', 'a'))).toEqual({ type: 'markA' });
     expect(keyToAction(key('KeyB', 'B', { shiftKey: true }))).toEqual({ type: 'markB' });
+    expect(keyToAction(key('KeyP', 'p'))).toEqual({ type: 'nextPreset' });
+    expect(keyToAction(key('KeyT', 't'))).toEqual({ type: 'nextSection' });
+    expect(keyToAction(key('KeyL', 'l'))).toEqual({ type: 'loop' });
   });
 
   it('ignora modificadores do sistema e teclas sem atalho', () => {
@@ -33,6 +36,7 @@ describe('keyToAction', () => {
     expect(keyToAction(key('Digit1', '1', { metaKey: true }))).toBeNull();
     expect(keyToAction(key('Digit5', '5'))).toBeNull();
     expect(keyToAction(key('KeyC', 'c'))).toBeNull();
+    expect(keyToAction(key('KeyP', 'p', { ctrlKey: true }))).toBeNull();
   });
 });
 

@@ -18,12 +18,16 @@ export type ShortcutAction =
   | { type: 'mute'; stem: Stem }
   | { type: 'solo'; stem: Stem }
   | { type: 'markA' }
-  | { type: 'markB' };
+  | { type: 'markB' }
+  | { type: 'nextPreset' }
+  | { type: 'nextSection' }
+  | { type: 'loop' };
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 
 /**
- * Atalhos do desktop: Espaço play · ← → 5 s · 1–4 mute · ⇧1–4 solo · A/B marcam o loop.
+ * Atalhos do desktop: Espaço play · ← → 5 s · 1–4 mute · ⇧1–4 solo · A/B marcam o loop · P próximo
+ * preset · T próximo trecho · L liga/desliga o loop (#116).
  * Usa `code` nos dígitos e letras: com Shift, `key` vira `!` (e muda com o layout do teclado).
  */
 export function keyToAction(event: KeyLike): ShortcutAction | null {
@@ -38,6 +42,9 @@ export function keyToAction(event: KeyLike): ShortcutAction | null {
   }
   if (event.code === 'KeyA') return { type: 'markA' };
   if (event.code === 'KeyB') return { type: 'markB' };
+  if (event.code === 'KeyP') return { type: 'nextPreset' };
+  if (event.code === 'KeyT') return { type: 'nextSection' };
+  if (event.code === 'KeyL') return { type: 'loop' };
   return null;
 }
 

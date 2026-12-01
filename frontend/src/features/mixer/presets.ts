@@ -105,6 +105,19 @@ export function mixingPresets(presets: readonly MixPreset[]): MixingPresets {
   return { original, picked, pinned, others: presets.filter((p) => !ids.has(p.id)) };
 }
 
+/**
+ * Tecla P do PC (#116): o próximo entre as 3 teclas (Original → 1 → 2 → Original). Fora delas
+ * (Personalizado ou um dos Outros), a 1ª. `null` sem teclas.
+ */
+export function nextPinnedPreset(
+  presets: readonly MixPreset[],
+  current: MixPreset | null,
+): MixPreset | null {
+  const { pinned } = mixingPresets(presets);
+  const index = current ? pinned.findIndex((p) => p.id === current.id) : -1;
+  return pinned[index < 0 ? 0 : (index + 1) % pinned.length] ?? null;
+}
+
 export const isOriginal = (preset: Pick<MixPreset, 'mixing_slot'>): boolean =>
   preset.mixing_slot === ORIGINAL_SLOT;
 

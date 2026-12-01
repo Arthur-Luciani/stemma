@@ -14,14 +14,6 @@
   padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
 }
 
-/* Na tela da música o cartão com moldura já tem a borda. */
-.embedded,
-.row.embedded {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 .head {
   display: flex;
   align-items: center;
@@ -96,32 +88,6 @@
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
-}
-
-/* Tela da música: % grande no lugar do tempo. */
-.big {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.pct {
-  font-size: var(--text-num-lg-size);
-  line-height: 0.86;
-  font-weight: 900;
-  font-style: italic;
-  font-stretch: var(--wide);
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.bigEta {
-  font-size: 16px;
-  font-weight: var(--text-strong-weight);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .position {

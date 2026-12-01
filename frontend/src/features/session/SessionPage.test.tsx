@@ -251,12 +251,53 @@ describe('Tela da música (#92)', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('PC: o cartão da #69 faz as vezes de esqueleto', async () => {
-    const job = makeJob({ progress: 30 }, { title: 'Basket Case' });
-    backend(job.session, [job]);
-    renderApp(`/sessions/${job.session_id}`, { desktop: true });
-    expect(await screen.findByText('Separando 30%')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+  describe('PC: o esqueleto do mixer do PC (#116)', () => {
+    it('processando: % grande, Cancelar no transporte, etapas e faixas tracejadas', async () => {
+      const job = makeJob({ progress: 30, eta_s: 40 }, { title: 'Basket Case' });
+      const calls = backend(job.session, [job]);
+      renderApp(`/sessions/${job.session_id}`, { desktop: true });
+      expect(await screen.findByText('30%')).toBeInTheDocument();
+      expect(screen.getByText('falta ~40s')).toBeInTheDocument();
+      expect(screen.getByText('Separando 30%')).toBeInTheDocument();
+      for (const name of ['Voz', 'Bateria', 'Baixo', 'Outros'])
+        expect(screen.getByRole('region', { name })).toBeInTheDocument();
+      expect(screen.getByRole('complementary', { name: 'Trechos' })).toHaveTextContent(
+        'aparecem aqui quando a música ficar pronta',
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar separação' }));
+      await waitFor(() => {
+        expect(calls).toContain(`cancel ${job.id}`);
+      });
+    });
+
+    it('na fila: a posição no lugar da %', async () => {
+      const job = makeJob(
+        { state: 'queued', stage: null, position: 2, progress: 0 },
+        { state: 'queued', title: 'Tom Sawyer' },
+      );
+      backend(job.session, [job]);
+      renderApp(`/sessions/${job.session_id}`, { desktop: true });
+      expect(await screen.findByText('2º na fila')).toBeInTheDocument();
+    });
+
+    it('com falha: o motivo, Tentar de novo, Escolher outro vídeo e Descartar', async () => {
+      const failed = makeSession({
+        state: 'failed',
+        title: 'Echoes',
+        artist: 'Pink Floyd',
+        error_message: 'O YouTube pediu login para este vídeo.',
+      });
+      backend(failed, [makeJob({ state: 'failed', stage: 'downloading' }, failed)]);
+      const { router } = renderApp(`/sessions/${failed.id}`, { desktop: true });
+      expect(await screen.findByRole('alert')).toHaveTextContent('O YouTube pediu login');
+      expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Escolher outro vídeo' }).getAttribute('href'),
+      ).toContain(`troca=${failed.id}`);
+      await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?descartar=1');
+    });
   });
 
   it('/sessions/:id/mix (link antigo) redireciona mantendo a query', async () => {

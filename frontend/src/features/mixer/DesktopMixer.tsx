@@ -1,23 +1,29 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import type { MixPreset } from '../../api/types';
+import { useGoBack } from '../../app/useGoBack';
 import { useUrlParam } from '../../app/useUrlParam';
 import { STEMS, stemColorVar } from '../../audio/stems';
-import { formatClock, formatDuration, formatShortDate } from '../../lib/format';
+import { formatDuration, formatShortDate } from '../../lib/format';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { cx } from '../../ui/cx';
+import { Frame } from '../../ui/Frame';
 import { Icon } from '../../ui/Icon';
 import { SessionCover } from '../session/SessionCover';
+import { AllPresetsPopover } from './AllPresetsPopover';
 import styles from './DesktopMixer.module.css';
 import { ExportPopover } from './ExportPanel';
 import { Fader } from './Fader';
 import { usePlayhead } from './hooks';
 import { MetricsBadge } from './MetricsBadge';
-import { MuteSoloButton } from './MuteSoloButton';
 import { formatPan } from './mixState';
+import { MuteSoloButton } from './MuteSoloButton';
 import { PanControl } from './PanControl';
-import { PresetSelector } from './PresetSelector';
+import { PresetKeys } from './PresetKeys';
+import { mixingPresets } from './presets';
 import { PresetsPanel } from './PresetsPanel';
-import { formatSectionRange } from './sections';
+import { formatSectionRange, formatSectionTime } from './sections';
 import { SectionsPanel } from './SectionsPanel';
 import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
@@ -33,8 +39,11 @@ import {
 import { Waveform } from './Waveform';
 
 /**
- * Mixer do desktop (1440×900): cabeçalho, transport, régua, 4 lanes, a coluna Trechos (ou o
- * painel Presets, `?painel=presets`, ADR 0023) e dicas de atalho. O loop é o trecho ativo na coluna (ADR 0022); arrastar nas lanes move só o cursor.
+ * Mixer do PC (#116, painel "Mixer · PC"), numa tela só: cabeçalho com as 3 teclas do Na
+ * Mixagem, "Todos · N" e Salvar preset; transporte com moldura (tempo em décimos, loop, LUFS,
+ * Exportar); a régua com os trechos; as 4 faixas; a coluna Trechos (ou o painel Presets,
+ * `?painel=presets`, ADR 0023) e o rodapé com os atalhos. O loop é o trecho ativo da coluna
+ * (ADR 0022); arrastar nas faixas move só o cursor.
  */
 export function DesktopMixer({
   session,
@@ -52,9 +61,18 @@ export function DesktopMixer({
 }: MixerViewProps & { sectionKeysRef: { current: SectionKeys | null } }) {
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
-  usePlayhead(engine, root, time);
+  usePlayhead(engine, root, time, formatSectionTime);
+  const goBack = useGoBack('/');
 
   const { state, presets, preset, dispatch } = mixer;
+  const keys = mixingPresets(presets).pinned;
+  // Tecla de origem do Personalizado: a do último preset aplicado (tracejada), como na Mixagem.
+  const [origin, setOrigin] = useState<MixPreset | null>(preset);
+  if (preset !== null && preset.id !== origin?.id) setOrigin(preset);
+  const apply = (p: MixPreset) => {
+    dispatch({ type: 'preset', preset: p });
+  };
+
   const [panel] = useUrlParam(PANEL_PARAM);
   const editor = useSectionEditor(session.id, engine, duration);
   const { active } = editor;
@@ -71,18 +89,29 @@ export function DesktopMixer({
     },
   });
 
-  const mark = editor.mark;
+  const { mark, next, toggleLoop } = editor;
   useEffect(() => {
-    sectionKeysRef.current = { mark };
+    sectionKeysRef.current = { mark, next, toggleLoop };
     return () => {
       sectionKeysRef.current = null;
     };
-  }, [sectionKeysRef, mark]);
+  }, [sectionKeysRef, mark, next, toggleLoop]);
+
+  const custom = preset === null;
+  const anySolo = STEMS.some((stem) => state.stems[stem].solo);
 
   return (
     <div ref={root} className={styles.mixer}>
       <header className={styles.header}>
-        <SessionCover session={session} size={44} className={styles.cover} />
+        <Button
+          variant="ghost"
+          icon="chevron_left"
+          iconOnly
+          label={strings.mixer.back}
+          className={styles.back}
+          onClick={goBack}
+        />
+        <SessionCover session={session} size={72} />
         <div className={styles.identity}>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{session.title}</h1>
@@ -101,49 +130,57 @@ export function DesktopMixer({
               {[
                 session.code,
                 formatDuration(session.duration_s),
-                formatShortDate(session.created_at),
+                strings.mixer.createdOn(formatShortDate(session.created_at)),
               ].join(' · ')}
             </span>
           </div>
         </div>
-        <PresetSelector
-          onSave={onSavePreset}
-          onManage={onManagePresets}
-          presets={presets}
-          value={preset}
-          onChange={(p) => {
-            dispatch({ type: 'preset', preset: p });
-          }}
-        />
+        <div className={styles.presets}>
+          {custom && (
+            <span role="status" className={styles.customTag}>
+              {strings.mixer.preset.custom}
+            </span>
+          )}
+          <PresetKeys size="pc" keys={keys} value={preset} origin={origin} onChange={apply} />
+          <AllPresetsPopover
+            presets={presets}
+            active={preset}
+            onApply={apply}
+            onManage={onManagePresets}
+          />
+          {/* Como no painel: salvar faz sentido com o mix Personalizado. */}
+          <button type="button" className={styles.save} disabled={!custom} onClick={onSavePreset}>
+            {strings.mixer.preset.save}
+          </button>
+        </div>
       </header>
 
-      <div className={styles.transport}>
-        <Transport engine={engine} variant="bar" />
+      <Frame className={styles.transport}>
+        <Transport engine={engine} variant="pc" />
         <div className={styles.time} aria-label={strings.mixer.time}>
-          <span ref={time}>{formatClock(0)}</span>
-          <span className={styles.total}> / {formatClock(duration)}</span>
+          <span ref={time} className={styles.now}>
+            {formatSectionTime(0)}
+          </span>
+          <span className={styles.total}> / {formatSectionTime(duration)}</span>
         </div>
+        <span className={styles.spacer} />
         {active && (
-          <>
-            <span className={styles.divider} />
-            <span className={styles.loopChip}>
-              <span className={styles.loopText}>
-                {strings.sections.chip(active.name, formatSectionRange(active))}
-              </span>
-              <button
-                type="button"
-                className={styles.loopOff}
-                aria-label={strings.sections.loopOff}
-                title={strings.sections.loopOff}
-                onClick={editor.deactivate}
-              >
-                <Icon name="close" size={20} />
-              </button>
+          <span className={styles.loopChip}>
+            <span className={styles.loopText}>
+              {strings.sections.chip(active.name, formatSectionRange(active))}
             </span>
-          </>
+            <button
+              type="button"
+              className={styles.loopOff}
+              aria-label={strings.sections.loopOff}
+              title={strings.sections.loopOff}
+              onClick={editor.deactivate}
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </span>
         )}
         <MetricsBadge metrics={session.metrics} className={styles.metrics} />
-        <span className={styles.divider} />
         <ExportPopover
           session={session}
           mixer={mixer}
@@ -151,24 +188,44 @@ export function DesktopMixer({
           onOpen={onOpenExport}
           onClose={onCloseExport}
         />
-      </div>
+      </Frame>
 
       <div className={styles.body}>
         <div className={styles.lanesArea}>
-          <TimeRuler duration={duration} className={styles.ruler} />
+          <TimeRuler
+            duration={duration}
+            sections={editor.sections ?? []}
+            activeId={active?.id ?? null}
+            className={styles.ruler}
+          />
           <div className={styles.lanes}>
             {STEMS.map((stem) => {
               const control = state.stems[stem];
               const name = stemLabel(stem);
+              // Mudo ou calado pelo solo de outro: hachura e nome apagado (forma, não só cor).
+              const silent = control.mute || (anySolo && !control.solo);
+              // Como na Mixagem: "calado" só pelo solo de outro (fader em 0 continua "0%").
+              const value = control.mute
+                ? strings.mixer.mixing.muted
+                : silent
+                  ? strings.mixer.mixing.silenced
+                  : `${String(control.volume)}%`;
               return (
-                <section key={stem} className={styles.lane} aria-label={name}>
+                <section
+                  key={stem}
+                  className={cx(styles.lane, silent && styles.silent)}
+                  aria-label={name}
+                >
                   <div className={styles.laneHeader}>
                     <div className={styles.laneTop}>
-                      <span className={styles.dot} style={{ background: stemColorVar(stem) }} />
+                      <span
+                        className={styles.chip}
+                        style={{ backgroundColor: stemColorVar(stem) }}
+                      />
                       <h2 className={styles.stemName}>{name}</h2>
                       <MuteSoloButton
                         kind="mute"
-                        size="sm"
+                        size="pc"
                         stem={name}
                         active={control.mute}
                         onToggle={() => {
@@ -177,7 +234,7 @@ export function DesktopMixer({
                       />
                       <MuteSoloButton
                         kind="solo"
-                        size="sm"
+                        size="pc"
                         stem={name}
                         active={control.solo}
                         onToggle={() => {
@@ -191,19 +248,19 @@ export function DesktopMixer({
                         value={control.volume}
                         label={strings.mixer.volume(name)}
                         color={stemColorVar(stem)}
-                        onChange={(value) => {
-                          dispatch({ type: 'volume', stem, value });
+                        onChange={(v) => {
+                          dispatch({ type: 'volume', stem, value: v });
                         }}
                       />
-                      <span className={styles.value}>{control.volume}%</span>
+                      <span className={styles.value}>{value}</span>
                     </div>
                     <div className={styles.controlRow}>
                       <span className={styles.controlLabel}>{strings.mixer.panShort}</span>
                       <PanControl
                         value={control.pan}
                         label={strings.mixer.pan(name)}
-                        onChange={(value) => {
-                          dispatch({ type: 'pan', stem, value });
+                        onChange={(v) => {
+                          dispatch({ type: 'pan', stem, value: v });
                         }}
                       />
                       <span className={styles.value}>{formatPan(control.pan)}</span>
@@ -213,7 +270,7 @@ export function DesktopMixer({
                     className={styles.wave}
                     tone={stem}
                     peaks={peaks[stem]?.peaks}
-                    muted={control.mute}
+                    muted={silent}
                     duration={duration}
                     playhead={false}
                   />
@@ -234,6 +291,13 @@ export function DesktopMixer({
               <div className={styles.playhead} />
             </div>
           </div>
+          <footer className={styles.hints}>
+            {strings.mixer.shortcuts.map(([k, action]) => (
+              <span key={k}>
+                <kbd className={styles.kbd}>{k}</kbd> {action}
+              </span>
+            ))}
+          </footer>
         </div>
         {panel === PRESETS_PANEL ? (
           <PresetsPanel
@@ -246,14 +310,6 @@ export function DesktopMixer({
           <SectionsPanel editor={editor} className={styles.sections} />
         )}
       </div>
-
-      <footer className={styles.hints}>
-        {strings.mixer.shortcuts.map(([keys, action]) => (
-          <span key={keys}>
-            <kbd className={styles.kbd}>{keys}</kbd> {action}
-          </span>
-        ))}
-      </footer>
     </div>
   );
 }

@@ -10,7 +10,9 @@ import { strings } from '../../strings';
 import {
   EDGE_LABEL,
   formatSectionTime,
+  loopTarget,
   moveEdge,
+  nextSectionIndex,
   newSectionRange,
   sectionAt,
   sortSections,
@@ -41,6 +43,10 @@ export interface SectionEditor {
   toggle: (id: string) => void;
   /** Desliga o loop (nenhum trecho ativo). */
   deactivate: () => void;
+  /** Tecla T (PC): o loop passa para o trecho seguinte (`nextSectionIndex`). */
+  next: () => void;
+  /** Tecla L (PC): desliga o loop; sem loop, liga o do cursor ou o último (`loopTarget`). */
+  toggleLoop: () => void;
   /** Mapa da música: pula para `seconds` e ativa o trecho que estiver ali. */
   jumpTo: (seconds: number) => void;
   /** Marcar aqui: a ponta vai para o cursor. */
@@ -71,6 +77,8 @@ export function useSectionEditor(
   const [sections, setSections] = useState<Section[] | null>(null);
   const listRef = useRef<Section[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  /** O último trecho que tocou em loop: a tecla L o religa. */
+  const lastIdRef = useRef<string | null>(null);
   const [hint, setHint] = useState<string>(strings.sections.hintIdle);
   const [creating, setCreating] = useState(false);
   /** PATCHs esperando o debounce, por trecho. */
@@ -171,6 +179,7 @@ export function useSectionEditor(
   const activate = useCallback(
     (section: Section | null, { seek = true }: { seek?: boolean } = {}) => {
       setActiveId(section?.id ?? null);
+      if (section) lastIdRef.current = section.id;
       if (!section) {
         setHint(strings.sections.hintIdle);
         return;
@@ -192,6 +201,22 @@ export function useSectionEditor(
   const deactivate = useCallback(() => {
     activate(null);
   }, [activate]);
+
+  const next = useCallback(() => {
+    const list = listRef.current ?? [];
+    const target = list[nextSectionIndex(list, activeId, engine?.getPosition() ?? 0)];
+    if (target) activate(target);
+  }, [engine, activate, activeId]);
+
+  const toggleLoop = useCallback(() => {
+    if (activeId !== null) {
+      activate(null);
+      return;
+    }
+    const list = listRef.current ?? [];
+    const target = loopTarget(list, engine?.getPosition() ?? 0, lastIdRef.current);
+    if (target) activate(target.section, { seek: target.seek });
+  }, [engine, activate, activeId]);
 
   const jumpTo = useCallback(
     (seconds: number) => {
@@ -302,6 +327,8 @@ export function useSectionEditor(
     creating,
     toggle,
     deactivate,
+    next,
+    toggleLoop,
     jumpTo,
     mark,
     nudge,

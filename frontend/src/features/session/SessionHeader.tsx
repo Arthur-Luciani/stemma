@@ -8,10 +8,10 @@ import styles from './SessionHeader.module.css';
 import { SessionCover } from './SessionCover';
 
 /**
- * "Voltar para a biblioteca", acima do cabeçalho (fora do cartão com moldura). Volta no
- * histórico, como o back do Android (ADR 0020); aberta direto, troca a entrada pela Biblioteca.
+ * "Voltar para a biblioteca", acima do cabeçalho do rascunho. Volta no histórico, como o back do
+ * Android (ADR 0020); aberta direto, troca a entrada pela Biblioteca.
  */
-export function SessionBack() {
+function SessionBack() {
   const goBack = useGoBack('/');
   return (
     <Button variant="ghost" size="sm" icon="arrow_back" className={styles.back} onClick={goBack}>
@@ -24,17 +24,13 @@ export function SessionBack() {
 export function SessionHeader({
   session,
   position,
-  showChip = true,
-  showBack = true,
 }: {
   session: Session;
   position?: number | null;
-  showChip?: boolean;
-  showBack?: boolean;
 }) {
   return (
     <div className={styles.header}>
-      {showBack && <SessionBack />}
+      <SessionBack />
       <div className={styles.row}>
         <SessionCover session={session} size={44} className={styles.cover} />
         <div className={styles.text}>
@@ -50,9 +46,7 @@ export function SessionHeader({
             </span>
           </div>
         </div>
-        {showChip && (
-          <StatusChip state={session.state} progress={session.progress} position={position} />
-        )}
+        <StatusChip state={session.state} progress={session.progress} position={position} />
       </div>
     </div>
   );

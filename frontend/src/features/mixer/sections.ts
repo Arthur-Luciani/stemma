@@ -40,6 +40,37 @@ export function sectionAt(sections: readonly Section[], position: number): numbe
   return sections.findIndex((s) => position >= s.start_s && position < s.end_s);
 }
 
+/**
+ * Tecla T do PC (#116): o trecho seguinte ao ativo; sem ativo, o 1º que começa depois do cursor.
+ * No fim, volta ao 1º. `-1` sem trechos. A lista vem ordenada (`sortSections`).
+ */
+export function nextSectionIndex(
+  sections: readonly Section[],
+  activeId: string | null,
+  position: number,
+): number {
+  if (sections.length === 0) return -1;
+  const current = activeId === null ? -1 : sections.findIndex((s) => s.id === activeId);
+  if (current >= 0) return (current + 1) % sections.length;
+  const after = sections.findIndex((s) => s.start_s > position);
+  return after >= 0 ? after : 0;
+}
+
+/**
+ * Tecla L do PC sem loop (#116): o trecho sob o cursor (sem pular) ou, fora de todos, o último
+ * que tocou em loop. `null` quando não há o que ligar.
+ */
+export function loopTarget(
+  sections: readonly Section[],
+  position: number,
+  lastId: string | null,
+): { section: Section; seek: boolean } | null {
+  const here = sections[sectionAt(sections, position)];
+  if (here) return { section: here, seek: false };
+  const last = sections.find((s) => s.id === lastId);
+  return last ? { section: last, seek: true } : null;
+}
+
 export type EdgeResult =
   | { ok: true; start_s: number; end_s: number; value: number }
   | { ok: false; reason: 'aBeforeB' | 'bAfterA' | 'end' };

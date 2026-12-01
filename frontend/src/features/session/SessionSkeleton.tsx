@@ -16,52 +16,16 @@ import { mixingPresets, usePresets } from '../mixer/presets';
 import mixerStyles from '../mixer/SimpleMixer.module.css';
 import { EDIT_PARAM } from '../mixer/views';
 import { JobStages } from '../processing/JobStages';
-import { startEstimates, useCancelJob, useJobs, useProcessingJobs } from '../processing/hooks';
+import { useCancelJob } from '../processing/hooks';
 import { useReprocessSession } from './hooks';
 import { SessionCover } from './SessionCover';
+import { DISCARD_PARAM, useActiveJob, useFailedStage, type SkeletonMode } from './skeleton';
 import styles from './SessionSkeleton.module.css';
 
 /** ⋯ (só "Editar artista e título" enquanto não há mixer), como o `acoes` do mixer A. */
 const ACTIONS_PARAM = 'acoes';
-/**
- * Descartar a música que falhou: o diálogo de excluir na URL, sem empilhar. Excluída, a tela volta
- * para a Biblioteca, e uma entrada empilhada levaria o back para a música que não existe mais.
- */
-const DISCARD_PARAM = 'descartar';
 
 const noop = () => undefined;
-
-type SkeletonMode = 'active' | 'failed' | 'preparing';
-
-/** O job de processamento ativo da música e o que vem depois dele na fila. */
-function useActiveJob(sessionId: string) {
-  const jobs = useProcessingJobs();
-  const job = jobs.find(
-    (j) => j.session_id === sessionId && (j.state === 'running' || j.state === 'queued'),
-  );
-  const next =
-    job?.state === 'running' ? jobs.find((j) => j.state === 'queued' && j !== job) : undefined;
-  const startsIn = job ? (startEstimates(jobs).get(job.id) ?? null) : null;
-  return { job, next, startsIn };
-}
-
-/**
- * Em que etapa a música falhou ou foi cancelada: a do último job de processamento encerrado dela
- * (o dispensado também). `undefined` enquanto a fila carrega, para não marcar a etapa errada.
- */
-function useFailedStage(sessionId: string): 'downloading' | 'separating' | undefined {
-  const { data } = useJobs();
-  if (!data) return undefined;
-  const ended = data
-    .filter(
-      (j) =>
-        j.kind === 'process' &&
-        j.session_id === sessionId &&
-        (j.state === 'failed' || j.state === 'cancelled'),
-    )
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  return ended?.stage === 'separating' ? 'separating' : 'downloading';
-}
 
 /**
  * A tela da música antes do mixer (#92): o esqueleto do mixer simples (A), no mesmo lugar.

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { AboutButton, UpdateChip } from '../features/about/AboutEntry';
+import { AboutButton, VersionChip } from '../features/about/AboutEntry';
 import { YtDlpChip } from '../features/ytdlp/YtDlpNotice';
 import { strings } from '../strings';
 import { ButtonLink } from '../ui/Button';
@@ -19,20 +19,20 @@ export function AddButton({ className }: { className?: string }) {
 }
 
 /**
- * Topbar do PC (60px), sem abas (ADR 0020): logo (vai para a Biblioteca) e, à direita, o aviso de
- * versão nova, Sobre, yt-dlp, "Abrir no celular" e Adicionar.
+ * Topbar do PC (60px), sem abas (ADR 0020): logo (vai para a Biblioteca) e, à direita, o chip de
+ * versão sempre à vista (#114), o aviso do yt-dlp, "Abrir no celular", Sobre e Adicionar.
  */
 export function Topbar() {
   return (
     <header className={styles.topbar}>
       <Link to="/" className={styles.home} aria-label={strings.nav.home}>
-        <Logo size={28} />
+        <Logo size={30} />
       </Link>
       <div className={styles.topActions}>
-        <UpdateChip />
-        <AboutButton />
+        <VersionChip />
         <YtDlpChip />
         <OpenOnPhone />
+        <AboutButton />
         <AddButton className={styles.topAdd} />
       </div>
     </header>

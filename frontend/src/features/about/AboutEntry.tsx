@@ -32,21 +32,32 @@ function ChipInner({ running, target }: { running: boolean; target: string }) {
   );
 }
 
-/** PC: chip na topbar (versão nova) que abre o diálogo do Sobre. */
-export function UpdateChip() {
-  const view = useUpdateNotice();
+/**
+ * PC: o chip de versão da topbar, sempre à vista (#114, painel): "vX disponível" (ponto laranja),
+ * "Atualizando…" ou a versão instalada. Abre o diálogo do Sobre.
+ */
+export function VersionChip() {
+  const { data } = useSystemUpdate();
+  const view = data ? updateView(data) : null;
   const [, open] = useUrlParam(ABOUT_PARAM);
-  if (!view) return null;
+  if (!data || !view) return null;
+  const notice = showsNotice(view) ? view : null;
+  const installed = view.kind === 'updated' ? view.version : data.current_version;
   return (
     <button
       type="button"
-      className={styles.chip}
+      className={cx(styles.chip, styles.plain)}
       aria-haspopup="dialog"
+      aria-label={notice ? undefined : strings.about.versionLabel(installed)}
       onClick={() => {
         open('1');
       }}
     >
-      <ChipInner running={view.kind === 'running'} target={view.target} />
+      {notice ? (
+        <ChipInner running={notice.kind === 'running'} target={notice.target} />
+      ) : (
+        <span className={styles.chipInner}>v{installed}</span>
+      )}
     </button>
   );
 }

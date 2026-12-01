@@ -17,30 +17,39 @@ interface ItemProps {
   open: (act: SessionAct, session: Session) => void;
 }
 
-/** Linha da tabela do desktop: Código · capa · Música · Estado · Duração · Criada · ações. */
-export function SessionRow({ session, position, open }: ItemProps) {
+/**
+ * Linha da tabela do PC (#114, painel): capa · Música (título e artista) · Código · Estado ·
+ * Duração · Criada · ação principal + ⋯. A música da barrinha aparece como "Tocando".
+ */
+export function SessionRow({
+  session,
+  position,
+  playing = false,
+  open,
+}: ItemProps & { playing?: boolean }) {
   return (
     <tr className={styles.row}>
-      <td className={styles.code}>{session.code}</td>
       <td className={styles.coverCell}>
-        <SessionCover session={session} size={36} />
+        <SessionCover session={session} size={44} />
       </td>
       <td className={styles.song}>
         <Link to={sessionPath(session.id)} className={styles.songLink}>
           <span className={styles.songTitle}>{session.title}</span>
-          <span className={styles.songArtist}> · {session.artist}</span>
+          <span className={styles.songArtist}>{session.artist}</span>
         </Link>
       </td>
-      <td>
+      <td className={styles.code}>{session.code}</td>
+      <td className={styles.state}>
         <StatusChip
           state={session.state}
           progress={session.progress}
           position={position}
+          playing={playing}
           size="sm"
         />
       </td>
       <td className={styles.mono}>{formatDuration(session.duration_s)}</td>
-      <td className={styles.mono}>{formatShortDate(session.created_at)}</td>
+      <td className={styles.date}>{formatShortDate(session.created_at)}</td>
       <td>
         <div className={styles.actions}>
           <PrimaryAction session={session} />

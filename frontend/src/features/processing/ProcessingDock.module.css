@@ -10,20 +10,33 @@
   overflow: hidden;
 }
 
+.dock {
+  bottom: 20px;
+}
+
+/* A fila aberta (#114): 400px no mesmo canto, cabeçalho de 52px e a lista rolando. */
 .dockExpanded {
-  width: 360px;
-  max-height: min(560px, calc(100dvh - var(--topbar-height) - 2 * var(--space-5)));
+  bottom: 20px;
+  width: 400px;
+  max-height: min(640px, calc(100dvh - var(--topbar-height) - 2 * var(--space-5)));
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
 }
 
 .collapsed {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: var(--space-1) var(--space-1) var(--space-1) 14px;
+  min-height: 56px;
+  padding: 0 6px 0 10px;
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
 }
 
 .text {
@@ -33,7 +46,7 @@
 
 .name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -49,14 +62,18 @@
 }
 
 .header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 52px;
+  padding: 0 6px 0 14px;
+  border-bottom: var(--stroke) solid var(--ink);
 }
 
 .title {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 900;
   font-style: italic;
   color: var(--ink);
@@ -64,11 +81,6 @@
 
 .toggle {
   color: var(--ink);
-}
-
-.scroll {
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .good {

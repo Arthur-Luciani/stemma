@@ -1,5 +1,6 @@
 import type { SessionState } from '../api/types';
 import { statusLabel } from '../lib/session';
+import { strings } from '../strings';
 import { cx } from './cx';
 import styles from './StatusChip.module.css';
 
@@ -10,6 +11,8 @@ interface StatusChipProps {
   /** Posição na fila (a partir de 1), para Na fila. */
   position?: number | null;
   size?: 'md' | 'sm';
+  /** Pronta e na barrinha: "Tocando", com a marca laranja (Biblioteca do PC, #114). */
+  playing?: boolean;
   className?: string;
 }
 
@@ -38,11 +41,21 @@ function markClass(state: SessionState): string | undefined {
 }
 
 /** Estado da sessão: marca quadrada + texto na cor do estado. */
-export function StatusChip({ state, progress, position, size = 'md', className }: StatusChipProps) {
+export function StatusChip({
+  state,
+  progress,
+  position,
+  size = 'md',
+  playing = false,
+  className,
+}: StatusChipProps) {
+  const isPlaying = playing && state === 'ready';
   return (
-    <span className={cx(styles.chip, tone[state], styles[size], className)}>
+    <span
+      className={cx(styles.chip, isPlaying ? styles.playing : tone[state], styles[size], className)}
+    >
       <span className={cx(styles.dot, markClass(state))} aria-hidden="true" />
-      {statusLabel(state, progress, position)}
+      {isPlaying ? strings.chip.playing : statusLabel(state, progress, position)}
     </span>
   );
 }

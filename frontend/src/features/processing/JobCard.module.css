@@ -7,11 +7,6 @@
   border: var(--stroke) solid var(--ink);
 }
 
-.compact {
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-
 .row {
   flex-direction: row;
   align-items: center;
@@ -24,13 +19,6 @@
 .row.embedded {
   padding: 0;
   border: 0;
-  background: transparent;
-}
-
-.compact.row {
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  border: 0;
-  border-bottom: var(--divider) solid var(--ink);
   background: transparent;
 }
 
@@ -80,11 +68,6 @@
 
 .running .name {
   font-size: 17px;
-}
-
-.compact .name,
-.compact.running .name {
-  font-size: 14px;
 }
 
 .failed .head .name {
@@ -153,12 +136,6 @@
   font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: var(--text-strong-weight);
-}
-
-.compact .position {
-  width: 26px;
-  height: 26px;
-  font-size: 11px;
 }
 
 .failed {

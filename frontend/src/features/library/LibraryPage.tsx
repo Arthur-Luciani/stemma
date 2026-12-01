@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
@@ -18,17 +18,23 @@ import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { useJobs } from '../processing/hooks';
 import { AboutLinks } from '../about/AboutEntry';
+import { usePlaybackState } from '../mixer/hooks';
+import { usePlayerSnapshot } from '../player/hooks';
 import { useMenuItems, type SessionAct } from './actions';
 import {
+  DESKTOP_PAGE_SIZE,
   FILTERS,
   filterCount,
   parseFilter,
+  parsePage,
   parseSort,
   SORTS,
   useLibrary,
+  useLibraryPage,
   type LibraryFilter,
 } from './hooks';
 import styles from './LibraryPage.module.css';
+import { Pagination } from './Pagination';
 import { DeleteSessionDialog, EditSessionDialog } from './SessionDialogs';
 import { SessionCard, SessionRow } from './SessionItems';
 
@@ -86,7 +92,11 @@ function useInfiniteSentinel(onVisible: () => void, enabled: boolean) {
   return ref;
 }
 
-/** Biblioteca: busca, filtros por estado com contagem, ordenação, tabela/cards, ações. */
+/**
+ * Biblioteca: busca, filtros por estado com contagem, ordenação, tabela/cards, ações. No PC
+ * (#114), a barra lateral com a barrinha no pé e a tabela em páginas de 8 (`?p=`); no celular,
+ * a lista com rolagem infinita.
+ */
 export function LibraryPage() {
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
@@ -94,6 +104,7 @@ export function LibraryPage() {
   const q = params.get('q') ?? '';
   const filter = parseFilter(params.get('f'));
   const sort = parseSort(params.get('sort'));
+  const page = parsePage(params.get('p'));
 
   const [draft, setDraft] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);
@@ -112,17 +123,20 @@ export function LibraryPage() {
     [],
   );
 
-  const update = (changes: Record<string, string | null>) => {
+  // Mudar busca, filtro ou ordenação volta para a 1ª página (o `p` só fica se vier junto).
+  // Trocar de página empilha (o back volta à anterior); o resto substitui.
+  const update = (changes: Record<string, string | null>, replace = true) => {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
+        if (!('p' in changes)) next.delete('p');
         for (const [key, value] of Object.entries(changes)) {
           if (value === null || value === '') next.delete(key);
           else next.set(key, value);
         }
         return next;
       },
-      { replace: true },
+      { replace },
     );
   };
 
@@ -156,11 +170,40 @@ export function LibraryPage() {
     };
   }, [isDesktop]);
 
-  const library = useLibrary({ q, filter, sort });
+  const library = useLibrary({ q, filter, sort, enabled: !isDesktop });
+  const paged = useLibraryPage({ q, filter, sort, page, enabled: isDesktop });
+  const query = isDesktop ? paged : library;
   const pages = library.data?.pages;
-  const sessions = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
-  const counts = pages?.[0]?.counts;
+  const infinite = useMemo(() => pages?.flatMap((p) => p.items) ?? [], [pages]);
+  const sessions = isDesktop ? (paged.data?.items ?? []) : infinite;
+  const counts = isDesktop ? paged.data?.counts : pages?.[0]?.counts;
   const total = filterCount('all', counts);
+  const filteredTotal = paged.data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(filteredTotal / DESKTOP_PAGE_SIZE));
+
+  // Página além do fim (excluiu a última música dela, link velho): cai para a última.
+  const settled = isDesktop && paged.data !== undefined && !paged.isPlaceholderData;
+  useEffect(() => {
+    if (!settled || page <= pageCount) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (pageCount > 1) next.set('p', String(pageCount));
+        else next.delete('p');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [settled, page, pageCount, setParams]);
+
+  // "Tocando" só enquanto a música da barrinha toca de fato (pausada ou com erro, não).
+  const player = usePlayerSnapshot();
+  const playbackState = usePlaybackState(player.engine);
+  const playing =
+    player.error === null && (playbackState === 'playing' || playbackState === 'buffering')
+      ? player.sessionId
+      : null;
+  const pastEnd = settled && page > pageCount;
 
   const { data: jobs } = useJobs();
   const positions = useMemo(() => queuePositions(jobs), [jobs]);
@@ -182,9 +225,19 @@ export function LibraryPage() {
   const filterOptions = FILTERS.map((value) => ({
     value,
     label:
-      value === 'active'
-        ? strings.library.filterCount(strings.library.filters.active, filterCount('active', counts))
-        : strings.library.filters[value],
+      isDesktop && counts
+        ? strings.library.filterWithCount(
+            strings.library.filters[value],
+            filterCount(value, counts),
+          )
+        : isDesktop
+          ? strings.library.filters[value]
+          : value === 'active'
+            ? strings.library.filterCount(
+                strings.library.filters.active,
+                filterCount('active', counts),
+              )
+            : strings.library.filters[value],
   }));
 
   const sortItems = SORTS.map((value) => ({
@@ -196,15 +249,16 @@ export function LibraryPage() {
   }));
 
   let body;
-  if (library.isPending) {
+  // `pastEnd`: a página sumiu (o efeito acima a corrige); o esqueleto evita o "nada aqui".
+  if (query.isPending || pastEnd) {
     body = <SkeletonList rows={5} thumb={false} label={strings.app.loading} />;
-  } else if (library.isError) {
+  } else if (query.isError) {
     body = (
       <ErrorState
         title={strings.errors.loadFailed}
-        body={errorMessage(library.error)}
+        body={errorMessage(query.error)}
         action={
-          <Button variant="secondary" onClick={() => void library.refetch()}>
+          <Button variant="secondary" onClick={() => void query.refetch()}>
             {strings.common.retry}
           </Button>
         }
@@ -244,14 +298,16 @@ export function LibraryPage() {
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col">{c.code}</th>
-            <th scope="col">
+            <th scope="col" className={styles.coverCol}>
               <span className={styles.visuallyHidden}>{c.cover}</span>
             </th>
             <th scope="col">{c.song}</th>
+            <th scope="col">{c.code}</th>
             <th scope="col">{c.state}</th>
             <th scope="col">{c.duration}</th>
-            <th scope="col">{c.created}</th>
+            <th scope="col" className={styles.createdCol}>
+              {c.created}
+            </th>
             <th scope="col">
               <span className={styles.visuallyHidden}>{c.actions}</span>
             </th>
@@ -263,6 +319,7 @@ export function LibraryPage() {
               key={session.id}
               session={session}
               position={positions.get(session.id)}
+              playing={session.id === playing}
               open={open}
             />
           ))}
@@ -284,72 +341,130 @@ export function LibraryPage() {
     );
   }
 
+  const searchField = (
+    <label className={styles.search}>
+      <Icon name="search" size={20} className={styles.searchIcon} />
+      <input
+        ref={searchRef}
+        type="search"
+        aria-label={strings.library.searchLabel}
+        placeholder={
+          isDesktop
+            ? strings.library.searchPlaceholder
+            : counts
+              ? strings.library.searchIn(total)
+              : strings.library.searchOrPaste
+        }
+        className={styles.searchInput}
+        value={draft}
+        onChange={(event) => {
+          onSearchChange(event.target.value);
+        }}
+        onPaste={(event) => {
+          // Link colado: é para adicionar, não para buscar aqui (ADR 0020). Só no colar: digitar
+          // uma URL letra a letra não pode sair da tela no meio. O Adicionar já escolhe o vídeo.
+          const text = event.clipboardData.getData('text');
+          if (!isLink(text)) return;
+          event.preventDefault();
+          if (typingTimer.current !== null) clearTimeout(typingTimer.current);
+          typingTimer.current = null;
+          void navigate(addPath(text.trim()));
+        }}
+      />
+      {isDesktop && <kbd className={styles.kbd}>/</kbd>}
+    </label>
+  );
+  const filters = (
+    <SegmentedControl<LibraryFilter>
+      label={strings.library.filtersLabel}
+      options={filterOptions}
+      value={filter}
+      tone="neutral"
+      variant="chips"
+      className={styles.filters}
+      onChange={(value) => {
+        update({ f: value === 'all' ? null : value });
+      }}
+    />
+  );
+  const sortMenu = (
+    <Menu
+      label={strings.library.sortLabel}
+      triggerText={strings.library.sorts[sort]}
+      items={sortItems}
+      className={styles.sort}
+    />
+  );
+  const overlays = (
+    <>
+      {actSession && actKind === 'menu' && (
+        <ActionsSheet session={actSession} open={open} onClose={clearAct} />
+      )}
+      {actSession && actKind === 'edit' && (
+        <EditSessionDialog key={actSession.id} session={actSession} onClose={clearAct} />
+      )}
+      {actSession && actKind === 'delete' && (
+        <DeleteSessionDialog session={actSession} onClose={clearAct} />
+      )}
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <div className={styles.desktop}>
+        {/* Barra lateral (#114): Todas as músicas; os Repertórios (#77) entram aqui. A barrinha
+            fica no pé dela (a casca a posiciona). */}
+        <nav className={styles.sidebar} aria-label={strings.library.sidebar}>
+          <Link
+            to="/"
+            className={styles.allSongs}
+            aria-current={!q && filter === 'all' ? 'page' : undefined}
+          >
+            <span>{strings.library.allSongs}</span>
+            {counts && <span className={styles.allCount}>{total}</span>}
+          </Link>
+        </nav>
+        <div className={styles.main}>
+          <div className={styles.desktopHead}>
+            <h1 className={styles.title}>{strings.library.title}</h1>
+            {counts && <span className={styles.count}>{strings.library.count(total)}</span>}
+          </div>
+          <div className={styles.searchRow}>
+            {searchField}
+            {sortMenu}
+          </div>
+          {filters}
+          {body}
+          {paged.data && filteredTotal > 0 && (
+            <Pagination
+              page={Math.min(page, pageCount)}
+              pageSize={DESKTOP_PAGE_SIZE}
+              total={filteredTotal}
+              onChange={(next) => {
+                update({ p: next > 1 ? String(next) : null }, false);
+              }}
+            />
+          )}
+          {overlays}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.head}>
         {/* Celular: o logo abre a tela; o título fica só para leitor de tela (painel Impresso). */}
-        {!isDesktop && <Logo />}
-        <h1 className={isDesktop ? styles.title : styles.visuallyHidden}>
-          {strings.library.title}
-        </h1>
-        {counts && isDesktop && (
-          <span className={styles.count}>{strings.library.count(total)}</span>
-        )}
-        {!isDesktop && (
-          <span className={styles.about}>
-            <AboutLinks />
-          </span>
-        )}
-        <label className={styles.search}>
-          <Icon name="search" size={20} className={styles.searchIcon} />
-          <input
-            ref={searchRef}
-            type="search"
-            aria-label={strings.library.searchLabel}
-            placeholder={
-              isDesktop
-                ? strings.library.searchPlaceholder
-                : counts
-                  ? strings.library.searchIn(total)
-                  : strings.library.searchOrPaste
-            }
-            className={styles.searchInput}
-            value={draft}
-            onChange={(event) => {
-              onSearchChange(event.target.value);
-            }}
-            onPaste={(event) => {
-              // Link colado: é para adicionar, não para buscar aqui (ADR 0020). Só no colar: digitar
-              // uma URL letra a letra não pode sair da tela no meio. O Adicionar já escolhe o vídeo.
-              const text = event.clipboardData.getData('text');
-              if (!isLink(text)) return;
-              event.preventDefault();
-              if (typingTimer.current !== null) clearTimeout(typingTimer.current);
-              typingTimer.current = null;
-              void navigate(addPath(text.trim()));
-            }}
-          />
-          {isDesktop && <kbd className={styles.kbd}>/</kbd>}
-        </label>
+        <Logo />
+        <h1 className={styles.visuallyHidden}>{strings.library.title}</h1>
+        <span className={styles.about}>
+          <AboutLinks />
+        </span>
+        {searchField}
       </div>
       <div className={styles.toolbar}>
-        <SegmentedControl<LibraryFilter>
-          label={strings.library.filtersLabel}
-          options={filterOptions}
-          value={filter}
-          tone="neutral"
-          variant={isDesktop ? 'segmented' : 'chips'}
-          className={styles.filters}
-          onChange={(value) => {
-            update({ f: value === 'all' ? null : value });
-          }}
-        />
-        <Menu
-          label={strings.library.sortLabel}
-          triggerText={strings.library.sorts[sort]}
-          items={sortItems}
-          className={styles.sort}
-        />
+        {filters}
+        {sortMenu}
       </div>
       {body}
       {hasNextPage && (
@@ -363,15 +478,7 @@ export function LibraryPage() {
           </Button>
         </div>
       )}
-      {actSession && actKind === 'menu' && (
-        <ActionsSheet session={actSession} open={open} onClose={clearAct} />
-      )}
-      {actSession && actKind === 'edit' && (
-        <EditSessionDialog key={actSession.id} session={actSession} onClose={clearAct} />
-      )}
-      {actSession && actKind === 'delete' && (
-        <DeleteSessionDialog session={actSession} onClose={clearAct} />
-      )}
+      {overlays}
     </div>
   );
 }

@@ -148,35 +148,112 @@
   margin: 0;
 }
 
-@media (min-width: 900px) and (min-height: 600px) {
-  .page {
-    max-width: var(--content-max);
-    margin: 0 auto;
-    padding: var(--space-6) var(--space-6) 0;
-    gap: var(--space-4);
-  }
-  .head {
-    flex-wrap: nowrap;
-  }
-  .count {
-    padding-top: 6px;
-  }
-  .search {
-    margin-left: auto;
-    flex-basis: 340px;
-    height: 44px;
-    padding: 0 12px;
-  }
-  .searchInput {
-    font-size: 15px;
-  }
-  .toolbar {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .sort {
-    margin-left: auto;
-    align-self: auto;
+/* --- PC (#114, painel "Biblioteca · PC") ------------------------------------- */
+.desktop {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: calc(100dvh - var(--topbar-height));
+}
+
+/* Barra lateral até o pé, com a barrinha no fim (posicionada pela casca). */
+.sidebar {
+  position: sticky;
+  top: var(--topbar-height);
+  align-self: start;
+  box-sizing: border-box;
+  height: calc(100dvh - var(--topbar-height));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 20px 20px 0 32px;
+  border-right: var(--stroke) solid var(--ink);
+}
+
+.allSongs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+  padding: 0 10px;
+  background: var(--ink);
+  color: var(--on-ink);
+  border: var(--divider) solid var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.allSongs:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.allCount {
+  font-weight: 700;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O respiro do pé fica aqui (a casca zera o dela): a tabela rola acima do dock. */
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 20px 32px 96px;
+}
+
+.desktopHead {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.desktopHead .title {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.desktopHead .count {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.searchRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.searchRow .search {
+  flex: 1;
+  flex-basis: auto;
+}
+
+.searchRow .sort {
+  align-self: stretch;
+}
+
+.table th.coverCol {
+  width: 56px;
+  padding-right: 0;
+}
+
+.main .table {
+  border-top: 0;
+}
+
+.main .table th {
+  height: 36px;
+  padding: 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 800;
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+/* PC estreito (< 1180px): a data sai para a música caber (como o LUFS no mixer). */
+@media (max-width: 1179px) {
+  .createdCol {
+    display: none;
   }
 }

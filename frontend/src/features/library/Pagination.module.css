@@ -1,0 +1,66 @@
+/* Paginação da tabela do PC (#114, painel): teclas de 44px encostadas no centro. */
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step,
+.page {
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0 var(--space-2);
+  background: var(--paper);
+  border: var(--divider) solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.step {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.page {
+  font-size: 14px;
+}
+
+.current {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.step:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.step:focus-visible,
+.page:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.gap {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 900;
+  color: var(--muted);
+}
+
+.range {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

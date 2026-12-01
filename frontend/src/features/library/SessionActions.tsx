@@ -5,13 +5,16 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Menu } from '../../ui/Menu';
 import { useMenuItems, useReprocessWithToast, type SessionAct } from './actions';
 
-/** Ação principal contextual: Abrir mixer / Acompanhar / Continuar / Tentar de novo. */
+/**
+ * Ação principal contextual da tabela do PC: Abrir mixer (tinta cheia, como no painel) /
+ * Acompanhar / Continuar / Tentar de novo.
+ */
 export function PrimaryAction({ session }: { session: Session }) {
   const reprocess = useReprocessWithToast();
   const size = 'sm';
   if (session.state === 'ready')
     return (
-      <ButtonLink to={sessionPath(session.id)} variant="secondary" size={size}>
+      <ButtonLink to={sessionPath(session.id)} variant="primary" size={size}>
         {strings.library.actions.openMixer}
       </ButtonLink>
     );

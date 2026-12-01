@@ -13,10 +13,12 @@ interface FaderProps {
   color: string;
   orientation?: 'horizontal' | 'vertical';
   /**
-   * `compact`: trilho 4px e thumb 16px (desktop); `touch`: trilho 8px e thumb 28px (1g);
-   * `lane`: Mixagem, trilho de 12px com borda, polegar 20×36 e folga de 14px nas bordas.
+   * `compact`: trilho 4px e thumb 16px (desktop); `touch`: trilho 8px e thumb 28px;
+   * `lane`: Mixagem, trilho de 12px com borda, polegar 20×36 e folga de 14px nas bordas;
+   * `strip`: a faixa vertical da Mixagem deitada (#84), trilho de 14px com borda, polegar 44×20
+   * e folga de 14px em cima e embaixo.
    */
-  size?: 'compact' | 'touch' | 'lane';
+  size?: 'compact' | 'touch' | 'lane' | 'strip';
   /** Stem que não sai (mudo ou fora de um solo): preenchimento hachurado, polegar apagado. */
   silent?: boolean;
   /** Duplo toque/clique volta para cá. */

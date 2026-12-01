@@ -172,6 +172,34 @@ export function SectionMap({ sections, activeId, duration, onJump, className }: 
   );
 }
 
+interface SectionRulerProps {
+  sections: readonly Section[];
+  activeId: string | null;
+  duration: number;
+  className?: string;
+}
+
+/**
+ * Régua dos Trechos deitados (#84): o número de cada trecho no começo dele, na largura da onda
+ * (o ativo em laranja). Só leitura: tocar num trecho é pela lista, também pelo teclado.
+ */
+export function SectionRuler({ sections, activeId, duration, className }: SectionRulerProps) {
+  if (!(duration > 0)) return <div className={cx(styles.ruler, className)} aria-hidden="true" />;
+  return (
+    <div className={cx(styles.ruler, className)} aria-hidden="true">
+      {sections.map((section, index) => (
+        <span
+          key={section.id}
+          className={cx(styles.rulerMark, section.id === activeId && styles.rulerOn)}
+          style={{ left: `${String((section.start_s / duration) * 100)}%` }}
+        >
+          {index + 1}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 interface SectionDialogProps {
   section: Section;
   onClose: () => void;

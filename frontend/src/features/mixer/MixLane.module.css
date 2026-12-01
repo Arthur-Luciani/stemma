@@ -18,6 +18,83 @@
   background: transparent;
 }
 
+/* Faixas verticais (deitado, #84): 4 colunas de até 104px na altura toda. */
+.strips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(76px, 104px));
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 0;
+  padding: var(--space-2) 6px 6px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+/* Mudo ou calado, deitado: hachura no lugar do papel, como o fader. */
+.strip.quiet {
+  background: repeating-linear-gradient(135deg, var(--faint) 0 1px, transparent 1px 8px), var(--bg);
+}
+
+.stripHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stripHead .chip {
+  width: 16px;
+  height: 16px;
+}
+
+.stripHead .stemName {
+  font-size: 14px;
+}
+
+.stripPan {
+  flex: none;
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.stripPan:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 1px;
+}
+
+.stripValue {
+  flex: none;
+  text-align: center;
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet .stripValue {
+  color: var(--muted);
+}
+
+.stripButtons {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
 .laneTop {
   display: flex;
   align-items: center;

@@ -134,3 +134,103 @@
   font-size: var(--text-label-size);
   color: var(--muted);
 }
+
+/* ---------------------------------------------------------------- deitado (#84) */
+
+.lNow {
+  margin-left: var(--space-1);
+}
+
+/* Selo do loop: laranja com o intervalo, ou "Sem loop" tracejado. */
+.loopBadge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: var(--divider) dashed var(--muted);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+}
+
+.loopBadgeOn {
+  border: none;
+  background: var(--offset);
+  color: var(--on-offset);
+}
+
+.lTransport {
+  flex: none;
+}
+
+/* A onda inteira na largura toda (o dobro do celular em pé), com a régua embaixo. */
+.lVisor {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 22px 10px 6px;
+}
+
+.lWave {
+  height: 64px;
+}
+
+.lBottom {
+  display: flex;
+  flex: 1;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.lListColumn {
+  display: flex;
+  flex: 0 1 330px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.lEdges {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.lAdjust {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.lAdjustTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+/* Telas baixas (navegador com barra): a onda encolhe. */
+@media (max-height: 360px) {
+  .lWave {
+    height: 44px;
+  }
+}

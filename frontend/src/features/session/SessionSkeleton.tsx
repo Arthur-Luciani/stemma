@@ -9,13 +9,12 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
 import { ProgressBar } from '../../ui/ProgressBar';
-import { useMediaQuery } from '../../ui/useMediaQuery';
 import { DeleteSessionDialog, EditSessionDialog } from '../library/SessionDialogs';
 import { JumpPlaceholder } from '../mixer/JumpGrid';
 import { PresetKeys } from '../mixer/PresetKeys';
 import { mixingPresets, usePresets } from '../mixer/presets';
 import mixerStyles from '../mixer/SimpleMixer.module.css';
-import { EDIT_PARAM, LANDSCAPE_QUERY } from '../mixer/views';
+import { EDIT_PARAM } from '../mixer/views';
 import { JobStages } from '../processing/JobStages';
 import { startEstimates, useCancelJob, useJobs, useProcessingJobs } from '../processing/hooks';
 import { useReprocessSession } from './hooks';
@@ -70,10 +69,10 @@ function useFailedStage(sessionId: string): 'downloading' | 'separating' | undef
  *   Cancelar no lugar do transporte.
  * - `failed`: moldura vermelha, "Falhou" e o motivo; Tentar de novo e Descartar.
  * - `preparing`: pronta, enquanto o mix e os stems carregam (em 100%, para não piscar).
- * Nunca toca no player: o engine só nasce com o mixer.
+ * Nunca toca no player: o engine só nasce com o mixer. Deitado (#84), é uma tela só adaptada:
+ * fica na coluna em pé da casca (AppLayout) e rola.
  */
 export function SessionSkeleton({ session, mode }: { session: Session; mode: SkeletonMode }) {
-  const landscape = useMediaQuery(LANDSCAPE_QUERY);
   const goBack = useGoBack('/');
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
   const [edit, , closeEdit] = useUrlParam(EDIT_PARAM);
@@ -83,10 +82,7 @@ export function SessionSkeleton({ session, mode }: { session: Session; mode: Ske
   const failed = mode === 'failed';
 
   return (
-    <div
-      className={cx(mixerStyles.screen, styles.screen, landscape && styles.scroll)}
-      aria-busy={mode !== 'failed'}
-    >
+    <div className={cx(mixerStyles.screen, styles.screen)} aria-busy={mode !== 'failed'}>
       <div className={mixerStyles.top}>
         <Button
           variant="ghost"

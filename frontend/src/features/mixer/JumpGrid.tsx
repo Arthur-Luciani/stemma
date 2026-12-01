@@ -37,36 +37,14 @@ export function JumpPlaceholder({ className }: { className?: string }) {
  */
 export function JumpGrid({ sections, engine, onJump, className }: JumpGridProps) {
   const current = useCurrentSection(engine, sections);
-  const [all, openAll, closeAll] = useUrlParam(ALL_PARAM);
+  const [, openAll] = useUrlParam(ALL_PARAM);
 
   if (sections.length === 0) return <JumpPlaceholder className={className} />;
 
   const overflow = sections.length > GRID_KEYS;
   const shown = overflow ? sections.slice(0, GRID_KEYS - 1) : sections;
-  const key = (section: Section, index: number, onPick: () => void, extra?: string) => {
-    const here = index === current;
-    const time = formatShortClock(section.start_s);
-    return (
-      <button
-        key={section.id}
-        type="button"
-        aria-label={strings.mixer.simple.jumpLabel(section.name, time)}
-        aria-current={here ? 'true' : undefined}
-        className={cx(styles.jump, here && styles.here, extra)}
-        onClick={onPick}
-      >
-        <span className={styles.num} aria-hidden="true">
-          {index + 1}
-        </span>
-        <span className={styles.text} aria-hidden="true">
-          <span className={styles.name}>{section.name}</span>
-          <span className={styles.time}>
-            {here ? `${time} · ${strings.mixer.simple.now}` : time}
-          </span>
-        </span>
-      </button>
-    );
-  };
+  const key = (section: Section, index: number, onPick: () => void) =>
+    jumpKey(section, index, index === current, onPick);
 
   return (
     <>
@@ -89,24 +67,118 @@ export function JumpGrid({ sections, engine, onJump, className }: JumpGridProps)
           </button>
         )}
       </div>
-      {overflow && (
-        <BottomSheet open={all !== null} onClose={closeAll} label={strings.sections.jumpAllTitle}>
-          <h2 className={styles.sheetTitle}>{strings.sections.jumpAllTitle}</h2>
-          <div className={styles.sheetList}>
-            {sections.map((section, index) =>
-              key(
-                section,
-                index,
-                () => {
+      <JumpAllSheet sections={sections} current={current} onJump={onJump} />
+    </>
+  );
+}
+
+/** Uma tecla do "Ir para": número, nome e início (o atual com "· agora"). */
+function jumpKey(
+  section: Section,
+  index: number,
+  here: boolean,
+  onPick: () => void,
+  extra?: string,
+) {
+  const time = formatShortClock(section.start_s);
+  return (
+    <button
+      key={section.id}
+      type="button"
+      aria-label={strings.mixer.simple.jumpLabel(section.name, time)}
+      aria-current={here ? 'true' : undefined}
+      className={cx(styles.jump, here && styles.here, extra)}
+      onClick={onPick}
+    >
+      <span className={styles.num} aria-hidden="true">
+        {index + 1}
+      </span>
+      <span className={styles.text} aria-hidden="true">
+        <span className={styles.name}>{section.name}</span>
+        <span className={styles.time}>{here ? `${time} · ${strings.mixer.simple.now}` : time}</span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * `?ir=todos`: a lista inteira em gaveta (em pé, com mais de 4 trechos). Fica montada nas duas
+ * orientações: girar com ela aberta a mantém aberta (deitado, como painel lateral).
+ */
+function JumpAllSheet({
+  sections,
+  current,
+  onJump,
+}: {
+  sections: readonly Section[];
+  current: number;
+  onJump: (seconds: number) => void;
+}) {
+  const [all, , closeAll] = useUrlParam(ALL_PARAM);
+  return (
+    <BottomSheet
+      open={all !== null && sections.length > 0}
+      onClose={closeAll}
+      label={strings.sections.jumpAllTitle}
+    >
+      <h2 className={styles.sheetTitle}>{strings.sections.jumpAllTitle}</h2>
+      <div className={styles.sheetList}>
+        {sections.map((section, index) =>
+          jumpKey(
+            section,
+            index,
+            index === current,
+            () => {
+              onJump(section.start_s);
+              closeAll();
+            },
+            styles.sheetKey,
+          ),
+        )}
+      </div>
+    </BottomSheet>
+  );
+}
+
+/**
+ * "Ir para" deitado (#84): todos os trechos numa lista com rolagem (linhas de 44px), o atual em
+ * papel com o número em laranja. Tocar pula para o começo, sem loop.
+ */
+export function JumpList({ sections, engine, onJump, className }: JumpGridProps) {
+  const current = useCurrentSection(engine, sections);
+  if (sections.length === 0) return <JumpPlaceholder className={cx(styles.listEmpty, className)} />;
+  return (
+    <>
+      <ul className={cx(styles.list, className)} aria-label={strings.sections.jumpAllTitle}>
+        {sections.map((section, index) => {
+          const here = index === current;
+          const time = formatShortClock(section.start_s);
+          return (
+            <li key={section.id}>
+              <button
+                type="button"
+                aria-label={strings.mixer.simple.jumpLabel(section.name, time)}
+                aria-current={here ? 'true' : undefined}
+                className={cx(styles.row, here && styles.here)}
+                onClick={() => {
                   onJump(section.start_s);
-                  closeAll();
-                },
-                styles.sheetKey,
-              ),
-            )}
-          </div>
-        </BottomSheet>
-      )}
+                }}
+              >
+                <span className={cx(styles.num, styles.rowNum)} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span className={styles.rowName} aria-hidden="true">
+                  {section.name}
+                </span>
+                <span className={styles.time} aria-hidden="true">
+                  {time}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <JumpAllSheet sections={sections} current={current} onJump={onJump} />
     </>
   );
 }

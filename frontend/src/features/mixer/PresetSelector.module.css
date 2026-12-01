@@ -70,56 +70,6 @@
   padding-left: 4px;
 }
 
-/* Pílulas (celular, 1e e paisagem): roláveis, 44px de alvo. */
-.pills {
-  /* offsetParent das pílulas, para rolar a ativa para a vista. */
-  position: relative;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  --fade-start: 0px;
-  --fade-end: 0px;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black var(--fade-start),
-    black calc(100% - var(--fade-end)),
-    transparent
-  );
-}
-
-/* Degradê só na borda com conteúdo escondido (atributos postos pelo PresetSelector). */
-.pills[data-fade-start] {
-  --fade-start: 16px;
-}
-
-.pills[data-fade-end] {
-  --fade-end: 16px;
-}
-
-.pills::-webkit-scrollbar {
-  display: none;
-}
-
-.pills .item,
-.pills .custom {
-  height: var(--touch-min);
-  padding: 0 14px;
-}
-
-/* Marca encostada na borda da pílula; nome curto o bastante para caberem 2 ou 3 por tela. */
-.pills .item {
-  padding-left: 9px;
-}
-
-.pills .label {
-  max-width: 128px;
-}
-
-.pills .item:not(.active) {
-  background: var(--paper);
-}
-
 @media (hover: hover) {
   .segmented .item:not(.active):hover {
     color: var(--ink);
@@ -131,11 +81,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
-}
-
-.pillsWrap .group {
-  flex: 1;
   min-width: 0;
 }
 

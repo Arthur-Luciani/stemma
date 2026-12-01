@@ -65,10 +65,17 @@ export function usePlayhead(
     if (!engine) return;
     let frame = 0;
     let last = -1;
+    // Girar o celular (#84) troca o layout e os elementos: os novos recebem a posição mesmo
+    // com a música pausada.
+    let lastContainer: HTMLElement | null = null;
+    let lastTime: HTMLElement | null = null;
     const tick = () => {
       const position = engine.getPosition();
-      if (position !== last) {
+      const swapped = container.current !== lastContainer || (time?.current ?? null) !== lastTime;
+      if (position !== last || swapped) {
         last = position;
+        lastContainer = container.current;
+        lastTime = time?.current ?? null;
         const duration = engine.duration;
         container.current?.style.setProperty(
           '--progress',

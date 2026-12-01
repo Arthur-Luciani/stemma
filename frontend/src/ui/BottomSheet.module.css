@@ -61,6 +61,65 @@
   color: var(--bad-text);
 }
 
+/* ✕ só no painel lateral (deitado); em pé fecha pela alça, pelo véu e pelo back. */
+.close {
+  display: none;
+}
+
+/*
+ * Celular deitado (#84, mesma query do `LANDSCAPE_QUERY`): toda gaveta vira um painel lateral à
+ * direita, na altura toda, que entra pela direita. O ✕ fica na linha da alça.
+ */
+@media (orientation: landscape) and (max-height: 599px) {
+  .layer {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .panel,
+  .tall {
+    width: min(340px, 100%);
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-left: var(--stroke) solid var(--ink);
+    padding: 0 var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)) var(--space-4);
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+    animation-name: slide;
+  }
+
+  .handle {
+    display: none;
+  }
+
+  .close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    margin-right: calc(var(--space-2) * -1);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .close:focus-visible {
+    outline: var(--stroke) solid var(--offset);
+    outline-offset: -3px;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
 @keyframes rise {
   from {
     transform: translateY(100%);

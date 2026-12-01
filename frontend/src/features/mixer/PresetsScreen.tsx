@@ -10,8 +10,10 @@ import { cx } from '../../ui/cx';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
+import { useIsLandscape } from '../../ui/useMediaQuery';
 import { usePlaybackState } from './hooks';
-import { MixLanes } from './MixLane';
+import l from './Landscape.module.css';
+import { MixLanes, MixStrips } from './MixLane';
 import { applyPreset, mixerReducer, type StemsMix } from './mixState';
 import { PresetBars } from './PresetBars';
 import {
@@ -30,7 +32,8 @@ type PresetsScreenProps = Pick<MixerViewProps, 'session' | 'engine' | 'mixer'>;
 
 /**
  * Gerenciar presets no celular (`?view=presets`, painel "Telas · Impresso", ADR 0023): a lista
- * (Na Mixagem / Outros) e, com `&preset=<id|novo|atual>`, a tela de criar ou editar.
+ * (Na Mixagem / Outros) e, com `&preset=<id|novo|atual>`, a tela de criar ou editar. Deitado
+ * (#84), a lista fica na coluna em pé centralizada e o editor usa as faixas verticais.
  */
 export function PresetsScreen({ session, engine, mixer }: PresetsScreenProps) {
   const [params] = useSearchParams();
@@ -340,6 +343,7 @@ function PresetEditor(props: PresetEditorProps) {
   const { save, pending, error: failure } = useSavePreset();
   const playback = usePlaybackState(engine);
   const playing = playback === 'playing' || playback === 'buffering';
+  const landscape = useIsLandscape();
 
   // O rascunho toca ao vivo; ao sair, o áudio volta ao mix do mixer (que não muda aqui).
   const mixRef = useRef(mixStems);
@@ -366,76 +370,103 @@ function PresetEditor(props: PresetEditorProps) {
     });
   };
 
+  const header = (
+    <header className={cx(styles.top, landscape && styles.lTop)}>
+      <Button
+        variant="ghost"
+        icon="close"
+        iconOnly
+        label={strings.presets.closeEditor}
+        onClick={onClose}
+      />
+      <h1 className={cx(styles.title, styles.editTitle)}>
+        {preset ? strings.presets.editTitle : strings.presets.newTitle}
+      </h1>
+    </header>
+  );
+  const nameField = (
+    <>
+      <label className={styles.field}>
+        <span className={styles.fieldHead}>
+          {strings.presets.name}
+          <span className={cx(styles.counter, name.trim().length > MAX_PRESET_NAME && styles.over)}>
+            {strings.presets.counter(name.trim().length, MAX_PRESET_NAME)}
+          </span>
+        </span>
+        <input
+          className={styles.input}
+          value={name}
+          placeholder={strings.presets.namePlaceholder}
+          autoComplete="off"
+          aria-invalid={error !== null}
+          aria-describedby="preset-name-error"
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+        />
+      </label>
+      <p id="preset-name-error" className={styles.error} role={error ? 'alert' : undefined}>
+        {error ?? (failure ? errorMessage(failure) : '')}
+      </p>
+    </>
+  );
+  const foot = (
+    <footer className={cx(styles.editFoot, landscape && styles.lFoot)}>
+      <button
+        type="button"
+        className={styles.listen}
+        aria-label={
+          playing ? strings.presets.listenPause : strings.presets.listenPlay(session.title)
+        }
+        disabled={!engine}
+        onClick={() => engine?.toggle()}
+      >
+        <Icon name={playing ? 'pause' : 'play_arrow'} size={20} filled />
+        <span className={styles.listenText}>
+          <span className={styles.listenLabel}>{strings.presets.listen}</span>
+          <span className={styles.listenSong}>{strings.presets.listenWith(session.title)}</span>
+        </span>
+      </button>
+      <Button
+        type="submit"
+        form={FORM_ID}
+        variant="primary"
+        size="lg"
+        block
+        framed={valid}
+        className={styles.saveButton}
+        disabled={!valid || pending}
+      >
+        {preset ? strings.presets.saveEdit : strings.presets.saveNew}
+      </Button>
+    </footer>
+  );
+
+  // Deitado (#84): as 4 faixas verticais da Mixagem à esquerda; o nome, Ouvir e Salvar à
+  // direita. O rascunho (nome e faixas) fica acima dos dois layouts: girar não o perde.
+  if (landscape) {
+    return (
+      <div className={cx(l.screen, l.row, styles.lScreen)} data-layout="wide">
+        <MixStrips className={styles.lStrips} stems={draft.stems} dispatch={dispatch} />
+        <div className={styles.lSide}>
+          {header}
+          <form id={FORM_ID} className={styles.lForm} onSubmit={submit} noValidate>
+            {nameField}
+          </form>
+          {foot}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.screen}>
-      <header className={styles.top}>
-        <Button
-          variant="ghost"
-          icon="close"
-          iconOnly
-          label={strings.presets.closeEditor}
-          onClick={onClose}
-        />
-        <h1 className={cx(styles.title, styles.editTitle)}>
-          {preset ? strings.presets.editTitle : strings.presets.newTitle}
-        </h1>
-      </header>
+      {header}
       <form id={FORM_ID} className={styles.editBody} onSubmit={submit} noValidate>
-        <label className={styles.field}>
-          <span className={styles.fieldHead}>
-            {strings.presets.name}
-            <span
-              className={cx(styles.counter, name.trim().length > MAX_PRESET_NAME && styles.over)}
-            >
-              {strings.presets.counter(name.trim().length, MAX_PRESET_NAME)}
-            </span>
-          </span>
-          <input
-            className={styles.input}
-            value={name}
-            placeholder={strings.presets.namePlaceholder}
-            autoComplete="off"
-            aria-invalid={error !== null}
-            aria-describedby="preset-name-error"
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
-        </label>
-        <p id="preset-name-error" className={styles.error} role={error ? 'alert' : undefined}>
-          {error ?? (failure ? errorMessage(failure) : '')}
-        </p>
+        {nameField}
         <MixLanes stems={draft.stems} dispatch={dispatch} />
       </form>
-      <footer className={styles.editFoot}>
-        <button
-          type="button"
-          className={styles.listen}
-          aria-label={
-            playing ? strings.presets.listenPause : strings.presets.listenPlay(session.title)
-          }
-          disabled={!engine}
-          onClick={() => engine?.toggle()}
-        >
-          <Icon name={playing ? 'pause' : 'play_arrow'} size={20} filled />
-          <span className={styles.listenText}>
-            <span className={styles.listenLabel}>{strings.presets.listen}</span>
-            <span className={styles.listenSong}>{strings.presets.listenWith(session.title)}</span>
-          </span>
-        </button>
-        <Button
-          type="submit"
-          form={FORM_ID}
-          variant="primary"
-          size="lg"
-          block
-          framed={valid}
-          className={styles.saveButton}
-          disabled={!valid || pending}
-        >
-          {preset ? strings.presets.saveEdit : strings.presets.saveNew}
-        </Button>
-      </footer>
+      {foot}
     </div>
   );
 }

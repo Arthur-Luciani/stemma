@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { strings } from '../strings';
 import styles from './BottomSheet.module.css';
 import { cx } from './cx';
 import { Icon } from './Icon';
@@ -14,7 +15,10 @@ interface BottomSheetProps {
   tall?: boolean;
 }
 
-/** Sheet do celular: raised, raio 22 no topo e alça 40×5. */
+/**
+ * Gaveta do celular: sobe de baixo, com a alça. Deitado (#84), vira um painel lateral à direita,
+ * na altura toda, com ✕ no lugar da alça. É o mesmo componente: girar com ela aberta não fecha.
+ */
 export function BottomSheet({ open, onClose, label, children, tall }: BottomSheetProps) {
   return (
     <Modal
@@ -26,6 +30,14 @@ export function BottomSheet({ open, onClose, label, children, tall }: BottomShee
       panelClassName={cx(styles.panel, tall && styles.tall)}
     >
       <div className={styles.handle} aria-hidden="true" />
+      <button
+        type="button"
+        className={styles.close}
+        aria-label={strings.common.close}
+        onClick={onClose}
+      >
+        <Icon name="close" />
+      </button>
       <div className={styles.content}>{children}</div>
     </Modal>
   );

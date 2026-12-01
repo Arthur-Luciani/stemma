@@ -1,11 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
-import { hiddenEdges, scrollToShow } from './pillsScroll';
 import { PresetBars } from './PresetBars';
 import { PresetMore } from './PresetMore';
 import { mixingPresets } from './presets';
@@ -19,8 +18,6 @@ interface PresetSelectorProps {
   /** Abrem "Salvar como preset" e o gerenciador. Sem eles, os botões somem. */
   onSave?: () => void;
   onManage?: () => void;
-  /** `segmented`: desktop. `pills`: celular (1e e paisagem). */
-  variant?: 'segmented' | 'pills';
   className?: string;
 }
 
@@ -36,45 +33,14 @@ export function PresetSelector({
   onChange,
   onSave,
   onManage,
-  variant = 'segmented',
   className,
 }: PresetSelectorProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const groupRef = useRef<HTMLDivElement>(null);
   const custom = value === null;
   const { pinned: shown, others: hidden } = mixingPresets(presets);
   const activeHidden = value && !shown.some((p) => p.id === value.id) ? value : null;
 
-  const pills = variant === 'pills';
   const activeIndex = shown.findIndex((p) => p.id === value?.id);
-
-  // Pílulas: degradê só na borda que esconde conteúdo. Atributos direto no DOM, sem render.
-  useEffect(() => {
-    const group = groupRef.current;
-    if (!pills || !group) return;
-    const update = () => {
-      const edges = hiddenEdges(group);
-      group.toggleAttribute('data-fade-start', edges.start);
-      group.toggleAttribute('data-fade-end', edges.end);
-    };
-    update();
-    group.addEventListener('scroll', update, { passive: true });
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-    observer?.observe(group);
-    return () => {
-      group.removeEventListener('scroll', update);
-      observer?.disconnect();
-    };
-  }, [pills, shown.length]);
-
-  // Pílulas: o preset ativo rola para a vista (rolando só a fileira, não a página).
-  useEffect(() => {
-    const group = groupRef.current;
-    const item = refs.current[activeIndex];
-    if (!pills || !group || !item) return;
-    const left = scrollToShow(group, item);
-    if (left !== null) group.scrollLeft = left;
-  }, [pills, activeIndex]);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -90,12 +56,11 @@ export function PresetSelector({
   };
 
   return (
-    <div className={cx(styles.wrap, styles[`${variant}Wrap`], className)}>
+    <div className={cx(styles.wrap, className)}>
       <div
-        ref={groupRef}
         role="radiogroup"
         aria-label={strings.mixer.presets}
-        className={cx(styles.group, styles[variant])}
+        className={cx(styles.group, styles.segmented)}
       >
         {shown.map((preset, index) => {
           const checked = preset.id === value?.id;
@@ -108,7 +73,7 @@ export function PresetSelector({
               type="button"
               role="radio"
               aria-checked={checked}
-              // Sem preset ativo nas pílulas, o primeiro recebe o Tab.
+              // Sem preset ativo no grupo, o primeiro recebe o Tab.
               tabIndex={checked || (activeIndex < 0 && index === 0) ? 0 : -1}
               className={cx(styles.item, checked && styles.active)}
               onClick={() => {

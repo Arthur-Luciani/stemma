@@ -4,8 +4,7 @@
   outline: none;
 }
 
-.pan:focus-visible .thumb,
-.pan:focus-visible .dial {
+.pan:focus-visible .thumb {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
@@ -91,34 +90,4 @@
   left: calc(50% + var(--pan) * 50% - 12px);
   width: 24px;
   height: 36px;
-}
-
-/* Knob (celular): alvo de 44px, arrasto vertical. */
-.knob {
-  display: grid;
-  place-items: center;
-  width: var(--touch-min);
-  height: var(--touch-min);
-  flex: none;
-  touch-action: none;
-}
-
-.dial {
-  position: relative;
-  box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  background: var(--paper);
-  border: var(--divider) solid var(--ink);
-  transform: rotate(calc(var(--pan) * 135deg));
-  pointer-events: none;
-}
-
-.notch {
-  position: absolute;
-  left: calc(50% - 1.5px);
-  top: 2px;
-  width: 3px;
-  height: 9px;
-  background: var(--ink);
 }

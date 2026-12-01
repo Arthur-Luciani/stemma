@@ -36,7 +36,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 5. **Celular em pé, o resto:** #82 "Escolher outro vídeo" e #83 Sobre em tela cheia.
    - #82. Recorte (decidido em 2026-12-01, na issue): `POST /api/sessions/{id}/source` troca o vídeo e põe na fila (só em Falhou; capa, trechos, mix e exports saem; mesmo código); `/add?q=&troca=<id>` com a faixa "Trocando o vídeo de …", artista e título da música e "Trocar e separar", que volta para a música; o botão só no esqueleto do celular, em toda falha (PC, fila e dock com a #85); seção na [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md).
    - #83. Recorte (decidido em 2026-12-01, na issue): `/sobre` em tela cheia no celular, com Aplicativo, Download do YouTube, Espaço em disco e Aparência (o tema da #69); entra pelo chip "vX disponível" e pelo ⓘ da Biblioteca, e as faixas do topo saem (yt-dlp atrasado = ponto no ⓘ); no PC, o diálogo de duas colunas em `?sobre=1` pela topbar atual; `?atualizacao=1` leva ao Sobre e o `UpdateSheet` sai.
-6. **#84 Celular deitado**: mixer, Trechos e Mixagem com desenho próprio; as outras telas só não podem quebrar.
+6. **#84 Celular deitado**: mixer, Trechos e Mixagem com desenho próprio; as outras telas só não podem quebrar. Recorte (decidido em 2026-12-01, na issue): um PR só; girar troca só o layout (mesma URL, mesmo componente, nada se perde); `LANDSCAPE_QUERY` até 599px de altura, sem sobrepor o PC; o 1g sai; pan pela mesma `?pan=`; ⋯ com Exportar, Gerenciar presets e Editar; editor de presets com as faixas verticais; todas as gavetas viram painel lateral; telas só adaptadas na coluna em pé de 390px, com a barrinha e a linha de pé seguindo a coluna; seção "Celular deitado" na [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md).
 7. **#85 PC**: dividir em sub-issues antes de implementar (mixer; Biblioteca com fila e dock; Adicionar em painel). O Sobre em diálogo já veio com a #83; falta só a topbar nova.
    - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
    - O ▶ de prévia do Adicionar fica de fora até a #79.
@@ -60,7 +60,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #92 tela da música e mixer numa só (`/sessions/:id` única e `/mix` redireciona; esqueleto do mixer A no processando e na falha, com Descartar = excluir; virada no lugar sem autoplay; rascunho próprio; PC com o cartão da #69 até a #85) — PR #110
 - [x] #82 "Escolher outro vídeo" (`POST /source` só em Falhou, `/add?troca=` com volta para a música, só no esqueleto do celular) — PR #111
 - [x] #83 Sobre em tela cheia / diálogo (`/sobre` no celular, `?sobre=1` no PC, sem faixas no topo, Aparência no fim) — PR #112
-- [ ] #84 celular deitado
+- [x] #84 celular deitado (mixer A, Trechos, Mixagem e editor de presets deitados; o 1g saiu; gavetas em painel lateral; telas só adaptadas na coluna em pé, com a barrinha e a linha de pé; girar não perde nada) — PR #113
 - [ ] #85 PC (sub-issues abertas e implementadas)
 - [ ] #68 movimento
 - [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai

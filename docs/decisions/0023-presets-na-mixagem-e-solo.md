@@ -87,3 +87,4 @@ O solo não era salvo: aplicar um preset limpava o solo. Por isso não dava para
 - A ordem dos Outros não se escolhe mais; quem quer um preset à mão põe ele na Mixagem.
 - Editar um preset no PC muda o mix da música enquanto o painel está aberto (as faixas são o editor). Cancelar devolve o mix de antes, e o mix salvo acompanha.
 - Um nome antigo com mais de 24 letras aparece inteiro (em até 2 linhas), mas não se salva sem encurtar.
+- *Mudado na #84 (2026-12-01):* o 1g e as pílulas saíram. Deitado, as teclas e a gaveta Todos são as de em pé; só o PC continua com as pílulas e o "Mais · N" até a #85.

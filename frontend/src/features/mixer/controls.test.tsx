@@ -82,7 +82,7 @@ describe('Fader', () => {
 });
 
 describe('PanControl', () => {
-  function ControlledPan({ variant }: { variant: 'slider' | 'knob' }) {
+  function ControlledPan({ variant }: { variant: 'slider' | 'wide' }) {
     const [value, setValue] = useState(0);
     return <PanControl value={value} onChange={setValue} label="Pan de Baixo" variant={variant} />;
   }
@@ -104,14 +104,6 @@ describe('PanControl', () => {
     stubRect(pan);
     fireEvent.pointerDown(pan, { clientX: 50, pointerId: 1, button: 0 });
     expect(pan).toHaveAttribute('aria-valuetext', 'L50');
-  });
-
-  it('knob: arrasto vertical (para cima = direita)', () => {
-    render(<ControlledPan variant="knob" />);
-    const pan = screen.getByRole('slider');
-    fireEvent.pointerDown(pan, { clientY: 100, pointerId: 1, button: 0 });
-    fireEvent.pointerMove(pan, { clientY: 60, pointerId: 1 });
-    expect(pan).toHaveAttribute('aria-valuetext', 'R50');
   });
 
   it('duplo toque centraliza', () => {
@@ -205,7 +197,7 @@ describe('PresetSelector', () => {
 
   it('cada preset tem as mini-barras (o que se ouve) e o nome continua sendo o rótulo', () => {
     const solo = makePreset('Aprendendo bateria com metrônomo', 0, { drums: { solo: true } }, 0);
-    render(<PresetSelector presets={[solo]} value={null} onChange={vi.fn()} variant="pills" />);
+    render(<PresetSelector presets={[solo]} value={null} onChange={vi.fn()} />);
     const radio = screen.getByRole('radio', { name: 'Aprendendo bateria com metrônomo' });
     const bars = radio.querySelectorAll('[aria-hidden="true"] > span');
     expect(bars).toHaveLength(4);

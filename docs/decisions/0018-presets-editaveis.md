@@ -35,3 +35,4 @@ A 0005 cria a tabela com os cinco presets, converte os valores antigos de `expor
 - Mudar os níveis de um preset muda quais mixes salvos aparecem como ele. O mix salvo não muda.
 - Excluir todos os presets é permitido; o mix continua editável nos faders e aparece como "Personalizado".
 - Desenho em `Stemma - Presets` no Claude Design. Ainda não implementado: reordenar arrastando (hoje só Subir/Descer no menu ⋯) e o preenchimento automático do seletor por largura (as pílulas rolam).
+- **Nota (#84, 2026-12-01):** o 1g saiu. Deitado, os presets são as mesmas 3 teclas + "Todos · N" (`?todos=1`) do celular em pé; só o PC continua com o "Mais · N", até a #85.

@@ -370,7 +370,8 @@ def test_0009_acha_o_original_renomeado_e_poe_os_visiveis_na_mixagem(settings: S
             columns = {row[1] for row in conn.execute(text("PRAGMA table_info(mix_presets)"))}
         assert "mixing_slot" not in columns
         assert [r[0] for r in back] == ["Sem voz", "Escondido", "Tudo", longo, "Só baixo"]
-        assert all(r[1] for r in back)
+        # Só os que estavam na Mixagem voltam a "Mostrar no seletor".
+        assert [bool(r[1]) for r in back] == [True, False, True, True, False]
         assert [r[2] for r in back] == ["mic_off", None, None, None, None]
         back_stems = json.loads(back[3][3]) if isinstance(back[3][3], str) else back[3][3]
         assert back_stems["drums"] == {"volume": 30, "pan": -0.5, "mute": False}
@@ -422,6 +423,46 @@ def test_0009_cria_o_original_quando_nao_ha_neutro(settings: Settings) -> None:
         ("Sem voz", 1, None),
         ("Original (100%)", 2, 0),
     ]
+
+
+def test_0009_nome_reserva_do_original_nao_colide(settings: Settings) -> None:
+    from alembic import command
+
+    from tests.conftest import alembic_config
+
+    config = alembic_config(settings.database_url)
+    command.upgrade(config, "0008")
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            _presets_0008(
+                conn,
+                [
+                    (
+                        "00000000000000000000000000000001",
+                        "Original",
+                        0,
+                        True,
+                        _all(bass=_level(80)),
+                    ),
+                    (
+                        "00000000000000000000000000000002",
+                        "Original (100%)",
+                        1,
+                        True,
+                        _all(vocals=_level(mute=True)),
+                    ),
+                ],
+            )
+        command.upgrade(config, "head")
+        with engine.connect() as conn:
+            original = conn.execute(
+                text("SELECT name FROM mix_presets WHERE mixing_slot = 0")
+            ).scalar_one()
+    finally:
+        engine.dispose()
+
+    assert original == "Original (100%) 2"
 
 
 def test_0009_sem_preset_nenhum_cria_o_original(settings: Settings) -> None:

@@ -392,6 +392,10 @@ describe('Gerenciar presets', () => {
       );
       await userEvent.click(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' }));
       expect(within(panel).getByText('Baixo S')).toBeInTheDocument();
+      // O rascunho nas faixas não vira o mix salvo da música enquanto o editor está aberto.
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      expect(getMix().stems.vocals?.mute).toBe(false);
+      expect(getMix().stems.drums?.mute).toBe(true);
       await userEvent.click(within(panel).getByRole('button', { name: 'Salvar' }));
       await waitFor(() => {
         expect(calls).toHaveLength(1);
@@ -402,6 +406,10 @@ describe('Gerenciar presets', () => {
         body: { name: 'Sem voz', stems: { vocals: { mute: true }, bass: { solo: true } } },
       });
       expect(await within(panel).findByText('“Sem voz” atualizado.')).toBeInTheDocument();
+      // Salvo: a música fica com o preset, e aí o mix é salvo.
+      await waitFor(() => {
+        expect(getMix().stems.vocals?.mute).toBe(true);
+      });
 
       // Cancelar devolve o mix de antes de editar.
       await userEvent.click(within(panel).getByRole('button', { name: 'Editar Sem bateria' }));

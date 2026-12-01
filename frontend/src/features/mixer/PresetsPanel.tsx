@@ -11,7 +11,13 @@ import { ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
 import { applyPreset, type MixerAction, type StemsMix } from './mixState';
-import { isOriginal, MAX_PRESET_NAME, NEUTRAL_STEMS, presetStemsFromMix } from './presets';
+import {
+  isOriginal,
+  MAX_PRESET_NAME,
+  NEUTRAL_STEMS,
+  presetStemsFromMix,
+  SIMPLE_PRESET_SLOTS,
+} from './presets';
 import { usePresetList, usePresetName, useSavePreset } from './presetsManager';
 import { usePresetsNav } from './presetsNav';
 import styles from './PresetsPanel.module.css';
@@ -20,6 +26,8 @@ import { CURRENT_MIX_PRESET, NEW_PRESET, PRESET_PARAM, stemLabel } from './views
 interface PresetsPanelProps {
   stems: StemsMix;
   dispatch: (action: MixerAction) => void;
+  /** Segura o save do mix enquanto as faixas são o rascunho do editor (`useMixer`). */
+  hold: (on: boolean) => void;
   className?: string;
 }
 
@@ -28,7 +36,7 @@ interface PresetsPanelProps {
  * Trechos. Na Mixagem · N de 3 e Outros; criar e editar usam as próprias faixas do mixer como
  * editor (o painel só pede o nome), e a música segue tocando.
  */
-export function PresetsPanel({ stems, dispatch, className }: PresetsPanelProps) {
+export function PresetsPanel({ stems, dispatch, hold, className }: PresetsPanelProps) {
   const [params] = useSearchParams();
   const editing = params.get(PRESET_PARAM);
   const list = usePresetList();
@@ -67,6 +75,7 @@ export function PresetsPanel({ stems, dispatch, className }: PresetsPanelProps) 
           }
           stems={stems}
           dispatch={dispatch}
+          hold={hold}
           onClose={nav.closeEditor}
           onSaved={(message) => {
             list.setNotice(message);
@@ -107,7 +116,9 @@ function PanelList({
   const pinned = [...(original ? [original] : []), ...picked];
   return (
     <>
-      <h3 className={styles.label}>{strings.presets.pinnedCount(pinned.length, 3)}</h3>
+      <h3 className={styles.label}>
+        {strings.presets.pinnedCount(pinned.length, SIMPLE_PRESET_SLOTS)}
+      </h3>
       <ul className={styles.rows} aria-label={strings.presets.pinned}>
         {pinned.map((p, i) => (
           <li key={p.id} className={styles.row}>
@@ -257,6 +268,7 @@ interface PanelEditorProps {
   from: StemsMix | null;
   stems: StemsMix;
   dispatch: (action: MixerAction) => void;
+  hold: (on: boolean) => void;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -265,10 +277,11 @@ const FORM_ID = 'preset-panel-form';
 
 /**
  * As faixas do mixer são o editor: ao abrir, elas recebem o preset (ou o Original, num novo);
- * Salvar grava o que está nelas, e sair sem salvar devolve o mix de antes.
+ * Salvar grava o que está nelas, e sair sem salvar devolve o mix de antes. Enquanto o editor
+ * está aberto, o mix da música não é salvo: o rascunho nunca vira o mix salvo.
  */
 function PanelEditor(props: PanelEditorProps) {
-  const { presets, preset, from, stems, dispatch, onClose, onSaved } = props;
+  const { presets, preset, from, stems, dispatch, hold, onClose, onSaved } = props;
   const { name, setName, trimmed, error, valid } = usePresetName(
     presets,
     preset?.name ?? '',
@@ -279,9 +292,12 @@ function PanelEditor(props: PanelEditorProps) {
   const saved = useRef(false);
 
   useEffect(() => {
+    hold(true);
     if (from) dispatch({ type: 'stems', stems: from });
     return () => {
       if (!saved.current) dispatch({ type: 'stems', stems: before });
+      // Solta o save: cancelado, o mix volta ao de antes; salvo, a música fica com o preset.
+      hold(false);
     };
     // Só ao abrir e ao sair do editor (a chave do componente muda a cada preset).
     // eslint-disable-next-line react-hooks/exhaustive-deps

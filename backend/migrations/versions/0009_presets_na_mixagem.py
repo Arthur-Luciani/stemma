@@ -83,7 +83,12 @@ def upgrade() -> None:
     original = next((r.id for r in rows if _neutral(r.stems or {})), None)
     if original is None:
         taken = {r.name.lower() for r in rows}
-        name = _ORIGINAL if _ORIGINAL.lower() not in taken else _ORIGINAL_FALLBACK
+        name = _ORIGINAL
+        n = 1
+        while name.lower() in taken:
+            # "Original (100%)", "Original (100%) 2"…: o nome é único.
+            name = _ORIGINAL_FALLBACK if n == 1 else f"{_ORIGINAL_FALLBACK} {n}"
+            n += 1
         original = uuid.uuid4()
         conn.execute(
             table.insert().values(
@@ -114,7 +119,9 @@ def downgrade() -> None:
         batch_op.add_column(sa.Column("color", sa.String(length=16), nullable=True))
 
     conn = op.get_bind()
-    table = _presets()
+    table = _presets(sa.column("visible", sa.Boolean()), sa.column("mixing_slot", sa.Integer()))
+    # "Mostrar no seletor" volta só para quem estava na Mixagem: o seletor antigo mostra o mesmo.
+    conn.execute(table.update().values(visible=table.c.mixing_slot.is_not(None)))
     for row in conn.execute(sa.select(table.c.id, table.c.stems)).all():
         stems = {
             s: {k: v for k, v in _level(row.stems or {}, s).items() if k != "solo"} for s in _STEMS

@@ -14,7 +14,13 @@ import { usePlaybackState } from './hooks';
 import { MixLanes } from './MixLane';
 import { applyPreset, mixerReducer, type StemsMix } from './mixState';
 import { PresetBars } from './PresetBars';
-import { isOriginal, MAX_PRESET_NAME, NEUTRAL_STEMS, presetStemsFromMix } from './presets';
+import {
+  isOriginal,
+  MAX_PRESET_NAME,
+  MIXING_PICKS,
+  NEUTRAL_STEMS,
+  presetStemsFromMix,
+} from './presets';
 import { usePresetList, usePresetName, useSavePreset } from './presetsManager';
 import { usePresetsNav } from './presetsNav';
 import styles from './PresetsScreen.module.css';
@@ -88,7 +94,7 @@ interface PresetListProps {
 
 function PresetList({ list, onBack, onEdit }: PresetListProps) {
   const { original, picked, others, full, confirming } = list;
-  const free = Math.max(2 - picked.length, 0);
+  const free = Math.max(MIXING_PICKS - picked.length, 0);
 
   const body = () => {
     if (list.query.isPending)

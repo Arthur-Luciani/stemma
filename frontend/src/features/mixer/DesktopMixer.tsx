@@ -236,7 +236,12 @@ export function DesktopMixer({
           </div>
         </div>
         {panel === PRESETS_PANEL ? (
-          <PresetsPanel stems={state.stems} dispatch={dispatch} className={styles.sections} />
+          <PresetsPanel
+            stems={state.stems}
+            dispatch={dispatch}
+            hold={mixer.hold}
+            className={styles.sections}
+          />
         ) : (
           <SectionsPanel editor={editor} className={styles.sections} />
         )}

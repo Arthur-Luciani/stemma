@@ -27,11 +27,11 @@ O solo não era salvo: aplicar um preset limpava o solo. Por isso não dava para
 
   Uma coluna só, em vez de reaproveitar `visible` + `position`. Assim o banco garante que não há dois no mesmo lugar, e o Original não depende do nome (renomeado, ele continua sendo o Original).
 - **Solo salvo**: `stems` passa a ser `{stem: {volume, pan, mute, solo}}`. A migration grava `solo: false` em todo preset.
-- **Original**: o 1º preset (por `position`) com os 4 stems em 100%, centro e sem mute, mesmo que tenha sido renomeado. Se não houver nenhum neutro, a migration cria um "Original" no fim (ou "Original (100%)", se o nome estiver tomado por um preset editado).
+- **Original**: o 1º preset (por `position`) com os 4 stems em 100%, centro e sem mute, mesmo que tenha sido renomeado. Se não houver nenhum neutro, a migration cria um "Original" no fim (ou "Original (100%)", "Original (100%) 2"…, se o nome estiver tomado por um preset editado).
 - **Lugares 1 e 2**: os 2 primeiros presets com "Mostrar no seletor" (por `position`) que não são o Original. Assim, o que o usuário via nas teclas até aqui continua quase igual.
 - Saem **`visible`**, **`icon`** e **`color`** (drop). Nenhum nome muda: a coluna continua com 40 letras.
 - **Downgrade**:
-  - recria `visible` (verdadeiro para todos) e `icon`/`color` com a marca de fábrica da 0006;
+  - recria `visible` (ligado só para quem estava na Mixagem: o seletor antigo mostra os mesmos 3) e `icon`/`color` com a marca de fábrica da 0006;
   - tira o `solo` do JSON e apaga `mixing_slot`.
 
   Um Original criado pela 0009 fica como preset comum.
@@ -56,6 +56,8 @@ O solo não era salvo: aplicar um preset limpava o solo. Por isso não dava para
 - O nome continua sendo o rótulo acessível.
 - Valem em todos os seletores: as teclas do mixer A e da Mixagem, a gaveta Todos, as pílulas e o "Mais" do 1g e do PC, e as listas do gerenciador.
 - Saem `PresetIcon`, `PresetColor`, os tokens `--preset-red/yellow/gray`, `PresetMark` e o seletor de ícone e cor.
+
+- **Enquanto o editor do PC está aberto, o mix da música não é salvo** (`hold` no `useMixer`): o rascunho nas faixas nunca vira o mix salvo, nem se a aba fechar. Ao sair, o mix volta ao de antes (Cancelar) ou fica com o preset (Salvar), e aí é salvo.
 
 ### Telas
 - **Teclas e seletores**:

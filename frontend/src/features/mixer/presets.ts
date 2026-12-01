@@ -4,17 +4,18 @@ import {
   createPreset,
   deletePreset,
   listPresets,
-  reorderPresets,
+  setMixingPresets,
   updatePreset,
 } from '../../api/endpoints';
 import type { MixPreset, PresetCreate, PresetStem, PresetUpdate, Stem } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { STEMS } from '../../audio/stems';
-import type { StemsMix } from './mixState';
+import { DEFAULT_STEM, type StemsMix } from './mixState';
 
 const NONE: MixPreset[] = [];
 
-export const MAX_PRESET_NAME = 40;
+/** Limite do nome ao criar ou editar (os nomes antigos maiores ficam como estão, ADR 0023). */
+export const MAX_PRESET_NAME = 24;
 
 export function usePresetsQuery() {
   return useQuery({ queryKey: queryKeys.presets, queryFn: ({ signal }) => listPresets(signal) });
@@ -25,15 +26,20 @@ export function usePresets(): MixPreset[] {
   return usePresetsQuery().data ?? NONE;
 }
 
-/** Volume, pan e mute do mix da tela (o solo não entra no preset). */
+/** Volume, pan, mute e solo do mix da tela, como o preset os guarda. */
 export function presetStemsFromMix(stems: StemsMix): Record<Stem, PresetStem> {
   return Object.fromEntries(
     STEMS.map((stem) => {
-      const { volume, pan, mute } = stems[stem];
-      return [stem, { volume, pan, mute }];
+      const { volume, pan, mute, solo } = stems[stem];
+      return [stem, { volume, pan, mute, solo }];
     }),
   ) as Record<Stem, PresetStem>;
 }
+
+/** O mix do Original (tudo em 100%, centro, sem M nem S): de onde nasce um preset novo. */
+export const NEUTRAL_STEMS: StemsMix = Object.fromEntries(
+  STEMS.map((stem) => [stem, DEFAULT_STEM]),
+) as StemsMix;
 
 /** Nome já usado por outro preset (sem diferenciar caixa, com acento). */
 export function presetNameTaken(
@@ -74,19 +80,50 @@ export function useDeletePreset() {
   });
 }
 
-/** A ordem vai na hora para a lista na tela; se o servidor recusar, volta. */
-export function useReorderPresets() {
+/** Lugar do Original em `mixing_slot` (ADR 0023). */
+export const ORIGINAL_SLOT = 0;
+/** Lugares "Na Mixagem" além do Original. */
+export const MIXING_PICKS = 2;
+
+/** Na Mixagem (Original + até 2 escolhidos, na ordem) e os Outros, na ordem de criação. */
+export interface MixingPresets {
+  original: MixPreset | null;
+  /** Os escolhidos (lugares 1 e 2), sem o Original. */
+  picked: MixPreset[];
+  /** Original + escolhidos: as teclas do mixer A e da Mixagem. */
+  pinned: MixPreset[];
+  others: MixPreset[];
+}
+
+export function mixingPresets(presets: readonly MixPreset[]): MixingPresets {
+  const original = presets.find((p) => p.mixing_slot === ORIGINAL_SLOT) ?? null;
+  const picked = presets
+    .filter((p) => p.mixing_slot !== null && p.mixing_slot !== ORIGINAL_SLOT)
+    .sort((a, b) => (a.mixing_slot ?? 0) - (b.mixing_slot ?? 0));
+  const pinned = [...(original ? [original] : []), ...picked];
+  const ids = new Set(pinned.map((p) => p.id));
+  return { original, picked, pinned, others: presets.filter((p) => !ids.has(p.id)) };
+}
+
+export const isOriginal = (preset: Pick<MixPreset, 'mixing_slot'>): boolean =>
+  preset.mixing_slot === ORIGINAL_SLOT;
+
+/** Escolhe os presets "Na Mixagem" (até 2, sem o Original). Vai na hora para a tela. */
+export function useSetMixing() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (ids: string[]) => reorderPresets(ids),
+    mutationFn: (ids: string[]) => setMixingPresets(ids),
     onMutate: async (ids) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.presets });
       const previous = queryClient.getQueryData<MixPreset[]>(queryKeys.presets);
       if (previous) {
-        const byId = new Map(previous.map((p) => [p.id, p]));
         queryClient.setQueryData<MixPreset[]>(
           queryKeys.presets,
-          ids.flatMap((id) => byId.get(id) ?? []),
+          previous.map((p) => {
+            if (isOriginal(p)) return p;
+            const at = ids.indexOf(p.id);
+            return { ...p, mixing_slot: at < 0 ? null : at + 1 };
+          }),
         );
       }
       return { previous };
@@ -98,11 +135,11 @@ export function useReorderPresets() {
   });
 }
 
-/** Quantas teclas de preset o mixer simples (A) mostra. */
-export const SIMPLE_PRESET_SLOTS = 3;
+/** Quantas teclas de preset o mixer simples (A) e a Mixagem mostram: Original + 2. */
+export const SIMPLE_PRESET_SLOTS = 1 + MIXING_PICKS;
 
 export interface SimplePresets {
-  /** Os presets das teclas (até 3); a sobra vira lugar livre. */
+  /** Os presets das teclas (Original + escolhidos); a sobra vira lugar livre. */
   keys: MixPreset[];
   /**
    * O que dizer ao lado de "Presets" quando nenhuma tecla está ativa: o nome do preset ativo
@@ -111,29 +148,13 @@ export interface SimplePresets {
   aside: { kind: 'preset'; name: string } | { kind: 'custom' } | null;
 }
 
-/**
- * Teclas do mixer simples: os 3 primeiros presets com "Mostrar no seletor", na ordem do
- * usuário. Provisório até o "Na Mixagem" da #76 (Original fixo + 2 escolhidos).
- */
+/** Teclas do mixer simples e da Mixagem: o "Na Mixagem" (Original + 2 escolhidos). */
 export function simplePresets(
   presets: readonly MixPreset[],
   value: MixPreset | null,
 ): SimplePresets {
-  const keys = presets.filter((p) => p.visible).slice(0, SIMPLE_PRESET_SLOTS);
+  const keys = mixingPresets(presets).pinned;
   if (value === null) return { keys, aside: { kind: 'custom' } };
   if (keys.some((p) => p.id === value.id)) return { keys, aside: null };
   return { keys, aside: { kind: 'preset', name: value.name } };
-}
-
-/**
- * Seções da gaveta "Todos" da Mixagem: "Na Mixagem" são as teclas (`simplePresets`) e "Outros",
- * o resto, na ordem do usuário. Provisório até o "Na Mixagem" da #76.
- */
-export function mixingSections(presets: readonly MixPreset[]): {
-  pinned: MixPreset[];
-  others: MixPreset[];
-} {
-  const { keys: pinned } = simplePresets(presets, null);
-  const ids = new Set(pinned.map((p) => p.id));
-  return { pinned, others: presets.filter((p) => !ids.has(p.id)) };
 }

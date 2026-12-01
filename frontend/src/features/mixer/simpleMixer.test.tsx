@@ -9,7 +9,7 @@ import type { AudioEngine } from '../../audio/AudioEngine';
 import { makeDefaultPresets, makePreset, makeSection } from '../../test/fixtures';
 import { JumpGrid } from './JumpGrid';
 import { PresetKeys } from './PresetKeys';
-import { mixingSections, simplePresets } from './presets';
+import { mixingPresets, simplePresets } from './presets';
 import { sectionAt } from './sections';
 
 /** O "Todos · N" abre um sheet com URL própria: a grade precisa do router. */
@@ -23,18 +23,20 @@ const named = (name: string): MixPreset => {
 };
 
 describe('simplePresets', () => {
-  it('pega os 3 primeiros visíveis, na ordem do usuário', () => {
+  it('as teclas são o Na Mixagem: Original e os 2 escolhidos, na ordem dos lugares', () => {
     const list = [
-      { ...named('Original') },
-      { ...named('Sem voz'), visible: false },
-      ...presets.slice(2),
+      named('Original'),
+      { ...named('Sem voz'), mixing_slot: 2 },
+      { ...named('Sem bateria'), mixing_slot: null },
+      { ...named('Sem baixo'), mixing_slot: 1 },
+      named('Só voz'),
     ];
-    expect(simplePresets(list, named('Sem bateria')).keys.map((p) => p.name)).toEqual([
+    expect(simplePresets(list, named('Sem baixo')).keys.map((p) => p.name)).toEqual([
       'Original',
-      'Sem bateria',
       'Sem baixo',
+      'Sem voz',
     ]);
-    expect(simplePresets(list, named('Sem bateria')).aside).toBeNull();
+    expect(simplePresets(list, { ...named('Sem baixo'), mixing_slot: 1 }).aside).toBeNull();
   });
 
   it('ativo fora das teclas vira texto; sem preset, Personalizado', () => {
@@ -47,13 +49,14 @@ describe('simplePresets', () => {
   });
 });
 
-describe('mixingSections', () => {
-  it('Na Mixagem são as teclas; Outros, o resto na ordem (até a #76)', () => {
-    const list = [{ ...named('Original'), visible: false }, ...presets.slice(1)];
-    const { pinned, others } = mixingSections(list);
-    expect(pinned.map((p) => p.name)).toEqual(['Sem voz', 'Sem bateria', 'Sem baixo']);
-    expect(others.map((p) => p.name)).toEqual(['Original', 'Só voz']);
-    expect(mixingSections([])).toEqual({ pinned: [], others: [] });
+describe('mixingPresets', () => {
+  it('separa o Original, os escolhidos e os Outros na ordem de criação', () => {
+    const { original, picked, pinned, others } = mixingPresets(presets);
+    expect(original?.name).toBe('Original');
+    expect(picked.map((p) => p.name)).toEqual(['Sem voz', 'Sem bateria']);
+    expect(pinned.map((p) => p.name)).toEqual(['Original', 'Sem voz', 'Sem bateria']);
+    expect(others.map((p) => p.name)).toEqual(['Sem baixo', 'Só voz']);
+    expect(mixingPresets([])).toEqual({ original: null, picked: [], pinned: [], others: [] });
   });
 });
 

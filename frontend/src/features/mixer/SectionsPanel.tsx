@@ -1,11 +1,11 @@
-import { useState } from 'react';
-
+import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { SectionDialog, SectionEdges, SectionList } from './SectionParts';
 import styles from './SectionsPanel.module.css';
 import type { SectionEditor } from './useSectionEditor';
+import { SECTION_EDIT_PARAM } from './views';
 
 /**
  * Coluna Trechos do mixer do PC: a lista liga o loop; com um trecho ativo, Marcar aqui A/B e
@@ -19,7 +19,9 @@ export function SectionsPanel({
   className?: string;
 }) {
   const { sections, active } = editor;
-  const [editing, setEditing] = useState(false);
+  // O diálogo de editar o trecho fica na URL: o back do Android o fecha (#109).
+  const [editParam, openEdit, closeEdit] = useUrlParam(SECTION_EDIT_PARAM);
+  const editing = editParam !== null;
 
   return (
     <aside className={cx(styles.panel, className)} aria-label={strings.sections.title}>
@@ -59,7 +61,7 @@ export function SectionsPanel({
               iconOnly
               label={strings.sections.edit(active.name)}
               onClick={() => {
-                setEditing(true);
+                openEdit('1');
               }}
             />
           </div>
@@ -75,9 +77,7 @@ export function SectionsPanel({
       {editing && active && (
         <SectionDialog
           section={active}
-          onClose={() => {
-            setEditing(false);
-          }}
+          onClose={closeEdit}
           onRename={(name) => {
             editor.rename(active.id, name);
           }}

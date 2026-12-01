@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Index, MetaData, String, Text, Uuid
+from sqlalchemy import JSON, Enum, ForeignKey, Index, MetaData, String, Text, Uuid
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.db.types import UTCDateTime, utcnow
@@ -14,13 +14,11 @@ from app.domain.enums import (
     ExportState,
     JobKind,
     JobState,
-    PresetColor,
-    PresetIcon,
     SessionState,
     UpdateComponent,
     UpdateState,
 )
-from app.domain.presets import MAX_PRESET_NAME
+from app.domain.presets import MAX_PRESET_NAME_STORED
 from app.domain.sections import MAX_SECTION_NAME
 
 NAMING_CONVENTION = {
@@ -97,7 +95,7 @@ class ExportModel(Base):
     )
     format: Mapped[ExportFormat] = mapped_column(_enum(ExportFormat))
     # Snapshot do nome do preset no pedido (o preset pode ser renomeado ou excluído depois).
-    preset: Mapped[str | None] = mapped_column(String(MAX_PRESET_NAME))
+    preset: Mapped[str | None] = mapped_column(String(MAX_PRESET_NAME_STORED))
     # Snapshot dos níveis usados: {stem: {volume, pan, mute, solo}}
     levels: Mapped[dict[str, Any]] = mapped_column(JSON)
     state: Mapped[ExportState] = mapped_column(_enum(ExportState), default=ExportState.QUEUED)
@@ -186,20 +184,19 @@ class SectionModel(Base):
 
 
 class MixPresetModel(Base):
-    """Perfil de som do usuário (global, vale para qualquer música). ADR 0018."""
+    """Perfil de som do usuário (global, vale para qualquer música). ADR 0018 e ADR 0023."""
 
     __tablename__ = "mix_presets"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    name: Mapped[str] = mapped_column(String(MAX_PRESET_NAME), unique=True)
+    # Até 24 letras ao criar ou editar; a coluna aceita os nomes de antes (até 40).
+    name: Mapped[str] = mapped_column(String(MAX_PRESET_NAME_STORED), unique=True)
+    # Ordem de criação: a dos "Outros" e o desempate do match.
     position: Mapped[int]
-    # Aparece no seletor do mixer; os demais ficam atrás do botão "Mais".
-    visible: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
-    # {stem: {volume: 0–100, pan: -1..1, mute: bool}}; solo não entra.
+    # "Na Mixagem": 0 = o Original (fixo), 1 e 2 = os escolhidos; nulo = Outros.
+    mixing_slot: Mapped[int | None] = mapped_column(unique=True)
+    # {stem: {volume: 0–100, pan: -1..1, mute: bool, solo: bool}}.
     stems: Mapped[dict[str, Any]] = mapped_column(JSON)
-    # Marca do preset no seletor (ADR 0019); só exibição, não entra no match com o mix.
-    icon: Mapped[PresetIcon | None] = mapped_column(_enum(PresetIcon, length=32))
-    color: Mapped[PresetColor | None] = mapped_column(_enum(PresetColor))
 
 
 class SystemUpdateModel(Base):

@@ -107,7 +107,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/presets/order": {
+    "/api/presets/mixing": {
         parameters: {
             query?: never;
             header?: never;
@@ -115,8 +115,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Reorder Presets */
-        put: operations["reorder_presets_api_presets_order_put"];
+        /** Set Mixing Presets */
+        put: operations["set_mixing_presets_api_presets_mixing_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -681,56 +681,37 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
-        /**
-         * PresetColor
-         * @description Cores que um preset pode ter: as dos stems e três extras (tokens `--preset-*`, ADR 0019).
-         * @enum {string}
-         */
-        PresetColor: "vocals" | "drums" | "bass" | "other" | "red" | "yellow" | "gray";
         /** PresetCreate */
         PresetCreate: {
-            color?: components["schemas"]["PresetColor"] | null;
-            icon?: components["schemas"]["PresetIcon"] | null;
             /** Name */
             name: string;
             /** Stems */
             stems: {
                 [key: string]: components["schemas"]["PresetStem"];
             };
-            /**
-             * Visible
-             * @default true
-             */
-            visible: boolean;
         };
-        /**
-         * PresetIcon
-         * @description Ícones que um preset pode ter: nomes do Material Symbols, numa lista curta (ADR 0019).
-         * @enum {string}
-         */
-        PresetIcon: "graphic_eq" | "music_note" | "mic" | "mic_off" | "record_voice_over" | "volume_off" | "volume_down" | "hearing" | "headphones" | "piano" | "lyrics" | "school" | "speed" | "repeat" | "star" | "bolt";
         /** PresetListOut */
         PresetListOut: {
             /** Items */
             items: components["schemas"]["PresetOut"][];
         };
         /**
-         * PresetOrder
-         * @description Todos os ids, na nova ordem.
+         * PresetMixing
+         * @description Os presets "Na Mixagem" além do Original, na ordem (até 2).
          */
-        PresetOrder: {
+        PresetMixing: {
             /** Ids */
             ids: string[];
         };
         /** PresetOut */
         PresetOut: {
-            color: components["schemas"]["PresetColor"] | null;
-            icon: components["schemas"]["PresetIcon"] | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Mixing Slot */
+            mixing_slot: number | null;
             /** Name */
             name: string;
             /** Position */
@@ -739,12 +720,10 @@ export interface components {
             stems: {
                 [key: string]: components["schemas"]["PresetStem"];
             };
-            /** Visible */
-            visible: boolean;
         };
         /**
          * PresetStem
-         * @description Nível de um stem no preset. Solo não entra: aplicar um preset limpa o solo.
+         * @description Nível de um stem no preset. O solo também é salvo: aplicar o preset o restaura.
          */
         PresetStem: {
             /**
@@ -758,6 +737,11 @@ export interface components {
              */
             pan: number;
             /**
+             * Solo
+             * @default false
+             */
+            solo: boolean;
+            /**
              * Volume
              * @default 100
              */
@@ -765,21 +749,15 @@ export interface components {
         };
         /**
          * PresetUpdate
-         * @description Só os campos enviados mudam (editar, atualizar o mix, mostrar/esconder).
-         *
-         *     `icon` e `color` enviados como `null` removem a marca; omitidos, ficam como estão.
+         * @description Só os campos enviados mudam. O Original não se edita.
          */
         PresetUpdate: {
-            color?: components["schemas"]["PresetColor"] | null;
-            icon?: components["schemas"]["PresetIcon"] | null;
             /** Name */
             name?: string | null;
             /** Stems */
             stems?: {
                 [key: string]: components["schemas"]["PresetStem"];
             } | null;
-            /** Visible */
-            visible?: boolean | null;
         };
         /** ReleaseNotes */
         ReleaseNotes: {
@@ -1464,7 +1442,7 @@ export interface operations {
             };
         };
     };
-    reorder_presets_api_presets_order_put: {
+    set_mixing_presets_api_presets_mixing_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -1473,7 +1451,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PresetOrder"];
+                "application/json": components["schemas"]["PresetMixing"];
             };
         };
         responses: {

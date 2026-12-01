@@ -24,6 +24,8 @@ depends_on: str | Sequence[str] | None = None
 
 # Congelado aqui: a migration não importa o app, que muda depois.
 _LEGACY_LOOP_NAME = "Loop salvo"
+# O trecho mais curto que vale como loop (MIN_SECTION_S): loop salvo menor ganha esse tamanho.
+_MIN_SECTION_S = 0.5
 
 
 def upgrade() -> None:
@@ -69,7 +71,8 @@ def upgrade() -> None:
             "session_id": session_id,
             "name": _LEGACY_LOOP_NAME,
             "start_s": a,
-            "end_s": b,
+            # Um loop curto demais viraria um trecho que o app não deixa ajustar.
+            "end_s": max(b, a + _MIN_SECTION_S),
             "created_at": now,
             "updated_at": now,
         }

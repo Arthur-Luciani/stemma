@@ -22,11 +22,20 @@ const original = (): MixerState => ({ stems: applyPreset(byName('Original')) });
 const matchName = (state: MixerState) => matchPreset(state.stems, presets)?.name ?? null;
 
 describe('presets', () => {
-  it('aplicar usa volume, pan e mute do preset e limpa o solo', () => {
+  it('aplicar usa volume, pan, mute e solo do preset', () => {
     const custom = makePreset('Bateria baixa', 5, { drums: { volume: 25, pan: -0.5 } });
     const stems = applyPreset(custom);
     expect(stems.drums).toEqual({ volume: 25, pan: -0.5, mute: false, solo: false });
     expect(stems.vocals).toEqual({ volume: 100, pan: 0, mute: false, solo: false });
+  });
+
+  it('aplicar restaura o solo salvo e limpa o solo que não está no preset', () => {
+    const solo = makePreset('Só o baixo', 5, { bass: { solo: true } });
+    const withDrumsSolo = mixerReducer(original(), { type: 'solo', stem: 'drums' });
+    const state = mixerReducer(withDrumsSolo, { type: 'preset', preset: solo });
+    expect(state.stems.bass.solo).toBe(true);
+    expect(state.stems.drums.solo).toBe(false);
+    expect(matchPreset(state.stems, [...presets, solo])).toBe(solo);
   });
 
   it('"Sem X" muta só o X e "Só voz" muta os outros três', () => {
@@ -45,10 +54,11 @@ describe('presets', () => {
     for (const preset of presets) expect(matchPreset(applyPreset(preset), presets)).toBe(preset);
   });
 
-  it('o solo não conta e o volume tem tolerância de ±1', () => {
+  it('o solo conta (mexer no S vira Personalizado) e o volume tem tolerância de ±1', () => {
     const base = original();
     const solo = mixerReducer(base, { type: 'solo', stem: 'drums' });
-    expect(matchName(solo)).toBe('Original');
+    expect(matchName(solo)).toBeNull();
+    expect(matchName(mixerReducer(solo, { type: 'solo', stem: 'drums' }))).toBe('Original');
     expect(matchName(mixerReducer(base, { type: 'volume', stem: 'bass', value: 99 }))).toBe(
       'Original',
     );

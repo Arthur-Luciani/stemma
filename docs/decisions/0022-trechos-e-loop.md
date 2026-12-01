@@ -15,7 +15,7 @@ O painel desenha **trechos com nome**. Na tela de Trechos, tocar num trecho liga
 ### Trechos
 - Tabela `session_sections` (`SectionModel`): `id`, `session_id` (FK com `ON DELETE CASCADE`), `name` (até 40), `start_s`, `end_s`, `created_at`, `updated_at`. Excluir a música leva os trechos.
 - API `GET/POST /api/sessions/{id}/sections` e `PATCH/DELETE /api/sessions/{id}/sections/{section_id}` (`SectionService`). O `PATCH` muda só o que vier (renomear, ajustar A ou B).
-- Regras (constantes em `domain/sections.py`): B pelo menos **0,5 s** depois do A; B no máximo na duração da música, quando ela é conhecida; até **50 trechos** por música. Trechos podem se sobrepor. Trecho de outra música é 404.
+- Regras (constantes em `domain/sections.py`): B pelo menos **0,5 s** depois do A (com tolerância de 1e-6, a mesma do app: #105); B no máximo **1 s além** da duração da música, quando ela é conhecida (a duração vem dos metadados do yt-dlp, e o áudio decodificado, que o app usa como fim, pode passar dela: #106); até **50 trechos** por música. Trechos podem se sobrepor. Trecho de outra música é 404.
 - **Ordem do tempo** (`start_s`; empate: o criado primeiro), sem posição manual. É a numeração do "Ir para" e da lista.
 
 ### O loop
@@ -29,7 +29,7 @@ O painel desenha **trechos com nome**. Na tela de Trechos, tocar num trecho liga
 - Falha num pedido vira toast, e a lista volta para o que o servidor tem.
 
 ### Migração
-- A migration `0008` cria a tabela, **transforma cada loop salvo num trecho "Loop salvo"** e remove `mix_states.loop_a_s`/`loop_b_s`. O downgrade devolve as colunas vazias.
+- A migration `0008` cria a tabela, **transforma cada loop salvo num trecho "Loop salvo"** (um loop com menos de 0,5 s ganha esse mínimo: #108) e remove `mix_states.loop_a_s`/`loop_b_s`. O downgrade devolve as colunas vazias.
 - Um app antigo, ainda aberto quando o servidor atualiza, manda `loop_a_s`/`loop_b_s` no `PUT /mix` até recarregar. O `MixStateIn` **descarta esses dois campos** em vez de responder 422, para o mix não deixar de ser salvo nesse meio-tempo. Os outros campos desconhecidos continuam proibidos.
 
 ### "Ir para" do mixer simples

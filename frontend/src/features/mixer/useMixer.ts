@@ -32,6 +32,11 @@ export interface Mixer {
    * mix da tela; `false` se o save falhou (já avisado com toast).
    */
   flush: () => Promise<boolean>;
+  /**
+   * Segura o save do mix enquanto `true` (o editor de presets do PC usa as faixas como rascunho:
+   * o rascunho não pode virar o mix salvo da música). Ao soltar, salva o que estiver na tela.
+   */
+  hold: (on: boolean) => void;
 }
 
 /**
@@ -61,6 +66,7 @@ export function useMixer(
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Saves em fila: um de cada vez, na ordem, para o último sempre ganhar no servidor. */
   const chainRef = useRef<Promise<boolean>>(Promise.resolve(true));
+  const holdRef = useRef(false);
 
   // Carrega uma vez; refetch depois disso não atropela o que está na tela.
   useEffect(() => {
@@ -79,7 +85,7 @@ export function useMixer(
       }
       const run = async (): Promise<boolean> => {
         const current = stateRef.current;
-        if (!current) return true;
+        if (!current || holdRef.current) return true;
         const body = toMixStateIn(current);
         const key = JSON.stringify(body);
         if (key === savedRef.current) return true;
@@ -130,6 +136,14 @@ export function useMixer(
     };
   }, [save]);
 
+  const hold = useCallback(
+    (on: boolean) => {
+      holdRef.current = on;
+      if (!on) void save();
+    },
+    [save],
+  );
+
   const stems = state?.stems;
   useEffect(() => {
     if (engine && stems) engine.setMix(stems);
@@ -142,5 +156,6 @@ export function useMixer(
     loadError: query.error,
     dispatch,
     flush: save,
+    hold,
   };
 }

@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domain.enums import ExportFormat, ExportState, Stem
-from app.domain.presets import MAX_PRESET_NAME
+from app.domain.presets import MAX_PRESET_NAME_STORED
 from app.schemas.mix import StemMix
 
 
@@ -16,7 +16,7 @@ class ExportCreate(BaseModel):
 
     format: ExportFormat
     # Nome do preset aplicado (snapshot para o histórico); sem ele, o export não mostra preset.
-    preset: Annotated[str, Field(min_length=1, max_length=MAX_PRESET_NAME)] | None = None
+    preset: Annotated[str, Field(min_length=1, max_length=MAX_PRESET_NAME_STORED)] | None = None
     stems: dict[Stem, StemMix] | None = None
 
     @field_validator("stems")

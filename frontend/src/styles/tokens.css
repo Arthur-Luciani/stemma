@@ -41,11 +41,6 @@
   /* Texto sobre a moldura laranja (selo Loop, "vX disponível"): sempre tinta escura. */
   --on-offset: #14130f;
 
-  /* Cores extras da marca dos presets (as outras são as dos stems; ADR 0019) */
-  --preset-red: #c0392f;
-  --preset-yellow: #8c7a00;
-  --preset-gray: #6f695e;
-
   /* Capa em LED (ADR 0021): o "hardware" do painel, igual nos dois temas. */
   --led-back: #0d0c0a;
   --led-grid: rgba(13, 12, 10, 0.28);
@@ -133,9 +128,6 @@
     --stem-drums: #e07a4f;
     --stem-bass: #3fb896;
     --stem-other: #c98bd0;
-    --preset-red: #e5676f;
-    --preset-yellow: #d6cf5c;
-    --preset-gray: #9aa3ad;
   }
 }
 
@@ -160,7 +152,4 @@
   --stem-drums: #e07a4f;
   --stem-bass: #3fb896;
   --stem-other: #c98bd0;
-  --preset-red: #e5676f;
-  --preset-yellow: #d6cf5c;
-  --preset-gray: #9aa3ad;
 }

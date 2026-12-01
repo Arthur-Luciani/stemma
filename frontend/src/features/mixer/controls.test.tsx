@@ -153,11 +153,11 @@ describe('PresetSelector', () => {
       'true',
     );
     expect(screen.queryByText('Personalizado')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'Só voz' }));
-    expect(onChange).toHaveBeenLastCalledWith(named('Só voz'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Sem voz' }));
+    expect(onChange).toHaveBeenLastCalledWith(named('Sem voz'));
     screen.getByRole('radio', { name: 'Sem bateria' }).focus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(onChange).toHaveBeenLastCalledWith(named('Sem baixo'));
+    expect(onChange).toHaveBeenLastCalledWith(named('Original'));
   });
 
   it('com mix fora dos presets mostra "Personalizado" e o primeiro recebe o Tab', async () => {
@@ -170,54 +170,47 @@ describe('PresetSelector', () => {
     expect(screen.getByRole('radio', { name: 'Original' })).toHaveFocus();
   });
 
-  it('presets escondidos ficam atrás do "Mais"', async () => {
+  it('as pílulas são o Na Mixagem; os Outros ficam atrás do "Mais"', async () => {
     const onChange = vi.fn<(preset: MixPreset) => void>();
-    const hiddenVoice = { ...named('Sem voz'), visible: false };
-    const list = [named('Original'), hiddenVoice, { ...named('Sem baixo'), visible: false }];
-    render(<PresetSelector presets={list} value={named('Original')} onChange={onChange} />);
-    expect(screen.queryByRole('radio', { name: 'Sem voz' })).not.toBeInTheDocument();
+    render(<PresetSelector presets={presets} value={named('Original')} onChange={onChange} />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      'Original',
+      'Sem voz',
+      'Sem bateria',
+    ]);
     await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
     expect(screen.getByRole('button', { name: 'Mais presets' })).toHaveTextContent('Mais · 2');
-    await userEvent.click(screen.getByRole('button', { name: 'Sem voz' }));
-    expect(onChange).toHaveBeenLastCalledWith(hiddenVoice);
+    await userEvent.click(screen.getByRole('button', { name: 'Só voz' }));
+    expect(onChange).toHaveBeenLastCalledWith(named('Só voz'));
   });
 
-  it('o preset ativo escondido ocupa o 1º lugar, e o Mais sempre existe para gerenciar', async () => {
-    const hiddenVoice = { ...named('Sem voz'), visible: false };
+  it('o preset ativo fora das pílulas aparece em texto, e o Mais sempre existe para gerenciar', async () => {
     const onManage = vi.fn();
     render(
       <PresetSelector
-        presets={[named('Original'), hiddenVoice]}
-        value={hiddenVoice}
+        presets={presets}
+        value={named('Só voz')}
         onChange={vi.fn()}
         onManage={onManage}
       />,
     );
-    const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual([
-      'visibility_offmic_offSem voz',
-      'graphic_eqOriginal',
-    ]);
-    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Ativo: Só voz');
+    expect(
+      screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false'),
+    ).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
     await userEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
     expect(onManage).toHaveBeenCalledOnce();
   });
 
-  it('cada preset tem a marca (ícone ou barrinhas) e o nome continua sendo o rótulo', () => {
-    const plain = makePreset('Aprendendo bateria com metrônomo', 5, { drums: { volume: 30 } });
-    render(
-      <PresetSelector
-        presets={[named('Sem voz'), plain]}
-        value={null}
-        onChange={vi.fn()}
-        variant="pills"
-      />,
-    );
-    const withIcon = screen.getByRole('radio', { name: 'Sem voz' });
-    expect(withIcon).toHaveTextContent('mic_off');
-    const bars = screen.getByRole('radio', { name: 'Aprendendo bateria com metrônomo' });
-    expect(bars.querySelectorAll('[aria-hidden="true"] > span > span')).toHaveLength(4);
+  it('cada preset tem as mini-barras (o que se ouve) e o nome continua sendo o rótulo', () => {
+    const solo = makePreset('Aprendendo bateria com metrônomo', 0, { drums: { solo: true } }, 0);
+    render(<PresetSelector presets={[solo]} value={null} onChange={vi.fn()} variant="pills" />);
+    const radio = screen.getByRole('radio', { name: 'Aprendendo bateria com metrônomo' });
+    const bars = radio.querySelectorAll('[aria-hidden="true"] > span');
+    expect(bars).toHaveLength(4);
+    // Só a bateria em solo: as outras três ficam caladas (traço no pé).
+    expect([...bars].map((b) => b.hasAttribute('data-silent'))).toEqual([true, false, true, true]);
   });
 
   it('sem nenhum preset mostra "Personalizado" e a ação de salvar, sem Mais', async () => {

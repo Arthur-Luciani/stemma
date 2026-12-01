@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { useUrlParam } from '../../app/useUrlParam';
 import { STEMS, stemColorVar } from '../../audio/stems';
 import { formatClock, formatDuration, formatShortDate } from '../../lib/format';
 import { strings } from '../../strings';
@@ -15,18 +16,25 @@ import { MuteSoloButton } from './MuteSoloButton';
 import { formatPan } from './mixState';
 import { PanControl } from './PanControl';
 import { PresetSelector } from './PresetSelector';
+import { PresetsPanel } from './PresetsPanel';
 import { formatSectionRange } from './sections';
 import { SectionsPanel } from './SectionsPanel';
 import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
 import { Transport } from './Transport';
 import { useSectionEditor } from './useSectionEditor';
-import { stemLabel, type MixerViewProps, type SectionKeys } from './views';
+import {
+  PANEL_PARAM,
+  PRESETS_PANEL,
+  stemLabel,
+  type MixerViewProps,
+  type SectionKeys,
+} from './views';
 import { Waveform } from './Waveform';
 
 /**
- * Mixer do desktop (1440×900): cabeçalho, transport, régua, 4 lanes, a coluna Trechos e dicas
- * de atalho. O loop é o trecho ativo na coluna (ADR 0022); arrastar nas lanes move só o cursor.
+ * Mixer do desktop (1440×900): cabeçalho, transport, régua, 4 lanes, a coluna Trechos (ou o
+ * painel Presets, `?painel=presets`, ADR 0023) e dicas de atalho. O loop é o trecho ativo na coluna (ADR 0022); arrastar nas lanes move só o cursor.
  */
 export function DesktopMixer({
   session,
@@ -47,6 +55,7 @@ export function DesktopMixer({
   usePlayhead(engine, root, time);
 
   const { state, presets, preset, dispatch } = mixer;
+  const [panel] = useUrlParam(PANEL_PARAM);
   const editor = useSectionEditor(session.id, engine, duration);
   const { active } = editor;
   const timeline = useRef<HTMLDivElement>(null);
@@ -226,7 +235,16 @@ export function DesktopMixer({
             </div>
           </div>
         </div>
-        <SectionsPanel editor={editor} className={styles.sections} />
+        {panel === PRESETS_PANEL ? (
+          <PresetsPanel
+            stems={state.stems}
+            dispatch={dispatch}
+            hold={mixer.hold}
+            className={styles.sections}
+          />
+        ) : (
+          <SectionsPanel editor={editor} className={styles.sections} />
+        )}
       </div>
 
       <footer className={styles.hints}>

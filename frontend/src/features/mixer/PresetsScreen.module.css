@@ -1,0 +1,318 @@
+/* Gerenciar presets no celular em pé (painel "Telas · Impresso", R4-Presets). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - env(safe-area-inset-top));
+  overflow: hidden;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-1);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+}
+
+.editTitle {
+  font-size: 26px;
+}
+
+/* ----------------------------------------------------------------- lista */
+
+.listBody {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  overflow-y: auto;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 40px;
+  padding-bottom: 6px;
+}
+
+.othersHead {
+  height: 48px;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.note {
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 6px 0;
+  border-bottom: var(--divider) solid var(--ink);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body-size);
+  font-weight: var(--text-strong-weight);
+  line-height: 1.2;
+}
+
+.fixed {
+  flex: none;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}
+
+/* Lugar livre: "ainda não", tracejado. */
+.freeMark {
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: var(--stroke) dashed var(--faint-line);
+}
+
+.freeName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.iconButton {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconButton[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.iconButton:focus-visible,
+.textButton:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* Excluir com confirmação na própria linha. */
+.confirm {
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 6px var(--space-2);
+  background: var(--paper);
+}
+
+.confirmText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+}
+
+.textButton {
+  flex: none;
+  height: var(--touch-min);
+  padding: 0 12px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.danger {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--on-ink);
+}
+
+.empty {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}
+
+.notice {
+  min-height: 18px;
+  margin: 10px 0 0;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- editor */
+
+.editBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+}
+
+.counter {
+  font-size: var(--text-label-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.over {
+  color: var(--bad-text);
+}
+
+.input {
+  box-sizing: border-box;
+  height: 52px;
+  padding: 0 14px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.input:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 0;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.error {
+  min-height: 18px;
+  margin: 0;
+  font-size: var(--text-label-size);
+  color: var(--bad-text);
+}
+
+.editFoot {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 10px;
+  padding: var(--space-2) calc(var(--space-4) + var(--offset-shift))
+    calc(var(--space-4) + env(safe-area-inset-bottom)) var(--space-4);
+}
+
+.listen {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  width: 120px;
+  height: 60px;
+  padding: 0 10px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.listen:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.listen:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.listenText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.listenLabel {
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+}
+
+.listenSong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.saveButton {
+  flex: 1;
+  min-width: 0;
+}
+
+.saveButton:disabled {
+  opacity: 0.35;
+}

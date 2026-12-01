@@ -13,7 +13,8 @@ import type {
 import { player } from '../../audio/player';
 import { stubAudioGlobals } from '../../test/audio';
 import { makeExport, makeMix, makeSection, makeSession } from '../../test/fixtures';
-import { renderApp } from '../../test/render';
+import { queryKeys } from '../../app/queryKeys';
+import { renderApp, testQueryClient } from '../../test/render';
 import { apiError, server } from '../../test/server';
 import { FakeWebSocket } from '../../test/websocket';
 
@@ -226,7 +227,7 @@ describe('Mixer', () => {
   it('recarregar a página traz o mix salvo', async () => {
     const { session } = fakeBackend();
     const first = await openDesktop(`/sessions/${session.id}/mix`);
-    await userEvent.click(screen.getByRole('radio', { name: 'Só voz' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Sem voz' }));
     // Sair da tela salva o pendente na hora.
     first.unmount();
     // O áudio é do player do app: segue vivo depois do unmount e só some ao recarregar a página.
@@ -237,7 +238,10 @@ describe('Mixer', () => {
     audio.media.length = 0;
     await openDesktop(`/sessions/${session.id}/mix`);
     await waitFor(() => {
-      expect(screen.getByRole('radio', { name: 'Só voz' })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('radio', { name: 'Sem voz' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
     });
   });
 
@@ -606,6 +610,43 @@ describe('Mixer', () => {
       });
     });
 
+    it('o back do Android fecha o diálogo do trecho sem sair dos Trechos (#109)', async () => {
+      const solo = makeSection({ name: 'Solo', start_s: 10, end_s: 20 });
+      const { session } = fakeBackend({}, [solo]);
+      const { router } = await openSections(session.id);
+
+      await userEvent.click(await screen.findByRole('button', { name: /^Solo, 0:10–0:20/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Renomear ou excluir Solo' }));
+      expect(await screen.findByRole('dialog', { name: 'Trecho' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=trechos&trecho=1');
+
+      act(() => {
+        void router.navigate(-1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(screen.getByRole('heading', { name: 'Trechos' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=trechos');
+      // O loop continua.
+      expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 20 });
+    });
+
+    it('com cache velho, o editor mostra o que o servidor tem (#107)', async () => {
+      const atual = makeSection({ name: 'Ponte', start_s: 60, end_s: 80 });
+      const { session } = fakeBackend({}, [atual]);
+      const client = testQueryClient();
+      // Lista de antes, de outra tela ou de outro aparelho: o trecho já foi excluído no servidor.
+      client.setQueryData(queryKeys.sections(session.id), [
+        makeSection({ name: 'Excluído', start_s: 5, end_s: 9 }),
+      ]);
+      renderApp(`/sessions/${session.id}/mix?view=trechos`, { client });
+      await screen.findByRole('heading', { name: 'Trechos' });
+
+      expect(await screen.findByRole('button', { name: /^Ponte, 1:00–1:20/ })).toBeInTheDocument();
+      expect(screen.queryByText('Excluído')).not.toBeInTheDocument();
+    });
+
     it('erro ao salvar avisa e volta para o que o servidor tem', async () => {
       const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
       const { session } = fakeBackend({}, [tema]);
@@ -701,7 +742,7 @@ describe('Mixer', () => {
           const body = (await request.json()) as Record<string, unknown>;
           posts.push(body);
           return HttpResponse.json(
-            { id: 'novo', position: 5, icon: null, color: null, ...body },
+            { id: 'novo', position: 5, mixing_slot: null, ...body },
             { status: 201 },
           );
         }),
@@ -729,20 +770,27 @@ describe('Mixer', () => {
 
       expect(save).toBeEnabled();
       await userEvent.click(save);
-      expect(router.state.location.search).toContain('salvar=1');
-      const dialog = await screen.findByRole('dialog', { name: 'Salvar mix como preset' });
-      await userEvent.type(within(dialog).getByLabelText('Nome do preset'), 'Voz baixa');
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+      // O Salvar preset abre o editor com o mix atual.
+      expect(router.state.location.search).toBe('?view=presets&preset=atual');
+      expect(await screen.findByRole('heading', { name: 'Novo preset' })).toBeInTheDocument();
+      expect(within(lane('Voz')).getByText('90%')).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText(/^Nome/), 'Voz baixa');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar preset' }));
       await waitFor(() => {
         expect(posts).toHaveLength(1);
       });
       expect(posts[0]).toMatchObject({
         name: 'Voz baixa',
-        stems: { vocals: { volume: 90, pan: 0, mute: false }, drums: { mute: true } },
+        stems: {
+          vocals: { volume: 90, pan: 0, mute: false, solo: false },
+          drums: { mute: true },
+        },
       });
-      await waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      });
+      // Salvou: a lista, com o aviso; o ‹ dela volta para a Mixagem.
+      expect(await screen.findByRole('heading', { name: 'Presets' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=presets');
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar para a mixagem' }));
+      expect(await screen.findByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
       expect(router.state.location.search).toBe('?view=mixagem');
     });
 
@@ -834,15 +882,13 @@ describe('Mixer', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
       const sheet = await screen.findByRole('dialog', { name: 'Todos os presets' });
       await userEvent.click(within(sheet).getByRole('button', { name: 'Gerenciar' }));
-      expect(router.state.location.search).toBe('?view=mixagem&painel=presets');
-      expect(await screen.findByRole('dialog', { name: 'Presets' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?view=presets');
+      expect(await screen.findByRole('heading', { name: 'Presets' })).toBeInTheDocument();
 
       act(() => {
         void router.navigate(-1);
       });
-      await waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      });
+      expect(await screen.findByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
       expect(router.state.location.search).toBe('?view=mixagem');
     });
 

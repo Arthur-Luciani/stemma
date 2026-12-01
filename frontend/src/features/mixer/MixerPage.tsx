@@ -18,20 +18,18 @@ import { ExportSheet } from './ExportPanel';
 import { useAudioEngine, usePeaks } from './hooks';
 import styles from './MixerPage.module.css';
 import { MixingScreen } from './MixingScreen';
-import { PresetManager } from './PresetManager';
-import { presetStemsFromMix } from './presets';
-import { SavePresetDialog } from './SavePresetDialog';
+import { usePresetsNav } from './presetsNav';
+import { PresetsScreen } from './PresetsScreen';
 import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
 import {
+  CURRENT_MIX_PRESET,
   EDIT_PARAM,
   EXPORT_PARAM,
   MIXING_VIEW,
-  PANEL_PARAM,
-  PRESETS_PANEL,
-  SAVE_PARAM,
+  PRESETS_VIEW,
   SECTIONS_VIEW,
   type MixerViewProps,
   type SectionKeys,
@@ -82,9 +80,10 @@ function MixerScreen({ session }: { session: Session }) {
   const [view, setView, clearView] = useUrlParam('view');
   const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
-  const [panel, openPanel, closePanel] = useUrlParam(PANEL_PARAM);
-  // Salvar preset na URL: o back do Android fecha o diálogo em vez de sair da tela.
-  const [saving, openSave, closeSave] = useUrlParam(SAVE_PARAM);
+  // Presets: a tela do celular (`?view=presets`) ou o painel do PC (`?painel=presets`).
+  const screenNav = usePresetsNav('screen');
+  const panelNav = usePresetsNav('panel');
+  const presetsNav = isDesktop ? panelNav : screenNav;
 
   const { engine, error } = useAudioEngine(session.id);
   const peaks = usePeaks(session.id);
@@ -152,10 +151,10 @@ function MixerScreen({ session }: { session: Session }) {
       openEdit('1');
     },
     onSavePreset: () => {
-      openSave('1');
+      presetsNav.open(CURRENT_MIX_PRESET);
     },
     onManagePresets: () => {
-      openPanel(PRESETS_PANEL);
+      presetsNav.open();
     },
   };
   const openSections = () => {
@@ -168,6 +167,8 @@ function MixerScreen({ session }: { session: Session }) {
         <DesktopMixer {...props} sectionKeysRef={sectionKeys} />
       ) : view === SECTIONS_VIEW ? (
         <SectionsScreen {...props} onBack={clearView} />
+      ) : view === PRESETS_VIEW ? (
+        <PresetsScreen session={session} engine={engine} mixer={props.mixer} />
       ) : landscape ? (
         <ConsoleMixer {...props} onOpenSections={openSections} />
       ) : view === MIXING_VIEW ? (
@@ -190,21 +191,6 @@ function MixerScreen({ session }: { session: Session }) {
         />
       )}
       {edit !== null && <EditSessionDialog session={session} onClose={closeEdit} />}
-      {panel === PRESETS_PANEL && (
-        <PresetManager
-          mixer={props.mixer}
-          onClose={closePanel}
-          onSaveCurrent={props.onSavePreset}
-        />
-      )}
-      {saving !== null && (
-        <SavePresetDialog
-          mode="create"
-          presets={props.mixer.presets}
-          stems={presetStemsFromMix(props.mixer.state.stems)}
-          onClose={closeSave}
-        />
-      )}
     </>
   );
 }

@@ -10,7 +10,7 @@ export function presetLevel(
   stems: Readonly<Record<string, PresetStem | undefined>>,
   stem: Stem,
 ): PresetStem {
-  return { volume: 100, pan: 0, mute: false, ...stems[stem] };
+  return { volume: 100, pan: 0, mute: false, solo: false, ...stems[stem] };
 }
 
 /** O que o preset muda em relação ao "tudo em 100%, centro": `Bateria M · Baixo 80% L15`. */

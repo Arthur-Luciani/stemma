@@ -89,12 +89,14 @@ export function useSectionEditor(
     [queryClient, sessionId],
   );
 
-  // Carrega uma vez; um refetch depois disso não atropela o que está na tela.
+  // Carrega uma vez, com dados buscados depois de abrir (um cache velho, de outro aparelho ou
+  // de outra tela, não serve: #107); um refetch depois disso não atropela o que está na tela.
+  const fresh = query.isFetchedAfterMount && !query.isFetching;
   useEffect(() => {
-    if (!query.data || listRef.current) return;
+    if (!query.data || !fresh || listRef.current) return;
     listRef.current = query.data;
     setSections(query.data);
-  }, [query.data]);
+  }, [query.data, fresh]);
 
   /** Depois de um erro, volta para o que o servidor tem. */
   const reload = useCallback(async () => {

@@ -8,7 +8,12 @@ from sqlalchemy import func, select
 
 from app.db.models import SectionModel
 from app.domain.errors import ConflictError, InvalidInputError, NotFoundError
-from app.domain.sections import MAX_SECTIONS, MIN_SECTION_S
+from app.domain.sections import (
+    MAX_SECTIONS,
+    MIN_SECTION_S,
+    SECTION_END_SLACK_S,
+    SECTION_EPSILON_S,
+)
 from app.schemas.sections import SectionCreate, SectionOut, SectionUpdate
 from app.services.sessions import SessionService
 
@@ -87,9 +92,9 @@ class SectionService:
 
 
 def _check_range(start: float, end: float, duration: float | None) -> None:
-    if end - start < MIN_SECTION_S:
+    if end - start < MIN_SECTION_S - SECTION_EPSILON_S:
         raise InvalidInputError(
             "section_too_short", "O B precisa ficar pelo menos 0,5 s depois do A."
         )
-    if duration is not None and end > duration:
+    if duration is not None and end > duration + SECTION_END_SLACK_S:
         raise InvalidInputError("section_out_of_range", "O trecho passa do fim da música.")

@@ -2,7 +2,15 @@
 
 - **Status:** aceita (2026-10-15)
 - Muda a seção "Presets" da [0013](0013-estado-do-mixer.md); o resto da 0013 (estado na tela, save com debounce, loop A–B) continua valendo.
-- Complementada pela [0019](0019-marca-dos-presets.md): ícone e cor do preset.
+- Complementada pela [0019](0019-marca-dos-presets.md) (ícone e cor), que foi substituída pela [0023](0023-presets-na-mixagem-e-solo.md).
+- **Mudada pela [0023](0023-presets-na-mixagem-e-solo.md) (#76, 2026-12-01):**
+  - o solo é salvo e entra no match;
+  - `visible` (Mostrar no seletor) dá lugar ao "Na Mixagem" (`mixing_slot`: Original fixo + 2);
+  - o `PUT /order` e o Subir/Descer saem;
+  - o nome tem até 24 letras ao criar ou editar;
+  - o gerenciador é a tela `?view=presets` no celular e o painel no lugar dos Trechos no PC.
+
+  O resto desta ADR vale.
 - Issue [#43](https://github.com/Arthur-Luciani/stemma/issues/43).
 - **Nota (#75, 2026-11-30):** no celular em pé, o seletor com "Mais · N" deu lugar às 3 teclas do mixer A e da Mixagem e à gaveta "Todos · N" (`?todos=1`: Na Mixagem / Outros presets e Gerenciar, que abre o mesmo `?painel=presets`). O 1g e o PC continuam com o "Mais · N" até a #84 e a #85. O resto desta ADR vale.
 

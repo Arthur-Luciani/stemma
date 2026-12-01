@@ -120,7 +120,7 @@ describe('Gerenciar presets', () => {
   describe('celular', () => {
     it('Na Mixagem com o Original fixo, Outros com ✎ ↑ e lixeira, e as mini-barras', async () => {
       const { session } = backend();
-      await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      await open(`/sessions/${session.id}?view=presets`, 'Presets');
 
       expect(names('Na Mixagem')).toEqual(['Original', 'Sem voz', 'Sem bateria']);
       expect(rowOf('Original')).toHaveTextContent('sempre o 1º, não muda');
@@ -148,7 +148,7 @@ describe('Gerenciar presets', () => {
 
     it('↓ tira da Mixagem, ↑ põe de volta, e as teclas da Mixagem acompanham', async () => {
       const { session, calls, named } = backend();
-      const { router } = await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      const { router } = await open(`/sessions/${session.id}?view=presets`, 'Presets');
 
       await userEvent.click(screen.getByRole('button', { name: 'Tirar Sem voz da Mixagem' }));
       await waitFor(() => {
@@ -171,7 +171,7 @@ describe('Gerenciar presets', () => {
 
       // As teclas do mixer A são o Na Mixagem.
       act(() => {
-        void router.navigate(`/sessions/${session.id}/mix`);
+        void router.navigate(`/sessions/${session.id}`);
       });
       await screen.findByRole('heading', { name: 'Do It' });
       expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
@@ -183,7 +183,7 @@ describe('Gerenciar presets', () => {
 
     it('excluir pede confirmação na própria linha', async () => {
       const { session, calls, named } = backend();
-      await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      await open(`/sessions/${session.id}?view=presets`, 'Presets');
       const id = named('Sem baixo').id;
 
       await userEvent.click(screen.getByRole('button', { name: 'Excluir Sem baixo' }));
@@ -208,7 +208,7 @@ describe('Gerenciar presets', () => {
 
     it('criar: nasce do Original, o nome tem até 24 letras e o solo vai junto', async () => {
       const { session, calls } = backend();
-      const { router } = await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      const { router } = await open(`/sessions/${session.id}?view=presets`, 'Presets');
 
       await userEvent.click(screen.getByRole('button', { name: 'Novo preset' }));
       expect(router.state.location.search).toBe('?view=presets&preset=novo');
@@ -257,7 +257,7 @@ describe('Gerenciar presets', () => {
 
     it('editar com solo; o ✕ e o back do Android voltam para a lista sem salvar', async () => {
       const { session, calls, named } = backend();
-      const { router } = await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      const { router } = await open(`/sessions/${session.id}?view=presets`, 'Presets');
 
       // O back do Android no editor volta para a lista.
       await userEvent.click(screen.getByRole('button', { name: 'Editar Sem voz' }));
@@ -304,7 +304,7 @@ describe('Gerenciar presets', () => {
         ...makeDefaultPresets(),
         makePreset(longo, 5, { vocals: { volume: 40 } }),
       ]);
-      await open(`/sessions/${session.id}/mix?view=presets`, 'Presets');
+      await open(`/sessions/${session.id}?view=presets`, 'Presets');
 
       expect(within(list('Outros presets')).getByText(longo)).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: `Editar ${longo}` }));
@@ -318,7 +318,7 @@ describe('Gerenciar presets', () => {
     it('Ouvir toca a música aberta com o rascunho, e o mix volta ao sair', async () => {
       const { session } = backend();
       const { router } = await open(
-        `/sessions/${session.id}/mix?view=presets&preset=novo`,
+        `/sessions/${session.id}?view=presets&preset=novo`,
         'Novo preset',
       );
       const listen = screen.getByRole('button', { name: 'Ouvir a prévia com Do It' });
@@ -329,7 +329,7 @@ describe('Gerenciar presets', () => {
       // O rascunho (bateria em 100%) toca; o mix salvo (bateria muda) não muda.
       await userEvent.click(within(lane('Voz')).getByRole('button', { name: 'Silenciar Voz' }));
       act(() => {
-        void router.navigate(`/sessions/${session.id}/mix`);
+        void router.navigate(`/sessions/${session.id}`);
       });
       await screen.findByRole('heading', { name: 'Do It' });
       expect(screen.getByRole('radio', { name: 'Sem bateria' })).toHaveAttribute(
@@ -343,7 +343,7 @@ describe('Gerenciar presets', () => {
         makePreset('Original', 0, {}, 0),
         makePreset('Só o baixo', 1, { bass: { solo: true } }, 1),
       ]);
-      await open(`/sessions/${session.id}/mix?view=mixagem`, 'Mixagem');
+      await open(`/sessions/${session.id}?view=mixagem`, 'Mixagem');
 
       await userEvent.click(screen.getByRole('radio', { name: 'Só o baixo' }));
       expect(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' })).toHaveAttribute(
@@ -360,7 +360,7 @@ describe('Gerenciar presets', () => {
   describe('PC', () => {
     it('Gerenciar troca a coluna Trechos pelo painel, e ‹ Trechos volta', async () => {
       const { session } = backend();
-      const { router } = await open(`/sessions/${session.id}/mix`, 'Do It', { desktop: true });
+      const { router } = await open(`/sessions/${session.id}`, 'Do It', { desktop: true });
 
       await userEvent.click(screen.getByRole('button', { name: 'Mais presets' }));
       await userEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
@@ -380,7 +380,7 @@ describe('Gerenciar presets', () => {
 
     it('editar usa as faixas do mixer; Salvar grava com o solo e Cancelar devolve o mix', async () => {
       const { session, calls, named, getMix } = backend();
-      await open(`/sessions/${session.id}/mix?painel=presets`, 'Do It', { desktop: true });
+      await open(`/sessions/${session.id}?painel=presets`, 'Do It', { desktop: true });
       const panel = await screen.findByRole('complementary', { name: 'Presets' });
 
       // Editar Sem voz: as faixas recebem o preset (voz muda, bateria de volta).
@@ -431,7 +431,7 @@ describe('Gerenciar presets', () => {
 
     it('Novo preset nasce do Original nas faixas', async () => {
       const { session, calls } = backend();
-      await open(`/sessions/${session.id}/mix?painel=presets`, 'Do It', { desktop: true });
+      await open(`/sessions/${session.id}?painel=presets`, 'Do It', { desktop: true });
       const panel = await screen.findByRole('complementary', { name: 'Presets' });
 
       await userEvent.click(within(panel).getByRole('button', { name: '+ Novo preset' }));

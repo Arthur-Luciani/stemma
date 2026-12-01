@@ -24,8 +24,8 @@ export function displayName(session: { artist: string; title: string }): string 
   return session.artist ? `${session.artist} — ${session.title}` : session.title;
 }
 
+/** A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL. */
 export const sessionPath = (id: string) => `/sessions/${id}`;
-export const mixPath = (id: string) => `/sessions/${id}/mix`;
 
 /** Posição na fila por sessão, a partir dos jobs de processamento ativos. */
 export function queuePositions(jobs: readonly Job[] | undefined): Map<string, number> {

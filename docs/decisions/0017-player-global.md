@@ -25,8 +25,13 @@ O `AudioEngine` nascia e morria com o mixer: sair para a Biblioteca ou o Descobr
 - O mix só muda dentro do mixer. O engine guarda `setMix`/`setLoop`, então continua com o último mix ao sair da tela. O flush do save no unmount (0013) continua igual.
 - Ao voltar, o `useMixer` carrega o mix salvo e reaplica o mesmo valor ao engine que já está tocando.
 
+### Tela única da música (#92)
+- O mixer é a tela da música pronta (`/sessions/:id`, [0020](0020-navegacao-biblioteca-inicial.md)).
+- **O esqueleto** (processando, falhou, rascunho) **nunca chama o player**: a música que toca na barrinha continua tocando.
+- **Na virada para pronta com a tela aberta**, o mixer se conecta ao player (`player.open`) e o engine da música nova nasce ali. Ele **não toca sozinho**: o play é do usuário. Se outra música tocava na barrinha, ela para, como ao abrir qualquer mixer.
+
 ### Barrinha (mini player)
-- `features/player/MiniPlayer`, montada no `AppLayout`, visível em toda tela **fora do mixer** (o mixer já tem o transporte). Mostra miniatura, título/artista, play/pause, fechar e progresso; tocar nela abre `/sessions/:id/mix`.
+- `features/player/MiniPlayer`, montada no `AppLayout`, visível em toda tela **fora do mixer** (o mixer já tem o transporte). Mostra miniatura, título/artista, play/pause, fechar e progresso. Tocar nela abre `/sessions/:id` (era `/mix` até a #92). Ela some só na tela da música que está no player; na tela de outra música, que ainda processa, falhou ou é rascunho, ela continua à vista.
 - O progresso usa `usePlayhead` (CSS var `--progress` por rAF), sem re-render a 60 fps.
 - Medidas e estados em [docs/design/README.md](../design/README.md#mini-player-barrinha-de-reprodução-global).
 - **Media Session** (título, artista, play/pause na tela de bloqueio e na notificação do Android) fica ligada ao player, inclusive dentro do mixer.

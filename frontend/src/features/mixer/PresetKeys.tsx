@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { strings } from '../../strings';
@@ -15,6 +15,11 @@ interface PresetKeysProps {
   onChange: (preset: MixPreset) => void;
   /** Preset de onde veio o Personalizado: a tecla dele fica tracejada (Mixagem). */
   origin?: MixPreset | null;
+  /**
+   * "Ainda não" (#92): a música está processando. As teclas ficam tracejadas, com nome e
+   * mini-barras apagadas, e sem ação (uma lista, não um grupo de rádio).
+   */
+  pending?: boolean;
   /** `lg`: 92px (mixer A). `md`: 64px (Mixagem). */
   size?: 'lg' | 'md';
   className?: string;
@@ -30,12 +35,62 @@ export function PresetKeys({
   value,
   onChange,
   origin = null,
+  pending = false,
   size = 'lg',
   className,
 }: PresetKeysProps) {
+  const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
+  const freeSlots = Array.from({ length: free }, (_, i) => (
+    <span key={`free-${String(i)}`} className={styles.free} role={pending ? 'listitem' : undefined}>
+      <span className={styles.srOnly}>{strings.mixer.simple.freeSlot}</span>
+    </span>
+  ));
+
+  if (pending) {
+    return (
+      <ul
+        aria-label={strings.mixer.presets}
+        className={cx(styles.keys, styles[size], styles.pendingList, className)}
+      >
+        {keys.map((preset) => (
+          <li key={preset.id} className={cx(styles.key, styles.pending)}>
+            <PresetBars preset={preset} muted />
+            <span className={styles.name}>{preset.name}</span>
+          </li>
+        ))}
+        {freeSlots}
+      </ul>
+    );
+  }
+  return (
+    <PresetRadios
+      keys={keys}
+      value={value}
+      onChange={onChange}
+      origin={origin}
+      size={size}
+      className={className}
+    >
+      {freeSlots}
+    </PresetRadios>
+  );
+}
+
+function PresetRadios({
+  keys,
+  value,
+  onChange,
+  origin,
+  size,
+  className,
+  children,
+}: Required<Pick<PresetKeysProps, 'keys' | 'value' | 'onChange' | 'size'>> & {
+  origin: MixPreset | null;
+  className?: string;
+  children: ReactNode;
+}) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIndex = keys.findIndex((p) => p.id === value?.id);
-  const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -86,11 +141,7 @@ export function PresetKeys({
           </button>
         );
       })}
-      {Array.from({ length: free }, (_, i) => (
-        <span key={`free-${String(i)}`} className={styles.free}>
-          <span className={styles.srOnly}>{strings.mixer.simple.freeSlot}</span>
-        </span>
-      ))}
+      {children}
     </div>
   );
 }

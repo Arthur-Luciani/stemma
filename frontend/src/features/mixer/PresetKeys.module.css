@@ -85,3 +85,18 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Música processando (#92): lista de teclas tracejadas, nome e marca apagados, sem toque. */
+.pendingList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending {
+  border-style: dashed;
+  border-color: var(--faint-line);
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}

@@ -1,22 +1,16 @@
-import { useCallback, useRef } from 'react';
-import { useParams } from 'react-router';
+import { useCallback, useRef, type ReactNode } from 'react';
 
 import type { Session } from '../../api/types';
-import { NotFound } from '../../app/RouteError';
 import { useUrlParam } from '../../app/useUrlParam';
-import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
-import { ButtonLink } from '../../ui/Button';
-import { EmptyState, ErrorState } from '../../ui/EmptyState';
-import { SkeletonList } from '../../ui/Skeleton';
+import { ErrorState } from '../../ui/EmptyState';
 import { useIsDesktop, useMediaQuery } from '../../ui/useMediaQuery';
 import { EditSessionDialog } from '../library/SessionDialogs';
-import { useOpenedSession } from '../session/hooks';
 import { ConsoleMixer } from './ConsoleMixer';
 import { DesktopMixer } from './DesktopMixer';
 import { ExportSheet } from './ExportPanel';
 import { useAudioEngine, usePeaks } from './hooks';
-import styles from './MixerPage.module.css';
+import styles from './MixerScreen.module.css';
 import { MixingScreen } from './MixingScreen';
 import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
@@ -28,6 +22,7 @@ import {
   CURRENT_MIX_PRESET,
   EDIT_PARAM,
   EXPORT_PARAM,
+  LANDSCAPE_QUERY,
   MIXING_VIEW,
   PRESETS_VIEW,
   SECTIONS_VIEW,
@@ -35,46 +30,12 @@ import {
   type SectionKeys,
 } from './views';
 
-export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 600px)';
-
-/** `/sessions/:id/mix`. */
-export function MixerPage() {
-  const { id = '' } = useParams();
-  const { session, notFound, query } = useOpenedSession(id);
-
-  if (notFound) return <NotFound />;
-  if (!session) {
-    return (
-      <div className={styles.page}>
-        {query.isError ? (
-          <ErrorState title={strings.errors.loadFailed} />
-        ) : (
-          <SkeletonList rows={4} thumb={false} label={strings.app.loading} />
-        )}
-      </div>
-    );
-  }
-  if (session.state !== 'ready') {
-    return (
-      <div className={styles.page}>
-        <EmptyState
-          icon="hourglass_empty"
-          title={strings.mixer.notReady}
-          body={strings.mixer.notReadyBody}
-          action={
-            <ButtonLink to={sessionPath(session.id)} variant="primary">
-              {strings.mixer.openSession}
-            </ButtonLink>
-          }
-        />
-      </div>
-    );
-  }
-  // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
-  return <MixerScreen key={session.id} session={session} />;
-}
-
-function MixerScreen({ session }: { session: Session }) {
+/**
+ * O mixer da música pronta, dentro da tela da música (`/sessions/:id`, #92). Conecta-se ao
+ * player (o engine nasce aqui, sem tocar sozinho) e mostra o `fallback` (o esqueleto em 100%)
+ * até o mix carregar, para a virada do processando não piscar um "carregando".
+ */
+export function MixerScreen({ session, fallback }: { session: Session; fallback: ReactNode }) {
   const isDesktop = useIsDesktop();
   const landscape = useMediaQuery(LANDSCAPE_QUERY);
   const [view, setView, clearView] = useUrlParam('view');
@@ -125,13 +86,10 @@ function MixerScreen({ session }: { session: Session }) {
     );
   }
   if (!state) {
+    if (!mixer.loadError) return fallback;
     return (
       <div className={styles.page}>
-        {mixer.loadError ? (
-          <ErrorState title={strings.errors.loadFailed} />
-        ) : (
-          <SkeletonList rows={4} thumb={false} label={strings.mixer.loading} />
-        )}
+        <ErrorState title={strings.errors.loadFailed} />
       </div>
     );
   }

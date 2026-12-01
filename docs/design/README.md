@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música processando/falhou, a pílula, o dock, a fila e a barrinha **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca, Adicionar, a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila e a barrinha **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). As outras telas (mixer, presets, export, Sobre em tela cheia, PC) só herdam tokens, fonte e bordas; o desenho delas chega com as próprias issues da [F7](../plan/F7-impresso.md), e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
@@ -117,6 +117,16 @@ Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de pap
 - **Dock de processamento** expandido: job atual com barra, etapa, % e ETA, Cancelar; fila com posição.
 
 ### Celular (390×844)
+- **Tela da música (#92)**, `/sessions/:id`, painel "Telas · Impresso" (`Música processando`, `Música que falhou`): uma tela só por música, em tela cheia.
+  - **Processando:** o esqueleto do mixer A.
+    - Visor com moldura: % 64/900 itálico + "falta ~X" (na fila, "Nº na fila" 40px + "começa em ~X"), a barra de 52px com retícula e as 3 etapas.
+    - "Presets" + "ficam prontos quando terminar" e as 3 teclas do Na Mixagem tracejadas, com nome e mini-barras apagadas e sem ação.
+    - "Ir para" tracejado.
+    - Embaixo, a dica da pílula (com "Depois desta: …" quando há fila) e **Cancelar separação** (80px, borda `--bad`).
+  - **Falhou:** moldura vermelha, "Falhou" 64px em `--bad-text`, o motivo numa caixa `--bad-soft` (`role=alert`), as etapas com a que falhou em vermelho e "!", e 3 lugares tracejados vazios. Embaixo, **Tentar de novo** (72px, com moldura) e **Descartar** (borda `--bad`).
+  - **O ⋯** só tem "Editar artista e título".
+  - **Ao ficar pronta,** vira o mixer A no lugar. Enquanto o mix carrega, o esqueleto fica em 100%, com "Preparando o mixer…" tracejado no lugar do transporte.
+  - **O rascunho** continua com o formulário de identidade e Separar.
 - **Navegação** ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): sem bottom nav. A Biblioteca (`/`) é a tela inicial. No pé fica uma **linha fixa** com a **pílula de processamento** (abre o sheet) e, só na Biblioteca, o **Adicionar** (tinta cheia, moldura, 56px) à direita; a barrinha fica acima dela. O mixer é tela cheia, sem a linha.
 - **M1 Adicionar** (`/add`): "‹" (volta para a Biblioteca) + título "Adicionar", busca com botão colar. Vazio, só a busca.
 - **M2 Resultados**: lista tocável.
@@ -247,7 +257,7 @@ Feitos na #69 (linguagem Impresso), de propósito:
 - **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma" atual, abaixo da versão. O painel não tem seletor; o usuário pediu, e o Sobre em tela cheia (#83) herda a seção.
 - **Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79). O nome, a rota `/add` e a navegação nova vieram com a #67.
 - **Miniatura do YouTube** com borda de tinta no Adicionar; escolhida = contorno laranja de 4px. A capa em LED (#80) fica para as músicas, não para os resultados da busca.
-- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. Ainda **não** é o esqueleto do mixer (presets tracejados, "Ir para"): isso vem com a #92. "Escolher outro vídeo" é da #82.
+- **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. ~~Ainda não é o esqueleto do mixer.~~ Desde a #92, o celular usa o esqueleto do mixer, e o cartão ficou só no PC (até a #85). "Escolher outro vídeo" é da #82.
 - **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78). As linhas ganharam a capa em LED na #80.
 - **Etapas no dock do PC**: células mais baixas e sem o ✓, para "Separando 62%" caber nos 340px.
 - **Mixer, export, presets, update, yt-dlp, disco e QR** só trocaram tokens, fonte, bordas e o cursor: o desenho Impresso deles vem com as issues de cada um.
@@ -337,3 +347,16 @@ Feitos na #76 (gerenciar presets, [ADR 0023](../decisions/0023-presets-na-mixage
 - **1g e PC** continuam com as pílulas até a #84 e a #85: o Na Mixagem nas pílulas e os Outros no "Mais · N". O ativo fora das pílulas aparece como "Ativo: …" tracejado (antes, com o ícone de escondido no 1º lugar). O cabeçalho do PC com "Todos · N" e as 3 teclas de 60px é da #85.
 - **PC**: o painel ocupa a coluna Trechos também em "Salvar preset" e no Gerenciar do "Mais"; ‹ Trechos (ou o back do navegador) volta. As faixas recebem o preset ao abrir o editor, e Cancelar devolve o mix de antes; o loop ativo dos Trechos continua valendo enquanto o painel está aberto.
 - **Excluir no PC** confirma com Manter/Excluir (como no painel do PC); no celular, Cancelar/Excluir (como no painel do celular).
+
+Feitos na #92 (tela da música e mixer numa só, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
+
+- **Rascunho** em tela própria (o formulário de identidade e Separar), na mesma URL. O painel não desenha o rascunho.
+- **Descartar** (falha) exclui a música, com a confirmação da Biblioteca, e volta para ela. O diálogo não empilha no histórico, para o back não cair na música excluída.
+- **Presets tracejados com o Na Mixagem de verdade** (os presets são globais, então os nomes já se sabem). Na falha, os 3 lugares ficam vazios, como no painel.
+- **Na fila**, que o painel não mostra: "Nº na fila" (40px) + "começa em ~X" no lugar da %, com a barra vazia e as 3 etapas tracejadas.
+- **Ao ficar pronta**, a tela vira o mixer sem animação (os tracejados se preenchendo são da #68). O mixer espera o play.
+- **Preparando o mixer…**: entre a virada e o mix carregar, o esqueleto fica em 100% com as etapas feitas.
+- **Barrinha** na tela de outra música (processando, falhou, rascunho): ela continua no pé, e a tela encolhe para não cobrir o Cancelar.
+- **PC**: o cartão da #69 continua como esqueleto até a #85 e vira o mixer do PC no lugar.
+- **Deitado**: o esqueleto em pé numa coluna de até 420px, centralizada e rolando, até a #84.
+- **‹** volta no histórico (`useGoBack`), como o do Adicionar; antes era um link para `/`.

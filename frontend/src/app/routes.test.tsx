@@ -28,7 +28,7 @@ describe('rotas e layout', () => {
   });
 
   it('desktop: topbar sem abas, com logo para a Biblioteca e Adicionar', async () => {
-    const session = makeSession({ title: 'Do It', code: 'ST-042' });
+    const session = makeSession({ state: 'draft', title: 'Do It', code: 'ST-042' });
     server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(session)));
     renderApp(`/sessions/${session.id}`, { desktop: true });
     expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('rotas e layout', () => {
     server.use(
       http.get('*/api/sessions/:id', () => apiError(404, 'session_not_found', 'Não existe.')),
     );
-    renderApp('/sessions/00000000-0000-4000-8000-000000000999/mix');
+    renderApp('/sessions/00000000-0000-4000-8000-000000000999');
     expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('rotas e layout', () => {
         HttpResponse.json({ duration_s: 182, peaks: [0.5] }),
       ),
     );
-    renderApp(`/sessions/${session.id}/mix`);
+    renderApp(`/sessions/${session.id}`);
     expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Adicionar' })).not.toBeInTheDocument();
     vi.restoreAllMocks();

@@ -1,5 +1,5 @@
 import type { Session } from '../../api/types';
-import { isActiveState, mixPath, sessionPath } from '../../lib/session';
+import { isActiveState, sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Menu } from '../../ui/Menu';
@@ -11,7 +11,7 @@ export function PrimaryAction({ session }: { session: Session }) {
   const size = 'sm';
   if (session.state === 'ready')
     return (
-      <ButtonLink to={mixPath(session.id)} variant="secondary" size={size}>
+      <ButtonLink to={sessionPath(session.id)} variant="secondary" size={size}>
         {strings.library.actions.openMixer}
       </ButtonLink>
     );

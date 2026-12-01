@@ -2,10 +2,10 @@ import type { RouteObject } from 'react-router';
 
 import { AddPage } from '../features/add/AddPage';
 import { LibraryPage } from '../features/library/LibraryPage';
-import { MixerPage } from '../features/mixer/MixerPage';
 import { SessionPage } from '../features/session/SessionPage';
 import { AppLayout } from './AppLayout';
 import { LegacyLibraryRedirect } from './LegacyLibraryRedirect';
+import { LegacyMixRedirect } from './LegacyMixRedirect';
 import { NotFound, RouteError } from './RouteError';
 
 /** Página técnica do AudioEngine (F4a): só existe em dev e fica fora do bundle de produção. */
@@ -22,7 +22,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
   : [];
 
 /**
- * `handle` das rotas: `fullscreen` esconde a linha de pé (pílula) no celular (mixer); `home` marca
+ * `handle` das rotas: `fullscreen` esconde a linha de pé (pílula) no celular (tela da música); `home` marca
  * a Biblioteca, onde ficam o Adicionar e os avisos do celular (ADR 0020).
  */
 export interface RouteHandle {
@@ -42,8 +42,9 @@ export const routes: RouteObject[] = [
           { index: true, element: <LibraryPage />, handle: { home: true } },
           { path: 'add', element: <AddPage /> },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },
-          { path: 'sessions/:id', element: <SessionPage /> },
-          { path: 'sessions/:id/mix', element: <MixerPage />, handle: { fullscreen: true } },
+          // A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL.
+          { path: 'sessions/:id', element: <SessionPage />, handle: { fullscreen: true } },
+          { path: 'sessions/:id/mix', element: <LegacyMixRedirect /> },
           ...devRoutes,
           { path: '*', element: <NotFound /> },
         ],

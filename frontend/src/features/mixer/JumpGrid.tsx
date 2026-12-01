@@ -21,6 +21,15 @@ interface JumpGridProps {
   className?: string;
 }
 
+/** O lugar tracejado do "Ir para": sem trechos, e no esqueleto da música processando (#92). */
+export function JumpPlaceholder({ className }: { className?: string }) {
+  return (
+    <div className={cx(styles.empty, className)}>
+      <p className={styles.emptyText}>{strings.mixer.simple.jumpEmpty}</p>
+    </div>
+  );
+}
+
 /**
  * "Ir para" do mixer simples (A): os trechos em grade 2×2, pela ordem do tempo. Tocar pula
  * para o começo, sem loop; o trecho atual fica destacado. Com mais de 4, a 4ª tecla abre a
@@ -30,13 +39,7 @@ export function JumpGrid({ sections, engine, onJump, className }: JumpGridProps)
   const current = useCurrentSection(engine, sections);
   const [all, openAll, closeAll] = useUrlParam(ALL_PARAM);
 
-  if (sections.length === 0) {
-    return (
-      <div className={cx(styles.empty, className)}>
-        <p className={styles.emptyText}>{strings.mixer.simple.jumpEmpty}</p>
-      </div>
-    );
-  }
+  if (sections.length === 0) return <JumpPlaceholder className={className} />;
 
   const overflow = sections.length > GRID_KEYS;
   const shown = overflow ? sections.slice(0, GRID_KEYS - 1) : sections;

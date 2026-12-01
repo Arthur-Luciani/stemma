@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 import type { Session } from '../../api/types';
 import { formatDuration, formatShortDate } from '../../lib/format';
-import { mixPath, sessionPath } from '../../lib/session';
+import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { StatusChip } from '../../ui/StatusChip';
@@ -17,8 +17,6 @@ interface ItemProps {
   open: (act: SessionAct, session: Session) => void;
 }
 
-const target = (s: Session) => (s.state === 'ready' ? mixPath(s.id) : sessionPath(s.id));
-
 /** Linha da tabela do desktop: Código · capa · Música · Estado · Duração · Criada · ações. */
 export function SessionRow({ session, position, open }: ItemProps) {
   return (
@@ -28,7 +26,7 @@ export function SessionRow({ session, position, open }: ItemProps) {
         <SessionCover session={session} size={36} />
       </td>
       <td className={styles.song}>
-        <Link to={target(session)} className={styles.songLink}>
+        <Link to={sessionPath(session.id)} className={styles.songLink}>
           <span className={styles.songTitle}>{session.title}</span>
           <span className={styles.songArtist}> · {session.artist}</span>
         </Link>
@@ -57,7 +55,7 @@ export function SessionRow({ session, position, open }: ItemProps) {
 export function SessionCard({ session, position, open }: ItemProps) {
   return (
     <li className={styles.card}>
-      <Link to={target(session)} className={styles.cardLink}>
+      <Link to={sessionPath(session.id)} className={styles.cardLink}>
         <SessionCover session={session} size={44} className={styles.cardCover} />
         <span className={styles.cardText}>
           <span className={styles.cardTitle}>{session.title}</span>

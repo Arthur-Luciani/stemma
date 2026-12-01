@@ -43,6 +43,12 @@
   font-weight: 700;
 }
 
+/* Etapa em que a música falhou (#92): borda e texto vermelhos, com "!". */
+.failed {
+  border: var(--stroke) solid var(--bad);
+  color: var(--bad-text);
+}
+
 /* Dock do desktop: células mais baixas, sem o ✓, para caber "Separando 62%". */
 .compact {
   grid-template-columns: 0.9fr 1.5fr 0.8fr;

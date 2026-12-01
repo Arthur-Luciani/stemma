@@ -90,7 +90,7 @@ describe('Biblioteca', () => {
     expect(within(row('ST-044')).getByText('Na fila · 1º')).toBeInTheDocument();
     expect(within(row('ST-042')).getByRole('link', { name: 'Abrir mixer' })).toHaveAttribute(
       'href',
-      `/sessions/${ready.id}/mix`,
+      `/sessions/${ready.id}`,
     );
     expect(within(row('ST-043')).getByRole('link', { name: 'Acompanhar' })).toHaveAttribute(
       'href',

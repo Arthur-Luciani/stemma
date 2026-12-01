@@ -1,0 +1,93 @@
+/*
+ * Esqueleto do mixer simples (A) na música processando ou com falha (#92). A estrutura vem do
+ * `SimpleMixer.module.css`; aqui só o que muda. Com a barrinha de outra música à vista, a tela
+ * encolhe por `--screen-bottom` (AppLayout).
+ */
+.screen {
+  height: calc(100dvh - env(safe-area-inset-top) - var(--screen-bottom, 0px));
+}
+
+/* Deitado (até a #84): a coluna em pé, centralizada e rolando, só para não quebrar. */
+.scroll {
+  height: auto;
+  min-height: calc(100dvh - env(safe-area-inset-top) - var(--screen-bottom, 0px));
+  max-width: 420px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* "2º na fila" no lugar da %: menor, numa linha só. */
+.queued {
+  font-size: 40px;
+  white-space: nowrap;
+}
+
+.eta {
+  padding-left: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--text-body-size);
+  font-style: normal;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.failedTitle {
+  margin: 0;
+  font-size: var(--text-num-lg-size);
+  line-height: 0.86;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.03em;
+  color: var(--bad-text);
+}
+
+.failedBox {
+  margin: 0;
+  padding: 10px 12px;
+  border: var(--stroke) solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* No lugar do transporte: Cancelar (ou Tentar de novo e Descartar). */
+.foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(22px + env(safe-area-inset-bottom));
+}
+
+.hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.cancel {
+  min-height: 80px;
+}
+
+.retry {
+  min-height: 72px;
+  margin-bottom: calc(var(--offset-shift) + var(--space-1));
+}
+
+/* Pronta, com o mixer carregando: o lugar do transporte, tracejado. */
+.preparing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  margin: 0;
+  box-sizing: border-box;
+  border: var(--stroke) dashed var(--faint-line);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}

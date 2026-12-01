@@ -226,9 +226,20 @@ export const strings = {
   session: {
     back: 'Biblioteca',
     draftHint: 'Esta sessão ainda não foi processada. Confira artista e título e mande separar.',
-    readyHint: 'Os stems estão prontos.',
-    openMixer: 'Abrir mixer',
     source: 'Ver no YouTube',
+    /** Esqueleto do mixer enquanto a música processa ou depois que falhou (#92). */
+    skeleton: {
+      presetsLater: 'ficam prontos quando terminar',
+      queued: (n: number) => `${String(n)}º na fila`,
+      queuedUnknown: 'Na fila',
+      startsIn: (eta: string) => `começa em ${eta}`,
+      remaining: (eta: string) => `falta ${eta}`,
+      hint: 'Pode voltar para a biblioteca: o progresso segue na pílula.',
+      next: (name: string) => `Depois desta: ${name}.`,
+      cancel: 'Cancelar separação',
+      preparing: 'Preparando o mixer…',
+      discard: 'Descartar',
+    },
   },
   stems: {
     vocals: 'Voz',
@@ -362,9 +373,6 @@ export const strings = {
     back: 'Voltar',
     editIdentity: 'Editar artista e título',
     waveform: 'Waveform',
-    notReady: 'Esta sessão ainda não tem stems.',
-    notReadyBody: 'Abra a sessão para acompanhar o processamento.',
-    openSession: 'Abrir sessão',
     loadFailed: 'Não deu para carregar os stems desta sessão.',
     shortcuts: [
       ['Espaço', 'play'],

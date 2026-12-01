@@ -1,17 +1,45 @@
-.card,
+.panel,
 .sheet {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.card {
-  padding: var(--space-5);
-  background: var(--paper);
-  border: var(--stroke) solid var(--ink);
+/* PC (#115): o título com a divisória de 3px em cima, campos mais juntos. */
+.panel {
+  gap: 10px;
 }
 
-.step,
+.panel .title {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-1);
+  /* A moldura do Separar sai 6px para a direita. */
+  padding-right: var(--offset-shift);
+}
+
+.footer > :first-child {
+  flex: 1;
+  min-width: 220px;
+}
+
+.enter {
+  margin-left: var(--space-3);
+  padding: 0 5px;
+  border: var(--divider) solid currentColor;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .hint {
   font-size: 13px;
   color: var(--muted);

@@ -33,6 +33,7 @@ import {
   useLibraryPage,
   type LibraryFilter,
 } from './hooks';
+import { useAddLinkState } from './background';
 import styles from './LibraryPage.module.css';
 import { Pagination } from './Pagination';
 import { DeleteSessionDialog, EditSessionDialog } from './SessionDialogs';
@@ -97,10 +98,20 @@ function useInfiniteSentinel(onVisible: () => void, enabled: boolean) {
  * (#114), a barra lateral com a barrinha no pé e a tabela em páginas de 8 (`?p=`); no celular,
  * a lista com rolagem infinita.
  */
-export function LibraryPage() {
+export function LibraryPage({ background }: { background?: string } = {}) {
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [urlParams, setParams] = useSearchParams();
+  // Por trás do Adicionar do PC (#115): a Biblioteca de onde se veio, só para ver.
+  const readOnly = background !== undefined;
+  const params = useMemo(() => {
+    if (!readOnly) return urlParams;
+    // Por trás, sempre a 1ª página: a lista pode ter encolhido desde que se saiu dela.
+    const behind = new URLSearchParams(background);
+    behind.delete('p');
+    return behind;
+  }, [readOnly, background, urlParams]);
+  const addState = useAddLinkState();
   const q = params.get('q') ?? '';
   const filter = parseFilter(params.get('f'));
   const sort = parseSort(params.get('sort'));
@@ -126,6 +137,7 @@ export function LibraryPage() {
   // Mudar busca, filtro ou ordenação volta para a 1ª página (o `p` só fica se vier junto).
   // Trocar de página empilha (o back volta à anterior); o resto substitui.
   const update = (changes: Record<string, string | null>, replace = true) => {
+    if (readOnly) return;
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -152,7 +164,7 @@ export function LibraryPage() {
 
   // `/` foca a busca (desktop), menos quando já se digita em algum campo.
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!isDesktop || readOnly) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
@@ -168,7 +180,7 @@ export function LibraryPage() {
     return () => {
       document.removeEventListener('keydown', onKey);
     };
-  }, [isDesktop]);
+  }, [isDesktop, readOnly]);
 
   const library = useLibrary({ q, filter, sort, enabled: !isDesktop });
   const paged = useLibraryPage({ q, filter, sort, page, enabled: isDesktop });
@@ -184,7 +196,7 @@ export function LibraryPage() {
   // Página além do fim (excluiu a última música dela, link velho): cai para a última.
   const settled = isDesktop && paged.data !== undefined && !paged.isPlaceholderData;
   useEffect(() => {
-    if (!settled || page <= pageCount) return;
+    if (readOnly || !settled || page <= pageCount) return;
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -194,7 +206,7 @@ export function LibraryPage() {
       },
       { replace: true },
     );
-  }, [settled, page, pageCount, setParams]);
+  }, [readOnly, settled, page, pageCount, setParams]);
 
   // "Tocando" só enquanto a música da barrinha toca de fato (pausada ou com erro, não).
   const player = usePlayerSnapshot();
@@ -271,7 +283,7 @@ export function LibraryPage() {
         title={strings.library.emptyTitle}
         body={strings.library.emptyBody}
         action={
-          <ButtonLink to="/add" variant="primary" icon="add">
+          <ButtonLink to="/add" state={addState} variant="primary" icon="add">
             {strings.library.emptyAction}
           </ButtonLink>
         }
@@ -285,7 +297,7 @@ export function LibraryPage() {
         body={strings.library.noMatchBody}
         action={
           q ? (
-            <ButtonLink to={addPath(q)} variant="secondary" icon="travel_explore">
+            <ButtonLink to={addPath(q)} state={addState} variant="secondary" icon="travel_explore">
               {strings.library.searchYouTube(q)}
             </ButtonLink>
           ) : undefined
@@ -368,7 +380,7 @@ export function LibraryPage() {
           event.preventDefault();
           if (typingTimer.current !== null) clearTimeout(typingTimer.current);
           typingTimer.current = null;
-          void navigate(addPath(text.trim()));
+          void navigate(addPath(text.trim()), { state: addState });
         }}
       />
       {isDesktop && <kbd className={styles.kbd}>/</kbd>}

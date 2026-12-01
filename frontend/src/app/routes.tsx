@@ -29,6 +29,8 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
 export interface RouteHandle {
   fullscreen?: boolean;
   home?: boolean;
+  /** No PC, a tela abre em painel sobre a Biblioteca (o Adicionar, #115). */
+  overLibrary?: boolean;
 }
 
 /** Toda tela tem URL. `:id` é sempre o UUID; o `ST-###` só é exibido. */
@@ -41,7 +43,8 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, element: <LibraryPage />, handle: { home: true } },
-          { path: 'add', element: <AddPage /> },
+          // No PC, o Adicionar é um painel sobre a Biblioteca (#115); no celular, tela própria.
+          { path: 'add', element: <AddPage />, handle: { overLibrary: true } },
           // Sobre o Stemma (#83): tela cheia no celular; no PC vira o diálogo `?sobre=1`.
           { path: 'sobre', element: <AboutPage />, handle: { fullscreen: true } },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },

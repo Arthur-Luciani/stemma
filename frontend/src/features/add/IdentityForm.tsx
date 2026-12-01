@@ -19,8 +19,13 @@ import { Thumbnail } from './Thumbnail';
 
 interface IdentityFormProps {
   result: SearchResult;
-  /** `card`: passo 2 do desktop. `sheet`: bottom sheet do celular (mostra o vídeo). */
-  variant: 'card' | 'sheet';
+  /**
+   * `panel`: coluna direita do Adicionar do PC (#115), com o chip do artista e o selo Enter.
+   * `sheet`: bottom sheet do celular (mostra o vídeo).
+   */
+  variant: 'panel' | 'sheet';
+  /** Id do `<form>`: o Enter do painel manda separar de fora dele. */
+  id?: string;
   /** Com o id quando foi para a fila (abre a tela da música); sem id quando ficou rascunho. */
   onSeparated: (sessionId?: string) => void;
   /**
@@ -44,7 +49,7 @@ export function QueueForecast() {
 }
 
 /** Confirma artista e título (pré-preenchidos do YouTube) e manda separar. */
-export function IdentityForm({ result, variant, onSeparated, replacing }: IdentityFormProps) {
+export function IdentityForm({ result, variant, id, onSeparated, replacing }: IdentityFormProps) {
   const [artist, setArtist] = useState(replacing?.artist ?? result.artist);
   const [title, setTitle] = useState(replacing?.title ?? result.title);
   const separate = useSeparate();
@@ -112,8 +117,8 @@ export function IdentityForm({ result, variant, onSeparated, replacing }: Identi
   };
 
   return (
-    <form className={styles[variant]} onSubmit={onSubmit} noValidate>
-      {variant === 'sheet' ? (
+    <form id={id} className={styles[variant]} onSubmit={onSubmit} noValidate>
+      {variant === 'sheet' && (
         <div className={styles.video}>
           <Thumbnail result={result} size="sm" />
           <div className={styles.videoText}>
@@ -125,11 +130,9 @@ export function IdentityForm({ result, variant, onSeparated, replacing }: Identi
             </div>
           </div>
         </div>
-      ) : (
-        <div className={styles.step}>{strings.identity.step}</div>
       )}
       <h2 className={styles.title}>{strings.identity.title}</h2>
-      <ArtistField value={artist} onChange={setArtist} showUsedHint={variant === 'card'} />
+      <ArtistField value={artist} onChange={setArtist} usedChip={variant === 'panel'} />
       <TextField
         label={strings.identity.songTitle}
         value={title}
@@ -138,24 +141,37 @@ export function IdentityForm({ result, variant, onSeparated, replacing }: Identi
           setTitle(event.target.value);
         }}
       />
-      {variant === 'card' && (
-        <div className={styles.hint}>
-          {replacing ? strings.identity.prefilledSong : strings.identity.prefilled}
-        </div>
+      {variant === 'panel' && replacing && (
+        <div className={styles.hint}>{strings.identity.prefilledSong}</div>
       )}
-      <QueueForecast />
       {!valid && <div className={styles.invalid}>{strings.identity.required}</div>}
-      <Button
-        type="submit"
-        variant="primary"
-        framed
-        size="lg"
-        icon="call_split"
-        block
-        disabled={!valid || pending}
-      >
-        {replaceMode ? strings.identity.replaceSeparate : strings.identity.separate}
-      </Button>
+      {variant === 'panel' ? (
+        // PC (#115): a previsão da fila à esquerda e Separar com o selo Enter à direita.
+        <div className={styles.footer}>
+          <QueueForecast />
+          <Button type="submit" variant="primary" framed size="lg" disabled={!valid || pending}>
+            {replaceMode ? strings.identity.replaceSeparate : strings.identity.separate}
+            <kbd className={styles.enter} aria-hidden="true">
+              {strings.add.enterKey}
+            </kbd>
+          </Button>
+        </div>
+      ) : (
+        <>
+          <QueueForecast />
+          <Button
+            type="submit"
+            variant="primary"
+            framed
+            size="lg"
+            icon="call_split"
+            block
+            disabled={!valid || pending}
+          >
+            {replaceMode ? strings.identity.replaceSeparate : strings.identity.separate}
+          </Button>
+        </>
+      )}
     </form>
   );
 }

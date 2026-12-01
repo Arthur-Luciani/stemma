@@ -132,6 +132,32 @@ describe('Escolher outro vídeo (#82)', () => {
     expect(await screen.findByText('Falhou')).toBeInTheDocument();
   });
 
+  it('PC: pela fila, o painel troca o vídeo (Trocar e separar) e volta para a Biblioteca', async () => {
+    const failed = failedSong();
+    const api = backend(failed);
+    const { router } = renderApp('/', { desktop: true });
+    const dock = await screen.findByRole('region', { name: 'Processamento' });
+    await userEvent.click(within(dock).getByRole('button', { name: 'Expandir processamento' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Escolher outro vídeo' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
+    const banner = (await within(dialog).findByText('Trocando o vídeo de')).closest(
+      '[role="status"]',
+    );
+    expect(banner).toHaveTextContent('Pink Floyd — Echoes');
+    expect(await within(dialog).findByRole('combobox', { name: 'Artista' })).toHaveValue(
+      'Pink Floyd',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Trocar e separar' }));
+    expect(await screen.findByText('ST-044 entrou na fila')).toBeInTheDocument();
+    expect(api.replaced).toHaveLength(1);
+    expect(api.created).toEqual([]);
+    // Fechou o painel voltando no histórico (de onde se veio: a Biblioteca).
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+  });
+
   it('o ✕ da faixa volta ao Adicionar normal, mantendo a busca', async () => {
     const failed = failedSong();
     const api = backend(failed);
@@ -141,7 +167,8 @@ describe('Escolher outro vídeo (#82)', () => {
     await screen.findByText('Trocando o vídeo de');
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar como música nova' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?q=Pink+Floyd+Echoes');
+      expect(router.state.location.search).not.toContain('troca');
+      expect(new URLSearchParams(router.state.location.search).get('q')).toBe('Pink Floyd Echoes');
     });
     expect(screen.queryByText('Trocando o vídeo de')).not.toBeInTheDocument();
 

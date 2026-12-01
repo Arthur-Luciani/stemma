@@ -7,8 +7,11 @@ import styles from './Thumbnail.module.css';
 
 interface ThumbnailProps {
   result: Pick<SearchResult, 'thumbnail_url' | 'duration_s'>;
-  /** `lg` 128×72 (desktop), `md` 112×63 (lista do celular), `sm` 80×45 (sheet). */
-  size?: 'lg' | 'md' | 'sm';
+  /**
+   * `hero` 352×198 (o escolhido no painel do PC), `xl` 144×81 (lista do PC), `md` 112×63 (lista
+   * do celular), `sm` 80×45 (sheet).
+   */
+  size?: 'hero' | 'xl' | 'md' | 'sm';
 }
 
 /** Miniatura do vídeo com a duração no canto; sem imagem, o listrado do design. */

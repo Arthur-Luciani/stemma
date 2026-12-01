@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { isApiError } from '../../api/client';
@@ -13,14 +13,18 @@ import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
+import { Modal } from '../../ui/Modal';
 import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import styles from './AddPage.module.css';
 import { suggestsYtDlpUpdate } from '../ytdlp/status';
 import { useSession } from '../session/hooks';
+import { useBackgroundLibrary } from '../library/background';
+import { LibraryPage } from '../library/LibraryPage';
 import { YtDlpHint } from '../ytdlp/YtDlpHint';
 import { useSearch } from './hooks';
 import { IdentityForm } from './IdentityForm';
+import { panelKey } from './keys';
 import { SearchBox } from './SearchBox';
 import { Thumbnail } from './Thumbnail';
 
@@ -38,28 +42,32 @@ function ResultList({
   return (
     <>
       <div className={styles.count}>
-        {strings.add.results(results.length)}
-        {!isDesktop && ` · ${strings.add.resultsTapHint}`}
+        {isDesktop
+          ? strings.add.resultsYouTube(results.length)
+          : `${strings.add.results(results.length)} · ${strings.add.resultsTapHint}`}
       </div>
       <ul className={styles.results} aria-label={strings.add.resultsLabel}>
         {results.map((result, index) => (
           <li key={result.source_url}>
             <button
               type="button"
+              data-result={index}
               aria-pressed={selected === index}
               className={cx(styles.result, selected === index && styles.selected)}
               onClick={() => {
                 onSelect(index);
               }}
             >
-              <Thumbnail result={result} size={isDesktop ? 'lg' : 'md'} />
+              <Thumbnail result={result} size={isDesktop ? 'xl' : 'md'} />
               <span className={styles.resultText}>
                 <span className={styles.resultTitle}>{result.source_title}</span>
                 {result.source_channel && (
                   <span className={styles.resultChannel}>{result.source_channel}</span>
                 )}
               </span>
-              {selected === index && <Icon name="check_circle" filled className={styles.check} />}
+              {!isDesktop && selected === index && (
+                <Icon name="check_circle" filled className={styles.check} />
+              )}
             </button>
           </li>
         ))}
@@ -89,17 +97,20 @@ export function AddPage() {
   const backToSong = useGoBack(replaceId ? sessionPath(replaceId) : '/');
   const [pick, setPick, clearPick] = useUrlParam('pick');
   const search = useSearch(q);
+  const formId = useId();
+  const panelList = useRef<HTMLDivElement>(null);
   const results = search.data;
 
   const pickIndex = pick === null ? null : Number(pick);
   const picked =
     pickIndex !== null && Number.isInteger(pickIndex) ? (results?.[pickIndex] ?? null) : null;
 
-  // Link colado: o único resultado já vem escolhido.
-  // Só uma vez por busca: depois de fechar (ou separar), a escolha não pode voltar sozinha.
+  // Link colado: o único resultado já vem escolhido. No PC (#115), o 1º de toda busca, como no
+  // painel. Só uma vez por busca: depois de fechar (ou separar), a escolha não pode voltar sozinha.
   const autoPickedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!isLink(q) || results?.length !== 1 || pick !== null) return;
+    if (pick !== null || !results?.length) return;
+    if (!isDesktop && !(isLink(q) && results.length === 1)) return;
     if (autoPickedFor.current === q) return;
     autoPickedFor.current = q;
     setPick('0', { replace: isDesktop });
@@ -191,66 +202,173 @@ export function AddPage() {
     );
   }
 
+  const replaceBanner = replacing && (
+    <div className={styles.replacing} role="status">
+      <div className={styles.replacingText}>
+        <span className={styles.replacingLabel}>{strings.add.replacing}</span>
+        <span className={styles.replacingName}>{displayName(replacing)}</span>
+        <span className={styles.replacingHint}>{strings.add.replacingHint}</span>
+      </div>
+      <Button
+        variant="ghost"
+        icon="close"
+        iconOnly
+        label={strings.add.stopReplacing}
+        onClick={stopReplacing}
+      />
+    </div>
+  );
+
+  if (isDesktop) {
+    return (
+      <AddPanel
+        onClose={replaceId ? backToSong : goBack}
+        formId={formId}
+        count={results?.length ?? 0}
+        index={picked ? pickIndex : null}
+        onMove={(index) => {
+          setPick(String(index), { replace: true });
+          // O foco acompanha: a lista rola até o escolhido.
+          panelList.current
+            ?.querySelector<HTMLElement>(`[data-result="${String(index)}"]`)
+            ?.focus();
+        }}
+        left={
+          <>
+            {replaceBanner}
+            <SearchBox query={q} onSearch={onSearch} onClear={onClear} autoFocus />
+            <div ref={panelList} className={styles.panelResults}>
+              {body}
+            </div>
+          </>
+        }
+        right={
+          picked ? (
+            <div key={picked.source_url} className={styles.picked}>
+              <Thumbnail result={picked} size="hero" />
+              <span className={styles.pickedTitle}>{picked.source_title}</span>
+              <IdentityForm
+                id={formId}
+                result={picked}
+                variant="panel"
+                onSeparated={onSeparated}
+                replacing={replacing}
+              />
+            </div>
+          ) : q && results?.length ? (
+            <p className={styles.pickHint}>{strings.add.pickHint}</p>
+          ) : null
+        }
+      />
+    );
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.columns}>
         <div className={styles.main}>
           <div className={styles.head}>
-            {!isDesktop && (
-              <Button
-                variant="ghost"
-                icon="chevron_left"
-                iconOnly
-                label={strings.nav.backToLibrary}
-                onClick={goBack}
-              />
-            )}
+            <Button
+              variant="ghost"
+              icon="chevron_left"
+              iconOnly
+              label={strings.nav.backToLibrary}
+              onClick={goBack}
+            />
             <h1 className={styles.title}>{strings.add.title}</h1>
           </div>
-          {replacing && (
-            <div className={styles.replacing} role="status">
-              <div className={styles.replacingText}>
-                <span className={styles.replacingLabel}>{strings.add.replacing}</span>
-                <span className={styles.replacingName}>{displayName(replacing)}</span>
-                <span className={styles.replacingHint}>{strings.add.replacingHint}</span>
-              </div>
-              <Button
-                variant="ghost"
-                icon="close"
-                iconOnly
-                label={strings.add.stopReplacing}
-                onClick={stopReplacing}
-              />
-            </div>
-          )}
+          {replaceBanner}
           <SearchBox query={q} onSearch={onSearch} onClear={onClear} />
           {body}
         </div>
-        {isDesktop && picked && (
-          <aside className={styles.aside}>
-            <IdentityForm
-              key={picked.source_url}
-              result={picked}
-              variant="card"
-              onSeparated={onSeparated}
-              replacing={replacing}
-            />
-          </aside>
-        )}
       </div>
-      {!isDesktop && (
-        <BottomSheet open={picked !== null} onClose={clearPick} label={strings.identity.title}>
-          {picked && (
-            <IdentityForm
-              key={picked.source_url}
-              result={picked}
-              variant="sheet"
-              onSeparated={onSeparated}
-              replacing={replacing}
-            />
-          )}
-        </BottomSheet>
-      )}
+      <BottomSheet open={picked !== null} onClose={clearPick} label={strings.identity.title}>
+        {picked && (
+          <IdentityForm
+            key={picked.source_url}
+            result={picked}
+            variant="sheet"
+            onSeparated={onSeparated}
+            replacing={replacing}
+          />
+        )}
+      </BottomSheet>
     </div>
+  );
+}
+
+/**
+ * PC (#115, painel "Adicionar · PC"): o Adicionar num painel de duas colunas sobre a Biblioteca
+ * escurecida (a Biblioteca de onde se veio, só para ver). ↑↓ escolhem, Enter separa; Esc, ✕,
+ * o véu e o back fecham.
+ */
+function AddPanel({
+  onClose,
+  formId,
+  count,
+  index,
+  onMove,
+  left,
+  right,
+}: {
+  onClose: () => void;
+  formId: string;
+  count: number;
+  index: number | null;
+  onMove: (index: number) => void;
+  left: ReactNode;
+  right: ReactNode;
+}) {
+  const background = useBackgroundLibrary();
+  const behind = useRef<HTMLDivElement>(null);
+  // A Biblioteca por trás não recebe foco nem clique (React 18 ainda não tipa o `inert`).
+  useEffect(() => {
+    behind.current?.setAttribute('inert', '');
+  }, []);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Na coluna da direita as setas rolam o formulário (tela baixa), como no resto da web.
+    const inForm = event.target instanceof Element && event.target.closest('[data-panel-right]');
+    if (inForm && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) return;
+    const action = panelKey(event, { count, index });
+    if (!action) return;
+    event.preventDefault();
+    if (action.type === 'move') onMove(action.index);
+    else (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
+  };
+
+  return (
+    <>
+      <div ref={behind} aria-hidden="true">
+        <LibraryPage background={background} />
+      </div>
+      <Modal
+        open
+        onClose={onClose}
+        label={strings.add.panelLabel}
+        layerClassName={styles.panelLayer}
+        panelClassName={styles.panel}
+      >
+        <div className={styles.panelInner} onKeyDown={onKeyDown}>
+          <header className={styles.panelHead}>
+            <h1 className={styles.panelTitle}>{strings.add.title}</h1>
+            <span className={styles.keysHint}>{strings.add.keysHint}</span>
+            <button type="button" className={styles.close} onClick={onClose}>
+              <span className={styles.key} aria-hidden="true">
+                {strings.about.closeHint}
+              </span>
+              <Icon name="close" size={22} />
+              <span className={styles.visuallyHidden}>{strings.common.close}</span>
+            </button>
+          </header>
+          <div className={styles.panelBody}>
+            <div className={styles.panelLeft}>{left}</div>
+            <div className={styles.panelRight} data-panel-right>
+              {right}
+            </div>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import type { SessionCreate } from '../../api/types';
-import { makeJob, makeResult, makeSession } from '../../test/fixtures';
+import { makeJob, makeResult, makeSession, sessionList } from '../../test/fixtures';
 import { nth } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -151,16 +151,14 @@ describe('Adicionar', () => {
     expect(router.state.location.pathname).toBe('/');
   });
 
-  it('desktop: card do passo 2 com "já usado"; fila livre começa agora', async () => {
+  it('desktop: o 1º já vem escolhido, com o chip "já usado"; fila livre começa agora', async () => {
     searchReturns();
     server.use(
       http.get('*/api/artists', () => HttpResponse.json([{ name: 'Green Day', sessions: 3 }])),
     );
     renderApp('/add?q=basket', { desktop: true });
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
-    await userEvent.click(nth(within(list).getAllByRole('button'), 0));
-    expect(await screen.findByText('Passo 2 de 2')).toBeInTheDocument();
-    expect(await screen.findByText('já usado · 3 sessões')).toBeInTheDocument();
+    expect(await screen.findByText('Green Day · já usado em 3 sessões')).toBeInTheDocument();
     expect(screen.getByText('Fila livre · começa agora')).toBeInTheDocument();
     expect(within(list).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true');
   });
@@ -168,7 +166,9 @@ describe('Adicionar', () => {
   it('link colado já vem escolhido', async () => {
     searchReturns([makeResult()]);
     renderApp('/add?q=https%3A%2F%2Fyoutu.be%2Fabc', { desktop: true });
-    expect(await screen.findByText('Passo 2 de 2')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Confirme artista e título' }),
+    ).toBeInTheDocument();
   });
 
   it('regressão: link colado no celular — fechar o sheet não reabre sozinho', async () => {
@@ -206,7 +206,7 @@ describe('Adicionar', () => {
       expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
     });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByText('Passo 2 de 2')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Adicionar música' })).not.toBeInTheDocument();
     expect(created).toBe(1);
   });
 
@@ -263,5 +263,113 @@ describe('Adicionar', () => {
     renderApp('/add?q=https%3A%2F%2Fyoutu.be%2Fx');
     expect(await screen.findByText('Vídeo indisponível.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
+  });
+
+  describe('PC: painel sobre a Biblioteca (#115)', () => {
+    function libraryReturns() {
+      server.use(
+        http.get('*/api/sessions', ({ request }) => {
+          const states = new URL(request.url).searchParams.getAll('state');
+          const all = [
+            makeSession({ code: 'ST-001', title: 'Moanin', state: 'ready' }),
+            makeSession({ code: 'ST-002', title: 'Mama', state: 'failed' }),
+          ];
+          const items = states.length ? all.filter((x) => states.includes(x.state)) : all;
+          return HttpResponse.json(sessionList(items));
+        }),
+      );
+    }
+
+    it('abre do + Adicionar como diálogo, com a Biblioteca (e o filtro) por trás; Esc volta', async () => {
+      libraryReturns();
+      searchReturns();
+      const { router } = renderApp('/?f=failed', { desktop: true });
+      await screen.findByText('Mama');
+      await userEvent.click(screen.getByRole('link', { name: 'Adicionar' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
+      expect(router.state.location.pathname).toBe('/add');
+      // A Biblioteca de trás é a que estava aberta (só Falhou), e não recebe foco.
+      const behind = screen.getByText('Mama').closest('[inert]');
+      expect(behind).not.toBeNull();
+      expect(screen.queryByText('Moanin')).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('searchbox', { name: 'Buscar música' })).toHaveFocus();
+
+      // Buscar troca a URL do Adicionar, mas a Biblioteca de trás continua a mesma.
+      searchReturns();
+      await search('basket');
+      await screen.findByRole('list', { name: 'Resultados da busca' });
+      expect(screen.getByText('Mama')).toBeInTheDocument();
+      expect(screen.queryByText('Moanin')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/');
+      });
+      expect(router.state.location.search).toBe('?f=failed');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('o ✕ fecha; aberto direto, volta para a Biblioteca', async () => {
+      libraryReturns();
+      const { router } = renderApp('/add', { desktop: true });
+      const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
+      await userEvent.click(within(dialog).getByRole('button', { name: /Fechar/ }));
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/');
+      });
+    });
+
+    it('↑↓ trocam o escolhido fora dos campos; Enter separa e abre a música', async () => {
+      libraryReturns();
+      searchReturns();
+      const session = makeSession({ state: 'draft', code: 'ST-070' });
+      const created: SessionCreate[] = [];
+      server.use(
+        http.post('*/api/sessions', async ({ request }) => {
+          created.push((await request.json()) as SessionCreate);
+          return HttpResponse.json(session, { status: 201 });
+        }),
+        http.post('*/api/sessions/:id/process', () =>
+          HttpResponse.json(makeJob({ state: 'queued', position: 1 }, session), { status: 201 }),
+        ),
+      );
+      const { router } = renderApp('/add?q=basket', { desktop: true });
+      const list = await screen.findByRole('list', { name: 'Resultados da busca' });
+      const options = within(list).getAllByRole('button');
+      await waitFor(() => {
+        expect(nth(options, 0)).toHaveAttribute('aria-pressed', 'true');
+      });
+
+      // Dentro da busca, a seta é do campo.
+      await userEvent.click(screen.getByRole('searchbox', { name: 'Buscar música' }));
+      await userEvent.keyboard('{ArrowDown}');
+      expect(nth(options, 0)).toHaveAttribute('aria-pressed', 'true');
+
+      nth(options, 0).focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => {
+        expect(nth(options, 1)).toHaveAttribute('aria-pressed', 'true');
+      });
+      expect(nth(options, 1)).toHaveFocus();
+      expect(
+        screen.getByText(/Live at Woodstock/, { selector: 'span[class*=pickedTitle]' }),
+      ).toBeInTheDocument();
+
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
+      });
+      expect(created).toHaveLength(1);
+      expect(created[0]?.source_url).toBe('https://www.youtube.com/watch?v=live');
+    });
+
+    it('artista novo ganha o chip tracejado', async () => {
+      libraryReturns();
+      searchReturns();
+      server.use(http.get('*/api/artists', () => HttpResponse.json([])));
+      renderApp('/add?q=basket', { desktop: true });
+      expect(await screen.findByText('Artista novo na biblioteca')).toBeInTheDocument();
+    });
   });
 });

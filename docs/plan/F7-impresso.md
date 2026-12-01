@@ -58,7 +58,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #76 gerenciar presets com solo salvo + ADR 0023 (Na Mixagem = Original fixo + 2 em `mixing_slot`, solo no match, mini-barras, `?view=presets` no celular, painel Presets no lugar dos Trechos no PC; ícone e cor da #62 saem) — PR #104
 - [x] #92 tela da música e mixer numa só (`/sessions/:id` única e `/mix` redireciona; esqueleto do mixer A no processando e na falha, com Descartar = excluir; virada no lugar sem autoplay; rascunho próprio; PC com o cartão da #69 até a #85) — PR #110
 - [ ] #82 "Escolher outro vídeo"
-- [x] #83 Sobre em tela cheia / diálogo (`/sobre` no celular, `?sobre=1` no PC, sem faixas no topo, Aparência no fim) — PR #PRNUM
+- [x] #83 Sobre em tela cheia / diálogo (`/sobre` no celular, `?sobre=1` no PC, sem faixas no topo, Aparência no fim) — PR #112
 - [ ] #84 celular deitado
 - [ ] #85 PC (sub-issues abertas e implementadas)
 - [ ] #68 movimento

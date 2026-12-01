@@ -49,3 +49,4 @@ Os presets da v1 (vocal, bateria, karaokê) não correspondem aos da v2 (Origina
 - Recarregar a página (ou fechar a aba) logo depois de mexer não perde o mix.
 - Duas abas no mesmo mix: a última a salvar ganha. Para um app single-user isso é aceitável.
 - Mudar os níveis de um preset muda quais mixes antigos aparecem como esse preset. O mix salvo continua igual.
+- *Mudado na #84 (2026-12-01):* o console deitado (1g) saiu. Deitado, o mixer A, os Trechos e a Mixagem são os mesmos componentes de em pé, com outro layout, e o estado do mix continua o mesmo ao girar (ADR 0020, "Celular deitado").

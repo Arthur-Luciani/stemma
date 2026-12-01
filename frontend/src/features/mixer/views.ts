@@ -6,7 +6,7 @@ import type { MixerState } from './mixState';
 import type { Edge } from './sections';
 import type { Mixer } from './useMixer';
 
-/** O que toda tela do mixer (desktop, mixer A, Mixagem, Trechos, 1g) recebe. */
+/** O que toda tela do mixer (desktop, mixer A, Mixagem, Trechos) recebe. */
 export interface MixerViewProps {
   session: Session;
   engine: AudioEngine | null;
@@ -28,9 +28,6 @@ export interface SectionKeys {
 }
 
 /** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */
-/** Celular deitado: o mixer vira o console (1g) até a #84. */
-export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 600px)';
-
 export const EXPORT_PARAM = 'export';
 export const EDIT_PARAM = 'edit';
 /** PC: `?painel=presets` troca a coluna Trechos pelo painel Presets (ADR 0023). */

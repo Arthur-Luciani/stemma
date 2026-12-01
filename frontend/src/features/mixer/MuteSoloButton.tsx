@@ -9,10 +9,10 @@ interface MuteSoloButtonProps {
   /** Nome do stem (para o rótulo acessível). */
   stem: string;
   /**
-   * `sm`: 32×32 (desktop). `md`: 44×44 (celular). `wide`: ocupa a largura (console).
-   * `lane`: 44×44 com borda de tinta (Mixagem); M ativo em tinta cheia, S em âmbar.
+   * `sm`: 32×32 (desktop). `md`: 44×44 (celular). `lane`: 44×44 com borda de tinta (Mixagem);
+   * M ativo em tinta cheia, S em âmbar. `strip`: o `lane` em meia faixa vertical (deitado).
    */
-  size?: 'sm' | 'md' | 'wide' | 'lane';
+  size?: 'sm' | 'md' | 'lane' | 'strip';
 }
 
 /** M ativo = bad (tinta no `lane`); S ativo = solo. */

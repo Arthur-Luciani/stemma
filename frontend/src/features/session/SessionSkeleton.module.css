@@ -7,13 +7,15 @@
   height: calc(100dvh - env(safe-area-inset-top) - var(--screen-bottom, 0px));
 }
 
-/* Deitado (até a #84): a coluna em pé, centralizada e rolando, só para não quebrar. */
-.scroll {
-  height: auto;
-  min-height: calc(100dvh - env(safe-area-inset-top) - var(--screen-bottom, 0px));
-  max-width: 420px;
-  margin: 0 auto;
-  overflow: visible;
+/* Deitado (#84, mesma query do `LANDSCAPE_QUERY`): só adaptada. A coluna em pé centralizada
+   vem da casca (AppLayout); aqui a tela deixa de caber na altura e rola. */
+@media (orientation: landscape) and (max-height: 599px) {
+  /* Classe dobrada: vence o `.screen` do SimpleMixer.module.css em qualquer ordem de carga. */
+  .screen.screen {
+    height: auto;
+    min-height: calc(100dvh - env(safe-area-inset-top) - var(--screen-bottom, 0px));
+    overflow: visible;
+  }
 }
 
 /* "2º na fila" no lugar da %: menor, numa linha só. */

@@ -28,13 +28,6 @@
   font-size: 15px;
 }
 
-.wide {
-  flex: 1;
-  height: var(--touch-min);
-  border-color: var(--faint);
-  font-size: 14px;
-}
-
 .mute.active {
   background: var(--bad);
   border-color: var(--bad);
@@ -47,22 +40,34 @@
   color: var(--solo-ink);
 }
 
-/* Mixagem: borda de tinta; ativo = tinta cheia (o mudo é forma, não cor). */
-.lane {
-  width: var(--touch-min);
+/* Mixagem: borda de tinta; ativo = tinta cheia (o mudo é forma, não cor). `strip`: o mesmo,
+   ocupando metade da faixa vertical (deitado, #84). */
+.lane,
+.strip {
   height: var(--touch-min);
   border: var(--stroke) solid var(--ink);
   font-size: 16px;
   font-weight: 900;
 }
 
-.lane.mute.active {
+.lane {
+  width: var(--touch-min);
+}
+
+.strip {
+  flex: 1;
+  min-width: 0;
+}
+
+.lane.mute.active,
+.strip.mute.active {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--on-ink);
 }
 
-.lane.solo.active {
+.lane.solo.active,
+.strip.solo.active {
   border-color: var(--ink);
 }
 

@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 
 import { Button } from './Button';
 import { cx } from './cx';
@@ -23,14 +31,42 @@ interface MenuProps {
   triggerText?: string;
   size?: 'md' | 'sm';
   className?: string;
+  /**
+   * Aberto por fora (ex.: na URL, para o back do Android fechar). Controlado, escolher um item só
+   * chama o `onSelect` dele: quem controla decide o que fazer com o `open`.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
  * Menu suspenso (desktop): raised raio 12, itens de 40px com ícone, destrutivo em bad-text
  * separado por divisória. Setas navegam, Esc fecha, clique fora fecha.
  */
-export function Menu({ label, items, icon, triggerText, size = 'md', className }: MenuProps) {
-  const [open, setOpen] = useState(false);
+export function Menu({
+  label,
+  items,
+  icon,
+  triggerText,
+  size = 'md',
+  className,
+  open: openProp,
+  onOpenChange,
+}: MenuProps) {
+  const [innerOpen, setInnerOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : innerOpen;
+  const onOpenChangeRef = useRef(onOpenChange);
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  });
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlled) onOpenChangeRef.current?.(next);
+      else setInnerOpen(next);
+    },
+    [controlled],
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -39,6 +75,9 @@ export function Menu({ label, items, icon, triggerText, size = 'md', className }
   useEffect(() => {
     if (!open) return;
     itemRefs.current[0]?.focus();
+    // Controlado (na URL), quem fecha fora é o fundo transparente: ele absorve o toque, para o
+    // back assíncrono não brigar com a navegação do botão tocado.
+    if (controlled) return;
     const onPointer = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -46,7 +85,7 @@ export function Menu({ label, items, icon, triggerText, size = 'md', className }
     return () => {
       document.removeEventListener('pointerdown', onPointer);
     };
-  }, [open]);
+  }, [open, setOpen, controlled]);
 
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -84,7 +123,7 @@ export function Menu({ label, items, icon, triggerText, size = 'md', className }
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
           onClick={() => {
-            setOpen((v) => !v);
+            setOpen(!open);
           }}
         />
       ) : (
@@ -97,12 +136,21 @@ export function Menu({ label, items, icon, triggerText, size = 'md', className }
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
           onClick={() => {
-            setOpen((v) => !v);
+            setOpen(!open);
           }}
         >
           {triggerText}
           <Icon name="expand_more" size={18} />
         </Button>
+      )}
+      {open && controlled && (
+        <div
+          className={styles.backdrop}
+          aria-hidden="true"
+          onClick={() => {
+            setOpen(false);
+          }}
+        />
       )}
       {open && (
         <div id={menuId} role="menu" aria-label={label} className={styles.menu}>
@@ -125,7 +173,8 @@ export function Menu({ label, items, icon, triggerText, size = 'md', className }
                     onKeyDown(event, index);
                   }}
                   onClick={() => {
-                    close(true);
+                    if (controlled) triggerRef.current?.focus();
+                    else close(true);
                     item.onSelect();
                   }}
                 >

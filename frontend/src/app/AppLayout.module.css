@@ -87,15 +87,60 @@
   padding-bottom: 112px;
 }
 
-/* Celular deitado: linha e barrinha (compacta, 52) à direita, até 420px. */
+/*
+ * Celular deitado (#84, mesma query do `LANDSCAPE_QUERY`). As telas só adaptadas (Biblioteca,
+ * Adicionar, Sobre, a música processando ou com falha, rascunho, lista de presets) viram a
+ * coluna do celular em pé, centralizada e rolando, com bordas e a retícula nas laterais. A
+ * família do mixer marca a raiz com `data-layout="wide"` e ocupa a largura toda. A linha de pé
+ * e a barrinha (compacta, 52) seguem a coluna.
+ */
 @media (orientation: landscape) and (max-height: 599px) {
   .withBar {
     --player-offset: 60px;
   }
 
+  .mobile,
+  .fullscreen {
+    background: var(--halftone), var(--bg);
+  }
+
+  /* O respiro do pé passa para a coluna, para o fundo dela ir até embaixo. */
+  .mobile,
+  .fullscreen.withBar {
+    padding-bottom: 0;
+  }
+
+  .mobile:not(:has([data-layout='wide'])) .main,
+  .fullscreen:not(:has([data-layout='wide'])) .main {
+    box-sizing: border-box;
+    width: var(--landscape-column);
+    max-width: 100%;
+    min-height: calc(100dvh - env(safe-area-inset-top));
+    margin: 0 auto;
+    border-left: var(--stroke) solid var(--ink);
+    border-right: var(--stroke) solid var(--ink);
+    background: var(--bg);
+  }
+
+  .mobile .main {
+    padding-bottom: calc(
+      var(--foot-gap) + var(--foot-offset) + var(--player-offset, 0px) + var(--space-4) +
+        env(safe-area-inset-bottom)
+    );
+  }
+
+  .fullscreen.withBar .main {
+    padding-bottom: var(--screen-bottom);
+  }
+
+  /* A família do mixer ocupa a tela toda, sem a retícula atrás. */
+  .fullscreen:has([data-layout='wide']) {
+    background: var(--bg);
+  }
+
   .footRow {
-    left: auto;
-    right: var(--space-2);
-    width: min(420px, calc(100% - 2 * var(--space-2)));
+    left: calc(50% - var(--landscape-column) / 2 + var(--space-3));
+    right: auto;
+    width: calc(var(--landscape-column) - 2 * var(--space-3));
   }
 }

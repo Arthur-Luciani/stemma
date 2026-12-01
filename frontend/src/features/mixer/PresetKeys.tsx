@@ -20,8 +20,13 @@ interface PresetKeysProps {
    * mini-barras apagadas, e sem ação (uma lista, não um grupo de rádio).
    */
   pending?: boolean;
-  /** `lg`: 92px (mixer A). `md`: 64px (Mixagem). */
-  size?: 'lg' | 'md';
+  /**
+   * `lg`: 92px (mixer A). `md`: 64px (Mixagem). `sm`: 52px em 2×2, nome numa linha (deitado,
+   * #84), com a tecla `extra` ("Todos · N") no 4º lugar.
+   */
+  size?: 'lg' | 'md' | 'sm';
+  /** Tecla que fecha a grade (deitado: "Todos · N"). Fica fora do grupo de rádio. */
+  extra?: ReactNode;
   className?: string;
 }
 
@@ -37,6 +42,7 @@ export function PresetKeys({
   origin = null,
   pending = false,
   size = 'lg',
+  extra,
   className,
 }: PresetKeysProps) {
   const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
@@ -62,17 +68,24 @@ export function PresetKeys({
       </ul>
     );
   }
-  return (
+  const radios = (
     <PresetRadios
       keys={keys}
       value={value}
       onChange={onChange}
       origin={origin}
       size={size}
-      className={className}
+      className={extra ? styles.contents : className}
     >
       {freeSlots}
     </PresetRadios>
+  );
+  if (!extra) return radios;
+  return (
+    <div className={cx(styles.keys, styles[size], className)}>
+      {radios}
+      {extra}
+    </div>
   );
 }
 
@@ -136,7 +149,7 @@ function PresetRadios({
               onKeyDown(event, index);
             }}
           >
-            <PresetBars preset={preset} />
+            <PresetBars preset={preset} size={size === 'sm' ? 'sm' : 'md'} />
             <span className={styles.name}>{preset.name}</span>
           </button>
         );

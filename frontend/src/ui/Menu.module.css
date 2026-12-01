@@ -14,11 +14,18 @@
   color: var(--on-ink);
 }
 
+/* Menu controlado: fundo transparente que fecha e absorve o toque de fora. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dock);
+}
+
 .menu {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  z-index: var(--z-dock);
+  z-index: calc(var(--z-dock) + 1);
   min-width: 240px;
   display: flex;
   flex-direction: column;

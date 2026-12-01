@@ -162,87 +162,46 @@
   color: var(--muted);
 }
 
-/* ---------------------------------------------------------------- gavetas */
+/* ---------------------------------------------------------------- deitado (#84) */
 
-.sheetTitle {
-  margin: 0;
-  font-size: var(--text-title-size);
-  font-weight: 900;
-  font-style: italic;
+/* À esquerda, o título e as 4 faixas verticais na altura toda. */
+.stripsColumn {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
 }
 
-.all {
+.strips {
+  flex: 1;
+}
+
+/* À direita, os presets 2×2, Salvar como preset, o tempo e o transporte. */
+.sideColumn {
   display: flex;
+  flex: 1 0 236px;
   flex-direction: column;
+  gap: var(--space-2);
+  min-width: 236px;
+  padding-top: 50px;
+}
+
+.saveWide {
+  width: 100%;
+  font-size: 14px;
+}
+
+.sideBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
 }
 
-.allHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.othersLabel {
-  margin-top: 6px;
-}
-
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--stroke) solid var(--ink);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-1);
-  border: none;
-  border-bottom: var(--divider) solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-ui);
-  text-align: left;
-  cursor: pointer;
-}
-
-.row:focus-visible {
-  outline: var(--stroke) solid var(--offset);
-  outline-offset: -3px;
-}
-
-.rowActive {
-  background: var(--paper);
-}
-
-.rowName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-body-size);
-  font-weight: var(--text-strong-weight);
-}
-
-.activeTag {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 26px;
-  padding: 0 var(--space-2);
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: var(--text-label-size);
-  font-weight: var(--text-strong-weight);
-}
-
-.allHint {
-  margin: 0;
-  font-size: var(--text-label-size);
-  color: var(--muted);
+/* Sem lugar ao lado do transporte (telas estreitas), o tempo sobe para a linha de cima. */
+.sideClock {
+  flex: 1 0 auto;
 }

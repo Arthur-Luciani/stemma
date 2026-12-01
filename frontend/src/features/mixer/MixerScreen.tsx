@@ -4,9 +4,8 @@ import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { ErrorState } from '../../ui/EmptyState';
-import { useIsDesktop, useMediaQuery } from '../../ui/useMediaQuery';
+import { useIsDesktop } from '../../ui/useMediaQuery';
 import { EditSessionDialog } from '../library/SessionDialogs';
-import { ConsoleMixer } from './ConsoleMixer';
 import { DesktopMixer } from './DesktopMixer';
 import { ExportSheet } from './ExportPanel';
 import { useAudioEngine, usePeaks } from './hooks';
@@ -22,7 +21,6 @@ import {
   CURRENT_MIX_PRESET,
   EDIT_PARAM,
   EXPORT_PARAM,
-  LANDSCAPE_QUERY,
   MIXING_VIEW,
   PRESETS_VIEW,
   SECTIONS_VIEW,
@@ -34,10 +32,12 @@ import {
  * O mixer da música pronta, dentro da tela da música (`/sessions/:id`, #92). Conecta-se ao
  * player (o engine nasce aqui, sem tocar sozinho) e mostra o `fallback` (o esqueleto em 100%)
  * até o mix carregar, para a virada do processando não piscar um "carregando".
+ *
+ * No celular, a tela sai só da `view` (#84): em pé e deitado é o mesmo componente, que troca só o
+ * layout. Girar não perde o trecho ativo, o rascunho do editor nem a gaveta aberta.
  */
 export function MixerScreen({ session, fallback }: { session: Session; fallback: ReactNode }) {
   const isDesktop = useIsDesktop();
-  const landscape = useMediaQuery(LANDSCAPE_QUERY);
   const [view, setView, clearView] = useUrlParam('view');
   const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
@@ -127,8 +127,6 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         <SectionsScreen {...props} onBack={clearView} />
       ) : view === PRESETS_VIEW ? (
         <PresetsScreen session={session} engine={engine} mixer={props.mixer} />
-      ) : landscape ? (
-        <ConsoleMixer {...props} onOpenSections={openSections} />
       ) : view === MIXING_VIEW ? (
         <MixingScreen {...props} onBack={clearView} />
       ) : (

@@ -35,7 +35,7 @@ O `start_url` do PWA continua `/`, e agora abre na Biblioteca. O código do Adic
 ### Celular: sem bottom nav, linha de pé
 - **No pé da tela fica uma linha fixa**: a pílula de processamento ocupa o resto da linha, e **Adicionar** (tinta cheia, moldura deslocada, 56px) fica à direita. O Adicionar só aparece na Biblioteca, porque é a ação da tela inicial. Nas outras telas, a linha só tem a pílula. Vazia, ela some.
 - **A barrinha (0017) fica acima da linha.** Empilhamento: safe area → 12 → linha (56) → 8 → barrinha (64) → toast. Isso vem do `--foot-offset` do `AppLayout`, que a barrinha e os toasts leem. A pílula não sobe mais pelo `--player-offset`.
-- **Deitado**, linha e barrinha ficam à direita, com até 420px.
+- ~~**Deitado**, linha e barrinha ficam à direita, com até 420px.~~ Desde a #84, seguem a coluna em pé centralizada (ver "Celular deitado").
 - **O mixer continua em tela cheia**, sem a linha.
 - ~~**Os avisos do topo** (versão nova, yt-dlp) ficam só na Biblioteca.~~ Desde a #83 não há faixas: o cabeçalho da Biblioteca tem o chip "vX disponível" e o ⓘ (com um ponto quando o yt-dlp está atrasado), que abrem o `/sobre`.
 
@@ -65,6 +65,24 @@ Na falha, **Escolher outro vídeo** abre `/add?q=<artista título>&troca=<id>`, 
 - O Adicionar em modo troca mostra a faixa "Trocando o vídeo de …" (o ✕ tira o `troca` com `replace` e o Adicionar volta ao normal). Um `troca` de música que não está mais em Falhou é ignorado.
 - A confirmação vem com o artista e o título da música; **Trocar e separar** chama `POST /api/sessions/{id}/source` em vez de criar uma sessão. A rota troca a fonte e a identidade e põe na fila num commit só (só em Falhou e sem job ativo; 409 fora disso). A capa em LED, os trechos, o mix e os exports do vídeo antigo saem (linhas e arquivos), e o histórico da sessão ganha `source_replaced`. A música continua uma só, com o mesmo código.
 - Depois de trocar, o Adicionar fecha o pick e volta no histórico (`useGoBack(<música>)`): a tela da música vira o processando no lugar, e o histórico fica Biblioteca → música.
+
+### Celular deitado (#84)
+Num PWA não dá para travar a orientação por tela. Então, deitado (`LANDSCAPE_QUERY` em `ui/useMediaQuery.ts`: `(orientation: landscape) and (max-height: 599px)`), toda tela tem pelo menos que não quebrar.
+- **O breakpoint não se sobrepõe ao PC** (≥ 900×600). Tablets deitados ficam no layout do PC; celulares deitados, até 599px de altura, no layout deitado. O CSS repete a mesma query.
+- **Girar troca só o layout.** A URL é a mesma de em pé (`?view=trechos|mixagem|presets`, `&preset=`, `?todos=1`, `?pan=`, `?ir=todos`, `?acoes=1`, `?export=1`, `?edit=1`, `?trecho=1`), e o back do Android faz o mesmo nas duas orientações.
+- **O `MixerScreen` escolhe a tela só pela `view`.** Cada tela (mixer A, Trechos, Mixagem, presets) é o mesmo componente em pé e deitado, com os hooks acima dos dois layouts. Por isso girar não perde:
+  - o trecho ativo e o loop;
+  - o rascunho do editor de presets;
+  - a tecla de origem do Personalizado;
+  - a gaveta aberta.
+- **A música não para:** ela está no player global (0017).
+- **Família do mixer com desenho próprio** (painel "Telas · Impresso", última linha):
+  - mixer A, Trechos e Mixagem;
+  - o editor de presets, com as faixas verticais da Mixagem.
+- **Telas só adaptadas** (Biblioteca, Adicionar, Sobre, a música processando ou com falha, rascunho, lista de presets): a coluna em pé de 390px, centralizada e rolando, com bordas e a retícula nas laterais. A família do mixer sai da coluna marcando a raiz com `data-layout="wide"`.
+- **A linha de pé e a barrinha** (compacta, 52px) seguem a coluna.
+- **Toda gaveta** (`BottomSheet`) vira um painel lateral de 340px à direita, com ✕. O ⋯ do mixer vira um menu suspenso no mesmo `?acoes=1`.
+- **O console antigo (1g) saiu.**
 
 ## Consequências
 - Sai o `lastSession` (localStorage `stemma.lastSession`). A chave antiga fica órfã no aparelho; não faz mal.

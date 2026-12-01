@@ -41,3 +41,4 @@ O painel desenha **trechos com nome**. Na tela de Trechos, tocar num trecho liga
 - O export nunca usou o loop, e nada muda nele.
 - O 1g (deitado) perde o loop e ganha o link "Trechos e loop"; o desenho deitado dos Trechos é da #84. No PC, a coluna entra agora; o resto do mixer do PC (régua com as marcas dos trechos, teclas T e L) é da #85.
 - Trocar o vídeo da música (#82) pode deixar trechos fora da duração nova: o `PATCH` deles será recusado até serem ajustados.
+- *Mudado na #84 (2026-12-01):* os Trechos deitados têm desenho próprio: a onda na largura toda com a régua dos trechos, a lista e o ajuste de A/B. O editor fica montado ao girar, então o trecho ativo e o loop continuam.

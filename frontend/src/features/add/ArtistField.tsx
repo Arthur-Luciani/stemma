@@ -9,7 +9,12 @@ import { useArtistSuggestions } from './hooks';
 interface ArtistFieldProps {
   value: string;
   onChange: (value: string) => void;
-  /** Mostra "já usado · N sessões" dentro do campo quando bate com um artista existente. */
+  /**
+   * PC (#115): embaixo do campo, "Artista · já usado em N sessões" quando bate com um artista da
+   * biblioteca, ou "Artista novo na biblioteca".
+   */
+  usedChip?: boolean;
+  /** Rascunho: "já usado · N sessões" dentro do campo quando bate com um artista existente. */
   showUsedHint?: boolean;
 }
 
@@ -21,11 +26,11 @@ const normalize = (s: string) =>
     .toLowerCase();
 
 /** Campo de artista com autocomplete (combobox ARIA) dos artistas já usados + contagem. */
-export function ArtistField({ value, onChange, showUsedHint }: ArtistFieldProps) {
+export function ArtistField({ value, onChange, usedChip, showUsedHint }: ArtistFieldProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
-  const { data } = useArtistSuggestions(value);
+  const { data, current } = useArtistSuggestions(value);
   const suggestions = data ?? [];
   const exact = suggestions.find((a) => normalize(a.name) === normalize(value));
   // Não sugere o que já está escrito igualzinho.
@@ -104,6 +109,13 @@ export function ArtistField({ value, onChange, showUsedHint }: ArtistFieldProps)
             </li>
           ))}
         </ul>
+      )}
+      {/* Só com a lista do texto atual: antes disso, "novo" seria um palpite errado. */}
+      {usedChip && value.trim() && current && (
+        <span className={cx(styles.chip, !exact && styles.chipNew)}>
+          <span className={styles.chipDot} aria-hidden="true" />
+          {exact ? strings.identity.usedIn(exact.name, exact.sessions) : strings.identity.newArtist}
+        </span>
       )}
     </div>
   );

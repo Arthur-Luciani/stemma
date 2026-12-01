@@ -53,3 +53,32 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* PC (#115): o artista já existe (sólido, ponto verde) ou é novo (tracejado). */
+.chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding: 0 10px;
+  border: var(--divider) solid var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chipNew {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+
+.chipDot {
+  width: 9px;
+  height: 9px;
+  background: var(--good);
+}
+
+.chipNew .chipDot {
+  background: var(--muted);
+}

@@ -6,6 +6,7 @@ import { displayName, replacePath, sessionPath } from '../../lib/session';
 import { ordinal, strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ProgressBar } from '../../ui/ProgressBar';
+import { useAddLinkState } from '../library/background';
 import { useReprocessSession } from '../session/hooks';
 import { SessionCover } from '../session/SessionCover';
 import { startEstimates, useCancelJob, useDiscardJob } from './hooks';
@@ -76,6 +77,7 @@ function Queued({ job, startsInS }: { job: Job; startsInS: number | null | undef
 }
 
 function Failed({ job }: { job: Job }) {
+  const addState = useAddLinkState();
   const retry = useReprocessSession();
   const discard = useDiscardJob();
   const message =
@@ -114,7 +116,7 @@ function Failed({ job }: { job: Job }) {
           {strings.common.retry}
         </Button>
         {/* O vídeo errado (#82): o Adicionar já buscando artista e título, em modo troca. */}
-        <ButtonLink to={replacePath(job.session)} variant="secondary" size="sm">
+        <ButtonLink to={replacePath(job.session)} state={addState} variant="secondary" size="sm">
           {strings.session.skeleton.otherVideo}
         </ButtonLink>
       </div>

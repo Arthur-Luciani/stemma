@@ -32,12 +32,15 @@ export function useDebounced<T>(value: T, ms: number): T {
 
 export function useArtistSuggestions(q: string) {
   const debounced = useDebounced(q.trim(), 200);
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.artists(debounced),
     queryFn: ({ signal }) => searchArtists(debounced, signal),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
+  // A lista já é a do texto atual (passou o debounce e não é a anterior de reserva).
+  const current = debounced === q.trim() && query.data !== undefined && !query.isPlaceholderData;
+  return { data: query.data, current };
 }
 
 /** O rascunho foi criado, mas não entrou na fila: quem chamou decide o que oferecer. */

@@ -64,7 +64,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #84 celular deitado (mixer A, Trechos, Mixagem e editor de presets deitados; o 1g saiu; gavetas em painel lateral; telas só adaptadas na coluna em pé, com a barrinha e a linha de pé; girar não perde nada) — PR #113
 - [ ] #85 PC (sub-issues abertas e implementadas)
   - [x] #114 Biblioteca do PC (topbar, barra lateral com a barrinha, tabela de 8 por página, dock e fila) — PR #117
-  - [ ] #115 Adicionar em painel
+  - [x] #115 Adicionar em painel sobre a Biblioteca (↑↓, Enter, Esc; a Biblioteca de onde se veio por trás) — PR #118
   - [ ] #116 mixer do PC e esqueleto
 - [ ] #68 movimento
 - [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai

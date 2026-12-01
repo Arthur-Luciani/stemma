@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { AboutButton, VersionChip } from '../features/about/AboutEntry';
+import { useAddLinkState } from '../features/library/background';
 import { YtDlpChip } from '../features/ytdlp/YtDlpNotice';
 import { strings } from '../strings';
 import { ButtonLink } from '../ui/Button';
@@ -11,8 +12,16 @@ import { OpenOnPhone } from './OpenOnPhone';
 
 /** Adicionar música (ADR 0020): ação, não aba. Topbar no PC; linha de pé da Biblioteca no celular. */
 export function AddButton({ className }: { className?: string }) {
+  const state = useAddLinkState();
   return (
-    <ButtonLink to="/add" variant="primary" icon="add" framed className={cx(styles.add, className)}>
+    <ButtonLink
+      to="/add"
+      state={state}
+      variant="primary"
+      icon="add"
+      framed
+      className={cx(styles.add, className)}
+    >
       {strings.nav.add}
     </ButtonLink>
   );

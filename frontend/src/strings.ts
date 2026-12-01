@@ -140,15 +140,22 @@ export const strings = {
     replacing: 'Trocando o vídeo de',
     replacingHint: 'Escolha outro vídeo da mesma música.',
     stopReplacing: 'Adicionar como música nova',
+    /** PC (#115): o painel sobre a Biblioteca. */
+    panelLabel: 'Adicionar música',
+    keysHint: '↑↓ escolhe · Enter separa',
+    resultsYouTube: (n: number) => `${plural(n, 'resultado', 'resultados')} do YouTube`,
+    pickHint: 'Escolha um vídeo à esquerda para confirmar artista e título.',
+    enterKey: 'Enter',
   },
   identity: {
-    step: 'Passo 2 de 2',
     title: 'Confirme artista e título',
     artist: 'Artista',
     songTitle: 'Título',
     usedBefore: (n: number) => `já usado · ${plural(n, 'sessão', 'sessões')}`,
+    usedIn: (artist: string, n: number) =>
+      `${artist} · já usado em ${plural(n, 'sessão', 'sessões')}`,
+    newArtist: 'Artista novo na biblioteca',
     sessions: (n: number) => plural(n, 'sessão', 'sessões'),
-    prefilled: 'Pré-preenchido a partir do YouTube.',
     startsNow: 'Fila livre · começa agora',
     ahead: (n: number, eta: string | null) =>
       `${plural(n, 'job', 'jobs')} na frente${eta ? ` · começa em ${eta}` : ''}`,

@@ -10,10 +10,12 @@ interface SearchBoxProps {
   query: string;
   onSearch: (q: string) => void;
   onClear: () => void;
+  /** Painel do PC (#115): o campo recebe o foco ao abrir. */
+  autoFocus?: boolean;
 }
 
 /** Busca de 56/60px: texto ou link do YouTube; botão de colar e de limpar. */
-export function SearchBox({ query, onSearch, onClear }: SearchBoxProps) {
+export function SearchBox({ query, onSearch, onClear, autoFocus }: SearchBoxProps) {
   const [draft, setDraft] = useState(query);
   const [synced, setSynced] = useState(query);
   // A URL mudou por fora (back/forward): o campo acompanha.
@@ -48,6 +50,7 @@ export function SearchBox({ query, onSearch, onClear }: SearchBoxProps) {
         aria-label={strings.add.searchLabel}
         placeholder={strings.add.searchPlaceholder}
         className={styles.input}
+        data-autofocus={autoFocus ? '' : undefined}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);

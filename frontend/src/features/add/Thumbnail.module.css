@@ -6,9 +6,15 @@
   background: var(--hatch), var(--paper);
 }
 
-.lg {
-  width: 128px;
-  height: 72px;
+.hero {
+  width: 352px;
+  height: 198px;
+  border-width: var(--stroke);
+}
+
+.xl {
+  width: 144px;
+  height: 81px;
 }
 
 .md {
@@ -38,4 +44,11 @@
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: var(--text-strong-weight);
+}
+
+.hero .duration {
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  font-size: 13px;
 }

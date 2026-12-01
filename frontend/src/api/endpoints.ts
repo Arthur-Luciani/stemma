@@ -18,6 +18,7 @@ import type {
   SessionList,
   SessionListParams,
   SessionPatch,
+  SessionSourceReplace,
   Stem,
   StemPeaks,
   DiskUsage,
@@ -61,6 +62,11 @@ export function processSession(id: string): Promise<Job> {
 
 export function reprocessSession(id: string): Promise<Job> {
   return call(() => apiClient.POST('/api/sessions/{session_id}/reprocess', path(id)));
+}
+
+/** Escolher outro vídeo (#82): troca a fonte de uma sessão que falhou e a põe na fila. */
+export function replaceSessionSource(id: string, body: SessionSourceReplace): Promise<Job> {
+  return call(() => apiClient.POST('/api/sessions/{session_id}/source', { ...path(id), body }));
 }
 
 export async function listJobs(signal?: AbortSignal): Promise<Job[]> {

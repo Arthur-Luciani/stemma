@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 
 import { isApiError } from '../../api/client';
-import type { SearchResult } from '../../api/types';
+import type { SearchResult, Session } from '../../api/types';
 import { errorMessage } from '../../app/useErrorToast';
 import { formatDuration, formatEta } from '../../lib/format';
 import { sessionPath } from '../../lib/session';
@@ -11,6 +11,7 @@ import { Icon } from '../../ui/Icon';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/toastContext';
 import { queueForecast, useJobs } from '../processing/hooks';
+import { useReplaceSource } from '../session/hooks';
 import { ArtistField } from './ArtistField';
 import { DraftKeptError, useSeparate } from './hooks';
 import styles from './IdentityForm.module.css';
@@ -22,6 +23,11 @@ interface IdentityFormProps {
   variant: 'card' | 'sheet';
   /** Com o id quando foi para a fila (abre a tela da música); sem id quando ficou rascunho. */
   onSeparated: (sessionId?: string) => void;
+  /**
+   * Escolher outro vídeo (#82): a música que falhou. O vídeo escolhido substitui o dela, com o
+   * artista e o título da música (não os do YouTube), sem criar outra.
+   */
+  replacing?: Session;
 }
 
 export function QueueForecast() {
@@ -38,16 +44,48 @@ export function QueueForecast() {
 }
 
 /** Confirma artista e título (pré-preenchidos do YouTube) e manda separar. */
-export function IdentityForm({ result, variant, onSeparated }: IdentityFormProps) {
-  const [artist, setArtist] = useState(result.artist);
-  const [title, setTitle] = useState(result.title);
+export function IdentityForm({ result, variant, onSeparated, replacing }: IdentityFormProps) {
+  const [artist, setArtist] = useState(replacing?.artist ?? result.artist);
+  const [title, setTitle] = useState(replacing?.title ?? result.title);
   const separate = useSeparate();
+  const replace = useReplaceSource();
   const toast = useToast();
   const valid = artist.trim().length > 0 && title.trim().length > 0;
+  // Depois de dar certo o form some (o sheet fecha): até lá, nada de mandar de novo. Na troca, a
+  // música já está na fila e o `replacing` some, e um segundo toque criaria outra música.
+  const pending =
+    separate.isPending || replace.isPending || separate.isSuccess || replace.isSuccess;
+  const replaceMode = replacing !== undefined || replace.isSuccess;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!valid || separate.isPending) return;
+    if (!valid || pending) return;
+    if (replacing) {
+      replace.mutate(
+        {
+          id: replacing.id,
+          source: {
+            source_url: result.source_url,
+            source_title: result.source_title,
+            source_channel: result.source_channel,
+            duration_s: result.duration_s,
+            thumbnail_url: result.thumbnail_url,
+            artist: artist.trim(),
+            title: title.trim(),
+          },
+        },
+        {
+          onSuccess: (job) => {
+            toast.show({ tone: 'good', message: strings.identity.queued(job.session.code) });
+            onSeparated(job.session_id);
+          },
+          onError: (error) => {
+            toast.show({ tone: 'bad', message: errorMessage(error) });
+          },
+        },
+      );
+      return;
+    }
     separate.mutate(
       { result, identity: { artist: artist.trim(), title: title.trim() } },
       {
@@ -100,7 +138,11 @@ export function IdentityForm({ result, variant, onSeparated }: IdentityFormProps
           setTitle(event.target.value);
         }}
       />
-      {variant === 'card' && <div className={styles.hint}>{strings.identity.prefilled}</div>}
+      {variant === 'card' && (
+        <div className={styles.hint}>
+          {replacing ? strings.identity.prefilledSong : strings.identity.prefilled}
+        </div>
+      )}
       <QueueForecast />
       {!valid && <div className={styles.invalid}>{strings.identity.required}</div>}
       <Button
@@ -110,9 +152,9 @@ export function IdentityForm({ result, variant, onSeparated }: IdentityFormProps
         size="lg"
         icon="call_split"
         block
-        disabled={!valid || separate.isPending}
+        disabled={!valid || pending}
       >
-        {strings.identity.separate}
+        {replaceMode ? strings.identity.replaceSeparate : strings.identity.separate}
       </Button>
     </form>
   );

@@ -6,9 +6,10 @@ import {
   getSession,
   patchSession,
   processSession,
+  replaceSessionSource,
   reprocessSession,
 } from '../../api/endpoints';
-import type { Job, Session, SessionPatch } from '../../api/types';
+import type { Job, Session, SessionPatch, SessionSourceReplace } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
 
@@ -62,6 +63,25 @@ export function useReprocessSession() {
       applyNewJob(queryClient, job);
     },
     onError,
+  });
+}
+
+/**
+ * Escolher outro vídeo (#82): mesma música, vídeo novo, na fila. Capa, trechos, mix e exports
+ * do vídeo antigo saíram no servidor.
+ */
+export function useReplaceSource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, source }: { id: string; source: SessionSourceReplace }) =>
+      replaceSessionSource(id, source),
+    onSuccess: (job) => {
+      applyNewJob(queryClient, job);
+      const id = job.session_id;
+      for (const key of [queryKeys.mix(id), queryKeys.sections(id), queryKeys.exports(id)])
+        queryClient.removeQueries({ queryKey: key, exact: true });
+      void queryClient.invalidateQueries({ queryKey: ['artists'] });
+    },
   });
 }
 

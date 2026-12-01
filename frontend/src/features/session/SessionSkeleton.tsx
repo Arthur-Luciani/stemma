@@ -2,10 +2,10 @@ import { useSwapUrlParam, useUrlParam } from '../../app/useUrlParam';
 import { useGoBack } from '../../app/useGoBack';
 import type { Session } from '../../api/types';
 import { formatEta } from '../../lib/format';
-import { displayName } from '../../lib/session';
+import { displayName, replacePath } from '../../lib/session';
 import { strings } from '../../strings';
 import { BottomSheet, SheetAction } from '../../ui/BottomSheet';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
 import { ProgressBar } from '../../ui/ProgressBar';
@@ -273,9 +273,15 @@ function FailedActions({ session, onDiscard }: { session: Session; onDiscard: ()
       >
         {strings.common.retry}
       </Button>
-      <Button variant="danger" size="lg" block onClick={onDiscard}>
-        {strings.session.skeleton.discard}
-      </Button>
+      {/* Toda falha (download, separação, cancelada): outro vídeo da mesma música (#82). */}
+      <div className={styles.failedRow}>
+        <ButtonLink variant="secondary" size="lg" block to={replacePath(session)}>
+          {strings.session.skeleton.otherVideo}
+        </ButtonLink>
+        <Button variant="danger" size="lg" block onClick={onDiscard}>
+          {strings.session.skeleton.discard}
+        </Button>
+      </div>
     </>
   );
 }

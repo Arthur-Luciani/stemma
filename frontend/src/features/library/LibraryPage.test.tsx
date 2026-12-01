@@ -413,7 +413,17 @@ describe('Biblioteca', () => {
     });
 
     it('a música da barrinha aparece como "Tocando"', async () => {
-      const engine = { state: 'playing', on: () => () => undefined };
+      // O suficiente para a barrinha também: ela lê a posição num quadro de animação, que pode
+      // rodar depois do teste (antes faltava `getPosition`, e o CI acusava um erro solto).
+      const engine = {
+        state: 'playing',
+        duration: 60,
+        on: () => () => undefined,
+        getPosition: () => 0,
+        play: () => undefined,
+        pause: () => undefined,
+        toggle: () => undefined,
+      };
       const snapshot = {
         ...player.getSnapshot(),
         sessionId: ready.id,

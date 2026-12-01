@@ -61,11 +61,6 @@
   color: var(--bad-text);
 }
 
-/* ✕ só no painel lateral (deitado); em pé fecha pela alça, pelo véu e pelo back. */
-.close {
-  display: none;
-}
-
 /*
  * Celular deitado (#84, mesma query do `LANDSCAPE_QUERY`): toda gaveta vira um painel lateral à
  * direita, na altura toda, que entra pela direita. O ✕ fica na linha da alça.

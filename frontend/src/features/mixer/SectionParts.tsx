@@ -172,6 +172,24 @@ export function SectionMap({ sections, activeId, duration, onJump, className }: 
   );
 }
 
+/** Distância mínima entre dois números da régua (fração da largura), para não se cobrirem. */
+const RULER_GAP = 0.03;
+
+/** Os números que cabem: um trecho colado no anterior fica sem número (o ativo sempre tem). */
+function rulerMarks(sections: readonly Section[], activeId: string | null, duration: number) {
+  const shown: { section: Section; index: number }[] = [];
+  sections.forEach((section, index) => {
+    const at = section.start_s / duration;
+    const last = shown.at(-1);
+    if (last && at - last.section.start_s / duration < RULER_GAP) {
+      if (section.id !== activeId) return;
+      if (last.section.id !== activeId) shown.pop();
+    }
+    shown.push({ section, index });
+  });
+  return shown;
+}
+
 interface SectionRulerProps {
   sections: readonly Section[];
   activeId: string | null;
@@ -187,7 +205,7 @@ export function SectionRuler({ sections, activeId, duration, className }: Sectio
   if (!(duration > 0)) return <div className={cx(styles.ruler, className)} aria-hidden="true" />;
   return (
     <div className={cx(styles.ruler, className)} aria-hidden="true">
-      {sections.map((section, index) => (
+      {rulerMarks(sections, activeId, duration).map(({ section, index }) => (
         <span
           key={section.id}
           className={cx(styles.rulerMark, section.id === activeId && styles.rulerOn)}

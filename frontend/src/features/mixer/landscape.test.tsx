@@ -133,6 +133,16 @@ describe('Celular deitado', () => {
     });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
+    // Tocar fora fecha pelo fundo transparente, que absorve o toque (o back é assíncrono).
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    const backdrop = document.querySelector('[aria-hidden="true"][class*="backdrop"]');
+    if (!(backdrop instanceof HTMLElement)) throw new Error('sem fundo do menu');
+    await userEvent.click(backdrop);
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('');
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
     // Exportar troca o ⋯ pelo export (painel lateral): o back volta direto ao mixer.
     await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Exportar mixagem/ }));

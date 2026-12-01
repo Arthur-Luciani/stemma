@@ -5,6 +5,7 @@ import styles from './BottomSheet.module.css';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
+import { useIsLandscape } from './useMediaQuery';
 
 interface BottomSheetProps {
   open: boolean;
@@ -20,6 +21,8 @@ interface BottomSheetProps {
  * na altura toda, com ✕ no lugar da alça. É o mesmo componente: girar com ela aberta não fecha.
  */
 export function BottomSheet({ open, onClose, label, children, tall }: BottomSheetProps) {
+  // Só deitado: em pé o ✕ não existe (nem para o foco preso do Modal).
+  const landscape = useIsLandscape();
   return (
     <Modal
       open={open}
@@ -30,14 +33,16 @@ export function BottomSheet({ open, onClose, label, children, tall }: BottomShee
       panelClassName={cx(styles.panel, tall && styles.tall)}
     >
       <div className={styles.handle} aria-hidden="true" />
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={strings.common.close}
-        onClick={onClose}
-      >
-        <Icon name="close" />
-      </button>
+      {landscape && (
+        <button
+          type="button"
+          className={styles.close}
+          aria-label={strings.common.close}
+          onClick={onClose}
+        >
+          <Icon name="close" />
+        </button>
+      )}
       <div className={styles.content}>{children}</div>
     </Modal>
   );

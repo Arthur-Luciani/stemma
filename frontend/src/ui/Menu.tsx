@@ -75,6 +75,9 @@ export function Menu({
   useEffect(() => {
     if (!open) return;
     itemRefs.current[0]?.focus();
+    // Controlado (na URL), quem fecha fora é o fundo transparente: ele absorve o toque, para o
+    // back assíncrono não brigar com a navegação do botão tocado.
+    if (controlled) return;
     const onPointer = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -82,7 +85,7 @@ export function Menu({
     return () => {
       document.removeEventListener('pointerdown', onPointer);
     };
-  }, [open, setOpen]);
+  }, [open, setOpen, controlled]);
 
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -139,6 +142,15 @@ export function Menu({
           {triggerText}
           <Icon name="expand_more" size={18} />
         </Button>
+      )}
+      {open && controlled && (
+        <div
+          className={styles.backdrop}
+          aria-hidden="true"
+          onClick={() => {
+            setOpen(false);
+          }}
+        />
       )}
       {open && (
         <div id={menuId} role="menu" aria-label={label} className={styles.menu}>

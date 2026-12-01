@@ -405,10 +405,10 @@ Feitos na #84 (celular deitado, [ADR 0020](../decisions/0020-navegacao-bibliotec
 - **⋯ com Editar artista e título**, além de Exportar mixagem e Gerenciar presets (o painel só tem os dois). Girar não tira uma função.
 - **Pan da Mixagem deitada** abre a mesma gaveta `?pan=` (deitado, painel lateral com o slider), e não troca entre 5 valores a cada toque, como no painel. O botão tem 44px (40 no painel).
 - **Gerenciar presets**, que o painel não desenha deitado: a lista fica na coluna em pé; criar e editar usa as faixas verticais da Mixagem.
-- **Todas as gavetas** viram painel lateral (o painel só desenha o Todos), com ✕ no lugar da alça.
+- **Todas as gavetas** viram painel lateral (o painel só desenha o Todos), com ✕ no lugar da alça (o ✕ só existe deitado). O menu do ⋯ tem um fundo transparente que fecha e absorve o toque de fora.
 - **Barrinha e linha de pé** na largura da coluna em pé, e não à direita (cobririam a coluna).
 - **Teclas de preset deitadas** com as mini-barras de 24px ao lado do nome, numa linha (no painel, barras soltas em cima do nome).
-- **Régua dos Trechos** embaixo da onda (no painel, em cima), para não brigar com as etiquetas A e B; só leitura: tocar num trecho é pela lista, também pelo teclado. O mapa da música de em pé não aparece deitado.
+- **Régua dos Trechos** embaixo da onda (no painel, em cima), para não brigar com as etiquetas A e B; só leitura: tocar num trecho é pela lista, também pelo teclado. Um trecho colado no anterior (a menos de 3% da largura) fica sem número, para não se cobrirem; o ativo sempre tem. O mapa da música de em pé não aparece deitado.
 - **Lista dos Trechos** com as linhas do PC (52px, "Tocar em loop"); **Novo trecho** com 44px (40 no painel).
 - **Mixagem em tela estreita** (≤ ~700px): as faixas encolhem até 76px, e o tempo sobe para cima do transporte quando não cabe ao lado.
 - **Ir para deitado** é sempre a lista inteira; o `?ir=todos` de em pé, se estiver aberto ao girar, continua aberto como painel lateral.

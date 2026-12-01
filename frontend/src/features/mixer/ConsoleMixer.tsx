@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 
+import { useGoBack } from '../../app/useGoBack';
 import { STEMS, stemColorVar } from '../../audio/stems';
 import { strings } from '../../strings';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { SessionCover } from '../session/SessionCover';
 import { Fader } from './Fader';
@@ -31,6 +32,7 @@ export function ConsoleMixer({
   onManagePresets,
   onOpenSections,
 }: MixerViewProps & { onOpenSections: () => void }) {
+  const goBack = useGoBack('/');
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   usePlayhead(engine, root, time, formatShortClock);
@@ -102,12 +104,12 @@ export function ConsoleMixer({
 
       <div className={styles.consoleSide}>
         <header className={styles.header}>
-          <ButtonLink
-            to="/"
+          <Button
             variant="ghost"
             icon="chevron_left"
             iconOnly
             label={strings.mixer.back}
+            onClick={goBack}
           />
           <SessionCover session={session} size={36} className={styles.cover} />
           <div className={styles.identity}>

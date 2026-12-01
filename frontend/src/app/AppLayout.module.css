@@ -63,6 +63,17 @@
   padding-top: env(safe-area-inset-top);
 }
 
+/*
+ * Tela da música de outra sessão com a barrinha à vista (#92): a barrinha fica no pé e a tela
+ * encolhe por `--screen-bottom` (lido pelo esqueleto); os toasts sobem acima dela.
+ */
+.fullscreen.withBar {
+  --screen-bottom: calc(var(--foot-gap) + var(--player-offset));
+  --toast-lift: var(--player-offset);
+
+  padding-bottom: var(--screen-bottom);
+}
+
 .main {
   width: 100%;
 }

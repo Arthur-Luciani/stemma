@@ -81,7 +81,14 @@ export function EditSessionDialog({ session, onClose }: DialogProps) {
   );
 }
 
-export function DeleteSessionDialog({ session, onClose }: DialogProps) {
+export function DeleteSessionDialog({
+  session,
+  onClose,
+  onDeleted,
+}: DialogProps & {
+  /** Depois de excluir (a tela da música volta para a Biblioteca, #92). */
+  onDeleted?: () => void;
+}) {
   const remove = useDeleteSession();
   const toast = useToast();
   return (
@@ -101,9 +108,12 @@ export function DeleteSessionDialog({ session, onClose }: DialogProps) {
               remove.mutate(session, {
                 onSuccess: () => {
                   toast.show({ tone: 'good', message: strings.library.deleted(session.code) });
+                  // Quem sai da tela ao excluir não fecha o diálogo antes (seria outra navegação).
+                  if (onDeleted) onDeleted();
+                  else onClose();
                 },
                 // O erro (ex.: 409 session_busy) já vira toast no hook.
-                onSettled: onClose,
+                onError: onClose,
               });
             }}
           >

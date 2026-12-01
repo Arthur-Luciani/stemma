@@ -66,7 +66,7 @@ describe('Processamento', () => {
     ).toBeInTheDocument();
     expect(within(nth(items, 3)).getByRole('link', { name: 'Abrir mixer' })).toHaveAttribute(
       'href',
-      `/sessions/${done.session_id}/mix`,
+      `/sessions/${done.session_id}`,
     );
   });
 

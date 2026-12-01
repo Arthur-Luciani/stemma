@@ -1,9 +1,10 @@
 import { useMemo, useRef } from 'react';
 
+import { useGoBack } from '../../app/useGoBack';
 import { useSwapUrlParam, useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { BottomSheet, SheetAction } from '../../ui/BottomSheet';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { Frame } from '../../ui/Frame';
 import { SessionCover } from '../session/SessionCover';
 import { usePlayhead } from './hooks';
@@ -16,7 +17,7 @@ import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
 import { EDIT_PARAM, EXPORT_PARAM, formatShortClock, type MixerViewProps } from './views';
 
-/** ⋯ (Exportar e Editar) na URL; escolher troca pelo `export`/`edit` do `MixerPage`. */
+/** ⋯ (Exportar e Editar) na URL; escolher troca pelo `export`/`edit` do `MixerScreen`. */
 const ACTIONS_PARAM = 'acoes';
 
 /**
@@ -34,6 +35,7 @@ export function SimpleMixer({
   onOpenMixing,
   onOpenSections,
 }: MixerViewProps & { onOpenMixing: () => void; onOpenSections: () => void }) {
+  const goBack = useGoBack('/');
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   const scrubbing = useRef(false);
@@ -48,12 +50,12 @@ export function SimpleMixer({
   return (
     <div ref={root} className={styles.screen}>
       <div className={styles.top}>
-        <ButtonLink
-          to="/"
+        <Button
           variant="ghost"
           icon="chevron_left"
           iconOnly
           label={strings.mixer.back}
+          onClick={goBack}
         />
         <Button
           variant="ghost"

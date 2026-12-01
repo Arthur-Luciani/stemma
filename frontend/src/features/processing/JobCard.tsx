@@ -1,6 +1,6 @@
 import type { Job } from '../../api/types';
 import { formatAgo, formatEta } from '../../lib/format';
-import { displayName, mixPath } from '../../lib/session';
+import { displayName, sessionPath } from '../../lib/session';
 import { ordinal, strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cx } from '../../ui/cx';
@@ -165,7 +165,7 @@ function DoneCard({ job, compact, replaceOnNavigate }: JobCardProps) {
       <ButtonLink
         variant="primary"
         size="sm"
-        to={mixPath(job.session_id)}
+        to={sessionPath(job.session_id)}
         replace={replaceOnNavigate}
         onClick={() => {
           discard.mutate(job.id);

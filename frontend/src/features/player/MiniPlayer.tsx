@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import type { Session } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { player } from '../../audio/player';
-import { mixPath } from '../../lib/session';
+import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
@@ -17,7 +17,7 @@ import { useMediaSession, usePlayerSnapshot } from './hooks';
 
 /**
  * Barrinha de reprodução do app: aparece fora do mixer enquanto há música no player.
- * Tocar na barra volta ao mixer da sessão. `hidden` (no mixer) só a esconde: o Media Session
+ * Tocar na barra volta à tela da música (o mixer). `hidden` (no mixer) só a esconde: o Media Session
  * continua ligado ao player.
  */
 export function MiniPlayer({ hidden }: { hidden: boolean }) {
@@ -60,7 +60,7 @@ function Bar({
       aria-busy={loading}
     >
       <Link
-        to={mixPath(sessionId)}
+        to={sessionPath(sessionId)}
         className={styles.open}
         aria-label={strings.player.openMixer(title, artist)}
       >

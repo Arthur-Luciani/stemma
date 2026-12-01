@@ -1,17 +1,22 @@
 import type { Session } from '../../api/types';
 import { formatDuration, formatShortDate } from '../../lib/format';
 import { strings } from '../../strings';
-import { ButtonLink } from '../../ui/Button';
+import { useGoBack } from '../../app/useGoBack';
+import { Button } from '../../ui/Button';
 import { StatusChip } from '../../ui/StatusChip';
 import styles from './SessionHeader.module.css';
 import { SessionCover } from './SessionCover';
 
-/** "Voltar para a biblioteca", acima do cabeçalho (fora do cartão com moldura). */
+/**
+ * "Voltar para a biblioteca", acima do cabeçalho (fora do cartão com moldura). Volta no
+ * histórico, como o back do Android (ADR 0020); aberta direto, troca a entrada pela Biblioteca.
+ */
 export function SessionBack() {
+  const goBack = useGoBack('/');
   return (
-    <ButtonLink to="/" variant="ghost" size="sm" icon="arrow_back" className={styles.back}>
+    <Button variant="ghost" size="sm" icon="arrow_back" className={styles.back} onClick={goBack}>
       {strings.session.back}
-    </ButtonLink>
+    </Button>
   );
 }
 

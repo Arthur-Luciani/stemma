@@ -28,6 +28,9 @@ export interface SectionKeys {
 }
 
 /** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */
+/** Celular deitado: o mixer vira o console (1g) até a #84. */
+export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 600px)';
+
 export const EXPORT_PARAM = 'export';
 export const EDIT_PARAM = 'edit';
 /** PC: `?painel=presets` troca a coluna Trechos pelo painel Presets (ADR 0023). */

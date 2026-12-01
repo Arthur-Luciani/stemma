@@ -27,10 +27,12 @@ export function AppLayout() {
   const fullscreen = handles.some((h) => h?.fullscreen);
   // A Biblioteca é a tela inicial: é nela que ficam o Adicionar e os avisos do celular.
   const home = handles.some((h) => h?.home);
-  // O mixer já tem o transporte: a barrinha só aparece fora dele.
-  const inMixer = useMatch('/sessions/:id/mix') !== null;
-  const playerOpen = usePlayerSnapshot().sessionId !== null;
-  const withBar = playerOpen && !inMixer;
+  // A tela da música que está no player já tem o transporte: a barrinha some só nela. Na tela
+  // de outra música (processando, falhou, rascunho), ela continua à vista (#92).
+  const playerSession = usePlayerSnapshot().sessionId;
+  const openedSession = useMatch('/sessions/:id')?.params.id ?? null;
+  const inMixer = playerSession !== null && openedSession === playerSession;
+  const withBar = playerSession !== null && !inMixer;
 
   return (
     // A casca envolve o ToastProvider para os toasts herdarem os offsets da linha e da barrinha.

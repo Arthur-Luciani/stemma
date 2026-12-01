@@ -4,22 +4,24 @@ import { useParams } from 'react-router';
 import type { Session } from '../../api/types';
 import { NotFound } from '../../app/RouteError';
 import { errorMessage } from '../../app/useErrorToast';
-import { isActiveState, mixPath } from '../../lib/session';
 import { strings } from '../../strings';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { ErrorState } from '../../ui/EmptyState';
 import { Frame } from '../../ui/Frame';
 import { SkeletonList } from '../../ui/Skeleton';
 import { StatusChip } from '../../ui/StatusChip';
 import { TextField } from '../../ui/TextField';
+import { useIsDesktop } from '../../ui/useMediaQuery';
 import { useToast } from '../../ui/toastContext';
 import { ArtistField } from '../add/ArtistField';
 import { QueueForecast } from '../add/IdentityForm';
+import { MixerScreen } from '../mixer/MixerScreen';
 import { useProcessingJobs } from '../processing/hooks';
 import { ProcessingList } from '../processing/ProcessingList';
 import { usePatchSession, useProcessSession, useOpenedSession, useReprocessSession } from './hooks';
 import { SessionBack, SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
+import { SessionSkeleton } from './SessionSkeleton';
 
 /** Rascunho: confere a identidade e manda separar ("Continuar" da biblioteca). */
 function DraftPanel({ session }: { session: Session }) {
@@ -111,18 +113,27 @@ function FailedPanel({ session }: { session: Session }) {
   );
 }
 
-/** `/sessions/:id`: detalhe e acompanhamento (sem tela própria no design; ver Desvios). */
+/**
+ * `/sessions/:id`: a tela da música (#92, ADR 0020). Uma só por música: o rascunho com a
+ * identidade e Separar; processando ou com falha, o esqueleto do mixer (no PC, o cartão da #69
+ * até a #85); pronta, o mixer. A virada acontece no lugar, pelo `/ws`, sem navegação.
+ */
 export function SessionPage() {
   const { id = '' } = useParams();
   const { query, session, notFound } = useOpenedSession(id);
+  const isDesktop = useIsDesktop();
 
   if (notFound) return <NotFound />;
-
-  return (
-    <div className={styles.page}>
-      {query.isPending ? (
+  if (query.isPending) {
+    return (
+      <div className={styles.page}>
         <SkeletonList rows={2} thumb={false} label={strings.app.loading} />
-      ) : query.isError ? (
+      </div>
+    );
+  }
+  if (!session) {
+    return (
+      <div className={styles.page}>
         <ErrorState
           title={strings.errors.loadFailed}
           body={errorMessage(query.error)}
@@ -132,44 +143,66 @@ export function SessionPage() {
             </Button>
           }
         />
-      ) : session ? (
-        <>
-          {isActiveState(session.state) || session.state === 'failed' ? (
-            <>
-              <SessionBack />
-              <Frame tone={session.state === 'failed' ? 'bad' : 'offset'} className={styles.card}>
-                <SessionHeader session={session} showChip={false} showBack={false} />
-                {session.state === 'failed' ? (
-                  <FailedPanel session={session} />
-                ) : (
-                  <ActivePanel session={session} />
-                )}
-              </Frame>
-            </>
-          ) : (
-            <SessionHeader session={session} />
-          )}
-          {session.state === 'draft' && <DraftPanel key={session.id} session={session} />}
-          {session.state === 'ready' && (
-            <div className={styles.panel}>
-              <p className={styles.hint}>{strings.session.readyHint}</p>
-              <ButtonLink
-                to={mixPath(session.id)}
-                variant="primary"
-                framed
-                size="lg"
-                icon="tune"
-                block
-              >
-                {strings.session.openMixer}
-              </ButtonLink>
-            </div>
-          )}
-          <a className={styles.source} href={session.source_url} target="_blank" rel="noreferrer">
-            {strings.session.source}
-          </a>
-        </>
-      ) : null}
+      </div>
+    );
+  }
+
+  if (session.state === 'ready') {
+    const fallback = isDesktop ? (
+      <SessionCard session={session} />
+    ) : (
+      <SessionSkeleton session={session} mode="preparing" />
+    );
+    // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
+    return <MixerScreen key={session.id} session={session} fallback={fallback} />;
+  }
+  if (session.state === 'draft') {
+    return (
+      <div className={styles.page}>
+        <SessionHeader session={session} />
+        <DraftPanel key={session.id} session={session} />
+        <SourceLink session={session} />
+      </div>
+    );
+  }
+  if (!isDesktop) {
+    return (
+      <SessionSkeleton
+        key={session.id}
+        session={session}
+        mode={session.state === 'failed' ? 'failed' : 'active'}
+      />
+    );
+  }
+  return <SessionCard session={session} />;
+}
+
+/** PC (até a #85): o cartão com moldura da #69 faz as vezes de esqueleto. */
+function SessionCard({ session }: { session: Session }) {
+  return (
+    <div className={styles.page}>
+      <SessionBack />
+      <Frame tone={session.state === 'failed' ? 'bad' : 'offset'} className={styles.card}>
+        <SessionHeader session={session} showChip={false} showBack={false} />
+        {session.state === 'failed' ? (
+          <FailedPanel session={session} />
+        ) : session.state === 'ready' ? (
+          <p role="status" className={styles.hint}>
+            {strings.session.skeleton.preparing}
+          </p>
+        ) : (
+          <ActivePanel session={session} />
+        )}
+      </Frame>
+      <SourceLink session={session} />
     </div>
+  );
+}
+
+function SourceLink({ session }: { session: Session }) {
+  return (
+    <a className={styles.source} href={session.source_url} target="_blank" rel="noreferrer">
+      {strings.session.source}
+    </a>
   );
 }

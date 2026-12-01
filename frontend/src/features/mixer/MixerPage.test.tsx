@@ -16,6 +16,7 @@ import { makeExport, makeMix, makeSection, makeSession } from '../../test/fixtur
 import { queryKeys } from '../../app/queryKeys';
 import { renderApp, testQueryClient } from '../../test/render';
 import { apiError, server } from '../../test/server';
+import { setDesktop } from '../../test/media';
 import { FakeWebSocket } from '../../test/websocket';
 
 /** Backend falso com o mix, os trechos e os exports guardados entre renders (recarregar a página). */
@@ -137,7 +138,7 @@ describe('Mixer', () => {
 
   it('desktop: restaura o mix salvo, mixa, vira Personalizado e salva', async () => {
     const { session, puts } = fakeBackend();
-    await openDesktop(`/sessions/${session.id}/mix`);
+    await openDesktop(`/sessions/${session.id}`);
 
     expect(screen.getByRole('radio', { name: 'Sem bateria' })).toHaveAttribute(
       'aria-checked',
@@ -175,7 +176,7 @@ describe('Mixer', () => {
   it('desktop: atalhos tocam, mutam, solam e A/B marcam no trecho ativo', async () => {
     const refrao = makeSection({ name: 'Refrão', start_s: 0, end_s: 30 });
     const { session, sectionCalls } = fakeBackend({}, [refrao]);
-    await openDesktop(`/sessions/${session.id}/mix`);
+    await openDesktop(`/sessions/${session.id}`);
 
     await userEvent.keyboard(' ');
     expect(audio.media.every((el) => !el.paused)).toBe(true);
@@ -226,7 +227,7 @@ describe('Mixer', () => {
 
   it('recarregar a página traz o mix salvo', async () => {
     const { session } = fakeBackend();
-    const first = await openDesktop(`/sessions/${session.id}/mix`);
+    const first = await openDesktop(`/sessions/${session.id}`);
     await userEvent.click(screen.getByRole('radio', { name: 'Sem voz' }));
     // Sair da tela salva o pendente na hora.
     first.unmount();
@@ -236,7 +237,7 @@ describe('Mixer', () => {
     expect(audio.contexts.every((c) => c.state === 'closed')).toBe(true);
 
     audio.media.length = 0;
-    await openDesktop(`/sessions/${session.id}/mix`);
+    await openDesktop(`/sessions/${session.id}`);
     await waitFor(() => {
       expect(screen.getByRole('radio', { name: 'Sem voz' })).toHaveAttribute(
         'aria-checked',
@@ -248,7 +249,7 @@ describe('Mixer', () => {
   describe('continua tocando fora do mixer', () => {
     async function leaveWhilePlaying() {
       const { session } = fakeBackend();
-      const { router } = await openDesktop(`/sessions/${session.id}/mix`);
+      const { router } = await openDesktop(`/sessions/${session.id}`);
       expect(screen.queryByRole('region', { name: 'Player' })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
       await router.navigate('/');
@@ -281,7 +282,7 @@ describe('Mixer', () => {
       await userEvent.click(
         within(bar).getByRole('link', { name: 'Abrir mixer: Do It, Nelly Furtado' }),
       );
-      expect(router.state.location.pathname).toBe(`/sessions/${session.id}/mix`);
+      expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
       await screen.findByRole('radiogroup', { name: 'Presets' });
       expect(screen.queryByRole('region', { name: 'Player' })).not.toBeInTheDocument();
       expect(audio.contexts).toHaveLength(1);
@@ -300,7 +301,7 @@ describe('Mixer', () => {
 
   it('desktop: exportar salva o mix antes, mostra o progresso ao vivo e deixa baixar', async () => {
     const { session, calls, getExports, saveExport } = fakeBackend();
-    const { router } = await openDesktop(`/sessions/${session.id}/mix`);
+    const { router } = await openDesktop(`/sessions/${session.id}`);
 
     await userEvent.click(screen.getByRole('button', { name: 'Solo de Baixo' }));
     await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
@@ -341,7 +342,7 @@ describe('Mixer', () => {
 
   it('desktop: se o save do mix falha, o export não sai com o mix antigo', async () => {
     const { session, calls } = fakeBackend();
-    await openDesktop(`/sessions/${session.id}/mix`);
+    await openDesktop(`/sessions/${session.id}`);
     server.use(http.put('*/api/sessions/:id/mix', () => apiError(503, 'boom', 'Servidor fora.')));
 
     await userEvent.click(screen.getByRole('button', { name: 'Solo de Baixo' }));
@@ -368,7 +369,7 @@ describe('Mixer', () => {
 
   it('celular: mixer simples com 3 presets, Ir para vazio e transporte, sem faders', async () => {
     const { session, puts } = fakeBackend();
-    await openPhone(`/sessions/${session.id}/mix`);
+    await openPhone(`/sessions/${session.id}`);
 
     // Os 3 primeiros presets visíveis; o mix salvo (bateria muda) é o "Sem bateria".
     const keys = screen.getAllByRole('radio');
@@ -396,7 +397,7 @@ describe('Mixer', () => {
 
   it('celular: no mixer simples não há loop, e arrastar na onda só move o cursor', async () => {
     const { session } = fakeBackend();
-    await openPhone(`/sessions/${session.id}/mix`);
+    await openPhone(`/sessions/${session.id}`);
     const engine = player.getSnapshot().engine;
     expect(engine?.getLoop()).toBeNull();
 
@@ -434,7 +435,7 @@ describe('Mixer', () => {
 
   describe('Trechos', () => {
     async function openSections(sessionId: string) {
-      const result = renderApp(`/sessions/${sessionId}/mix?view=trechos`);
+      const result = renderApp(`/sessions/${sessionId}?view=trechos`);
       await screen.findByRole('heading', { name: 'Trechos' });
       await waitFor(() => {
         expect(audio.media).toHaveLength(4);
@@ -456,7 +457,7 @@ describe('Mixer', () => {
       const intro = makeSection({ name: 'Intro', start_s: 0, end_s: 41 });
       const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
       const { session } = fakeBackend({}, [tema, intro]);
-      const { router } = await openPhone(`/sessions/${session.id}/mix`);
+      const { router } = await openPhone(`/sessions/${session.id}`);
 
       const intoTema = await screen.findByRole('button', { name: 'Ir para Tema, em 0:41' });
       expect(screen.getByRole('button', { name: 'Ir para Intro, em 0:00' })).toBeInTheDocument();
@@ -640,7 +641,7 @@ describe('Mixer', () => {
       client.setQueryData(queryKeys.sections(session.id), [
         makeSection({ name: 'Excluído', start_s: 5, end_s: 9 }),
       ]);
-      renderApp(`/sessions/${session.id}/mix?view=trechos`, { client });
+      renderApp(`/sessions/${session.id}?view=trechos`, { client });
       await screen.findByRole('heading', { name: 'Trechos' });
 
       expect(await screen.findByRole('button', { name: /^Ponte, 1:00–1:20/ })).toBeInTheDocument();
@@ -668,7 +669,7 @@ describe('Mixer', () => {
 
   it('celular: o ⋯ leva ao export e o back volta', async () => {
     const { session } = fakeBackend();
-    const { router } = await openPhone(`/sessions/${session.id}/mix`);
+    const { router } = await openPhone(`/sessions/${session.id}`);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: 'Exportar mixagem' }));
@@ -699,7 +700,7 @@ describe('Mixer', () => {
 
     it('abre pelo link do mixer A, em tela cheia, e o back do Android volta', async () => {
       const { session } = fakeBackend();
-      const { router } = await openPhone(`/sessions/${session.id}/mix`);
+      const { router } = await openPhone(`/sessions/${session.id}`);
 
       await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
       expect(router.state.location.search).toBe('?view=mixagem');
@@ -725,7 +726,7 @@ describe('Mixer', () => {
 
     it('o ‹ volta para o mixer A, e o ?view=ajustar antigo abre o mixer A', async () => {
       const { session } = fakeBackend();
-      const { router } = await openPhone(`/sessions/${session.id}/mix?view=ajustar`);
+      const { router } = await openPhone(`/sessions/${session.id}?view=ajustar`);
       expect(screen.queryByRole('heading', { name: 'Mixagem' })).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
@@ -747,7 +748,7 @@ describe('Mixer', () => {
           );
         }),
       );
-      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+      const { router } = await openMixing(`/sessions/${session.id}?view=mixagem`);
 
       const save = screen.getByRole('button', { name: 'Salvar preset' });
       expect(save).toBeDisabled();
@@ -796,7 +797,7 @@ describe('Mixer', () => {
 
     it('M e S numa linha: solo cala as outras faixas', async () => {
       const { session, puts } = fakeBackend();
-      await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+      await openMixing(`/sessions/${session.id}?view=mixagem`);
 
       await userEvent.click(within(lane('Baixo')).getByRole('button', { name: 'Solo de Baixo' }));
       await waitFor(() => {
@@ -809,7 +810,7 @@ describe('Mixer', () => {
 
     it('a gaveta Todos aplica qualquer preset e o back a fecha', async () => {
       const { session, puts } = fakeBackend();
-      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+      const { router } = await openMixing(`/sessions/${session.id}?view=mixagem`);
 
       await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
       expect(router.state.location.search).toBe('?view=mixagem&todos=1');
@@ -865,7 +866,7 @@ describe('Mixer', () => {
     it('sem nenhum preset, a gaveta Todos diz isso em vez de seções vazias', async () => {
       const { session } = fakeBackend();
       server.use(http.get('*/api/presets', () => HttpResponse.json({ items: [] })));
-      await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+      await openMixing(`/sessions/${session.id}?view=mixagem`);
 
       expect(screen.getByRole('status')).toHaveTextContent('Personalizado');
       expect(screen.getByRole('button', { name: 'Salvar preset' })).toBeEnabled();
@@ -877,7 +878,7 @@ describe('Mixer', () => {
 
     it('Gerenciar troca a gaveta pelo gerenciador, e o back volta para a Mixagem', async () => {
       const { session } = fakeBackend();
-      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+      const { router } = await openMixing(`/sessions/${session.id}?view=mixagem`);
 
       await userEvent.click(screen.getByRole('button', { name: 'Todos · 5' }));
       const sheet = await screen.findByRole('dialog', { name: 'Todos os presets' });
@@ -894,7 +895,7 @@ describe('Mixer', () => {
 
     it('pan em retrato: a gaveta do pan responde ao toque e ao arrasto (#42)', async () => {
       const { session } = fakeBackend();
-      const { router } = await openMixing(`/sessions/${session.id}/mix?view=mixagem`);
+      const { router } = await openMixing(`/sessions/${session.id}?view=mixagem`);
 
       await userEvent.click(
         within(lane('Baixo')).getByRole('button', { name: 'Pan de Baixo: C. Toque para ajustar' }),
@@ -931,14 +932,30 @@ describe('Mixer', () => {
     });
   });
 
-  it('sessão que não está pronta manda para a página da sessão', async () => {
-    const { session } = fakeBackend({ state: 'separating' });
-    renderApp(`/sessions/${session.id}/mix`, { desktop: true });
-    expect(await screen.findByText('Esta sessão ainda não tem stems.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir sessão' })).toHaveAttribute(
-      'href',
-      `/sessions/${session.id}`,
+  it('a tela de outra música processando mantém a barrinha e não mexe no player', async () => {
+    const { session } = fakeBackend();
+    const { router } = await openDesktop(`/sessions/${session.id}`);
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    setDesktop(false);
+    const other = makeSession({ state: 'separating', title: 'Lady Fantasy', progress: 40 });
+    server.use(
+      http.get('*/api/sessions/:id', ({ params }) =>
+        HttpResponse.json(params.id === other.id ? other : session),
+      ),
     );
-    expect(audio.media).toHaveLength(0);
+    await act(() => router.navigate(`/sessions/${other.id}`));
+    expect(await screen.findByRole('button', { name: 'Cancelar separação' })).toBeInTheDocument();
+    const bar = screen.getByRole('region', { name: 'Player' });
+    expect(within(bar).getByText('Do It')).toBeInTheDocument();
+    expect(player.getSnapshot().sessionId).toBe(session.id);
+    expect(audio.contexts).toHaveLength(1);
+    expect(audio.contexts[0]?.state).not.toBe('closed');
+    expect(audio.media.every((el) => !el.paused)).toBe(true);
+
+    // Sair do esqueleto (unmount) também não solta o áudio.
+    await act(() => router.navigate('/'));
+    await screen.findByRole('heading', { name: 'Biblioteca' });
+    expect(audio.contexts[0]?.state).not.toBe('closed');
+    expect(audio.media.every((el) => !el.paused)).toBe(true);
   });
 });

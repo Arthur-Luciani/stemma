@@ -21,7 +21,8 @@ O painel Impresso fecha a questão: a Biblioteca é a tela inicial, e adicionar 
 | `/` | Biblioteca (busca `?q`, filtro `?f`, ordem `?sort`, ações `?act`) |
 | `/add` | Adicionar (antes Descobrir): busca no YouTube `?q`, escolha `?pick` |
 | `/sessions` | redireciona para `/` com a mesma query (links e favoritos antigos) |
-| `/sessions/:id`, `/sessions/:id/mix` | não mudam |
+| `/sessions/:id` | a tela da música: rascunho, processando, falhou ou o mixer (desde a #92) |
+| `/sessions/:id/mix` | redireciona para `/sessions/:id` com a mesma query (links, favoritos e o bundle antigo do PWA; #92) |
 
 O `start_url` do PWA continua `/`, e agora abre na Biblioteca. O código do Adicionar fica em `features/add`.
 
@@ -44,8 +45,19 @@ Logo (vai para `/`) e, à direita: aviso de versão nova, Sobre, yt-dlp, Abrir n
 - **Busca sem resultado** na Biblioteca oferece "Buscar "q" no YouTube" (`/add?q=`).
 - **Colar um link** na busca da Biblioteca vai direto para `/add?q=<link>`, e o Adicionar já escolhe o vídeo.
 
-### Uma tela por música (direção; implementação na #92)
-A tela da música e o mixer viram uma tela só. Enquanto processa, ela mostra o esqueleto do mixer; ao terminar, vira o mixer no mesmo lugar. Esta ADR só registra a direção. A #92 escolhe a URL (`/sessions/:id` ou `/mix`, com redirect da outra) e implementa depois do mixer simples da #74, porque o esqueleto é o próprio mixer simples.
+### Uma tela por música (#92)
+A tela da música e o mixer são uma tela só, em **`/sessions/:id`**. O `mixPath` saiu: a Biblioteca, a barrinha, o dock, a fila e os toasts abrem a mesma URL. O `/sessions/:id/mix` antigo redireciona com `replace` e mantém a query (`?view=`, `?export=`…).
+- **Rascunho:** o formulário de identidade e Separar. Ao Separar, a mesma tela vira o esqueleto.
+- **Processando:** o esqueleto do mixer simples (A) no celular em pé:
+  - no visor, % (ou a posição na fila), a barra e as etapas;
+  - presets e "Ir para" tracejados;
+  - Cancelar no lugar do transporte.
+- **Falhou:** o mesmo esqueleto com a moldura vermelha, "Falhou", o motivo, Tentar de novo e Descartar (excluir).
+- **No PC**, até a #85, o cartão da #69 faz as vezes de esqueleto.
+- **Pronta:** o mixer.
+- **A virada** acontece no lugar, pelo `/ws`, sem navegação: o esqueleto fica em 100% até o mix carregar. Quando o engine nasce está na [0017](0017-player-global.md).
+- A rota é `fullscreen` (sem a linha de pé) em todos os estados.
+- **O ‹ da tela da música** usa o `useGoBack('/')`, como o do Adicionar. O ‹ e o back do Android voltam para a Biblioteca sem empilhá-la de novo.
 
 ## Consequências
 - Sai o `lastSession` (localStorage `stemma.lastSession`). A chave antiga fica órfã no aparelho; não faz mal.

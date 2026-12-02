@@ -168,7 +168,6 @@ def get_ytdlp_update_service(request: Request, db: DbSession) -> YtDlpUpdateServ
     return YtDlpUpdateService(db, releases, task)
 
 
-SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 CoverServiceDep = Annotated[CoverService, Depends(get_cover_service)]
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]

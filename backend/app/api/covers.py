@@ -6,10 +6,9 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Request
 from starlette.concurrency import run_in_threadpool
 
-from app.api.deps import CoverServiceDep, SettingsDep
+from app.api.deps import CoverServiceDep
 from app.api.errors import ERROR_RESPONSES
 from app.domain.covers import SEED_MAX, SEED_MIN
-from app.domain.errors import AppError
 from app.schemas.covers import CoverChoice, CoverOptionOut, CoverOptionsOut
 from app.schemas.sessions import SessionOut
 
@@ -49,17 +48,14 @@ def generated_cover(
     },
 )
 async def upload_cover(
-    session_id: uuid.UUID, request: Request, service: CoverServiceDep, settings: SettingsDep
+    session_id: uuid.UUID, request: Request, service: CoverServiceDep
 ) -> CoverOptionOut:
     """Imagem do aparelho (JPEG, PNG ou WebP): conferida, reduzida e guardada como prévia."""
-    limit = settings.cover_upload_max_bytes
     data = bytearray()
     async for chunk in request.stream():
         data += chunk
-        if len(data) > limit:
-            raise AppError(
-                "cover_too_large", f"A imagem passa de {limit // (1024 * 1024)} MB.", 413
-            )
+        if len(data) > service.max_upload_bytes:
+            raise service.too_large()
     return await run_in_threadpool(service.upload, session_id, bytes(data))
 
 

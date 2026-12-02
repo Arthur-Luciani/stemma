@@ -25,7 +25,7 @@ def youtube_video_id(url: str) -> str | None:
     candidate: str | None = None
     if host == "youtu.be":
         candidate = parsed.path.strip("/").split("/")[0]
-    elif host.endswith("youtube.com"):
+    elif host == "youtube.com" or host.endswith(".youtube.com"):
         if parsed.path == "/watch":
             values = urllib.parse.parse_qs(parsed.query).get("v")
             candidate = values[0] if values else None

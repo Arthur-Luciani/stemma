@@ -150,7 +150,8 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
     choose.isPending ||
     selection.kind === 'current' ||
     (selection.kind === 'auto' && !data?.auto) ||
-    (selection.kind === 'generated' && !generated.data);
+    // Depois de "Sortear de novo", só depois de a prévia do nº novo chegar.
+    (selection.kind === 'generated' && (!generated.data || generated.isPlaceholderData));
   const apply = () => {
     if (keepAuto) {
       onClose();

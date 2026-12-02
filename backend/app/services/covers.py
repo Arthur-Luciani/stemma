@@ -5,6 +5,7 @@ resultado fica em `sessions.cover_album`. As imagens externas (Cover Art Archive
 YouTube) vêm pelo pipeline, com timeout; uma que falha só não aparece entre as opções.
 """
 
+import base64
 import logging
 import uuid
 from collections.abc import Callable
@@ -17,6 +18,7 @@ from app.domain.errors import AppError, ConflictError, InvalidInputError, NotFou
 from app.pipeline.album import AlbumSearch
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.cover import (
+    ICON_SIZE,
     AutoCover,
     CoverGrids,
     grids_from_bytes,
@@ -70,6 +72,17 @@ def is_supported_image(data: bytes) -> bool:
     return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
 
 
+def _icon_only(icon_b64: str) -> CoverGrids | None:
+    """Sem `cover.json`: o ícone 16x16 também serve de painel (a prévia o amplia)."""
+    try:
+        icon = base64.b64decode(icon_b64, validate=True)
+    except ValueError:
+        return None
+    if len(icon) != ICON_SIZE * ICON_SIZE * 3:
+        return None
+    return CoverGrids(icon=icon, panel=icon, panel_cols=ICON_SIZE, panel_rows=ICON_SIZE)
+
+
 def _option(key: str, label: str, grids: CoverGrids) -> CoverOptionOut:
     return CoverOptionOut(
         key=key,
@@ -80,6 +93,12 @@ def _option(key: str, label: str, grids: CoverGrids) -> CoverOptionOut:
             rows=grids.panel_rows,
             rgb=str(grids.panel_dict()["rgb"]),
         ),
+    )
+
+
+def _busy() -> ConflictError:
+    return ConflictError(
+        "session_busy", "Esta música está sendo processada. Espere terminar para trocar a capa."
     )
 
 
@@ -152,11 +171,7 @@ class CoverService:
         """Confere e reduz a imagem do aparelho; guarda só as grades até ela ser escolhida."""
         self._idle(session_id)
         if len(data) > self.max_upload_bytes:
-            raise AppError(
-                "cover_too_large",
-                f"A imagem passa de {self.max_upload_bytes // (1024 * 1024)} MB.",
-                413,
-            )
+            raise self.too_large()
         if not is_supported_image(data):
             raise AppError("cover_invalid_type", "Use uma imagem JPEG, PNG ou WebP.", 415)
         try:
@@ -166,6 +181,13 @@ class CoverService:
             raise InvalidInputError("cover_unreadable", "Não deu para ler essa imagem.") from exc
         save_grids(self.storage, Storage.cover_upload(session_id), grids)
         return _option("upload", "Imagem do aparelho", grids)
+
+    def too_large(self) -> AppError:
+        return AppError(
+            "cover_too_large",
+            f"A imagem passa de {self.max_upload_bytes // (1024 * 1024)} MB.",
+            413,
+        )
 
     # --- escolher ----------------------------------------------------------------
 
@@ -202,7 +224,9 @@ class CoverService:
                 if pending is None:
                     raise NotFoundError("cover_upload_missing", "Escolha a imagem de novo.")
                 grids, source = pending, CoverSource.UPLOAD
-        session.cover = write_cover(self.storage, session.id, grids, auto=None)
+        if self.sessions.has_active_job(session.id):
+            raise _busy()
+        session.cover = grids.icon_b64
         session.cover_source = source
         session.cover_seed = seed
         session.cover_manual = manual
@@ -210,6 +234,8 @@ class CoverService:
             session.id, "cover_changed", {"source": source.value, "manual": manual, "seed": seed}
         )
         self.db.commit()
+        # O painel vai depois do commit: um commit que falha não deixa o disco com outra capa.
+        write_cover(self.storage, session.id, grids, auto=None)
         self.storage.resolve(Storage.cover_upload(session.id)).unlink(missing_ok=True)
         self.sessions.events.session_updated(session.id)
         return session
@@ -242,7 +268,9 @@ class CoverService:
             return auto
         # Música de antes da #81 com a capa automática de sempre (thumb).
         if not session.cover_manual and session.cover and session.cover_source:
-            current = read_current(self.storage, session.id, session.cover)
+            current = read_current(self.storage, session.id, session.cover) or _icon_only(
+                session.cover
+            )
             if current is not None:
                 return AutoCover(current, session.cover_source, session.cover_seed)
         return None

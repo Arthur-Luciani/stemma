@@ -15,6 +15,7 @@ from app.services.covers import is_supported_image
         ("https://m.youtube.com/shorts/dQw4w9WgXcQ", "dQw4w9WgXcQ"),
         ("https://music.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"),
         ("https://vimeo.com/123", None),
+        ("https://notyoutube.com/watch?v=dQw4w9WgXcQ", None),
         ("https://www.youtube.com/watch?v=curto", None),
         ("não é link", None),
     ],

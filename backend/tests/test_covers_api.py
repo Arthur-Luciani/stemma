@@ -296,3 +296,16 @@ def test_reprocessar_mantem_a_capa_manual(pipeline_client: TestClient, remote: R
     again = pipeline_client.get(f"/api/sessions/{sid}").json()
     assert (again["cover_source"], again["cover_seed"]) == ("generated", 77)
     assert again["cover"] == chosen["cover"]
+
+
+def test_sem_painel_a_automatica_usa_o_icone(pipeline_client: TestClient, remote: Remote) -> None:
+    session = ready_session(pipeline_client)
+    sid = uuid.UUID(str(session["id"]))
+    storage = storage_of(pipeline_client)
+    storage.resolve(Storage.cover_panel(sid)).unlink()
+    storage.resolve(Storage.cover_auto(sid)).unlink()
+
+    body = pipeline_client.get(f"/api/sessions/{sid}/cover/options").json()
+
+    assert body["auto"]["icon"] == session["cover"]
+    assert (body["auto"]["panel"]["cols"], body["auto"]["panel"]["rows"]) == (16, 16)

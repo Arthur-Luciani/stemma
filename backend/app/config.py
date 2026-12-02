@@ -68,6 +68,17 @@ class Settings(BaseSettings):
     ytdlp_releases_url: str = ""
     # Curto: quando o YouTube quebra, a correção do yt-dlp costuma sair em horas.
     ytdlp_check_ttl_s: float = Field(default=3600, gt=0)
+    # Capa do álbum (ADR 0025). As URLs só mudam em ensaio (um MusicBrainz falso).
+    musicbrainz_url: str = "https://musicbrainz.org"
+    coverart_url: str = "https://coverartarchive.org"
+    # Quadros do vídeo no Trocar capa (`/vi/<id>/hq1.jpg`).
+    youtube_images_url: str = "https://i.ytimg.com"
+    # Nota mínima (0–100) da gravação no MusicBrainz para aceitar o álbum.
+    album_min_score: int = Field(default=90, ge=0, le=100)
+    # Prazo da busca no job, contado do fim do download (roda enquanto o Demucs separa).
+    album_search_timeout_s: float = Field(default=30, gt=0)
+    # Imagem do aparelho no Trocar capa: o maior arquivo aceito.
+    cover_upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     # Retenção em disco. Mínimo 1: o backup mais novo (o da última atualização) nunca sai.
     backups_keep: int = Field(default=5, ge=1)
     # Exports prontos guardados por sessão (os mais recentes).

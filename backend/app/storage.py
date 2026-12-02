@@ -67,6 +67,16 @@ class Storage:
         return f"{cls.session_dir(session_id)}/cover.json"
 
     @classmethod
+    def cover_auto(cls, session_id: uuid.UUID) -> str:
+        """Ícone e painel da capa automática (ADR 0025): "Voltar para a automática" sem rede."""
+        return f"{cls.session_dir(session_id)}/cover.auto.json"
+
+    @classmethod
+    def cover_upload(cls, session_id: uuid.UUID) -> str:
+        """Prévia da imagem do aparelho, até ser escolhida (só as grades, nunca a imagem)."""
+        return f"{cls.session_dir(session_id)}/cover.upload.json"
+
+    @classmethod
     def exports_dir(cls, session_id: uuid.UUID) -> str:
         return f"{cls.session_dir(session_id)}/exports"
 

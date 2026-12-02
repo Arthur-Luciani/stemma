@@ -5,10 +5,12 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.deps import get_db
+from app.pipeline.audio import Ffmpeg
 from app.pipeline.download import YtDlpClient
 from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobRunner
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
+from app.services.covers import CoverService
 from app.services.disk import DiskUsageService
 from app.services.events import EventBus, EventPublisher
 from app.services.exports import ExportService
@@ -104,6 +106,22 @@ def get_export_service(
     )
 
 
+def get_cover_service(
+    request: Request,
+    sessions: Annotated[SessionService, Depends(get_session_service)],
+    storage: Annotated[Storage, Depends(get_storage)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> CoverService:
+    return CoverService(
+        sessions,
+        storage,
+        Ffmpeg(settings.ffmpeg_bin, settings.ffmpeg_timeout_s),
+        request.app.state.album_covers,
+        request.app.state.video_frames,
+        max_upload_bytes=settings.cover_upload_max_bytes,
+    )
+
+
 def get_media_service(
     sessions: Annotated[SessionService, Depends(get_session_service)],
 ) -> MediaService:
@@ -150,6 +168,7 @@ def get_ytdlp_update_service(request: Request, db: DbSession) -> YtDlpUpdateServ
     return YtDlpUpdateService(db, releases, task)
 
 
+CoverServiceDep = Annotated[CoverService, Depends(get_cover_service)]
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 MixServiceDep = Annotated[MixService, Depends(get_mix_service)]

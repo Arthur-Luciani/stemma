@@ -1,6 +1,6 @@
 # 0021: Capa em painel de LED: grade gerada no pipeline, desenhada no app
 
-- **Status:** aceita (2026-11-30)
+- **Status:** aceita (2026-11-30); a origem da imagem e o backfill foram revistos pela [0025](0025-origem-da-capa-e-capa-gerada.md) (2026-12-02)
 - Issue [#80](https://github.com/Arthur-Luciani/stemma/issues/80), item 3 da [F7](../plan/F7-impresso.md). Desenho: painel Impresso, componente "Capa em LED" (Telas), "Acender a capa" (Movimento) e PC; porquês em [`exploracao-identidade.md`](../design/exploracao-identidade.md), seção "Capa em painel de LED".
 - Segue a [0004](0004-pipeline-via-subprocess.md) (trabalho pesado via subprocess) e a [0010](0010-pipeline-de-audio.md) (layout do `STORAGE_ROOT`). A capa do álbum, a capa gerada e "Trocar capa" são da #81; o painel grande na porta é da #68.
 
@@ -32,6 +32,8 @@ Até aqui o servidor guardava só o `thumbnail_url` vindo da busca, e a barrinha
 - O pipeline falso (`STEMMA_FAKE_PIPELINE`) inventa uma grade a partir do título, para o dev ver o acender.
 
 ### Sessões que já existiam
+> Revisto na [0025](0025-origem-da-capa-e-capa-gerada.md): o `covers` saiu depois de rodado no PC; as músicas antigas buscam a capa do álbum no Trocar capa.
+
 Migration não usa rede. A `0007` só cria a coluna, e as sessões antigas ficam com o ícone do app (papel + 4 barras dos stems) até rodar `python -m app.cli covers`. O comando (`CoverBackfillService`):
 - baixa só a thumb (`--skip-download --write-thumbnail`) das sessões sem capa e sem job andando, com 1 s entre uma e outra;
 - gera as grades como o pipeline e apaga a pasta temporária;
@@ -48,6 +50,6 @@ Migration não usa rede. A `0007` só cria a coluna, e as sessões antigas ficam
 ## Consequências
 - Cada job de processamento faz duas chamadas curtas a mais ao ffmpeg e grava ~7 KB a mais no disco.
 - `SessionOut` cresce ~1 KB, e cada evento de progresso também.
-- As músicas antigas precisam do `covers` uma vez depois da atualização (`docs/operacao.md`). Vídeos que saíram do YouTube ficam com o ícone do app.
+- ~~As músicas antigas precisam do `covers` uma vez depois da atualização.~~ O `covers` rodou no PC e saiu na #81 ([0025](0025-origem-da-capa-e-capa-gerada.md)). Vídeos que saíram do YouTube ficam com o ícone do app até o Trocar capa.
 - Thumbs montadas pelo canal (capa + vinil + texto) não dão para cortar e viram LED como estão.
 - A #81 pode trocar a origem da imagem (capa do álbum, quadros do vídeo, capa gerada) sem mudar o formato guardado. A #68 expôs o `cover.json` (ADR 0024).

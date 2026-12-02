@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api import (
     artists,
+    covers,
     events,
     exports,
     health,
@@ -25,9 +26,11 @@ from app.config import Settings, get_settings
 from app.db.engine import make_engine, make_sessionmaker
 from app.domain.enums import JobKind
 from app.logging_setup import configure_logging
+from app.pipeline.album import AlbumCovers
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.download import YtDlpClient
 from app.pipeline.fake import FakeProcessHandler
+from app.pipeline.frames import VideoFrames
 from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobHandler, JobRunner
@@ -68,8 +71,18 @@ def default_job_handlers(settings: Settings, storage: Storage) -> dict[JobKind, 
             )
         ),
         ffmpeg,
+        album=album_covers(settings),
+        album_budget_s=settings.album_search_timeout_s,
     )
     return {JobKind.PROCESS: process, JobKind.EXPORT: export}
+
+
+def album_covers(settings: Settings) -> AlbumCovers:
+    return AlbumCovers(
+        musicbrainz_url=settings.musicbrainz_url,
+        coverart_url=settings.coverart_url,
+        min_score=settings.album_min_score,
+    )
 
 
 def create_app(
@@ -109,6 +122,8 @@ def create_app(
     app.state.event_bus = event_bus
     app.state.job_runner = job_runner
     app.state.storage = storage
+    app.state.album_covers = album_covers(settings)
+    app.state.video_frames = VideoFrames(base_url=settings.youtube_images_url)
     app.state.gpu_probe = gpu_probe
     app.state.releases = GitHubReleases(
         settings.update_repo,
@@ -140,6 +155,7 @@ def create_app(
     app.include_router(search.router)
     app.include_router(exports.router)
     app.include_router(media.router)
+    app.include_router(covers.router)
     app.include_router(system.router)
     app.include_router(events.router)
     if settings.serve_frontend_dir is not None:

@@ -22,7 +22,13 @@ import { usePresetsNav } from './presetsNav';
 import { useSections } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
-import { EDIT_PARAM, EXPORT_PARAM, formatShortClock, type MixerViewProps } from './views';
+import {
+  COVER_PARAM,
+  EDIT_PARAM,
+  EXPORT_PARAM,
+  formatShortClock,
+  type MixerViewProps,
+} from './views';
 
 /** ⋯ na URL; escolher troca pelo `export`/`edit` do `MixerScreen` (ou abre o gerenciador). */
 const ACTIONS_PARAM = 'acoes';
@@ -70,6 +76,9 @@ export function SimpleMixer({
   };
   const toEdit = () => {
     swap(ACTIONS_PARAM, EDIT_PARAM, '1');
+  };
+  const toCover = () => {
+    swap(ACTIONS_PARAM, COVER_PARAM, '1');
   };
 
   const back = (
@@ -119,6 +128,7 @@ export function SimpleMixer({
           <div className={styles.sheetActions}>
             <SheetAction icon="ios_share" label={strings.exports.title} onSelect={toExport} />
             <SheetAction icon="edit" label={strings.mixer.editIdentity} onSelect={toEdit} />
+            <SheetAction icon="image" label={strings.library.actions.cover} onSelect={toCover} />
           </div>
         </BottomSheet>
       )}
@@ -160,6 +170,7 @@ export function SimpleMixer({
                 },
               },
               { icon: 'edit', label: strings.mixer.editIdentity, onSelect: toEdit },
+              { icon: 'image', label: strings.library.actions.cover, onSelect: toCover },
             ]}
           />
         </div>

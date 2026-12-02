@@ -102,3 +102,13 @@ class UpdateComponent(StrEnum):
 
     APP = "app"  # o Stemma inteiro, pelo instalador (ADR 0015)
     YTDLP = "ytdlp"  # só o yt-dlp do venv no ar (ADR 0016)
+
+
+class CoverSource(StrEnum):
+    """De onde veio a capa em LED da sessão (ADR 0025)."""
+
+    ALBUM = "album"  # Cover Art Archive (MusicBrainz)
+    THUMB = "thumb"  # thumb do vídeo, baixada com o áudio
+    FRAME = "frame"  # um dos 3 quadros automáticos do YouTube
+    GENERATED = "generated"  # gerada da energia dos stems
+    UPLOAD = "upload"  # imagem do aparelho

@@ -14,7 +14,7 @@ from app.db.models import (
     SessionEventModel,
     SessionModel,
 )
-from app.domain.enums import JobState, SessionState
+from app.domain.enums import CoverSource, JobState, SessionState
 from app.storage import Storage
 from tests.conftest import (
     add_export,
@@ -67,12 +67,18 @@ def test_troca_o_video_e_poe_na_fila_sem_duplicar(
         row = db.get(SessionModel, session_id)
         assert row is not None
         row.cover = "Y292ZXI="
+        row.cover_source = CoverSource.UPLOAD
+        row.cover_manual = True
+        row.cover_seed = 12
+        row.cover_album = {"release_group": "rg", "releases": []}
         db.add(SectionModel(session_id=session_id, name="Refrão", start_s=10, end_s=20))
         db.add(MixStateModel(session_id=session_id, stems={}))
         db.commit()
     panel = migrated_storage / Storage.cover_panel(session_id)
     panel.parent.mkdir(parents=True, exist_ok=True)
     panel.write_text("{}", encoding="utf-8")
+    auto = migrated_storage / Storage.cover_auto(session_id)
+    auto.write_text("{}", encoding="utf-8")
     export = add_export(queue_client, migrated_storage, session_id, age_min=5)
     total_before = queue_client.get("/api/sessions").json()["total"]
 
@@ -92,6 +98,14 @@ def test_troca_o_video_e_poe_na_fila_sem_duplicar(
     assert after["duration_s"] == NEW_VIDEO["duration_s"]
     assert after["title"] == NEW_VIDEO["title"]
     assert after["cover"] is None
+    # A capa do vídeo antigo sai inteira, até a escolhida à mão e a busca do álbum.
+    assert (after["cover_source"], after["cover_manual"], after["cover_seed"]) == (
+        None,
+        False,
+        None,
+    )
+    assert session_row(queue_client, session_id).cover_album is None
+    assert not auto.exists()
     assert after["error_message"] is None
     assert after["state"] in ("queued", "downloading")
     # A busca acha pelo título novo; a música continua uma só.

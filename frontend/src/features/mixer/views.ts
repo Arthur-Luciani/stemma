@@ -35,6 +35,8 @@ export interface SectionKeys {
 /** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */
 export const EXPORT_PARAM = 'export';
 export const EDIT_PARAM = 'edit';
+/** Trocar capa (#81), pelo ⋯ do mixer no celular. */
+export const COVER_PARAM = 'capa';
 /** PC: `?painel=presets` troca a coluna Trechos pelo painel Presets (ADR 0023). */
 export const PANEL_PARAM = 'painel';
 export const PRESETS_PANEL = 'presets';

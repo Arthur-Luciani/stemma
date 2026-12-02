@@ -200,6 +200,26 @@ export interface paths {
         patch: operations["update_session_api_sessions__session_id__patch"];
         trace?: never;
     };
+    "/api/sessions/{session_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose Cover
+         * @description Usa a capa escolhida; `auto` volta para a automática.
+         */
+        put: operations["choose_cover_api_sessions__session_id__cover_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/cover.json": {
         parameters: {
             query?: never;
@@ -214,6 +234,67 @@ export interface paths {
         get: operations["cover_panel_api_sessions__session_id__cover_json_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/cover/generated/{seed}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Generated Cover
+         * @description Prévia da capa gerada com o nº dado (404 sem os stems).
+         */
+        get: operations["generated_cover_api_sessions__session_id__cover_generated__seed__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/cover/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cover Options
+         * @description Capas possíveis com as grades para a prévia (409 com job andando). Busca o álbum se a
+         *     música nunca buscou.
+         */
+        get: operations["cover_options_api_sessions__session_id__cover_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/cover/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Cover
+         * @description Imagem do aparelho (JPEG, PNG ou WebP): conferida, reduzida e guardada como prévia.
+         */
+        post: operations["upload_cover_api_sessions__session_id__cover_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -490,6 +571,69 @@ export interface components {
             /** Sessions */
             sessions: number;
         };
+        /** CoverChoice */
+        CoverChoice: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "auto" | "album" | "frame" | "generated" | "upload";
+            /** Ref */
+            ref?: string | null;
+            /** Seed */
+            seed?: number | null;
+        };
+        /** CoverCurrentOut */
+        CoverCurrentOut: {
+            /** Manual */
+            manual: boolean;
+            /** Seed */
+            seed: number | null;
+            source: components["schemas"]["CoverSource"] | null;
+            /** Style */
+            style: string | null;
+        };
+        /**
+         * CoverOptionOut
+         * @description Uma capa possível: `key` identifica a escolha ("album:<id>", "frame:2", "generated:4821",
+         *     "upload", "auto").
+         */
+        CoverOptionOut: {
+            /** Icon */
+            icon: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            panel: components["schemas"]["CoverPanelOut"];
+        };
+        /** CoverOptionsOut */
+        CoverOptionsOut: {
+            /** Album */
+            album: components["schemas"]["CoverOptionOut"][];
+            auto: components["schemas"]["CoverOptionOut"] | null;
+            auto_source: components["schemas"]["CoverSource"] | null;
+            current: components["schemas"]["CoverCurrentOut"];
+            /** Frames */
+            frames: components["schemas"]["CoverOptionOut"][];
+            /** Generated Available */
+            generated_available: boolean;
+        };
+        /** CoverPanelOut */
+        CoverPanelOut: {
+            /** Cols */
+            cols: number;
+            /** Rgb */
+            rgb: string;
+            /** Rows */
+            rows: number;
+        };
+        /**
+         * CoverSource
+         * @description De onde veio a capa em LED da sessão (ADR 0025).
+         * @enum {string}
+         */
+        CoverSource: "album" | "thumb" | "frame" | "generated" | "upload";
         /**
          * DiskUsageOut
          * @description Uso de disco do `STORAGE_ROOT` por categoria e espaço do volume dele (em bytes).
@@ -957,6 +1101,11 @@ export interface components {
             code: string;
             /** Cover */
             cover: string | null;
+            /** Cover Manual */
+            cover_manual: boolean;
+            /** Cover Seed */
+            cover_seed: number | null;
+            cover_source: components["schemas"]["CoverSource"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1958,6 +2107,59 @@ export interface operations {
             };
         };
     };
+    choose_cover_api_sessions__session_id__cover_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     cover_panel_api_sessions__session_id__cover_json_get: {
         parameters: {
             query?: never;
@@ -1976,6 +2178,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    generated_cover_api_sessions__session_id__cover_generated__seed__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                seed: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverOptionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    cover_options_api_sessions__session_id__cover_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverOptionsOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    upload_cover_api_sessions__session_id__cover_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverOptionOut"];
                 };
             };
             /** @description Não encontrado */

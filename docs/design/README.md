@@ -337,7 +337,7 @@ Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-paine
   - dock recolhido (36).
 - ~~**Mixer do PC com 44px**, e não os 72 do painel: o cabeçalho novo do PC é da #85.~~ 72px desde a #116.
 - **Fila e dock**: a capa entra no lugar do ✓ (pronta) e do ! (falhou) e do spinner do dock recolhido; o estado continua no texto e na cor. A pílula do celular mantém o ícone de estado, como no painel.
-- **Sem capa** (vídeo sem thumb, música antiga antes do `covers`): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
+- **Sem capa** (vídeo sem thumb antes da separação terminar, música antiga sem capa): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
 - **Adicionar** continua com a thumb crua do YouTube (resultados da busca), e o **Media Session** (tela de bloqueio) também.
 - **Acender**: anima ~400 ms entre dois avisos de progresso (chegam a cada ~0,5 s); ao abrir uma tela, a capa já aparece no progresso atual, sem animar do zero.
 
@@ -485,3 +485,16 @@ Feitos na #68 (movimento, [ADR 0024](../decisions/0024-movimento.md)), de propó
 - **Chip de estado sem transição de cor** (estava na issue antiga): o acender da capa já mostra o progresso.
 - **Escurecer no toque** com tinta a 16% por cima; nos botões de tinta cheia, pelo brilho (a tinta sobre tinta não aparece).
 - **Virada do processando**: o esqueleto fica à vista o tempo da tinta (~300 ms) antes de o mixer assumir, para os tracejados se preencherem à vista.
+
+Feitos na #81 (capa do álbum, capa gerada e Trocar capa, [ADR 0025](../decisions/0025-origem-da-capa-e-capa-gerada.md)), de propósito:
+
+- **Antes da separação** (sem álbum e sem thumb), o ícone do app, e não um painel cinza: a capa gerada precisa dos peaks.
+- **Capa gerada**: ícone e painel com os mesmos parâmetros sorteados (no painel, cada tamanho sorteava os seus); no Blocos com nº de blocos ímpar, o meio bloco de deslocamento é arredondado para baixo. As cores são as dos stems do tema escuro nos dois temas, como no painel.
+- **Trocar capa no PC**: o painel só desenha o celular. No PC é um diálogo de 880px com a prévia (292px) e "Na lista" à esquerda, as opções à direita (com a divisória de tinta) e Cancelar / Usar esta capa no rodapé.
+- **Prévia de 196px** no celular (200 no painel), para cada LED cair em 4px sem moiré; a prévia é sempre quadrada, também para quadros do vídeo e imagens largas.
+- **Entra também pelo ⋯ do mixer no celular** (em pé e deitado), além do ⋯ da Biblioteca; o ‹ e o Cancelar fecham (voltam para onde se estava).
+- **Começa na capa atual**: automática selecionada ("Manter a automática"); escolhida à mão, a atual fica na prévia e o "Usar esta capa" só acende ao escolher outra.
+- **Sortear de novo** começa num nº sorteado (ou no da gerada atual); o ↶ guarda até 20 sorteios.
+- **Gerar sem stems** (música que falhou): a seção mostra "Precisa dos stems: reprocesse a música para gerar."
+- **Seção vazia some** (sem álbum achado, vídeo fora do YouTube); "Voltar para a automática" só aparece se houver automática.
+- **Imagem do aparelho**: JPEG, PNG ou WebP até 10 MB, conferida e reduzida no servidor (no painel, reduzida no aparelho); o erro aparece embaixo do botão.

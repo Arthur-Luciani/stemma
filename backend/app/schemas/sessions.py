@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.domain.enums import SessionState, Stem
+from app.domain.enums import CoverSource, SessionState, Stem
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None
@@ -68,6 +68,12 @@ class SessionOut(BaseModel):
     # Capa em LED (ADR 0021): 16x16 LEDs em RGB cru (768 bytes, linha a linha, de cima para
     # baixo), em base64. Nula sem thumb ou antes do download. O tratamento de cor é do app.
     cover: str | None
+    # De onde veio a capa (ADR 0025); nula sem capa.
+    cover_source: CoverSource | None
+    # Escolhida no Trocar capa (o job não troca).
+    cover_manual: bool
+    # Nº da capa gerada (1–9999), quando ela é a capa.
+    cover_seed: int | None
     artist: str
     title: str
     duration_s: float | None

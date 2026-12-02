@@ -1,6 +1,9 @@
 import { apiClient, call, toApiError } from './client';
 import type {
   Artist,
+  CoverChoice,
+  CoverOption,
+  CoverOptions,
   Export,
   ExportFormat,
   Job,
@@ -54,6 +57,43 @@ export function patchSession(id: string, body: SessionPatch): Promise<Session> {
 
 export async function deleteSession(id: string): Promise<void> {
   await call(() => apiClient.DELETE('/api/sessions/{session_id}', path(id)));
+}
+
+// --- Trocar capa (ADR 0025) ---------------------------------------------------------
+
+export function getCoverOptions(id: string, signal?: AbortSignal): Promise<CoverOptions> {
+  return call(() =>
+    apiClient.GET('/api/sessions/{session_id}/cover/options', { ...path(id), signal }),
+  );
+}
+
+export function getGeneratedCover(
+  id: string,
+  seed: number,
+  signal?: AbortSignal,
+): Promise<CoverOption> {
+  return call(() =>
+    apiClient.GET('/api/sessions/{session_id}/cover/generated/{seed}', {
+      params: { path: { session_id: id, seed } },
+      signal,
+    }),
+  );
+}
+
+/** A imagem vai no corpo cru; o servidor confere o tipo pelos bytes e reduz. */
+export function uploadCover(id: string, file: Blob): Promise<CoverOption> {
+  return call(() =>
+    apiClient.POST('/api/sessions/{session_id}/cover/upload', {
+      ...path(id),
+      body: file as unknown as string,
+      bodySerializer: (body: unknown) => body as Blob,
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    }),
+  );
+}
+
+export function chooseCover(id: string, body: CoverChoice): Promise<Session> {
+  return call(() => apiClient.PUT('/api/sessions/{session_id}/cover', { ...path(id), body }));
 }
 
 export function processSession(id: string): Promise<Job> {

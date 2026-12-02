@@ -15,11 +15,13 @@ gerar tudo de novo.
 
 import base64
 import json
+import tempfile
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.domain.enums import CoverSource
 from app.domain.errors import AppError
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.proc import Attachable
@@ -67,14 +69,35 @@ class CoverGrids:
     def icon_b64(self) -> str:
         return base64.b64encode(self.icon).decode("ascii")
 
+    def panel_dict(self) -> dict[str, object]:
+        return {
+            "cols": self.panel_cols,
+            "rows": self.panel_rows,
+            "rgb": base64.b64encode(self.panel).decode("ascii"),
+        }
+
     def panel_json(self) -> str:
-        return json.dumps(
-            {
-                "cols": self.panel_cols,
-                "rows": self.panel_rows,
-                "rgb": base64.b64encode(self.panel).decode("ascii"),
-            }
+        return json.dumps(self.panel_dict())
+
+    def to_json(self) -> str:
+        """Ícone e painel juntos (`cover.auto.json`, `cover.upload.json`)."""
+        return json.dumps({"icon": self.icon_b64, "panel": self.panel_dict()})
+
+    @classmethod
+    def from_json(cls, text: str) -> "CoverGrids":
+        data = json.loads(text)
+        panel = data["panel"]
+        grids = cls(
+            icon=base64.b64decode(data["icon"]),
+            panel=base64.b64decode(panel["rgb"]),
+            panel_cols=int(panel["cols"]),
+            panel_rows=int(panel["rows"]),
         )
+        if len(grids.icon) != ICON_SIZE * ICON_SIZE * 3 or len(grids.panel) != (
+            grids.panel_cols * grids.panel_rows * 3
+        ):
+            raise ValueError("grade da capa com tamanho inválido")
+        return grids
 
 
 # --- funções puras -------------------------------------------------------------
@@ -171,11 +194,13 @@ def box_average(image: Image, cols: int, rows: int) -> bytes:
     return bytes(out)
 
 
-def build_cover(image: Image) -> CoverGrids:
+def build_cover(image: Image, *, square_only: bool = False) -> CoverGrids:
+    """Grades da imagem. `square_only`: o painel também é o recorte quadrado (escolhas do
+    Trocar capa, cuja prévia é quadrada)."""
     trimmed = trim_black(image)
     square = center_crop(trimmed, 1.0)
     icon = box_average(square, ICON_SIZE, ICON_SIZE)
-    if trimmed.width / trimmed.height >= WIDE_RATIO:
+    if not square_only and trimmed.width / trimmed.height >= WIDE_RATIO:
         cols, rows = PANEL_WIDE
         panel = box_average(center_crop(trimmed, cols / rows), cols, rows)
     else:
@@ -199,6 +224,99 @@ def decode_thumbnail(ffmpeg: Ffmpeg, src: Path, *, ctx: Attachable | None = None
     return image_from_raw(ffmpeg.decode_image(src, DECODE_WIDTH, ctx=ctx), DECODE_WIDTH)
 
 
+def grids_from_file(
+    ffmpeg: Ffmpeg, src: Path, *, ctx: Attachable | None = None, square_only: bool = False
+) -> CoverGrids:
+    """Grades de uma imagem no disco. Levanta `AppError` se ela não der para ler."""
+    return build_cover(decode_thumbnail(ffmpeg, src, ctx=ctx), square_only=square_only)
+
+
+def grids_from_bytes(
+    ffmpeg: Ffmpeg, data: bytes, *, ctx: Attachable | None = None, square_only: bool = False
+) -> CoverGrids:
+    """Grades de uma imagem em memória (capa do álbum, quadro do vídeo, upload)."""
+    with tempfile.TemporaryDirectory(prefix="stemma-cover-") as tmp:
+        src = Path(tmp) / "image"
+        src.write_bytes(data)
+        return grids_from_file(ffmpeg, src, ctx=ctx, square_only=square_only)
+
+
+def _write(storage: Storage, rel: str, text: str) -> None:
+    path = storage.resolve(rel)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
+@dataclass(frozen=True)
+class AutoCover:
+    """A capa automática guardada em `cover.auto.json`, com a origem e o nº (se gerada)."""
+
+    grids: CoverGrids
+    source: CoverSource
+    seed: int | None
+
+
+def write_cover(
+    storage: Storage,
+    session_id: uuid.UUID,
+    grids: CoverGrids,
+    *,
+    auto: CoverSource | None,
+    seed: int | None = None,
+) -> str:
+    """Grava o painel (`cover.json`) e, se for a capa automática (`auto` = a origem), também
+    `cover.auto.json`, para "Voltar para a automática" sem rede. Devolve o ícone em base64
+    (`sessions.cover`)."""
+    _write(storage, Storage.cover_panel(session_id), grids.panel_json())
+    if auto is not None:
+        save_auto(storage, session_id, AutoCover(grids, auto, seed))
+    return grids.icon_b64
+
+
+def save_auto(storage: Storage, session_id: uuid.UUID, cover: AutoCover) -> None:
+    data = json.loads(cover.grids.to_json()) | {"source": cover.source.value, "seed": cover.seed}
+    _write(storage, Storage.cover_auto(session_id), json.dumps(data))
+
+
+def read_auto(storage: Storage, session_id: uuid.UUID) -> AutoCover | None:
+    path = storage.resolve(Storage.cover_auto(session_id))
+    try:
+        text = path.read_text(encoding="utf-8")
+        data = json.loads(text)
+        seed = data.get("seed")
+        return AutoCover(
+            CoverGrids.from_json(text),
+            CoverSource(data["source"]),
+            int(seed) if seed is not None else None,
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def read_current(storage: Storage, session_id: uuid.UUID, icon_b64: str) -> CoverGrids | None:
+    """A capa atual (ícone do banco + `cover.json`) como grades."""
+    try:
+        panel = json.loads(storage.resolve(Storage.cover_panel(session_id)).read_text("utf-8"))
+        return CoverGrids.from_json(json.dumps({"icon": icon_b64, "panel": panel}))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def save_grids(storage: Storage, rel: str, grids: CoverGrids) -> None:
+    _write(storage, rel, grids.to_json())
+
+
+def read_grids(storage: Storage, rel: str) -> CoverGrids | None:
+    """Grades guardadas em `rel`; `None` se não existem ou estão estragadas."""
+    path = storage.resolve(rel)
+    try:
+        return CoverGrids.from_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def save_cover(
     storage: Storage,
     ffmpeg: Ffmpeg,
@@ -207,10 +325,7 @@ def save_cover(
     *,
     ctx: Attachable | None = None,
 ) -> str:
-    """Gera as grades da thumb, grava o painel em `Storage.cover_panel` e devolve o ícone em
+    """Capa automática da thumb: grava o painel e a cópia automática e devolve o ícone em
     base64 (vai para `sessions.cover`). Levanta `AppError` se a imagem não der para ler."""
-    grids = build_cover(decode_thumbnail(ffmpeg, thumbnail, ctx=ctx))
-    panel_path = storage.resolve(Storage.cover_panel(session_id))
-    panel_path.parent.mkdir(parents=True, exist_ok=True)
-    panel_path.write_text(grids.panel_json(), encoding="utf-8")
-    return grids.icon_b64
+    grids = grids_from_file(ffmpeg, thumbnail, ctx=ctx)
+    return write_cover(storage, session_id, grids, auto=CoverSource.THUMB)

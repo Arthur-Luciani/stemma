@@ -5,6 +5,7 @@ import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { ErrorState } from '../../ui/EmptyState';
 import { useIsDesktop } from '../../ui/useMediaQuery';
+import { ChangeCover } from '../cover/ChangeCover';
 import { EditSessionDialog } from '../library/SessionDialogs';
 import { DesktopMixer } from './DesktopMixer';
 import { ExportSheet } from './ExportPanel';
@@ -20,6 +21,7 @@ import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
 import {
   CURRENT_MIX_PRESET,
+  COVER_PARAM,
   EDIT_PARAM,
   EXPORT_PARAM,
   MIXING_VIEW,
@@ -42,6 +44,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   const [view, setView, clearView] = useUrlParam('view');
   const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
+  const [cover, , closeCover] = useUrlParam(COVER_PARAM);
   // Presets: a tela do celular (`?view=presets`) ou o painel do PC (`?painel=presets`).
   const screenNav = usePresetsNav('screen');
   const panelNav = usePresetsNav('panel');
@@ -159,6 +162,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         />
       )}
       {edit !== null && <EditSessionDialog session={session} onClose={closeEdit} />}
+      {cover !== null && <ChangeCover session={session} onClose={closeCover} />}
     </>
   );
 }

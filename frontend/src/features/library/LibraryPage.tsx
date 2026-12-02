@@ -36,6 +36,7 @@ import {
 import { useAddLinkState } from './background';
 import styles from './LibraryPage.module.css';
 import { Pagination } from './Pagination';
+import { ChangeCover } from '../cover/ChangeCover';
 import { DeleteSessionDialog, EditSessionDialog } from './SessionDialogs';
 import { SessionCard, SessionRow } from './SessionItems';
 
@@ -425,6 +426,9 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       )}
       {actSession && actKind === 'edit' && (
         <EditSessionDialog key={actSession.id} session={actSession} onClose={clearAct} />
+      )}
+      {actSession && actKind === 'cover' && (
+        <ChangeCover key={actSession.id} session={actSession} onClose={clearAct} />
       )}
       {actSession && actKind === 'delete' && (
         <DeleteSessionDialog session={actSession} onClose={clearAct} />

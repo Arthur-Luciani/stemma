@@ -59,17 +59,12 @@ Set-StemmaToolEnv -Root C:\stemma                  # FFmpeg, Deno e uv de C:\ste
 Import-DotEnv -Path C:\stemma\.env | Out-Null      # o .env do serviço
 $env:PYTHONUTF8 = '1'
 Set-Location C:\stemma\current\backend
-.\.venv\Scripts\python.exe -m app.cli <comando>    # ex.: covers --dry-run
+.\.venv\Scripts\python.exe -m app.cli <comando>    # ex.: cleanup --dry-run
 ```
 
-### Capa das músicas antigas (depois de atualizar para a capa em LED)
+### Capa das músicas
 
-Músicas novas ganham a capa em LED sozinhas, no download (ADR 0021). As que já existiam ficam com o ícone do app até rodar uma vez (ver [Comandos da CLI em produção](#comandos-da-cli-em-produção)):
-
-- `covers --dry-run`: lista as músicas sem capa;
-- `covers`: baixa só a thumb de cada uma (1 por segundo) e gera a capa. Roda com o app no ar; recarregue a Biblioteca para ver. `--limit N` faz só as N mais novas.
-
-As que falharem (vídeo removido, YouTube pedindo login) aparecem no fim e podem ser tentadas de novo depois; vídeo sem thumb fica com o ícone do app.
+Músicas novas ganham a capa sozinhas no processamento: a do álbum (MusicBrainz + Cover Art Archive), senão a thumb do vídeo, senão a gerada da música ([ADR 0025](decisions/0025-origem-da-capa-e-capa-gerada.md)). Para as antigas, ou para trocar qualquer uma, use **Trocar capa** no ⋯ da música: ela busca a capa do álbum na hora, uma vez. O antigo `app.cli covers` saiu.
 
 ## Ícone na bandeja, parar e iniciar
 

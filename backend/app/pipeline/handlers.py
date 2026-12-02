@@ -4,15 +4,21 @@ export (mixdown). Registrados em `app.main.default_job_handlers`."""
 import json
 import logging
 import shutil
+import time
 from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from app.domain.enums import STEMS, ExportFormat, SessionState, Stem
+from app.domain.covers import auto_seed
+from app.domain.enums import STEMS, CoverSource, ExportFormat, SessionState, Stem
 from app.domain.errors import AppError
+from app.pipeline.album import AlbumSearch
 from app.pipeline.audio import Ffmpeg
-from app.pipeline.cover import save_cover
+from app.pipeline.cover import CoverGrids, grids_from_bytes, save_cover, write_cover
 from app.pipeline.download import Progress, find_thumbnail
+from app.pipeline.generated_cover import generate_cover, load_energy
 from app.pipeline.proc import Attachable
 from app.pipeline.queue import JobContext
 from app.pipeline.separate import Separation
@@ -24,6 +30,11 @@ logger = logging.getLogger(__name__)
 # Fatias do progresso da etapa "separando".
 _DEMUCS_SHARE = 90.0
 _STEM_FILES_SHARE = 8.0
+# Tempo máximo da busca do álbum, contado do fim do download; quase sempre acaba bem antes,
+# enquanto o Demucs separa.
+ALBUM_BUDGET_S = 30.0
+# A busca roda em paralelo com a separação; falha ou demora nunca afetam o job.
+_ALBUM_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="album")
 
 
 class Downloader(Protocol):
@@ -40,14 +51,46 @@ class Separator(Protocol):
     ) -> Separation: ...
 
 
+class AlbumFinder(Protocol):
+    """O pedaço do `AlbumCovers` que o job usa (ADR 0025). Nunca levanta."""
+
+    def search(self, artist: str, title: str) -> AlbumSearch | None: ...
+
+    def front(self, release_id: str) -> bytes | None: ...
+
+
+@dataclass(frozen=True)
+class AlbumLookup:
+    """Resultado da busca em paralelo: `search` None = não deu para buscar."""
+
+    search: AlbumSearch | None
+    grids: CoverGrids | None
+
+
+class _PendingAlbum:
+    def __init__(self, future: "Future[AlbumLookup]", deadline: float) -> None:
+        self.future = future
+        self.deadline = deadline
+        self.applied = False
+
+
 class ProcessHandler:
     def __init__(
-        self, storage: Storage, downloader: Downloader, separator: Separator, ffmpeg: Ffmpeg
+        self,
+        storage: Storage,
+        downloader: Downloader,
+        separator: Separator,
+        ffmpeg: Ffmpeg,
+        *,
+        album: AlbumFinder | None = None,
+        album_budget_s: float = ALBUM_BUDGET_S,
     ) -> None:
         self.storage = storage
         self.downloader = downloader
         self.separator = separator
         self.ffmpeg = ffmpeg
+        self.album = album
+        self.album_budget_s = album_budget_s
 
     def run(self, ctx: JobContext) -> None:
         session_id = ctx.session.id
@@ -62,12 +105,17 @@ class ProcessHandler:
             ctx.set_stage(SessionState.DOWNLOADING)
             source = self.downloader.download(ctx.session.source_url, raw_dir, ctx)
             # Antes de separar: o ícone cinza já existe quando os pixels começam a acender.
-            self._make_cover(raw_dir, ctx)
+            has_cover = self._make_cover(raw_dir, ctx)
+            pending = self._start_album(ctx)
 
             ctx.set_stage(SessionState.SEPARATING)
-            separation = self.separator.separate(
-                source, work_dir, ctx, lambda pct: ctx.progress(pct * _DEMUCS_SHARE / 100)
-            )
+
+            def on_progress(pct: float) -> None:
+                ctx.progress(pct * _DEMUCS_SHARE / 100)
+                nonlocal has_cover
+                has_cover = self._poll_album(pending, ctx, wait=False) or has_cover
+
+            separation = self.separator.separate(source, work_dir, ctx, on_progress)
             logger.info("Sessão %s separada na %s", ctx.session.code, separation.device)
 
             stems: dict[str, str] = {}
@@ -83,6 +131,9 @@ class ProcessHandler:
                 stems[stem.value] = mp3_rel
                 ctx.progress(_DEMUCS_SHARE + _STEM_FILES_SHARE * i / len(STEMS))
 
+            has_cover = self._poll_album(pending, ctx, wait=True) or has_cover
+            if not has_cover:
+                self._make_generated_cover(ctx)
             loudness = self.ffmpeg.measure_loudness(source, ctx=ctx)
             ctx.save(
                 session={
@@ -99,19 +150,96 @@ class ProcessHandler:
             _remove(raw_dir)
             _remove(work_dir)
 
-    def _make_cover(self, raw_dir: Path, ctx: JobContext) -> None:
+    def _make_cover(self, raw_dir: Path, ctx: JobContext) -> bool:
         """Capa em LED da thumb baixada junto com o áudio (ADR 0021). Sem thumb, ou se a
-        imagem não der para ler, a sessão segue sem capa: nunca falha o job."""
+        imagem não der para ler, a sessão segue sem capa: nunca falha o job.
+
+        Fica a capa que já existe se ela foi escolhida à mão ou se o álbum já foi achado numa
+        busca anterior (reprocessar não volta para a thumb; ADR 0025). Devolve se a sessão
+        tem capa."""
+        album = AlbumSearch.from_json(ctx.session.cover_album)
+        if ctx.session.cover_manual or (album is not None and album.found is not None):
+            return True
         thumbnail = find_thumbnail(raw_dir)
         if thumbnail is None:
             logger.info("Sessão %s sem thumb para a capa", ctx.session.code)
-            return
+            return False
         try:
             icon = save_cover(self.storage, self.ffmpeg, ctx.session.id, thumbnail, ctx=ctx)
         except (AppError, OSError, ValueError) as exc:
             logger.warning("Capa da sessão %s não foi gerada: %s", ctx.session.code, exc)
+            return False
+        ctx.save(session={"cover": icon, "cover_source": CoverSource.THUMB, "cover_seed": None})
+        return True
+
+    def _make_generated_cover(self, ctx: JobContext) -> None:
+        """Sem álbum e sem thumb: a capa gerada da música, com o nº automático da sessão."""
+        energy = load_energy(self.storage, ctx.session.id)
+        if energy is None:
             return
-        ctx.save(session={"cover": icon})
+        seed = auto_seed(ctx.session.id)
+        grids = generate_cover(energy, seed)
+        icon = write_cover(
+            self.storage, ctx.session.id, grids, auto=CoverSource.GENERATED, seed=seed
+        )
+        ctx.save(session={"cover": icon, "cover_source": CoverSource.GENERATED, "cover_seed": seed})
+
+    # --- capa do álbum, em paralelo com a separação (ADR 0025) ------------------------
+
+    def _start_album(self, ctx: JobContext) -> _PendingAlbum | None:
+        if self.album is None or ctx.session.cover_album is not None:
+            return None  # sem buscador, ou já buscou: não se busca de novo
+        album, artist, title = self.album, ctx.session.artist, ctx.session.title
+
+        def lookup() -> AlbumLookup:
+            search = album.search(artist, title)
+            found = search.found if search is not None else None
+            if found is None:
+                return AlbumLookup(search, None)
+            image = album.front(found.id)
+            if image is None:
+                return AlbumLookup(search, None)
+            try:
+                return AlbumLookup(search, grids_from_bytes(self.ffmpeg, image))
+            except (AppError, OSError, ValueError) as exc:
+                logger.warning("Capa do álbum ilegível: %s", exc)
+                return AlbumLookup(search, None)
+
+        return _PendingAlbum(_ALBUM_POOL.submit(lookup), time.monotonic() + self.album_budget_s)
+
+    def _poll_album(self, pending: _PendingAlbum | None, ctx: JobContext, *, wait: bool) -> bool:
+        """Aplica o resultado da busca uma vez, na thread do job. Com `wait`, espera o que
+        sobra do prazo; sem resposta a tempo, segue sem ela. Devolve se trocou a capa."""
+        if pending is None or pending.applied:
+            return False
+        if not pending.future.done():
+            if not wait:
+                return False
+            remaining = pending.deadline - time.monotonic()
+            while remaining > 0 and not pending.future.done():
+                ctx.sleep(min(0.1, remaining))
+                remaining = pending.deadline - time.monotonic()
+            if not pending.future.done():
+                logger.warning("Capa do álbum de %s demorou demais", ctx.session.code)
+                pending.applied = True
+                return False
+        pending.applied = True
+        try:
+            result = pending.future.result()
+        except Exception:  # o buscador não levanta; isto é só rede de segurança
+            logger.exception("Busca do álbum de %s quebrou", ctx.session.code)
+            return False
+        if result.search is None:
+            return False  # não deu para buscar: o Trocar capa tenta de novo
+        changed = False
+        values: dict[str, object] = {"cover_album": result.search.to_json()}
+        if result.grids is not None and not ctx.session.cover_manual:
+            icon = write_cover(self.storage, ctx.session.id, result.grids, auto=CoverSource.ALBUM)
+            values |= {"cover": icon, "cover_source": CoverSource.ALBUM, "cover_seed": None}
+            logger.info("Sessão %s com a capa do álbum", ctx.session.code)
+            changed = True
+        ctx.save(session=values)
+        return changed
 
 
 class ExportHandler:

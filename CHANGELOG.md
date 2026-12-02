@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.14.0](https://github.com/Arthur-Luciani/stemma/compare/v1.13.0...v1.14.0) (2026-12-02)
+
+
+### Features
+
+* barrinha no pé, Adicionar acima e processamento como ícone no cabeçalho ([#134](https://github.com/Arthur-Luciani/stemma/issues/134)) ([e22cbd8](https://github.com/Arthur-Luciani/stemma/commit/e22cbd82bab9e7c40209191c1f7ba880e4ad2d1d))
+
+
+### Bug Fixes
+
+* mixer do PC cabe na tela do notebook, sem rolagem ([#124](https://github.com/Arthur-Luciani/stemma/issues/124), item 9) ([#135](https://github.com/Arthur-Luciani/stemma/issues/135)) ([c05a302](https://github.com/Arthur-Luciani/stemma/commit/c05a30232dc37d7644c6a5678d7903f1ac9d0631))
+* pouso da porta no lugar certo em qualquer celular ([#132](https://github.com/Arthur-Luciani/stemma/issues/132)) ([a8e62ec](https://github.com/Arthur-Luciani/stemma/commit/a8e62ec1f6f766c0c97a2be52c54e85564234022))
+
 ## [1.13.0](https://github.com/Arthur-Luciani/stemma/compare/v1.12.0...v1.13.0) (2026-12-02)
 
 

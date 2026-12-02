@@ -7,9 +7,10 @@
 }
 
 /*
- * Celular (ADR 0020), de baixo para cima: safe area → 12 → linha de pé (pílula | Adicionar, 56)
- * → 8 → barrinha (64) → toast. Sem nada na linha (sem job e fora da Biblioteca), a barrinha desce.
- * `--foot-offset` (linha + respiro) é lido pela barrinha (MiniPlayer) e pelos toasts.
+ * Celular (ADR 0020, #124), de baixo para cima: safe area → 12 → barrinha (64, quando há música)
+ * → 8 → Adicionar (56, só na Biblioteca) → toast. A barrinha fica no pé e o Adicionar sobe
+ * acima dela, à direita; sem música, ele desce para o pé. `--foot-offset` (Adicionar + respiro)
+ * e `--player-offset` (barrinha + respiro) são lidos pelos toasts e pelo respiro da lista.
  */
 .mobile {
   --foot-offset: 0px;
@@ -21,7 +22,7 @@
   );
 }
 
-.mobile:has(.footRow:not(:empty)) {
+.mobile:has(.footRow) {
   --foot-offset: calc(var(--foot-row-height) + var(--space-2));
 }
 
@@ -29,26 +30,19 @@
   position: fixed;
   left: var(--space-3);
   right: var(--space-3);
-  bottom: calc(var(--foot-gap) + env(safe-area-inset-bottom));
+  bottom: calc(var(--foot-gap) + var(--player-offset, 0px) + env(safe-area-inset-bottom));
   z-index: var(--z-dock);
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  justify-content: flex-end;
   /* Só os filhos recebem toque: o vão da linha não bloqueia a lista atrás. */
   pointer-events: none;
+  /* Sobe e desce junto com a barrinha. */
+  transition: bottom var(--dur-bar-in) var(--ease-out);
 }
 
 .footRow > * {
   pointer-events: auto;
-}
-
-/* O Adicionar fica à direita mesmo sem a pílula. */
-.footRow > a:only-child {
-  margin-left: auto;
-}
-
-.footRow:empty {
-  display: none;
 }
 
 .desktop {

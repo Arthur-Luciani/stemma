@@ -82,11 +82,3 @@
 .toggle {
   color: var(--ink);
 }
-
-.good {
-  color: var(--good);
-}
-
-.bad {
-  color: var(--bad-text);
-}

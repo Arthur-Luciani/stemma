@@ -5,7 +5,6 @@ import { DoorLayer } from '../features/door/DoorLayer';
 import { MiniPlayer } from '../features/player/MiniPlayer';
 import { usePlayerSnapshot } from '../features/player/hooks';
 import { ProcessingDock } from '../features/processing/ProcessingDock';
-import { ProcessingPill } from '../features/processing/ProcessingPill';
 import { cx } from '../ui/cx';
 import { ToastProvider } from '../ui/Toast';
 import { useIsDesktop } from '../ui/useMediaQuery';
@@ -16,8 +15,9 @@ import { UpdatePrompt } from './UpdatePrompt';
 import { useLiveEvents } from './useLiveEvents';
 
 /**
- * Casca do app (ADR 0020): topbar no PC; no celular, sem bottom nav, uma linha de pé com a pílula
- * de processamento e, na Biblioteca, o Adicionar. A barrinha fica acima da linha.
+ * Casca do app (ADR 0020): topbar no PC; no celular, sem bottom nav. No pé, a barrinha de
+ * reprodução (quando há música) e, na Biblioteca, o Adicionar, que sobe acima dela (#124). O
+ * processamento é o ícone do cabeçalho da Biblioteca.
  */
 export function AppLayout() {
   useLiveEvents();
@@ -53,10 +53,10 @@ export function AppLayout() {
         {isDesktop ? (
           <ProcessingDock />
         ) : (
-          !fullscreen && (
+          !fullscreen &&
+          home && (
             <div className={styles.footRow}>
-              <ProcessingPill />
-              {home && <AddButton />}
+              <AddButton />
             </div>
           )
         )}

@@ -32,11 +32,13 @@ O `start_url` do PWA continua `/`, e agora abre na Biblioteca. O código do Adic
 - **O "‹" do Adicionar** volta no histórico quando a entrada anterior é do app. Aberto direto (link ou PWA), ele troca a entrada por `/` (`useGoBack`). O "‹" e o back fazem a mesma coisa, e a Biblioteca não fica duas vezes no histórico.
 - **Separar abre a tela da música** (`/sessions/:id`) no lugar do Adicionar: primeiro fecha o pick (o pop que o `useUrlParam` empilhou) e depois troca o `/add` pela música. O histórico fica Biblioteca → música. O toast "entrou na fila" perde o "Acompanhar", porque a tela já está aberta. O rascunho mantido (falha no `process`) continua no Adicionar, com "Continuar" no toast.
 
-### Celular: sem bottom nav, linha de pé
-- **No pé da tela fica uma linha fixa**: a pílula de processamento ocupa o resto da linha, e **Adicionar** (tinta cheia, moldura deslocada, 56px) fica à direita. O Adicionar só aparece na Biblioteca, porque é a ação da tela inicial. Nas outras telas, a linha só tem a pílula. Vazia, ela some.
-- **A barrinha (0017) fica acima da linha.** Empilhamento: safe area → 12 → linha (56) → 8 → barrinha (64) → toast. Isso vem do `--foot-offset` do `AppLayout`, que a barrinha e os toasts leem. A pílula não sobe mais pelo `--player-offset`.
+### Celular: sem bottom nav
+- ~~**No pé da tela fica uma linha fixa**: a pílula de processamento ocupa o resto da linha, e **Adicionar** fica à direita. A barrinha (0017) fica acima da linha.~~ Desde a #124 (itens 5 e 6b da issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124)), **a barrinha (0017) fica no pé**, como num app de música, e o **Adicionar** (tinta cheia, moldura deslocada, 56px, só na Biblioteca) fica à direita e **sobe acima dela** quando há música; sem música, desce para o pé. Empilhamento: safe area → 12 → barrinha (64) → 8 → Adicionar (56) → toast. `--player-offset` (barrinha + respiro) levanta o Adicionar, e `--foot-offset` (Adicionar + respiro) é lido pelos toasts e pelo respiro da lista.
+- ~~**A pílula de processamento** ao lado do Adicionar.~~ Saiu do pé: espremida entre o Adicionar e a barrinha, ela aparecia como um bloco em branco no celular (a causa exata não foi reproduzida; o componente saiu). O processamento é um **ícone de aviso no cabeçalho da Biblioteca**, ao lado do ⓘ, só quando há job: anel de progresso, selo com a quantidade (cor do estado do job em destaque) e o mesmo sheet `?jobs=1`. Fora da Biblioteca não há ícone; a tela da música acompanha a separação.
+- **O ✕ da barrinha fica**: é o que solta o player (`AudioContext`) e a notificação de mídia do Android (0017).
+- **Abrir a música pronta por qualquer caminho descarta o job `done` dela** (#124, 6a): a `SessionPage` chama o descarte, em silêncio, uma vez por job. Antes só o "Abrir mixer" da fila fazia isso.
 - ~~**Deitado**, linha e barrinha ficam à direita, com até 420px.~~ Desde a #84, seguem a coluna em pé centralizada (ver "Celular deitado").
-- **O mixer continua em tela cheia**, sem a linha.
+- **O mixer continua em tela cheia**, sem o Adicionar.
 - ~~**Os avisos do topo** (versão nova, yt-dlp) ficam só na Biblioteca.~~ Desde a #83 não há faixas: o cabeçalho da Biblioteca tem o chip "vX disponível" e o ⓘ (com um ponto quando o yt-dlp está atrasado), que abrem o `/sobre`.
 
 ### PC: topbar sem abas
@@ -57,7 +59,7 @@ A tela da música e o mixer são uma tela só, em **`/sessions/:id`**. O `mixPat
 - **No PC**, até a #85, o cartão da #69 faz as vezes de esqueleto.
 - **Pronta:** o mixer.
 - **A virada** acontece no lugar, pelo `/ws`, sem navegação: o esqueleto fica em 100% até o mix carregar. Quando o engine nasce está na [0017](0017-player-global.md).
-- A rota é `fullscreen` (sem a linha de pé) em todos os estados.
+- A rota é `fullscreen` (sem o Adicionar) em todos os estados.
 - **O ‹ da tela da música** usa o `useGoBack('/')`, como o do Adicionar. O ‹ e o back do Android voltam para a Biblioteca sem empilhá-la de novo.
 
 ### Trocar o vídeo (#82)
@@ -80,7 +82,7 @@ Num PWA não dá para travar a orientação por tela. Então, deitado (`LANDSCAP
   - mixer A, Trechos e Mixagem;
   - o editor de presets, com as faixas verticais da Mixagem.
 - **Telas só adaptadas** (Biblioteca, Adicionar, Sobre, a música processando ou com falha, rascunho, lista de presets): a coluna em pé de 390px, centralizada e rolando, com bordas e a retícula nas laterais. A família do mixer sai da coluna marcando a raiz com `data-layout="wide"`.
-- **A linha de pé e a barrinha** (compacta, 52px) seguem a coluna.
+- **A barrinha** (compacta, 52px) e o Adicionar seguem a coluna.
 - **Toda gaveta** (`BottomSheet`) vira um painel lateral de 340px à direita, com ✕. O ⋯ do mixer vira um menu suspenso no mesmo `?acoes=1`.
 - **O console antigo (1g) saiu.**
 

@@ -37,14 +37,25 @@ const done = makeJob(
 );
 
 describe('Processamento', () => {
-  it('celular: pílula resume o job atual e abre o sheet com etapas, fila, falha e pronto', async () => {
+  it('celular: o ícone do cabeçalho resume o job atual e abre o sheet com etapas, fila, falha e pronto', async () => {
     jobsReturn([done, failed, queued, running]);
     const { router } = renderApp('/');
-    const pill = await screen.findByRole('button', { name: 'Abrir processamento' });
-    expect(pill).toHaveTextContent('Separando · Basket Case');
-    expect(pill).toHaveTextContent('62% · ~40s');
-    expect(pill).toHaveTextContent('+1');
+    const button = await screen.findByRole('button', {
+      name: 'Abrir processamento: Separando · 62% · ~40s',
+    });
+    // Selo com a quantidade; o anel mostra o progresso (62 de 100).
+    expect(button).toHaveTextContent('4');
+    expect(button.querySelector('circle[stroke-dasharray]')).toHaveAttribute(
+      'stroke-dasharray',
+      '62 100',
+    );
+    // Cabeçalho: ao lado do ⓘ, e fora da linha de pé (só o Adicionar fica no pé).
+    expect(button.parentElement).toContainElement(
+      screen.getByRole('link', { name: 'Sobre o Stemma' }),
+    );
+    expect(button.closest('[class*="footRow"]')).toBeNull();
 
+    const pill = button;
     await userEvent.click(pill);
     expect(router.state.location.search).toBe('?jobs=1');
     const sheet = screen.getByRole('dialog', { name: 'Processamento' });
@@ -68,6 +79,15 @@ describe('Processamento', () => {
       'href',
       `/sessions/${done.session_id}`,
     );
+  });
+
+  it('celular: o ícone só existe na Biblioteca, e some sem jobs', async () => {
+    jobsReturn([running]);
+    const { router } = renderApp('/add');
+    await screen.findByRole('searchbox', { name: 'Buscar música' });
+    expect(screen.queryByRole('button', { name: /^Abrir processamento/ })).not.toBeInTheDocument();
+    await act(() => router.navigate('/'));
+    expect(await screen.findByRole('button', { name: /^Abrir processamento/ })).toBeInTheDocument();
   });
 
   it('Cancelar, Tentar de novo e Descartar chamam as rotas certas', async () => {
@@ -204,7 +224,7 @@ describe('Processamento', () => {
       }),
     );
     const { router } = renderApp('/');
-    await userEvent.click(await screen.findByRole('button', { name: 'Abrir processamento' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Abrir processamento/ }));
     const sheet = screen.getByRole('dialog', { name: 'Processamento' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Descartar' }));
     await waitFor(() => {
@@ -217,7 +237,7 @@ describe('Processamento', () => {
       FakeWebSocket.latest().open();
       FakeWebSocket.latest().receive({ type: 'job.updated', data: { job: running } });
     });
-    expect(await screen.findByRole('button', { name: 'Abrir processamento' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Abrir processamento/ })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

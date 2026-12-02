@@ -161,7 +161,7 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
   - **O ⋯** só tem "Editar artista e título".
   - **Ao ficar pronta,** vira o mixer A no lugar. Enquanto o mix carrega, o esqueleto fica em 100%, com "Preparando o mixer…" tracejado no lugar do transporte.
   - **O rascunho** continua com o formulário de identidade e Separar.
-- **Navegação** ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): sem bottom nav. A Biblioteca (`/`) é a tela inicial. No pé fica uma **linha fixa** com a **pílula de processamento** (abre o sheet) e, só na Biblioteca, o **Adicionar** (tinta cheia, moldura, 56px) à direita; a barrinha fica acima dela. O mixer é tela cheia, sem a linha.
+- **Navegação** ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): sem bottom nav. A Biblioteca (`/`) é a tela inicial. No pé fica a **barrinha** de reprodução (quando há música) e, só na Biblioteca, o **Adicionar** (tinta cheia, moldura, 56px) à direita, que sobe acima dela; sem música ele desce para o pé. O **processamento** é um ícone no cabeçalho da Biblioteca, ao lado do ⓘ (#124). O mixer é tela cheia, sem o pé.
 - **Sobre o Stemma (#83)**, `/sobre`, painel "Telas · Impresso" (`Sobre o Stemma`): tela cheia, com ‹ e o título 28/900 itálico sobre uma borda de 3px. Entra pelo chip "vX disponível" (ponto `--offset`, só texto) e pelo ⓘ do cabeçalho da Biblioteca.
   - **Aplicativo** ("Verificado há X" à direita): cartão de papel com a marca 40, a versão 24/900 itálico + "instalada no PC" e o selo **vX disponível** (`--offset`, texto `--on-offset`). Com versão nova, o cartão ganha a moldura e mostra "Novidades da vX" (divisória de 2px), o aviso de ~1 min fora do ar, **Verificar** e **Atualizar agora** (52px). Instalando: caixa com spinner (`role=status`); atualizado: caixa `--good-soft`; falha: caixa `--bad-soft` com o motivo; com job ativo, o botão desabilitado e o aviso em `--warn`. Em dia, um **Verificar atualizações** largo.
   - **Download do YouTube**: "yt-dlp <versão>" 16/800 e a nota (desatualizado em `--warn`, atualizando, em dia); **Atualizar** com versão nova.
@@ -169,7 +169,7 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
   - **Aparência**: o seletor de tema (Automático, Claro, Escuro).
 - **Biblioteca** (`/`, painel "Telas · Impresso", `Biblioteca`): logo + `stemma` e o ⓘ (com o chip "vX disponível" quando há versão nova) no topo; busca ("Buscar em N sessões ou colar link"; colar um link leva ao Adicionar, e uma busca sem resultado oferece buscar no YouTube); os filtros de estado em chips e a ordenação "Mais recentes ▾"; linhas com a capa em LED de 44, título 16/800 itálico, "artista · `ST-###` · data", o chip de estado quando não está pronta e ⋯ (gaveta de ações). Rolagem infinita; a lista entra em cascata ao abrir e ao filtrar. O título "Biblioteca" é só para leitor de tela.
 - **Adicionar** (`/add`): ‹ (volta para a Biblioteca) + título "Adicionar" 28/900 itálico, busca com o botão colar; os resultados com a thumb do YouTube (borda de tinta; o escolhido com contorno laranja de 4px e ✓), título e canal; escolher abre a gaveta de **identidade** (o vídeo, Artista com autocomplete e contagem, Título, a previsão da fila e **Separar** com moldura). Sobe como uma folha sobre a Biblioteca (#68).
-- **Processamento** (a pílula da linha de pé): gaveta com a música atual (etapas, ETA, Cancelar), a fila, a falha recente com Tentar de novo / Descartar e a pronta com Abrir mixer.
+- **Processamento** (o ícone do cabeçalho da Biblioteca, #124): gaveta com a música atual (etapas, ETA, Cancelar), a fila, a falha recente com Tentar de novo / Descartar e a pronta com Abrir mixer.
 - **Exportar** (⋯ do mixer → `?export=1`): gaveta com o resumo da mixagem (preset, LUFS, níveis por stem), **Exportar MP3 320** e o seletor WAV / MP3 320, o progresso e os exports anteriores com tamanho e download. Só herda tokens, fonte e bordas.
 - **Mixer** — variações:
   - **Mixer A (simples, #74)**, a tela do mixer em pé, painel "Telas · Impresso" (`Mixer (modo prática)`): ‹ e ⋯ no topo; **visor com moldura** (capa 44, título 22/900 itálico, artista · `ST-###`, tempo 64/900 itálico + total 22, onda 52px em tinta com cursor laranja e alça de 20×14, **sem loop**: arrastar move só o cursor e o seek acontece ao soltar); "Presets" + link **Mixagem** e **3 teclas de 92px** (tinta cheia na ativa, marca e nome em até 2 linhas); "Ir para" com os trechos em **grade 2×2** de 56px (número em quadrado de 26px, nome e início; o atual em papel com o número em `--offset` e "· agora"; tocar pula sem ligar loop); transporte com −5 e +5 de 84×80 com borda e play em tinta ocupando o resto (80px). Sem rolagem a 390×844. Desde a #73, a onda mostra o começo de cada trecho e o link **Trechos e loop** abre a tela de Trechos.
@@ -209,11 +209,11 @@ Fonte: o componente "Barrinha" do painel Impresso. Aparece em todas as telas **f
 | Tocar / Pausar | tecla quadrada de 44 em tinta cheia, ícone 28 em `--on-ink` |
 | Fechar player | 44 ghost, ícone `close` 22 `--ink` |
 | Progresso | 4px na base · preenchimento `--offset` (`--muted` carregando) via `--progress` |
-| Posição celular | fixed · inset 12 · acima da linha de pé (`--foot-offset`) + safe area + 12; sem nada na linha, no pé |
-| Posição deitado | na coluna em pé centralizada (`--landscape-column` − 24), compacta; a linha de pé também (#84) |
+| Posição celular | fixed · inset 12 · no pé: safe area + 12 (o Adicionar da Biblioteca sobe acima dela, #124) |
+| Posição deitado | na coluna em pé centralizada (`--landscape-column` − 24), compacta; o Adicionar também (#84) |
 | Posição desktop | fixed · left 24 · bottom 24 · width 360 (o dock de processamento fica à direita); na Biblioteca, no pé da barra lateral: left 24 · bottom 20 · width 240 (`--player-*` da casca, #114) |
-| z-index | barrinha 20 (`--z-player`) · linha de pé (pílula/Adicionar) e dock 21 (`--z-dock`) · topbar 30 (`--z-nav`) |
-| Empilhamento no celular | safe area → 12 → linha de pé 56 (pílula \| Adicionar) → 8 → barrinha 64 → toast (`--foot-offset` + `--player-offset`) |
+| z-index | barrinha 20 (`--z-player`) · Adicionar (celular) e dock 21 (`--z-dock`) · topbar 30 (`--z-nav`) |
+| Empilhamento no celular | safe area → 12 → barrinha 64 → 8 → Adicionar 56 (só na Biblioteca) → toast (`--player-offset` + `--foot-offset`) |
 | Estados | tocando `pause` · pausada `play_arrow` · carregando spinner + `aria-busy` |
 | A11y | `<section aria-label="Player">` · link "Abrir mixer: {título}, {artista}" · "Tocar"/"Pausar", "Fechar player" · `role="progressbar"` sem aria-live |
 | Foco | `:focus-visible` outline 3px `--offset`, offset 2 · ordem: barra → play → fechar |
@@ -317,8 +317,9 @@ Feitos na #69 (linguagem Impresso), de propósito:
 
 Feitos na #67 (navegação, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
 
-- **Adicionar só na Biblioteca** (celular): é a ação da tela inicial, como no painel. Nas outras telas, a linha de pé só tem a pílula.
-- **Pílula estreita**: ao lado do Adicionar ela mostra só o ícone, a % e o ETA (o nome some abaixo de 240px de largura), como a pílula do painel ("62% · 1 na fila").
+- **Adicionar só na Biblioteca** (celular): é a ação da tela inicial, como no painel. Nas outras telas, o pé só tem a barrinha.
+- ~~**Pílula estreita**: ao lado do Adicionar ela mostra só o ícone, a % e o ETA.~~ A pílula saiu do pé na #124 (aparecia como um bloco em branco no celular, item 6b da issue; a causa exata não foi reproduzida): o processamento virou um **ícone de aviso de 44px no cabeçalho da Biblioteca**, ao lado do ⓘ, só quando há job. Um **anel** em volta mostra o progresso da separação (cheio em verde quando pronta, em vermelho quando falhou) e o **selo** a quantidade de jobs (laranja trabalhando, vermelho falhou, verde pronta, seguindo o job em destaque). O nome do botão leva o estado ("Abrir processamento: Separando · 62% · ~40s"). Abre o mesmo sheet (`?jobs=1`). Fora da Biblioteca (Adicionar, música) não há ícone: a tela da música já acompanha.
+- **Barrinha no pé, Adicionar acima (#124)**: com música tocando, a barrinha ocupa o pé e o Adicionar sobe 72px (60 deitado), com a mesma transição da barrinha. Antes, a barrinha ficava acima do Adicionar e a lista parecia ter uma faixa inteira e um botão solto embaixo. O ✕ da barrinha continua (é o que solta o player e a notificação de mídia).
 - **Placeholder da busca**: "Buscar em N sessões ou colar link" (o painel diz "músicas"; o app ainda chama de sessão em toda parte). No PC: "Buscar artista ou título, ou colar link".
 - **Sem resultado**, a Biblioteca oferece "Buscar "q" no YouTube" (o painel não mostra esse estado).
 - **Toast depois de Separar** sem "Acompanhar": a tela da música já abre.
@@ -336,7 +337,7 @@ Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-paine
   - fila (`JobCard`, 36);
   - dock recolhido (36).
 - ~~**Mixer do PC com 44px**, e não os 72 do painel: o cabeçalho novo do PC é da #85.~~ 72px desde a #116.
-- **Fila e dock**: a capa entra no lugar do ✓ (pronta) e do ! (falhou) e do spinner do dock recolhido; o estado continua no texto e na cor. A pílula do celular mantém o ícone de estado, como no painel.
+- **Fila e dock**: a capa entra no lugar do ✓ (pronta) e do ! (falhou) e do spinner do dock recolhido; o estado continua no texto e na cor. O ícone do celular mostra o estado no anel e no selo.
 - **Sem capa** (vídeo sem thumb antes da separação terminar, música antiga sem capa): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
 - **Adicionar** continua com a thumb crua do YouTube (resultados da busca), e o **Media Session** (tela de bloqueio) também.
 - **Acender**: anima ~400 ms entre dois avisos de progresso (chegam a cada ~0,5 s); ao abrir uma tela, a capa já aparece no progresso atual, sem animar do zero.
@@ -434,7 +435,7 @@ Feitos na #84 (celular deitado, [ADR 0020](../decisions/0020-navegacao-bibliotec
 - **Pan da Mixagem deitada** abre a mesma gaveta `?pan=` (deitado, painel lateral com o slider), e não troca entre 5 valores a cada toque, como no painel. O botão tem 44px (40 no painel).
 - **Gerenciar presets**, que o painel não desenha deitado: a lista fica na coluna em pé; criar e editar usa as faixas verticais da Mixagem.
 - **Todas as gavetas** viram painel lateral (o painel só desenha o Todos), com ✕ no lugar da alça (o ✕ só existe deitado). O menu do ⋯ tem um fundo transparente que fecha e absorve o toque de fora.
-- **Barrinha e linha de pé** na largura da coluna em pé, e não à direita (cobririam a coluna).
+- **Barrinha e Adicionar** na largura da coluna em pé, e não à direita (cobririam a coluna).
 - **Teclas de preset deitadas** com as mini-barras de 24px ao lado do nome, numa linha (no painel, barras soltas em cima do nome).
 - **Régua dos Trechos** embaixo da onda (no painel, em cima), para não brigar com as etiquetas A e B; só leitura: tocar num trecho é pela lista, também pelo teclado. Um trecho colado no anterior (a menos de 3% da largura) fica sem número, para não se cobrirem; o ativo sempre tem. O mapa da música de em pé não aparece deitado.
 - **Lista dos Trechos** com as linhas do PC (52px, "Tocar em loop"); **Novo trecho** com 44px (40 no painel).

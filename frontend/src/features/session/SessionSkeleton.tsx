@@ -20,6 +20,7 @@ import { useCancelJob } from '../processing/hooks';
 import { useReprocessSession } from './hooks';
 import { SessionCover } from './SessionCover';
 import { DISCARD_PARAM, useActiveJob, useFailedStage, type SkeletonMode } from './skeleton';
+import fill from '../../ui/Fill.module.css';
 import styles from './SessionSkeleton.module.css';
 
 /** ⋯ (só "Editar artista e título" enquanto não há mixer), como o `acoes` do mixer A. */
@@ -36,7 +37,16 @@ const noop = () => undefined;
  * Nunca toca no player: o engine só nasce com o mixer. Deitado (#84), é uma tela só adaptada:
  * fica na coluna em pé da casca (AppLayout) e rola.
  */
-export function SessionSkeleton({ session, mode }: { session: Session; mode: SkeletonMode }) {
+export function SessionSkeleton({
+  session,
+  mode,
+  filling = false,
+}: {
+  session: Session;
+  mode: SkeletonMode;
+  /** A separação terminou com a tela aberta: os tracejados se preenchem (#68). */
+  filling?: boolean;
+}) {
   const goBack = useGoBack('/');
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
   const [edit, , closeEdit] = useUrlParam(EDIT_PARAM);
@@ -46,7 +56,10 @@ export function SessionSkeleton({ session, mode }: { session: Session; mode: Ske
   const failed = mode === 'failed';
 
   return (
-    <div className={cx(mixerStyles.screen, styles.screen)} aria-busy={mode !== 'failed'}>
+    <div
+      className={cx(mixerStyles.screen, styles.screen, filling && fill.filling)}
+      aria-busy={mode !== 'failed'}
+    >
       <div className={mixerStyles.top}>
         <Button
           variant="ghost"
@@ -69,7 +82,7 @@ export function SessionSkeleton({ session, mode }: { session: Session; mode: Ske
       <div className={mixerStyles.visorWrap}>
         <Frame tone={failed ? 'bad' : 'offset'} className={mixerStyles.visor}>
           <div className={mixerStyles.identity}>
-            <SessionCover session={session} size={44} />
+            <SessionCover session={session} size={44} doorTarget />
             <div className={mixerStyles.names}>
               <h1 className={mixerStyles.title}>{session.title}</h1>
               <p className={mixerStyles.meta}>
@@ -188,7 +201,7 @@ function ActiveActions({ session, mode }: { session: Session; mode: SkeletonMode
   const t = strings.session.skeleton;
   if (mode === 'preparing') {
     return (
-      <p role="status" className={styles.preparing}>
+      <p role="status" className={styles.preparing} data-fill>
         {t.preparing}
       </p>
     );

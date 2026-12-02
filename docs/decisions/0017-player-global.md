@@ -52,4 +52,6 @@ O `AudioEngine` nascia e morria com o mixer: sair para a Biblioteca ou o Descobr
 - `--z-dock` passou de 20 para 21 e `--z-player` é 20 (pílula/dock ficam acima da barrinha, como no design).
 - Não rode `prettier --write` em `frontend/src/api/` (arquivos gerados): reformata e o CI acusa drift do `gen:api`.
 
-**Pendente / para a fila (#45):** conferência no celular (retrato/paisagem, safe area, tela de bloqueio) e a animação de saída da barrinha; o botão "próxima" tem lugar reservado no design.
+**Pendente / para a fila (#45):** conferência no celular (retrato/paisagem, safe area, tela de bloqueio) ; o botão "próxima" tem lugar reservado no design.
+
+**Atualização (#68, [ADR 0024](0024-movimento.md)):** a barrinha sai animada ao fechar (`usePresence`), a capa viaja entre ela e o mixer por View Transition e uma faixa de luz varre o ícone enquanto toca.

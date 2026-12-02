@@ -41,7 +41,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
    - A barra lateral da Biblioteca entra **sem** a seção Repertórios, que chega com a #77.
    - O ▶ de prévia do Adicionar fica de fora até a #79.
    - Sub-issues (decididas em 2026-12-01, na #85), nesta ordem: **#114** Biblioteca do PC (topbar com o chip de versão sempre à vista, barra lateral com a barrinha no pé, tabela do painel, **8 por página** já com o `limit`/`offset` da API, dock e fila com "Escolher outro vídeo"; Artista ▾ fica com a #78); **#115** Adicionar em painel sobre a Biblioteca (↑↓, Enter, Esc); **#116** mixer do PC (cabeçalho com as 3 teclas, "Todos · N" e Salvar; transporte com moldura; régua com os trechos; atalhos P, T e L) com o **esqueleto do PC** no processando e na falha, no lugar do cartão da #69.
-8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar.
+8. **#68 Movimento**: a porta (usa o painel de LED da #80), a volta para a barrinha, gavetas, toque, cascata e Adicionar. Recorte (decidido em 2026-12-01, na issue, que foi reescrita): um PR só; tokens de curva e duração (sem mola) com guarda por teste; a porta numa camada própria (canvas 48×48 + keyframes, `GET /api/sessions/{id}/cover.json`), com tocar ou Esc para pular, só para música pronta fora do player; View Transitions do roteador nas trocas (Adicionar, barrinha ↔ mixer, volta para a barrinha); gavetas e barrinha com saída (`usePresence`); afundar 6px, tinta no ativo, cascata, luz na barrinha e os tracejados se preenchendo na virada ([ADR 0024](../decisions/0024-movimento.md)).
 9. **Fechamento**: ensaio no celular e no PC, checagem do design README, cores da bandeja (`installer/tray`) e do QR do instalador (`installer/qr.py`) no Impresso (pendência da #69), Handoff e merge do PR de release. Depois de instalar a release no PC, rodar uma vez `uv run python -m app.cli covers` para dar a capa em LED às músicas antigas (#80; ver `docs/operacao.md`).
 
 ## Fora do escopo (releases seguintes)
@@ -66,7 +66,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
   - [x] #114 Biblioteca do PC (topbar, barra lateral com a barrinha, tabela de 8 por página, dock e fila) — PR #117
   - [x] #115 Adicionar em painel sobre a Biblioteca (↑↓, Enter, Esc; a Biblioteca de onde se veio por trás) — PR #118
   - [x] #116 mixer do PC numa tela só (3 teclas, "Todos · N" e Salvar; transporte com moldura; régua com os trechos; P, T e L) e o esqueleto do PC no processando e na falha — PR #119
-- [ ] #68 movimento
+- [x] #68 movimento + ADR 0024 (tokens e guarda; porta em camada própria com pular; View Transitions no roteador; gavetas e barrinha com saída; afundar, tinta, cascata, luz e tracejados) — PR #120
 - [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai
 - [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro
 - [ ] PR de release mergeado

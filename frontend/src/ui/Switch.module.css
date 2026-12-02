@@ -28,7 +28,7 @@
   height: 26px;
   background: var(--paper);
   border: var(--stroke) solid var(--ink);
-  transition: background 120ms;
+  transition: background-color var(--dur-fill) var(--ease-out);
 }
 
 .on {
@@ -42,7 +42,7 @@
   width: 14px;
   height: 14px;
   background: var(--ink);
-  transition: transform 120ms;
+  transition: transform var(--dur-fill) var(--ease-out);
 }
 
 .on .thumb {

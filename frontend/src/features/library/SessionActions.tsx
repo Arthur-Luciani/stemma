@@ -3,6 +3,7 @@ import { isActiveState, sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Menu } from '../../ui/Menu';
+import { useDoorLink } from '../door/useDoorLink';
 import { useMenuItems, useReprocessWithToast, type SessionAct } from './actions';
 
 /**
@@ -11,10 +12,17 @@ import { useMenuItems, useReprocessWithToast, type SessionAct } from './actions'
  */
 export function PrimaryAction({ session }: { session: Session }) {
   const reprocess = useReprocessWithToast();
+  const doorLink = useDoorLink(session);
   const size = 'sm';
   if (session.state === 'ready')
     return (
-      <ButtonLink to={sessionPath(session.id)} variant="primary" size={size}>
+      <ButtonLink
+        to={sessionPath(session.id)}
+        viewTransition
+        variant="primary"
+        size={size}
+        {...doorLink}
+      >
         {strings.library.actions.openMixer}
       </ButtonLink>
     );
@@ -32,7 +40,7 @@ export function PrimaryAction({ session }: { session: Session }) {
       </Button>
     );
   return (
-    <ButtonLink to={sessionPath(session.id)} variant="secondary" size={size}>
+    <ButtonLink to={sessionPath(session.id)} viewTransition variant="secondary" size={size}>
       {isActiveState(session.state)
         ? strings.library.actions.follow
         : strings.library.actions.continue}

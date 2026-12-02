@@ -16,6 +16,7 @@ import { mixingPresets, usePresets } from '../mixer/presets';
 import { EDIT_PARAM, stemLabel } from '../mixer/views';
 import { JobStages } from '../processing/JobStages';
 import { useCancelJob } from '../processing/hooks';
+import fill from '../../ui/Fill.module.css';
 import styles from './DesktopSkeleton.module.css';
 import { useReprocessSession } from './hooks';
 import { SessionCover } from './SessionCover';
@@ -30,7 +31,16 @@ const noop = () => undefined;
  * Escolher outro vídeo (#82) e Descartar. `preparing`: pronta, enquanto o mix carrega (100%).
  * Nunca toca no player.
  */
-export function DesktopSkeleton({ session, mode }: { session: Session; mode: SkeletonMode }) {
+export function DesktopSkeleton({
+  session,
+  mode,
+  filling = false,
+}: {
+  session: Session;
+  mode: SkeletonMode;
+  /** A separação terminou com a tela aberta: os tracejados se preenchem (#68). */
+  filling?: boolean;
+}) {
   const goBack = useGoBack('/');
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
   const [discard, openDiscard, closeDiscard] = useUrlParam(DISCARD_PARAM);
@@ -38,7 +48,7 @@ export function DesktopSkeleton({ session, mode }: { session: Session; mode: Ske
   const failed = mode === 'failed';
 
   return (
-    <div className={mixerStyles.mixer} aria-busy={!failed}>
+    <div className={cx(mixerStyles.mixer, filling && fill.filling)} aria-busy={!failed}>
       <header className={mixerStyles.header}>
         <Button
           variant="ghost"
@@ -48,7 +58,7 @@ export function DesktopSkeleton({ session, mode }: { session: Session; mode: Ske
           className={mixerStyles.back}
           onClick={goBack}
         />
-        <SessionCover session={session} size={72} />
+        <SessionCover session={session} size={72} doorTarget />
         <div className={mixerStyles.identity}>
           <div className={mixerStyles.titleRow}>
             <h1 className={mixerStyles.title}>{session.title}</h1>
@@ -95,6 +105,7 @@ export function DesktopSkeleton({ session, mode }: { session: Session; mode: Ske
               <section
                 key={stem}
                 className={cx(mixerStyles.lane, styles.lane)}
+                data-fill="inside"
                 aria-label={stemLabel(stem)}
               >
                 <div className={cx(mixerStyles.laneHeader, styles.laneHeader)}>

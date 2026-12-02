@@ -1,0 +1,8 @@
+/* O ícone de LED da música do player: no cabeçalho do mixer (onde a porta pousa) e na barrinha.
+   Nas trocas barrinha ↔ mixer e na volta, os dois têm o mesmo nome e a View Transition faz a
+   capa viajar entre eles (ADR 0024). Fora delas, sem nome: nada flutua por cima das telas. */
+:global(html[data-vt='bar-open']) .target,
+:global(html[data-vt='bar-close']) .target,
+:global(html[data-vt='return']) .target {
+  view-transition-name: player-cover;
+}

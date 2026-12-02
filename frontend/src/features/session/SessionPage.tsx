@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 
 import type { Session } from '../../api/types';
@@ -7,6 +7,7 @@ import { errorMessage } from '../../app/useErrorToast';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { ErrorState } from '../../ui/EmptyState';
+import { durationMs } from '../../ui/motion';
 import { SkeletonList } from '../../ui/Skeleton';
 import { TextField } from '../../ui/TextField';
 import { useIsDesktop } from '../../ui/useMediaQuery';
@@ -19,6 +20,9 @@ import { SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
 import { DesktopSkeleton } from './DesktopSkeleton';
 import { SessionSkeleton } from './SessionSkeleton';
+
+/** Folga depois da tinta, para o preenchido ficar um instante à vista. */
+const FILL_HOLD_MS = 160;
 
 /** Rascunho: confere a identidade e manda separar ("Continuar" da biblioteca). */
 function DraftPanel({ session }: { session: Session }) {
@@ -85,6 +89,26 @@ export function SessionPage() {
   const { id = '' } = useParams();
   const { query, session, notFound } = useOpenedSession(id);
   const isDesktop = useIsDesktop();
+  // A separação terminou com a tela aberta: os tracejados se preenchem no lugar (#68). Abrir
+  // uma música já pronta não anima.
+  const [watched, setWatched] = useState<string | null>(null);
+  const working = session && session.state !== 'ready' && session.state !== 'draft';
+  if (working && watched !== session.id) setWatched(session.id);
+  // O esqueleto fica à vista o tempo da tinta entrar; só então o mixer assume no lugar.
+  const filling = session?.state === 'ready' && watched === session.id;
+  const [filled, setFilled] = useState<string | null>(null);
+  useEffect(() => {
+    if (!filling || filled === id) return;
+    const timer = window.setTimeout(
+      () => {
+        setFilled(id);
+      },
+      durationMs('--dur-fill') + FILL_HOLD_MS,
+    );
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [filling, filled, id]);
 
   if (notFound) return <NotFound />;
   if (query.isPending) {
@@ -112,11 +136,12 @@ export function SessionPage() {
 
   if (session.state === 'ready') {
     const fallback = isDesktop ? (
-      <DesktopSkeleton session={session} mode="preparing" />
+      <DesktopSkeleton session={session} mode="preparing" filling={filling} />
     ) : (
-      <SessionSkeleton session={session} mode="preparing" />
+      <SessionSkeleton session={session} mode="preparing" filling={filling} />
     );
     // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
+    if (filling && filled !== session.id) return fallback;
     return <MixerScreen key={session.id} session={session} fallback={fallback} />;
   }
   if (session.state === 'draft') {

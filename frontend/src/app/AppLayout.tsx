@@ -1,6 +1,7 @@
 import { Outlet, useMatch, useMatches } from 'react-router';
 
 import { AboutDialog } from '../features/about/AboutDialog';
+import { DoorLayer } from '../features/door/DoorLayer';
 import { MiniPlayer } from '../features/player/MiniPlayer';
 import { usePlayerSnapshot } from '../features/player/hooks';
 import { ProcessingDock } from '../features/processing/ProcessingDock';
@@ -61,6 +62,7 @@ export function AppLayout() {
         )}
         <MiniPlayer hidden={inMixer} />
         <AboutDialog />
+        <DoorLayer />
       </ToastProvider>
     </div>
   );

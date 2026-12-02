@@ -139,6 +139,7 @@ function DoneCard({ job, replaceOnNavigate }: JobCardProps) {
         variant="primary"
         size="sm"
         to={sessionPath(job.session_id)}
+        viewTransition
         replace={replaceOnNavigate}
         onClick={() => {
           discard.mutate(job.id);

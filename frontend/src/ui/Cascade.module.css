@@ -1,0 +1,14 @@
+/* Cascata (#68, painel "Lista"): as linhas entram uma depois da outra ao abrir, paginar e
+   filtrar. O `--i` (posição, até 8) vem de `cascadeStyle`; quem usa dá à lista uma `key` que
+   muda só nesses casos, para um refetch não animar de novo. */
+.item {
+  animation: cascade var(--dur-cascade) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--cascade-step));
+}
+
+@keyframes cascade {
+  from {
+    opacity: 0;
+    transform: translateY(calc(8px * var(--motion)));
+  }
+}

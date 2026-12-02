@@ -89,4 +89,4 @@ Num PWA não dá para travar a orientação por tela. Então, deitado (`LANDSCAP
 - O token `--bottomnav-height` sai e entram `--foot-row-height` e `--foot-gap`. O `--z-nav` fica só para a topbar.
 - O `ToastProvider` passa para dentro da casca do `AppLayout`, para herdar os offsets da linha e da barrinha.
 - "Continuar de onde parou" sai: a Biblioteca, que já ordena por mais recentes, é a tela inicial.
-- A animação de subir e descer do Adicionar e a porta são da #68. A barra lateral e o Adicionar em painel no PC são da #85.
+- ~~A animação de subir e descer do Adicionar e a porta são da #68.~~ Vieram com a #68 ([ADR 0024](0024-movimento.md)). A barra lateral e o Adicionar em painel no PC são da #85.

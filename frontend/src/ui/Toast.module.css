@@ -26,7 +26,7 @@
   background: var(--paper);
   color: var(--ink);
   border: var(--stroke) solid var(--ink);
-  animation: enter 180ms ease-out;
+  animation: enter var(--dur-toast) var(--ease-out);
 }
 
 .message {
@@ -81,7 +81,7 @@
 
 @keyframes enter {
   from {
-    transform: translateY(8px);
+    transform: translateY(calc(8px * var(--motion)));
     opacity: 0;
   }
 }
@@ -92,11 +92,5 @@
     right: auto;
     bottom: var(--space-5);
     align-items: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toast {
-    animation: none;
   }
 }

@@ -139,6 +139,7 @@ function Done({ job }: { job: Job }) {
         variant="primary"
         size="sm"
         to={sessionPath(job.session_id)}
+        viewTransition
         onClick={() => {
           discard.mutate(job.id);
         }}

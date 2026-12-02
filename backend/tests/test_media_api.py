@@ -1,3 +1,4 @@
+import base64
 import uuid
 
 from fastapi.testclient import TestClient
@@ -56,5 +57,29 @@ def test_stem_invalido_e_sessao_inexistente(pipeline_client: TestClient) -> None
     missing = pipeline_client.get(f"/api/sessions/{uuid.uuid4()}/stems/vocals.mp3")
 
     assert invalid.status_code == 422
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "session_not_found"
+
+
+def test_serve_painel_da_capa(pipeline_client: TestClient) -> None:
+    session = ready_session(pipeline_client)
+
+    response = pipeline_client.get(f"/api/sessions/{session['id']}/cover.json")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+    body = response.json()
+    assert (body["cols"], body["rows"]) == (60, 34)  # thumb larga
+    assert len(base64.b64decode(body["rgb"])) == 60 * 34 * 3
+
+
+def test_painel_da_capa_inexistente(pipeline_client: TestClient) -> None:
+    session = create_session(pipeline_client)
+
+    no_cover = pipeline_client.get(f"/api/sessions/{session['id']}/cover.json")
+    missing = pipeline_client.get(f"/api/sessions/{uuid.uuid4()}/cover.json")
+
+    assert no_cover.status_code == 404
+    assert no_cover.json()["error"]["code"] == "cover_not_found"
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "session_not_found"

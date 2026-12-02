@@ -10,11 +10,16 @@
   background: var(--bg);
   border-top: var(--stroke) solid var(--ink);
   padding: 10px var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
-  animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: rise var(--dur-sheet-in) var(--ease-out);
 }
 
 .tall {
   height: 88dvh;
+}
+
+/* Gaveta (painel "Gavetas"): sobe com corte seco e desce mais rápido, com o véu junto. */
+[data-state='closing'] .panel {
+  animation: sink var(--dur-sheet-out) var(--ease-in) both;
 }
 
 .handle {
@@ -83,6 +88,11 @@
     animation-name: slide;
   }
 
+  [data-state='closing'] .panel,
+  [data-state='closing'] .tall {
+    animation-name: slide-out;
+  }
+
   .handle {
     display: none;
   }
@@ -109,20 +119,31 @@
   }
 }
 
-@keyframes slide {
-  from {
-    transform: translateX(100%);
-  }
-}
-
+/* Com "reduzir movimento" (`--motion: 0`) o deslocamento some e fica só o fade. */
 @keyframes rise {
   from {
-    transform: translateY(100%);
+    transform: translateY(calc(100% * var(--motion)));
+    opacity: calc(1 - var(--motion));
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    animation: none;
+@keyframes sink {
+  to {
+    transform: translateY(calc(100% * var(--motion)));
+    opacity: calc(1 - var(--motion));
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(calc(100% * var(--motion)));
+    opacity: calc(1 - var(--motion));
+  }
+}
+
+@keyframes slide-out {
+  to {
+    transform: translateX(calc(100% * var(--motion)));
+    opacity: calc(1 - var(--motion));
   }
 }

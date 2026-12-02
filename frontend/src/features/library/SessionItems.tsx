@@ -5,7 +5,10 @@ import { formatDuration, formatShortDate } from '../../lib/format';
 import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { cascadeItem, cascadeStyle } from '../../ui/cascade';
+import { cx } from '../../ui/cx';
 import { StatusChip } from '../../ui/StatusChip';
+import { useDoorLink } from '../door/useDoorLink';
 import { SessionCover } from '../session/SessionCover';
 import type { SessionAct } from './actions';
 import { PrimaryAction, SessionMenu } from './SessionActions';
@@ -14,6 +17,8 @@ import styles from './SessionItems.module.css';
 interface ItemProps {
   session: Session;
   position?: number;
+  /** Posição na página, para a cascata de entrada (#68). */
+  index?: number;
   open: (act: SessionAct, session: Session) => void;
 }
 
@@ -24,16 +29,18 @@ interface ItemProps {
 export function SessionRow({
   session,
   position,
+  index = 0,
   playing = false,
   open,
 }: ItemProps & { playing?: boolean }) {
+  const doorLink = useDoorLink(session);
   return (
-    <tr className={styles.row}>
+    <tr className={cx(styles.row, cascadeItem)} style={cascadeStyle(index)} data-door-row>
       <td className={styles.coverCell}>
         <SessionCover session={session} size={44} />
       </td>
       <td className={styles.song}>
-        <Link to={sessionPath(session.id)} className={styles.songLink}>
+        <Link to={sessionPath(session.id)} viewTransition className={styles.songLink} {...doorLink}>
           <span className={styles.songTitle}>{session.title}</span>
           <span className={styles.songArtist}>{session.artist}</span>
         </Link>
@@ -61,10 +68,11 @@ export function SessionRow({
 }
 
 /** Linha do celular: capa, título, artista · código · data, estado (se não pronta) e ⋯. */
-export function SessionCard({ session, position, open }: ItemProps) {
+export function SessionCard({ session, position, index = 0, open }: ItemProps) {
+  const doorLink = useDoorLink(session);
   return (
-    <li className={styles.card}>
-      <Link to={sessionPath(session.id)} className={styles.cardLink}>
+    <li className={cx(styles.card, cascadeItem)} style={cascadeStyle(index)} data-door-row>
+      <Link to={sessionPath(session.id)} viewTransition className={styles.cardLink} {...doorLink}>
         <SessionCover session={session} size={44} className={styles.cardCover} />
         <span className={styles.cardText}>
           <span className={styles.cardTitle}>{session.title}</span>

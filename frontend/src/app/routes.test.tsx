@@ -96,7 +96,9 @@ describe('rotas e layout', () => {
       ),
     );
     renderApp(`/sessions/${session.id}`);
-    expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+    // Espera o mixer de verdade: o esqueleto também tem o título e é trocado por ele.
+    expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Do It' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Adicionar' })).not.toBeInTheDocument();
     vi.restoreAllMocks();
   });

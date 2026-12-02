@@ -18,6 +18,7 @@ import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { useJobs } from '../processing/hooks';
 import { AboutLinks } from '../about/AboutEntry';
+import { ProcessingButton } from '../processing/ProcessingButton';
 import { usePlaybackState } from '../mixer/hooks';
 import { usePlayerSnapshot } from '../player/hooks';
 import { useMenuItems, type SessionAct } from './actions';
@@ -485,6 +486,7 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         <Logo />
         <h1 className={styles.visuallyHidden}>{strings.library.title}</h1>
         <span className={styles.about}>
+          <ProcessingButton />
           <AboutLinks />
         </span>
         {searchField}

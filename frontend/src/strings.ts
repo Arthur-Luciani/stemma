@@ -194,6 +194,7 @@ export const strings = {
     title: 'Processamento',
     gpu: 'GPU · 1 por vez',
     open: 'Abrir processamento',
+    openState: (state: string) => `Abrir processamento: ${state}`,
     expand: 'Expandir processamento',
     collapse: 'Recolher processamento',
     now: 'Agora',

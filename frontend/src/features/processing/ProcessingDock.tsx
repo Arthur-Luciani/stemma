@@ -4,9 +4,7 @@ import { formatEta } from '../../lib/format';
 import { displayName } from '../../lib/session';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/ProgressBar';
-import { Spinner } from '../../ui/Spinner';
 import { SessionCover } from '../session/SessionCover';
 import { useProcessingJobs } from './hooks';
 import styles from './ProcessingDock.module.css';
@@ -29,12 +27,6 @@ function writeExpanded(value: boolean): void {
   } catch {
     // Sem storage: só não lembra a preferência.
   }
-}
-
-export function SummaryIcon({ summary }: { summary: ProcessingSummary }) {
-  if (summary.active) return <Spinner size={18} />;
-  if (summary.job.state === 'failed') return <Icon name="error" size={20} className={styles.bad} />;
-  return <Icon name="check_circle" size={20} className={styles.good} />;
 }
 
 /** 1ª linha do dock recolhido: "Separando 62% · falta ~1 min", "Na fila", "Falhou"… */

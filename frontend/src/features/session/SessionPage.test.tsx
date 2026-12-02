@@ -97,7 +97,7 @@ describe('Tela da música (#92)', () => {
     expect(screen.queryByRole('button', { name: 'Trechos e loop' })).not.toBeInTheDocument();
     expect(screen.getByText(/Depois desta: Camel — Lady Fantasy\./)).toBeInTheDocument();
     // Sem linha de pé (tela cheia) e sem engine.
-    expect(screen.queryByRole('button', { name: 'Abrir processamento' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Abrir processamento/ })).not.toBeInTheDocument();
     expect(player.getSnapshot().sessionId).toBeNull();
     expect(audio.contexts).toHaveLength(0);
     expect(calls).not.toContain('mix');

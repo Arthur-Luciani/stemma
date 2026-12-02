@@ -59,16 +59,30 @@ interface RouterLike {
   ) => () => void;
 }
 
-/** Retângulo da barrinha, para a tela crescer dela (e encolher até ela) no `clip-path`. */
-function rememberBar(root: HTMLElement) {
-  const bar = document.querySelector('[data-player-bar]');
-  if (!bar) return;
-  const rect = bar.getBoundingClientRect();
-  const { innerWidth: w, innerHeight: h } = window;
-  root.style.setProperty(
-    '--vt-bar',
-    `${String(rect.top)}px ${String(w - rect.right)}px ${String(h - rect.bottom)}px ${String(rect.left)}px`,
-  );
+/** Até quantas entradas do histórico se lembra como se entrou (o ‹ desfaz a mesma troca). */
+const ENTERED_MAX = 50;
+
+/**
+ * Retângulo da barrinha, para a tela crescer dela (`bar-open`) e encolher até ela (`bar-close`)
+ * no `clip-path`. No mixer ela está escondida: o encolher usa o retângulo guardado, se a janela
+ * não mudou de tamanho (girou); senão, encolhe para a borda de baixo.
+ */
+function trackBar(root: HTMLElement) {
+  let size = '';
+  return (kind: TransitionKind) => {
+    const now = `${String(window.innerWidth)}x${String(window.innerHeight)}`;
+    if (kind === 'bar-open') {
+      const rect = document.querySelector('[data-player-bar]')?.getBoundingClientRect();
+      if (!rect) return;
+      size = now;
+      root.style.setProperty(
+        '--vt-bar',
+        `${String(rect.top)}px ${String(window.innerWidth - rect.right)}px ${String(window.innerHeight - rect.bottom)}px ${String(rect.left)}px`,
+      );
+    } else if (kind === 'bar-close' && size !== now) {
+      root.style.removeProperty('--vt-bar');
+    }
+  };
 }
 
 /**
@@ -81,6 +95,7 @@ export function installViewTransitions(router: RouterLike): () => void {
   let last = router.state.location;
   // Como se entrou em cada entrada do histórico (pela `key`), para o ‹ desfazer a troca.
   const entered = new Map<string, TransitionKind>();
+  const bar = trackBar(root);
   return router.subscribe((state, opts) => {
     const from = last;
     const to = state.location;
@@ -96,10 +111,12 @@ export function installViewTransitions(router: RouterLike): () => void {
       enteredBy: entered.get(from.key),
       pop: state.historyAction === 'POP',
     });
-    // Voltar descarta a entrada de onde se saiu: o mapa fica do tamanho do histórico.
-    if (state.historyAction === 'POP') entered.delete(from.key);
-    else entered.set(to.key, kind);
-    if (kind === 'bar-open') rememberBar(root);
+    if (state.historyAction !== 'POP') {
+      entered.set(to.key, kind);
+      // As mais antigas saem primeiro (o Map guarda a ordem de inserção).
+      if (entered.size > ENTERED_MAX) entered.delete(entered.keys().next().value ?? '');
+    }
+    bar(kind);
     root.dataset.vt = kind;
   });
 }

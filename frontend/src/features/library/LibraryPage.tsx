@@ -116,9 +116,9 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   const filter = parseFilter(params.get('f'));
   const sort = parseSort(params.get('sort'));
   const page = parsePage(params.get('p'));
-  // A lista entra em cascata ao abrir, paginar e filtrar; um refetch ou evento do /ws não muda
-  // a `key` e não anima de novo (#68).
-  const listKey = `${q}|${params.get('f') ?? ''}|${sort}|${String(page)}`;
+  // A lista entra em cascata ao abrir, paginar e filtrar; um refetch, um evento do /ws ou a
+  // busca enquanto se digita não mudam a `key` e não animam de novo (#68).
+  const listKey = `${params.get('f') ?? ''}|${sort}|${String(page)}`;
 
   const [draft, setDraft] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);

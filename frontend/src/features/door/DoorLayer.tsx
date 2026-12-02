@@ -22,7 +22,7 @@ import styles from './Door.module.css';
 import target from './DoorTarget.module.css';
 import { placeOn, stageFor } from './stage';
 
-const TARGET = `.${target.target ?? ''}`;
+const LANDING = `.${target.landing ?? ''}`;
 const PANEL = `.${styles.panel ?? ''}`;
 
 /** Folga além da duração antes de fechar à força. */
@@ -97,25 +97,34 @@ function Scene({ scene }: { scene: DoorScene }) {
     };
   }, [scene.phase]);
 
+  // Pular (toque ou Esc) parte de onde o painel está agora.
+  const skip = useCallback(() => {
+    const element = root.current?.querySelector<HTMLElement>(PANEL);
+    if (element) root.current?.style.setProperty('--cur', getComputedStyle(element).transform);
+    door.skip();
+  }, []);
+
   // Esc pula.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        door.skip();
+        skip();
       }
     };
     document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('keydown', onKey, true);
     };
-  }, []);
+  }, [skip]);
 
-  // Já na música: saiu dela (back no meio da porta), a porta fecha.
+  // Back no meio da porta: saiu da tela de origem para outra (antes de abrir) ou da música
+  // (depois), a porta fecha e não abre mais nada.
+  const [origin] = useState(location.pathname);
   const arrived = location.pathname === sessionPath(scene.session.id);
   const [reached, setReached] = useState(false);
   if (arrived && !reached) setReached(true);
-  const leftEarly = reached && !arrived;
+  const leftEarly = reached ? !arrived : !arrived && location.pathname !== origin;
   useEffect(() => {
     if (leftEarly) door.close();
   }, [leftEarly]);
@@ -128,7 +137,7 @@ function Scene({ scene }: { scene: DoorScene }) {
     let stable = 0;
     let last = '';
     const measure = () => {
-      const icon = document.querySelector(TARGET);
+      const icon = document.querySelector(LANDING);
       if (icon) {
         const rect = icon.getBoundingClientRect();
         const to = placeOn(stage.panel, rect);
@@ -138,7 +147,8 @@ function Scene({ scene }: { scene: DoorScene }) {
         element.style.setProperty('--bs', String(to.scale));
         stable = key === last ? stable + 1 : 0;
         last = key;
-        if (stable > 10) return;
+        // Só para depois de a música abrir por baixo: antes, o ícone ainda não é o dela.
+        if (stable > 10 && navigated.current) return;
       }
       frame = requestAnimationFrame(measure);
     };
@@ -163,13 +173,6 @@ function Scene({ scene }: { scene: DoorScene }) {
     '--by': `${String(from.y)}px`,
     '--bs': String(from.scale),
   } as CSSProperties;
-
-  const skip = () => {
-    const element = root.current?.querySelector<HTMLElement>(PANEL);
-    // O pulo parte de onde o painel está agora.
-    if (element) root.current?.style.setProperty('--cur', getComputedStyle(element).transform);
-    door.skip();
-  };
 
   return (
     <div

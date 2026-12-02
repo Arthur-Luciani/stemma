@@ -15,6 +15,7 @@ import { useToast } from '../../ui/toastContext';
 import { ArtistField } from '../add/ArtistField';
 import { QueueForecast } from '../add/IdentityForm';
 import { MixerScreen } from '../mixer/MixerScreen';
+import { useDismissReadyJob } from '../processing/hooks';
 import { usePatchSession, useProcessSession, useOpenedSession } from './hooks';
 import { SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
@@ -89,6 +90,8 @@ export function SessionPage() {
   const { id = '' } = useParams();
   const { query, session, notFound } = useOpenedSession(id);
   const isDesktop = useIsDesktop();
+  // Abrir a música pronta por qualquer caminho tira o card "Pronta" da fila (#124, 6a).
+  useDismissReadyJob(id, session?.state === 'ready');
   // A separação terminou com a tela aberta: os tracejados se preenchem no lugar (#68). Abrir
   // uma música já pronta não anima.
   const [watched, setWatched] = useState<string | null>(null);

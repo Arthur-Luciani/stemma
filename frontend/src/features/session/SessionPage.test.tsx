@@ -120,7 +120,7 @@ describe('Tela da música (#92)', () => {
 
   it('ao ficar pronta, a mesma tela vira o mixer, sem navegação, toque nem tocar sozinho', async () => {
     const session = makeSession({ state: 'separating', progress: 90, title: 'Basket Case' });
-    backend(session);
+    backend(session, [makeJob({ progress: 90 }, session)]);
     const { router } = renderApp(`/sessions/${session.id}`);
     expect(await screen.findByText('90%')).toBeInTheDocument();
     const entries = router.state.location.key;
@@ -142,6 +142,49 @@ describe('Tela da música (#92)', () => {
     });
     expect(audio.media.every((el) => el.paused)).toBe(true);
     expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+  });
+
+  it('pronta aberta por qualquer caminho: descarta o job "Pronta" dela, e só o dela (#124)', async () => {
+    const ready = makeSession({ state: 'ready', title: 'Basket Case' });
+    const done = makeJob({ state: 'done', stage: null, progress: 100 }, ready);
+    const other = makeJob({ state: 'done', stage: null, progress: 100 }, { title: 'Outra' });
+    const seen = makeJob({ state: 'done', stage: null, progress: 100, dismissed_at: 'x' }, ready);
+    const calls = backend(ready, [done, other, seen]);
+    const discarded: string[] = [];
+    server.use(
+      http.post('*/api/jobs/:id/discard', ({ params }) => {
+        discarded.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderApp(`/sessions/${ready.id}`);
+    expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(discarded).toEqual([done.id]);
+    });
+    expect(calls).toContain('mix');
+  });
+
+  it('pronta aberta com o job já descartado em outro aparelho: sem toast de erro', async () => {
+    const ready = makeSession({ state: 'ready', title: 'Basket Case' });
+    const done = makeJob({ state: 'done', stage: null, progress: 100 }, ready);
+    backend(ready, [done]);
+    let attempts = 0;
+    server.use(
+      http.post('*/api/jobs/:id/discard', () => {
+        attempts += 1;
+        return HttpResponse.json(
+          { error: { code: 'job_not_dismissable', message: 'Só dá para descartar.' } },
+          { status: 409 },
+        );
+      }),
+    );
+    renderApp(`/sessions/${ready.id}`);
+    expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(attempts).toBe(1);
+    });
+    expect(screen.queryByText('Só dá para descartar.')).not.toBeInTheDocument();
   });
 
   it('falhou: o esqueleto com "Falhou", o motivo e a etapa; Tentar de novo', async () => {

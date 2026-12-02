@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { cancelJob, discardJob, listJobs } from '../../api/endpoints';
 import type { Job } from '../../api/types';
@@ -86,4 +86,39 @@ export function useDiscardJob() {
     onError,
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.jobs }),
   });
+}
+
+/**
+ * Abriu uma música pronta por qualquer caminho (lista, barrinha, link): o job `done` dela, se
+ * ainda estiver na fila, já foi "visto" e sai (#124, 6a). Antes só o "Abrir mixer" da fila
+ * descartava. Silencioso: se outro aparelho descartou antes, o conflito não vira toast. O
+ * `jobs_changed` do `/ws` tira o card dos outros aparelhos.
+ */
+export function useDismissReadyJob(sessionId: string, ready: boolean): void {
+  const queryClient = useQueryClient();
+  const { data } = useJobs();
+  const tried = useRef(new Set<string>());
+  const pending = ready
+    ? data?.find(
+        (job) =>
+          job.kind === 'process' &&
+          job.session_id === sessionId &&
+          job.state === 'done' &&
+          job.dismissed_at === null,
+      )
+    : undefined;
+  const jobId = pending?.id;
+
+  useEffect(() => {
+    if (!jobId || tried.current.has(jobId)) return;
+    tried.current.add(jobId);
+    queryClient.setQueryData<Job[]>(queryKeys.jobs, (jobs) => jobs?.filter((j) => j.id !== jobId));
+    discardJob(jobId)
+      .catch(() => {
+        // Já descartado em outro aparelho (409) ou rede: o refetch abaixo mostra o estado real.
+      })
+      .finally(() => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
+      });
+  }, [jobId, queryClient]);
 }

@@ -10,7 +10,7 @@
  */
 import type { Stem } from '../api/types';
 import { STEMS } from '../audio/stems';
-import { resamplePeaks } from '../features/mixer/peaks';
+import { resamplePeaks } from '../audio/peaks';
 
 /** Vão entre os LEDs (px): o LED é quadrado e o resto é o fundo `--led-back`. */
 export const LED_GAP = 1;
@@ -62,20 +62,27 @@ export function ledHeight(rows: number, cell: number): number {
   return rows * (cell + LED_GAP) - LED_GAP + 2 * LED_PAD;
 }
 
-/** Retângulo de um LED em px de dispositivo, arredondado para o vão ficar sempre inteiro. */
+/**
+ * Retângulo de um LED em px de dispositivo. As posições saem do passo em px de CSS e são
+ * arredondadas uma a uma (com DPR fracionário, 1,5 ou 2,625, a grade continua do tamanho do
+ * canvas, sem cortar as últimas colunas); o vão entre dois LEDs nunca fica abaixo de 1 px.
+ */
 export function ledRect(
   layout: LedLayout,
   col: number,
   row: number,
   dpr: number,
 ): { x: number; y: number; size: number } {
-  const pitch = Math.max(2, Math.round((layout.cell + LED_GAP) * dpr));
-  const gap = Math.max(1, Math.round(LED_GAP * dpr));
-  return {
-    x: Math.round(layout.x0 * dpr) + col * pitch,
-    y: Math.round(layout.y0 * dpr) + row * pitch,
-    size: pitch - gap,
+  const pitch = layout.cell + LED_GAP;
+  const edge = (start: number) => {
+    const from = Math.round(start * dpr);
+    const next = Math.round((start + pitch) * dpr);
+    const to = Math.round((start + layout.cell) * dpr);
+    return { from, size: Math.max(1, Math.min(to - from, next - from - 1)) };
   };
+  const horizontal = edge(layout.x0 + col * pitch);
+  const vertical = edge(layout.y0 + row * pitch);
+  return { x: horizontal.from, y: vertical.from, size: Math.min(horizontal.size, vertical.size) };
 }
 
 // --- Forma: alturas e pilha --------------------------------------------------------------

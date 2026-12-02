@@ -39,7 +39,7 @@ interface LedWaveProps {
   /** Trecho do loop (s): o fundo das colunas dele é clareado. Precisa de `duration`. */
   loop?: LedLoop | null;
   duration?: number;
-  /** Linhas de LED; sem elas, a onda preenche a altura do elemento. */
+  /** Linhas de LED; sem elas, a onda preenche a altura do pai, que precisa ter altura definida. */
   rows?: number;
   /** Lado do LED em px (quadrado, com 1 px de vão). */
   cell?: number;
@@ -54,6 +54,11 @@ interface LedWaveProps {
  * transição do brilho (~150 ms) é um `requestAnimationFrame` curto fora do React, que para ao
  * chegar (com menos movimento, a troca é direta, ADR 0024). A forma nunca depende do brilho. O
  * cursor não é daqui: quem usa o desenha por cima, como no `MixWaveform`.
+ *
+ * O canvas fica fora do fluxo (absoluto dentro do `<span>`): o tamanho vem do CSS, nunca do
+ * buffer do canvas, então desenhar não muda a medida. `peaks` e `energy` são comparados por
+ * identidade: quem usa deve passar a mesma referência entre renders (dados do TanStack Query ou
+ * `useMemo`), senão o canvas refaz a forma a cada render.
  */
 export function LedWave({
   mode,
@@ -71,9 +76,8 @@ export function LedWave({
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef<Gains | null>(null);
   const reduced = useMediaQuery(REDUCED_MOTION_QUERY);
-  const goal = normalizeGains(brightness);
   // O objeto de brilho muda a cada render de quem usa; o que conta são os 4 números.
-  const goalKey = [goal.vocals, goal.drums, goal.bass, goal.other].join(',');
+  const { vocals, drums, bass, other } = normalizeGains(brightness);
   const loopA = loop?.a;
   const loopB = loop?.b;
 
@@ -81,7 +85,7 @@ export function LedWave({
     const el = canvas.current;
     const ctx = el?.getContext('2d');
     if (!el || !ctx) return;
-    const to = normalizeGains(brightness);
+    const to: Gains = { vocals, drums, bass, other };
     const palette = readPalette(getComputedStyle(el));
     const shape = { mode, peaks, energy, stem };
     const trecho = loopA === undefined || loopB === undefined ? null : { a: loopA, b: loopB };
@@ -132,12 +136,13 @@ export function LedWave({
       frame = requestAnimationFrame(step);
     }
 
-    // Só redesenha se o tamanho mudou (o primeiro aviso do observador é o tamanho de agora).
+    // Só redesenha se o tamanho (ou o DPR, no zoom) mudou: o primeiro aviso do observador é o de agora.
     let observer: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => {
         const rect = el.getBoundingClientRect();
-        if (rect.width === size.width && rect.height === size.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        if (rect.width === size.width && rect.height === size.height && dpr === size.dpr) return;
         prepared = prepare();
         paint(shown.current ?? to);
       });
@@ -147,19 +152,33 @@ export function LedWave({
       cancelAnimationFrame(frame);
       observer?.disconnect();
     };
-    // `brightness` entra por `goalKey` (valor), não pela identidade do objeto.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, peaks, energy, stem, goalKey, loopA, loopB, duration, rows, cell, reduced]);
+  }, [
+    mode,
+    peaks,
+    energy,
+    stem,
+    vocals,
+    drums,
+    bass,
+    other,
+    loopA,
+    loopB,
+    duration,
+    rows,
+    cell,
+    reduced,
+  ]);
 
   return (
-    <canvas
-      ref={canvas}
+    <span
       className={cx(styles.wave, className)}
       style={rows === undefined ? undefined : { height: `${String(ledHeight(rows, cell))}px` }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
       data-led-wave={mode}
-    />
+    >
+      <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+    </span>
   );
 }

@@ -7,7 +7,7 @@ import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import type { StemsMix } from './mixState';
 import styles from './MixWaveform.module.css';
-import { mixPeaks } from './peaks';
+import { mixPeaks } from '../../audio/peaks';
 import { useTimelineGesture } from './timeline';
 import { Waveform } from './Waveform';
 

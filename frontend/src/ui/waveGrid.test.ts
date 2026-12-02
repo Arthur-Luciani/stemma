@@ -80,6 +80,48 @@ describe('tamanho', () => {
   });
 });
 
+describe('grade em px de dispositivo (DPR fracionário)', () => {
+  it('nenhum LED passa do canvas e o vão nunca some, em qualquer DPR e largura', () => {
+    for (const dpr of [0.75, 1, 1.25, 1.5, 2, 2.25, 2.5, 2.625, 3]) {
+      for (const width of [100, 322, 360, 390, 1200]) {
+        const height = ledHeight(8, 6);
+        const layout = ledLayout(width, height, { cell: 6, rows: 8 });
+        const canvasW = Math.max(1, Math.round(width * dpr));
+        const canvasH = Math.max(1, Math.round(height * dpr));
+        for (let col = 0; col < layout.cols; col++) {
+          const rect = ledRect(layout, col, 0, dpr);
+          expect(rect.x + rect.size, `${String(dpr)}x ${String(width)}`).toBeLessThanOrEqual(
+            canvasW,
+          );
+          expect(rect.x).toBeGreaterThanOrEqual(0);
+          if (col > 0) {
+            const before = ledRect(layout, col - 1, 0, dpr);
+            expect(rect.x - (before.x + before.size)).toBeGreaterThanOrEqual(1);
+          }
+        }
+        for (let row = 0; row < layout.rows; row++) {
+          const rect = ledRect(layout, 0, row, dpr);
+          expect(rect.y + rect.size, `${String(dpr)}x linha ${String(row)}`).toBeLessThanOrEqual(
+            canvasH,
+          );
+          if (row > 0) {
+            const above = ledRect(layout, 0, row - 1, dpr);
+            expect(rect.y - (above.y + above.size)).toBeGreaterThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
+
+  it('o LED é quadrado', () => {
+    const layout = ledLayout(360, 60, { cell: 6 });
+    for (const dpr of [1, 1.5, 2.625]) {
+      const rect = ledRect(layout, 3, 2, dpr);
+      expect(rect.size).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('alturas', () => {
   it('a altura é a energia em LEDs, com pelo menos 1 acima do mínimo e 0 abaixo', () => {
     expect(levelHeight(1, 8)).toBe(8);

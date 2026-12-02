@@ -227,6 +227,18 @@ describe('LedWave', () => {
     expect(canvas.last()).toHaveLength(Math.floor(193 / 7) * ROWS);
   });
 
+  it('redesenha quando só o DPR muda (zoom do navegador), com o mesmo tamanho em CSS', () => {
+    const canvas = fakeCanvas();
+    const observer = fakeObserver();
+    vi.stubGlobal('devicePixelRatio', 2);
+    render(<LedWave mode="stack" peaks={PEAKS} />);
+    observer.resize(100, 60);
+    expect(canvas.frames).toHaveLength(1);
+    vi.stubGlobal('devicePixelRatio', 3);
+    observer.resize(100, 60);
+    expect(canvas.frames).toHaveLength(2);
+  });
+
   it('o loop clareia o fundo das colunas do trecho', () => {
     const canvas = fakeCanvas();
     render(<LedWave mode="stack" peaks={null} loop={{ a: 0, b: 5 }} duration={10} />);
@@ -296,18 +308,20 @@ describe('LedWave', () => {
   it('decorativa sem rótulo; com rótulo, vira imagem para o leitor de tela', () => {
     fakeCanvas();
     const { container, rerender } = render(<LedWave mode="stack" peaks={PEAKS} />);
-    const canvas = container.querySelector('canvas');
-    expect(canvas).toHaveAttribute('aria-hidden', 'true');
-    expect(canvas).not.toHaveAttribute('role');
+    const root = container.firstElementChild;
+    expect(root).toHaveAttribute('aria-hidden', 'true');
+    expect(root).not.toHaveAttribute('role');
     rerender(<LedWave mode="stack" peaks={PEAKS} label="Forma de onda da música" />);
-    expect(canvas).toHaveAttribute('role', 'img');
-    expect(canvas).toHaveAttribute('aria-label', 'Forma de onda da música');
-    expect(canvas).not.toHaveAttribute('aria-hidden');
+    expect(root).toHaveAttribute('role', 'img');
+    expect(root).toHaveAttribute('aria-label', 'Forma de onda da música');
+    expect(root).not.toHaveAttribute('aria-hidden');
   });
 
   it('com linhas fixas, a altura é a do painel', () => {
     fakeCanvas();
     const { container } = render(<LedWave mode="stack" peaks={PEAKS} rows={8} cell={6} />);
-    expect(container.querySelector('canvas')?.style.height).toBe(`${String(8 * 7 - 1 + 8)}px`);
+    expect((container.firstElementChild as HTMLElement).style.height).toBe(
+      `${String(8 * 7 - 1 + 8)}px`,
+    );
   });
 });

@@ -1,8 +1,10 @@
 """Busca da capa do álbum (ADR 0025) com um MusicBrainz falso: nada de rede."""
 
+import email.message
 import io
 import json
 import urllib.error
+import urllib.parse
 from collections.abc import Callable
 from typing import Any
 
@@ -99,6 +101,8 @@ def test_aceita_com_nota_alta_e_artista_batendo() -> None:
     assert result == AlbumSearch(
         RG,
         (
+            # A principal é a do disco no CAA; as edições vêm depois.
+            AlbumRelease(f"group:{RG}", "1986 · principal"),
             AlbumRelease("rel-1986", "1986 · GB"),
             AlbumRelease("rel-2007", "2007 · XE · remaster"),
         ),
@@ -157,29 +161,69 @@ def test_rede_fora_nao_levanta() -> None:
     assert covers(fetch).front("rel-1986") is None
 
 
-def test_503_tenta_mais_uma_vez() -> None:
+def _shed(retry_after: str | None = None) -> urllib.error.HTTPError:
+    """503 do MusicBrainz descartando carga na busca ("search-shed")."""
+    headers = email.message.Message()
+    if retry_after is not None:
+        headers["Retry-After"] = retry_after
+    return urllib.error.HTTPError("u", 503, "busy", headers, io.BytesIO())
+
+
+def test_503_tenta_de_novo_esperando_o_retry_after() -> None:
     calls = {"n": 0}
     waits: list[float] = []
 
-    def busy_once() -> None:
+    def busy_twice() -> None:
         calls["n"] += 1
         if calls["n"] == 1:
-            raise urllib.error.HTTPError("u", 503, "busy", {}, io.BytesIO())  # type: ignore[arg-type]
+            raise _shed("1")  # pede 1 s: espera o mínimo de 2 s
+        if calls["n"] == 2:
+            raise _shed("4")
 
-    fetch = FakeMusicBrainz([recording(100, "Genesis")], fail=busy_once)
+    fetch = FakeMusicBrainz([recording(100, "Genesis")], fail=busy_twice)
     album = AlbumCovers(fetch=fetch, limiter=NoWait(), sleep=waits.append)
 
     result = album.search("Genesis", "Invisible Touch")
 
     assert result is not None and result.found is not None
-    assert waits == [2.0]
+    assert waits == [2.0, 4.0]
 
 
-def test_503_duas_vezes_desiste() -> None:
+def test_503_sem_parar_desiste_depois_de_4_tentativas() -> None:
     def busy() -> None:
-        raise urllib.error.HTTPError("u", 503, "busy", {}, io.BytesIO())  # type: ignore[arg-type]
+        raise _shed("60")
 
-    assert covers(FakeMusicBrainz([], fail=busy)).search("Genesis", "X") is None
+    waits: list[float] = []
+    fetch = FakeMusicBrainz([], fail=busy)
+    album = AlbumCovers(fetch=fetch, limiter=NoWait(), sleep=waits.append)
+
+    assert album.search("Genesis", "X") is None
+    assert len(fetch.urls) == 4
+    assert waits == [5.0, 5.0, 5.0]  # o Retry-After longo é limitado
+
+
+def test_busca_filtra_album_oficial() -> None:
+    fetch = FakeMusicBrainz([recording(100, "Genesis")])
+
+    covers(fetch).search("Genesis", "Invisible Touch")
+
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(fetch.urls[0]).query)
+    assert query["query"] == [
+        'recording:"Invisible Touch" AND artist:"Genesis" AND primarytype:album AND status:official'
+    ]
+    assert query["limit"] == ["100"]
+
+
+def test_so_ao_vivo_ou_coletanea_nao_acha() -> None:
+    """Melhor a thumb que a capa de outro disco ("Roundabout" ao vivo em 2025)."""
+    fetch = FakeMusicBrainz(
+        [
+            recording(100, "Yes", group="rg-ao-vivo", **{"secondary-types": ["Live"]}),
+            recording(100, "Yes", group="rg-coletanea", **{"secondary-types": ["Compilation"]}),
+        ]
+    )
+
+    assert covers(fetch).search("Yes", "Roundabout") == NOT_FOUND
 
 
 def test_resposta_estranha_nao_levanta() -> None:
@@ -194,7 +238,23 @@ def test_front_pede_a_miniatura_de_250() -> None:
     fetch = FakeMusicBrainz([])
 
     assert covers(fetch).front("rel-1986") == b"jpeg"
-    assert fetch.urls == ["https://coverartarchive.org/release/rel-1986/front-250"]
+    assert covers(fetch).front(f"group:{RG}") == b"jpeg"
+    assert fetch.urls == [
+        "https://coverartarchive.org/release/rel-1986/front-250",
+        f"https://coverartarchive.org/release-group/{RG}/front-250",
+    ]
+
+
+def test_disco_sem_edicao_com_capa_nao_tem_capa() -> None:
+    fetch = FakeMusicBrainz([recording(100, "Genesis")])
+    original = dict(RELEASES)
+    RELEASES["releases"] = [{"id": "x", "cover-art-archive": {"front": False}}]
+    try:
+        result = covers(fetch).search("Genesis", "Invisible Touch")
+    finally:
+        RELEASES.update(original)
+
+    assert result == AlbumSearch(RG, ())
 
 
 def test_limitador_espaca_as_chamadas() -> None:

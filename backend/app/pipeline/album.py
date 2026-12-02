@@ -26,15 +26,23 @@ logger = logging.getLogger(__name__)
 
 USER_AGENT = f"Stemma/{__version__} ( app pessoal )"
 MIN_INTERVAL_S = 1.1
+# 503 do MusicBrainz: quase sempre o servidor de busca descartando carga ("search-shed",
+# `Retry-After: 1`), não o nosso limite. Tenta de novo algumas vezes, esperando o que ele pede.
 RETRY_AFTER_S = 2.0
+MAX_RETRY_AFTER_S = 5.0
+ATTEMPTS = 4
 REQUEST_TIMEOUT_S = 10.0
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_RELEASES = 6
-SEARCH_LIMIT = 10
+# Músicas conhecidas têm centenas de gravações (ao vivo, bootlegs): a busca já filtra álbum
+# oficial e traz bastante para o de estúdio mais antigo aparecer.
+SEARCH_LIMIT = 100
 # Release group de "álbum de estúdio": tipo Album, sem secundário (coletânea, ao vivo...).
 _ALBUM = "album"
 
 Fetch = Callable[[str, float], bytes]
+# `AlbumRelease.id` da capa principal do disco (a do release group no CAA).
+GROUP_PREFIX = "group:"
 
 
 class RateLimiter:
@@ -143,7 +151,10 @@ class AlbumCovers:
         """Álbum da música, com nota alta e artista batendo. `None` = não deu para buscar
         (rede, limite, resposta estranha): tente de novo outra hora."""
         try:
-            query = f'recording:"{_escape(title)}" AND artist:"{_escape(artist)}"'
+            query = (
+                f'recording:"{_escape(title)}" AND artist:"{_escape(artist)}"'
+                " AND primarytype:album AND status:official"
+            )
             data = self._musicbrainz(
                 "recording", {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
             )
@@ -152,22 +163,28 @@ class AlbumCovers:
                 logger.info("Capa do álbum: nada confiável para %s — %s", artist, title)
                 return NOT_FOUND
             releases = self._musicbrainz(
-                "release", {"release-group": group, "limit": "50", "fmt": "json"}
+                "release", {"release-group": group, "limit": "100", "fmt": "json"}
             )
-            return AlbumSearch(group, releases_with_front(releases))
+            editions = releases_with_front(releases)
+            if not editions:
+                return AlbumSearch(group, ())
+            # A automática é a capa que a comunidade escolheu para o disco no CAA; as edições
+            # (reedições, países, variações de encarte) ficam como "outras capas".
+            main = AlbumRelease(f"{GROUP_PREFIX}{group}", f"{editions[0].label[:4]} · principal")
+            return AlbumSearch(group, (main, *editions[: MAX_RELEASES - 1]))
         except (*_FETCH_ERRORS, KeyError, TypeError) as exc:
             logger.warning("Capa do álbum: busca no MusicBrainz falhou (%s)", exc)
             return None
 
     def _musicbrainz(self, entity: str, params: dict[str, str]) -> Any:
         url = f"{self.musicbrainz_url}/ws/2/{entity}?{urllib.parse.urlencode(params)}"
-        for attempt in (1, 2):
+        for attempt in range(1, ATTEMPTS + 1):
             self._limiter.wait()
             try:
                 return json.loads(self._fetch(url, self.timeout))
             except urllib.error.HTTPError as exc:
-                if exc.code == 503 and attempt == 1:
-                    self._sleep(RETRY_AFTER_S)
+                if exc.code == 503 and attempt < ATTEMPTS:
+                    self._sleep(_retry_after(exc))
                     continue
                 raise
         raise AssertionError("inalcançável")  # pragma: no cover
@@ -175,8 +192,13 @@ class AlbumCovers:
     # --- Cover Art Archive -------------------------------------------------------
 
     def front(self, release_id: str) -> bytes | None:
-        """Capa de 250 px do lançamento; `None` se não deu para baixar."""
-        url = f"{self.coverart_url}/release/{urllib.parse.quote(release_id)}/front-250"
+        """Capa de 250 px do lançamento (ou do disco, `group:<id>`); `None` se não deu."""
+        entity, mbid = (
+            ("release-group", release_id.removeprefix(GROUP_PREFIX))
+            if release_id.startswith(GROUP_PREFIX)
+            else ("release", release_id)
+        )
+        url = f"{self.coverart_url}/{entity}/{urllib.parse.quote(mbid)}/front-250"
         try:
             return self._fetch(url, self.timeout)
         except _FETCH_ERRORS as exc:
@@ -185,6 +207,14 @@ class AlbumCovers:
 
 
 # --- funções puras (testáveis sem rede) -------------------------------------------
+
+
+def _retry_after(exc: urllib.error.HTTPError) -> float:
+    try:
+        seconds = float(exc.headers.get("Retry-After") or RETRY_AFTER_S) if exc.headers else 0
+    except ValueError:
+        seconds = RETRY_AFTER_S
+    return min(MAX_RETRY_AFTER_S, max(RETRY_AFTER_S, seconds))
 
 
 def _escape(text: str) -> str:
@@ -213,7 +243,8 @@ def _is_studio_album(release: dict[str, Any]) -> bool:
 
 def pick_release_group(data: dict[str, Any], artist: str, min_score: int) -> str | None:
     """Release group do álbum da música entre as gravações com nota alta e artista batendo:
-    o álbum de estúdio oficial mais antigo; sem ele, o 1º lançamento da melhor gravação."""
+    o álbum de estúdio oficial mais antigo. Sem um (só ao vivo, coletânea, bootleg), nenhum:
+    melhor a thumb que a capa de outro disco."""
     accepted = [
         rec
         for rec in data.get("recordings") or []
@@ -222,14 +253,10 @@ def pick_release_group(data: dict[str, Any], artist: str, min_score: int) -> str
     ]
     releases = [rel for rec in accepted for rel in rec.get("releases") or []]
     studio = [rel for rel in releases if _is_studio_album(rel)]
-    if studio:
-        best = min(studio, key=lambda rel: str(rel.get("date") or "9999"))
-        return str(best["release-group"]["id"])
-    for rel in releases:
-        group = rel.get("release-group") or {}
-        if group.get("id"):
-            return str(group["id"])
-    return None
+    if not studio:
+        return None
+    best = min(studio, key=lambda rel: str(rel.get("date") or "9999"))
+    return str(best["release-group"]["id"])
 
 
 def release_label(release: dict[str, Any]) -> str:

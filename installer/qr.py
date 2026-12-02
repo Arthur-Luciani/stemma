@@ -17,9 +17,9 @@ import segno  # noqa: E402
 
 SCALE = 5  # pixels por módulo
 BORDER = 4  # zona de silêncio, em módulos (mínimo da norma)
-# Tokens --qr-dark (#121416) e --qr-light (#f4f2ee), em BGR como o BMP guarda.
-DARK = bytes((0x16, 0x14, 0x12))
-LIGHT = bytes((0xEE, 0xF2, 0xF4))
+# Tokens --qr-dark (#14130f) e --qr-light (#fffdf7) do Impresso, em BGR como o BMP guarda.
+DARK = bytes((0x0F, 0x13, 0x14))
+LIGHT = bytes((0xF7, 0xFD, 0xFF))
 
 
 def to_bmp(matrix: list[list[bool]], scale: int, border: int) -> bytes:

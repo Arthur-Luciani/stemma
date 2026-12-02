@@ -9,7 +9,7 @@ import {
   ledGray,
   litCount,
   litRanks,
-} from './ledCover';
+} from './ledGrid';
 import { solidCover } from '../test/fixtures';
 
 describe('decodeCover', () => {

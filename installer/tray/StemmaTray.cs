@@ -17,6 +17,7 @@ using System.ServiceProcess;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace Stemma
 {
@@ -53,20 +54,51 @@ namespace Stemma
         }
     }
 
-    /// <summary>Cores dos tokens do design (docs/design/README.md, tema escuro).</summary>
+    /// <summary>
+    /// Cores da direção Impresso (tokens de frontend/src/styles/tokens.css): papel creme e tinta
+    /// preta; no escuro, o negativo. O tema segue o dos aplicativos do Windows, como o
+    /// "Automático" do app, e é relido toda vez que o menu ou a janela do QR abrem.
+    /// </summary>
     internal static class Theme
     {
-        public static readonly Color BgBase = ColorTranslator.FromHtml("#121416");
-        public static readonly Color BgRaised = ColorTranslator.FromHtml("#2c323b");
-        public static readonly Color BgRaised2 = ColorTranslator.FromHtml("#3a414b");
-        public static readonly Color Line = ColorTranslator.FromHtml("#323840");
-        public static readonly Color TextStrong = ColorTranslator.FromHtml("#eceff3");
-        public static readonly Color TextBody = ColorTranslator.FromHtml("#c2c8d0");
-        public static readonly Color TextMuted = ColorTranslator.FromHtml("#9199a3");
-        public static readonly Color AccentText = ColorTranslator.FromHtml("#eec07a");
-        public static readonly Color Good = ColorTranslator.FromHtml("#5ba17a");
-        public static readonly Color Warn = ColorTranslator.FromHtml("#bc9050");
-        public static readonly Color QrLight = ColorTranslator.FromHtml("#f4f2ee");
+        public static bool Dark { get; private set; }
+
+        public static void Refresh()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object light = key == null ? null : key.GetValue("AppsUseLightTheme");
+                    Dark = light is int && (int)light == 0;
+                }
+            }
+            // Nada aqui pode derrubar o ícone: sem ler o registro, fica no claro.
+            catch (Exception) { Dark = false; }
+        }
+
+        private static Color Pick(string light, string dark)
+        {
+            return ColorTranslator.FromHtml(Dark ? dark : light);
+        }
+
+        /// <summary>Fundo (--bg).</summary>
+        public static Color Bg { get { return Pick("#f6f1e4", "#14130f"); } }
+        /// <summary>Papel (--paper): o menu.</summary>
+        public static Color Paper { get { return Pick("#fffdf7", "#1f1d18"); } }
+        /// <summary>Tinta (--ink): texto, bordas e o item escolhido (tinta cheia).</summary>
+        public static Color Ink { get { return Pick("#14130f", "#f3ecdc"); } }
+        /// <summary>Texto sobre tinta cheia (--on-ink = --bg).</summary>
+        public static Color OnInk { get { return Bg; } }
+        public static Color Muted { get { return Pick("#57524a", "#b3ac9e"); } }
+        /// <summary>Moldura deslocada (--offset, a cor da Bateria).</summary>
+        public static Color Offset { get { return Pick("#d0602f", "#e07a4f"); } }
+        public static Color Good { get { return Pick("#1b6b4f", "#7fd1ae"); } }
+        public static Color Warn { get { return Pick("#8a5a00", "#e2b878"); } }
+        /// <summary>QR: sempre escuro sobre claro (--qr-dark/--qr-light), nos dois temas.</summary>
+        public static readonly Color QrDark = ColorTranslator.FromHtml("#14130f");
+        public static readonly Color QrLight = ColorTranslator.FromHtml("#fffdf7");
 
         public static Font Ui(float size, FontStyle style)
         {
@@ -76,53 +108,64 @@ namespace Stemma
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-        /// <summary>Barra de título escura e cantos arredondados (Windows 11; ignorado nos anteriores).</summary>
-        public static void StyleWindow(IntPtr handle, bool dark, bool round)
+        /// <summary>Barra de título no tema e cantos retos, como o Impresso (Windows 11; ignorado nos anteriores).</summary>
+        public static void StyleWindow(IntPtr handle)
         {
             try
             {
-                int on = 1;
-                if (dark) DwmSetWindowAttribute(handle, 20, ref on, 4); // DWMWA_USE_IMMERSIVE_DARK_MODE
-                int corner = 2; // DWMWCP_ROUND
-                if (round) DwmSetWindowAttribute(handle, 33, ref corner, 4); // DWMWA_WINDOW_CORNER_PREFERENCE
+                int dark = Dark ? 1 : 0;
+                DwmSetWindowAttribute(handle, 20, ref dark, 4); // DWMWA_USE_IMMERSIVE_DARK_MODE
+                int corner = 1; // DWMWCP_DONOTROUND
+                DwmSetWindowAttribute(handle, 33, ref corner, 4); // DWMWA_WINDOW_CORNER_PREFERENCE
             }
             catch (DllNotFoundException) { }
             catch (EntryPointNotFoundException) { }
         }
     }
 
-    /// <summary>Menu no tema escuro do Stemma (no lugar do cinza padrão do WinForms).</summary>
-    internal sealed class DarkColors : ProfessionalColorTable
+    /// <summary>Menu no Impresso: papel, borda e divisórias de tinta; o item escolhido em tinta cheia.</summary>
+    internal sealed class ImpressoColors : ProfessionalColorTable
     {
-        public override Color ToolStripDropDownBackground { get { return Theme.BgRaised; } }
-        public override Color ImageMarginGradientBegin { get { return Theme.BgRaised; } }
-        public override Color ImageMarginGradientMiddle { get { return Theme.BgRaised; } }
-        public override Color ImageMarginGradientEnd { get { return Theme.BgRaised; } }
-        public override Color MenuBorder { get { return Theme.Line; } }
-        public override Color MenuItemBorder { get { return Theme.BgRaised2; } }
-        public override Color MenuItemSelected { get { return Theme.BgRaised2; } }
-        public override Color MenuItemSelectedGradientBegin { get { return Theme.BgRaised2; } }
-        public override Color MenuItemSelectedGradientEnd { get { return Theme.BgRaised2; } }
-        public override Color SeparatorDark { get { return Theme.Line; } }
-        public override Color SeparatorLight { get { return Theme.Line; } }
+        public override Color ToolStripDropDownBackground { get { return Theme.Paper; } }
+        public override Color ImageMarginGradientBegin { get { return Theme.Paper; } }
+        public override Color ImageMarginGradientMiddle { get { return Theme.Paper; } }
+        public override Color ImageMarginGradientEnd { get { return Theme.Paper; } }
+        public override Color MenuBorder { get { return Theme.Ink; } }
+        public override Color MenuItemBorder { get { return Theme.Ink; } }
+        public override Color MenuItemSelected { get { return Theme.Ink; } }
+        public override Color MenuItemSelectedGradientBegin { get { return Theme.Ink; } }
+        public override Color MenuItemSelectedGradientEnd { get { return Theme.Ink; } }
+        public override Color SeparatorDark { get { return Theme.Ink; } }
+        public override Color SeparatorLight { get { return Theme.Ink; } }
     }
 
-    internal sealed class DarkRenderer : ToolStripProfessionalRenderer
+    internal sealed class ImpressoRenderer : ToolStripProfessionalRenderer
     {
-        public DarkRenderer() : base(new DarkColors()) { RoundedEdges = false; }
+        public ImpressoRenderer() : base(new ImpressoColors()) { RoundedEdges = false; }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = !e.Item.Enabled ? Theme.TextMuted : Theme.TextStrong;
+            if (!e.Item.Enabled) e.TextColor = Theme.Muted;
+            else e.TextColor = e.Item.Selected || e.Item.Pressed ? Theme.OnInk : Theme.Ink;
             base.OnRenderItemText(e);
         }
 
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
             int y = e.Item.Height / 2;
-            using (var pen = new Pen(Theme.Line))
+            using (var pen = new Pen(Theme.Ink, 2))
             {
                 e.Graphics.DrawLine(pen, 8, y, e.Item.Width - 8, y);
+            }
+        }
+
+        /// <summary>Borda de tinta de 3px, cantos retos.</summary>
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            using (var pen = new Pen(Theme.Ink, 3))
+            {
+                pen.Alignment = PenAlignment.Inset;
+                e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
             }
         }
     }
@@ -145,6 +188,7 @@ namespace Stemma
 
         public TrayContext(string root, string serviceId)
         {
+            Theme.Refresh();
             this.root = root;
             this.serviceId = serviceId;
             setupDir = Path.Combine(root, "setup");
@@ -158,7 +202,7 @@ namespace Stemma
 
             menu = new ContextMenuStrip
             {
-                Renderer = new DarkRenderer(),
+                Renderer = new ImpressoRenderer(),
                 ShowImageMargin = true,
                 Font = Theme.Ui(10f, FontStyle.Regular),
                 Padding = new Padding(4, 6, 4, 6)
@@ -172,7 +216,15 @@ namespace Stemma
             }
             open.Font = Theme.Ui(10f, FontStyle.Bold);
             header.Font = Theme.Ui(9f, FontStyle.Regular);
-            menu.HandleCreated += delegate { Theme.StyleWindow(menu.Handle, true, true); };
+            menu.HandleCreated += delegate { Theme.StyleWindow(menu.Handle); };
+            // O tema do Windows pode ter mudado desde a última vez: relê ao abrir.
+            menu.Opening += delegate
+            {
+                Theme.Refresh();
+                if (menu.IsHandleCreated) Theme.StyleWindow(menu.Handle);
+                // Redesenha o ponto de estado nas cores do tema atual.
+                Refresh();
+            };
 
             icon = new NotifyIcon
             {
@@ -217,7 +269,7 @@ namespace Stemma
             {
                 running = false;
                 text = "não instalado";
-                dot = Theme.TextMuted;
+                dot = Theme.Muted;
             }
             else if (status == "Running" && version != null)
             {
@@ -235,7 +287,7 @@ namespace Stemma
             {
                 running = false;
                 text = status == "StopPending" ? "parando…" : "parado";
-                dot = Theme.TextMuted;
+                dot = Theme.Muted;
             }
             string state = text + dot.ToArgb();
             if (state == lastState) return;
@@ -340,10 +392,16 @@ namespace Stemma
 
         internal void ShowQr()
         {
+            Theme.Refresh();
             if (qrForm != null && !qrForm.IsDisposed)
             {
-                qrForm.Activate();
-                return;
+                // Aberta noutro tema: recria nas cores de agora.
+                if (((QrForm)qrForm).Dark == Theme.Dark)
+                {
+                    qrForm.Activate();
+                    return;
+                }
+                qrForm.Close();
             }
             qrForm = new QrForm(ReadUrl(root), Path.Combine(setupDir, "qr.bmp"), iconOn);
             qrForm.Show();
@@ -413,20 +471,25 @@ namespace Stemma
         }
     }
 
-    /// <summary>"Abrir no celular": QR do endereço do Tailscale no tema escuro do Stemma.</summary>
+    /// <summary>"Abrir no celular": QR do endereço do Tailscale, no Impresso e no tema do Windows.</summary>
     internal sealed class QrForm : Form
     {
+        /// <summary>O tema com que a janela foi aberta.</summary>
+        public readonly bool Dark;
+
         public QrForm(string url, string qrPath, Icon appIcon)
         {
             bool https = url.StartsWith("https://");
+            Theme.Refresh();
+            Dark = Theme.Dark;
             Text = "Abrir no celular";
             Icon = appIcon;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Theme.BgBase;
-            ForeColor = Theme.TextBody;
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Ink;
             Font = Theme.Ui(10f, FontStyle.Regular);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
@@ -439,15 +502,16 @@ namespace Stemma
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 WrapContents = false,
-                BackColor = Theme.BgBase,
+                BackColor = Theme.Bg,
                 Padding = new Padding(24, 20, 24, 24)
             };
             var title = new Label
             {
                 AutoSize = true,
                 Text = "Abrir no celular",
-                Font = Theme.Ui(14f, FontStyle.Bold),
-                ForeColor = Theme.TextStrong,
+                // Título em negrito itálico, como os do app; o resto reto.
+                Font = Theme.Ui(15f, FontStyle.Bold | FontStyle.Italic),
+                ForeColor = Theme.Ink,
                 Margin = new Padding(0, 0, 0, 8)
             };
             var hint = new Label
@@ -470,10 +534,10 @@ namespace Stemma
                 AutoSize = true,
                 Text = url,
                 Font = new Font("Consolas", 10f, FontStyle.Regular, GraphicsUnit.Point),
-                LinkColor = Theme.AccentText,
-                ActiveLinkColor = Theme.TextStrong,
-                VisitedLinkColor = Theme.AccentText,
-                LinkBehavior = LinkBehavior.HoverUnderline
+                LinkColor = Theme.Ink,
+                ActiveLinkColor = Theme.Ink,
+                VisitedLinkColor = Theme.Ink,
+                LinkBehavior = LinkBehavior.AlwaysUnderline
             };
             link.LinkClicked += delegate { TrayContext.OpenUrl(url); };
             layout.Controls.Add(link);
@@ -483,56 +547,58 @@ namespace Stemma
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            Theme.StyleWindow(Handle, true, false);
+            Theme.StyleWindow(Handle);
         }
     }
 
-    /// <summary>QR ampliado sem borrar (vizinho mais próximo), num cartão claro com cantos arredondados.</summary>
+    /// <summary>
+    /// QR ampliado sem borrar (vizinho mais próximo), num cartão claro com borda de tinta e a
+    /// moldura deslocada do Impresso (o elemento principal da janela); cantos retos.
+    /// </summary>
     internal sealed class QrView : Control
     {
+        private const int Stroke = 3;
+        private const int Shift = 6;
         private readonly Image image;
 
         public QrView(Image image)
         {
             this.image = image;
-            Size = new Size(260, 260);
+            Size = new Size(260 + Shift, 260 + Shift);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            BackColor = Theme.BgBase;
+            BackColor = Theme.Bg;
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var path = Rounded(new Rectangle(0, 0, Width - 1, Height - 1), 12))
-            using (var brush = new SolidBrush(Theme.QrLight))
-            {
-                g.FillPath(brush, path);
-            }
             g.SmoothingMode = SmoothingMode.None;
+            // Borda e moldura acompanham a escala do DPI, como o resto da janela.
+            float scale = Math.Min(Width, Height) / (float)(260 + Shift);
+            int shift = Math.Max(1, (int)Math.Round(Shift * scale));
+            int stroke = Math.Max(1, (int)Math.Round(Stroke * scale));
+            int side = Math.Min(Width, Height) - shift;
+            var card = new Rectangle(0, 0, side, side);
+            // O cartão do QR é igual nos dois temas: tinta escura sobre papel claro.
+            using (var frame = new SolidBrush(Theme.Offset))
+            using (var paper = new SolidBrush(Theme.QrLight))
+            using (var ink = new SolidBrush(Theme.QrDark))
+            {
+                g.FillRectangle(frame, shift, shift, side, side);
+                g.FillRectangle(ink, card);
+                g.FillRectangle(paper, Rectangle.Inflate(card, -stroke, -stroke));
+            }
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
-            int pad = Width / 20;
-            g.DrawImage(image, new Rectangle(pad, pad, Width - 2 * pad, Height - 2 * pad));
+            int pad = side / 20;
+            g.DrawImage(image, new Rectangle(pad, pad, side - 2 * pad, side - 2 * pad));
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing) image.Dispose();
             base.Dispose(disposing);
-        }
-
-        private static GraphicsPath Rounded(Rectangle r, int radius)
-        {
-            var path = new GraphicsPath();
-            int d = radius * 2;
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
         }
     }
 }

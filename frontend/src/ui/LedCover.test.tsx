@@ -4,7 +4,7 @@ import { coverProps } from '../lib/session';
 import { setReducedMotion } from '../test/media';
 import { solidCover } from '../test/fixtures';
 import { LedCover, LIGHT_UP_MS } from './LedCover';
-import { ledColor } from './ledCover';
+import { ledColor } from './ledGrid';
 
 const COVER = solidCover(200, 30, 40);
 const COLOR = `rgb(${ledColor(200, 30, 40).map(Math.round).join(',')})`;

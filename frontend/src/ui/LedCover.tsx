@@ -9,7 +9,7 @@ import {
   litCount,
   litRanks,
   type LedMode,
-} from './ledCover';
+} from './ledGrid';
 import styles from './LedCover.module.css';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from './useMediaQuery';
 

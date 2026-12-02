@@ -164,22 +164,31 @@ class JobContext:
                 "stage_started_at": now,
                 "stage_durations": durations,
                 "progress": 0.0,
+                "stems_done": 0,
             },
             session={"state": stage, "progress": 0.0},
         )
         self._last_progress_at = 0.0
 
-    def progress(self, percent: float) -> None:
-        """Progresso da etapa atual, 0–100. Gravações são espaçadas; 100 sempre grava."""
+    def progress(self, percent: float, *, stems_done: int | None = None) -> None:
+        """Progresso da etapa atual, 0–100. Gravações são espaçadas; 100 sempre grava.
+
+        `stems_done` (0–4) é quantos stems já foram gravados (ADR 0026): nunca é pulado pelo
+        espaçamento, e vai na mesma gravação do progresso (um evento só)."""
         self.check_cancelled()
         percent = min(max(percent, 0.0), 100.0)
         now = time.monotonic()
-        if percent < 100 and now - self._last_progress_at < PROGRESS_INTERVAL_S:
+        if (
+            percent < 100
+            and stems_done is None
+            and now - self._last_progress_at < PROGRESS_INTERVAL_S
+        ):
             return
         self._last_progress_at = now
-        self._write(
-            {"progress": percent}, session={"progress": percent}, export={"progress": percent}
-        )
+        values: dict[str, Any] = {"progress": percent}
+        if stems_done is not None:
+            values["stems_done"] = stems_done
+        self._write(values, session={"progress": percent}, export={"progress": percent})
 
     def save(
         self, *, session: dict[str, Any] | None = None, export: dict[str, Any] | None = None
@@ -364,6 +373,7 @@ class JobRunner:
                     stage_started_at=now,
                     stage_durations=None,
                     progress=0.0,
+                    stems_done=0,
                     error_code=None,
                     error_message=None,
                 )
@@ -546,6 +556,7 @@ def _requeue(db: Session, job: JobModel, *, refund_attempt: bool = False) -> boo
             state=JobState.QUEUED,
             stage=None,
             progress=0.0,
+            stems_done=0,
             attempt=attempt,
             started_at=None,
             stage_started_at=None,

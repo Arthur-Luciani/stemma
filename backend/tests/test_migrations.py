@@ -529,3 +529,43 @@ def test_0010_capa_que_ja_existia_vem_da_thumb(settings: Settings) -> None:
     finally:
         engine.dispose()
     command.upgrade(config, "head")
+
+
+def test_0011_jobs_antigos_ficam_com_zero_stems_gravados(settings: Settings) -> None:
+    from alembic import command
+
+    from tests.conftest import alembic_config
+
+    config = alembic_config(settings.database_url)
+    command.upgrade(config, "0010")
+    sid = "00000000000000000000000000000001"
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (id, code, source_url, artist, title, artist_key,"
+                    " search_key, state, progress, created_at, updated_at) VALUES ("
+                    f"'{sid}', 'ST-001', 'https://youtu.be/a', 'Yes', 'Roundabout', 'yes',"
+                    " 'yes roundabout', 'ready', 100, '2026-12-01 00:00:00',"
+                    " '2026-12-01 00:00:00')"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO jobs (id, kind, session_id, state, progress, attempt,"
+                    " created_at, updated_at) VALUES ("
+                    f"'00000000000000000000000000000002', 'process', '{sid}', 'done', 100, 1,"
+                    " '2026-12-01 00:00:00', '2026-12-01 00:00:00')"
+                )
+            )
+        command.upgrade(config, "head")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT stems_done FROM jobs")).all() == [(0,)]
+        command.downgrade(config, "0010")
+        with engine.connect() as conn:
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(jobs)"))}
+            assert "stems_done" not in columns
+    finally:
+        engine.dispose()
+    command.upgrade(config, "head")

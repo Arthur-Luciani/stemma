@@ -52,6 +52,12 @@ class Storage:
         return f"{cls.session_dir(session_id)}/raw"
 
     @classmethod
+    def source_peaks(cls, session_id: uuid.UUID) -> str:
+        """Peaks do áudio baixado (ADR 0026), para a tela de espera. Mora em `raw/`: some junto
+        com o áudio, ao fim do processamento."""
+        return f"{cls.raw_dir(session_id)}/source.peaks.json"
+
+    @classmethod
     def work_dir(cls, session_id: uuid.UUID) -> str:
         """Saída temporária do Demucs (WAVs); apagada ao fim do processamento."""
         return f"{cls.session_dir(session_id)}/work"

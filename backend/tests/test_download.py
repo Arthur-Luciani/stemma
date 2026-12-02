@@ -11,6 +11,7 @@ from app.domain.errors import AppError
 from app.domain.text import guess_identity
 from app.pipeline.download import (
     YtDlpClient,
+    _DownloadProgress,
     error_lines,
     ffmpeg_location,
     find_downloaded,
@@ -181,7 +182,7 @@ def test_resultado_sem_titulo_ou_url_e_ignorado() -> None:
 # --- download ----------------------------------------------------------------
 
 
-# `python -m yt_dlp` falso: comportamento pelo env FAKE_YTDLP (ok|login|sleep|empty).
+# `python -m yt_dlp` falso: comportamento pelo env FAKE_YTDLP (ok|login|sleep|empty|nototal).
 FAKE_YTDLP = textwrap.dedent(
     """
     import os, sys, time
@@ -195,7 +196,8 @@ FAKE_YTDLP = textwrap.dedent(
         sys.exit(1)
     if mode == "sleep":
         time.sleep(30)
-    print("[stemma] 500/1000/NA", flush=True)
+    # nototal: o yt-dlp não sabe o tamanho (nem estimado) e avisa só com os bytes baixados.
+    print("[stemma] 500/NA/NA" if mode == "nototal" else "[stemma] 500/1000/NA", flush=True)
     time.sleep(0.3)
     if mode != "empty" and "--skip-download" not in args:
         out = args[args.index("--output") + 1].replace("%(ext)s", "webm")
@@ -203,7 +205,7 @@ FAKE_YTDLP = textwrap.dedent(
     if mode != "nothumb" and "--write-thumbnail" in args:
         thumb = next(a for a in args if a.startswith("thumbnail:"))
         Path(thumb.removeprefix("thumbnail:").replace("%(ext)s", "webp")).write_bytes(b"img")
-    print("[stemma] 1000/1000/NA", flush=True)
+    print("[stemma] 1000/NA/NA" if mode == "nototal" else "[stemma] 1000/1000/NA", flush=True)
     """
 )
 
@@ -351,8 +353,32 @@ def test_download_salva_source_e_reporta_progresso(tmp_path: Path, fake_ytdlp: P
 
     assert path == tmp_path / "raw" / "source.webm"
     assert 50.0 in ctx.values
-    assert ctx.values[-1] == 100
+    # Os 100% quem grava é o handler, quando o download volta (ADR 0026).
+    assert max(ctx.values) < 100
     assert "https://youtu.be/abc" in fake_ytdlp.read_text()
+
+
+def test_download_sem_tamanho_conhecido_fica_em_0(
+    tmp_path: Path, fake_ytdlp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_YTDLP", "nototal")
+    client, _ = make_client()
+    ctx = FakeCtx()
+
+    path = client.download("https://youtu.be/abc", tmp_path / "raw", ctx)
+
+    assert path == tmp_path / "raw" / "source.webm"
+    assert ctx.values and set(ctx.values) <= {0.0}
+
+
+def test_progresso_do_download_para_em_99_ate_o_fim() -> None:
+    progress = _DownloadProgress()
+    progress.feed("[stemma] 500/NA/NA")
+    assert progress.percent == 0
+    progress.feed("[stemma] 500/NA/1000")  # só o tamanho estimado
+    assert progress.percent == 50
+    progress.feed("[stemma] 1000/1000/NA")
+    assert progress.percent == 99
 
 
 def test_download_com_erro_de_login(

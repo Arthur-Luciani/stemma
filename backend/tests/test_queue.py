@@ -318,3 +318,23 @@ def test_worker_sobrevive_a_erro_ao_encerrar_job(
     assert handler.next_started() == "dois"
     handler.finish()
     wait_until(lambda: job_state(queue_client, second["id"]) is JobState.DONE)
+
+
+def test_voltar_para_a_fila_zera_os_stems_gravados(migrated: Settings) -> None:
+    from app.pipeline.queue import _requeue
+
+    job_id, _ = _seed_running_job(migrated, attempt=1)
+    # Direto no banco, sem runner no meio: ele pegaria o job de volta e esconderia o teste.
+    engine = make_engine(migrated.database_url)
+    try:
+        with Session(engine) as db:
+            db.execute(update(JobModel).where(JobModel.id == job_id).values(stems_done=3))
+            db.commit()
+            job = db.get(JobModel, job_id)
+            assert job is not None and job.stems_done == 3
+            assert _requeue(db, job)
+            db.commit()
+            db.refresh(job)
+            assert (job.state, job.stems_done) == (JobState.QUEUED, 0)
+    finally:
+        engine.dispose()

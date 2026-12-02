@@ -83,3 +83,25 @@ def test_painel_da_capa_inexistente(pipeline_client: TestClient) -> None:
     assert no_cover.json()["error"]["code"] == "cover_not_found"
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "session_not_found"
+
+
+def test_peaks_de_origem_de_sessao_sem_arquivo(pipeline_client: TestClient) -> None:
+    session = create_session(pipeline_client)
+
+    no_file = pipeline_client.get(f"/api/sessions/{session['id']}/peaks/source.json")
+    missing = pipeline_client.get(f"/api/sessions/{uuid.uuid4()}/peaks/source.json")
+
+    assert no_file.status_code == 404
+    assert no_file.json()["error"]["code"] == "source_peaks_not_found"
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "session_not_found"
+
+
+def test_rota_dos_peaks_de_origem_nao_atrapalha_a_dos_stems(pipeline_client: TestClient) -> None:
+    session = ready_session(pipeline_client)
+
+    stem = pipeline_client.get(f"/api/sessions/{session['id']}/peaks/vocals.json")
+    invalid = pipeline_client.get(f"/api/sessions/{session['id']}/peaks/piano.json")
+
+    assert stem.status_code == 200
+    assert invalid.status_code == 422

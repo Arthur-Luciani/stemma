@@ -59,6 +59,7 @@ export function makeJob(overrides: Partial<Job> = {}, session?: Partial<Session>
     state: 'running',
     stage: 'separating',
     progress: 62,
+    stems_done: 0,
     position: null,
     eta_s: 40,
     attempt: 1,

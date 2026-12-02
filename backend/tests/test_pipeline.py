@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.db.models import SessionModel
+from app.domain.covers import auto_seed
 from app.domain.enums import CoverSource, JobState, SessionState
 from app.domain.errors import AppError
 from app.pipeline.album import AlbumRelease, AlbumSearch
@@ -147,15 +148,23 @@ def test_capa_existe_antes_da_separacao(pipeline_client: TestClient, fakes: Pipe
     wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
 
 
-def test_sem_thumb_a_musica_fica_pronta_sem_capa(
+def test_sem_thumb_nem_album_a_capa_e_gerada_da_musica(
     pipeline_client: TestClient, fakes: PipelineFakes
 ) -> None:
     fakes.downloader.thumbnail = None
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+    # Antes da separação terminar: sem capa (o app mostra o ícone dele).
+    assert pipeline_client.get(f"/api/sessions/{job['session_id']}").json()["cover"] is None
+    fakes.separator.hold.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
 
-    session = ready_session(pipeline_client)
-
+    session = pipeline_client.get(f"/api/sessions/{job['session_id']}").json()
     assert session["state"] == "ready"
-    assert session["cover"] is None
+    assert session["cover_source"] == "generated"
+    assert session["cover_seed"] == auto_seed(uuid.UUID(job["session_id"]))
+    assert len(base64.b64decode(session["cover"])) == 16 * 16 * 3
 
 
 def test_thumb_ilegivel_nao_falha_o_job(pipeline_client: TestClient, fakes: PipelineFakes) -> None:
@@ -164,7 +173,7 @@ def test_thumb_ilegivel_nao_falha_o_job(pipeline_client: TestClient, fakes: Pipe
     session = ready_session(pipeline_client)
 
     assert session["state"] == "ready"
-    assert session["cover"] is None
+    assert session["cover_source"] == "generated"
 
 
 # --- capa do álbum (ADR 0025) -------------------------------------------------------

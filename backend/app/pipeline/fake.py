@@ -33,10 +33,9 @@ class FakeProcessHandler:
                 if fail and stage is SessionState.SEPARATING and step * 2 >= steps:
                     raise AppError("fake_failure", "Falha simulada pelo pipeline falso.")
                 ctx.progress(100 * step / steps)
-            if stage is SessionState.DOWNLOADING:
-                if not ctx.session.cover_manual:
-                    cover = fake_cover(ctx.session.title)
-                    ctx.save(session={"cover": cover, "cover_source": CoverSource.THUMB})
+            if stage is SessionState.DOWNLOADING and not ctx.session.cover_manual:
+                cover = fake_cover(ctx.session.title)
+                ctx.save(session={"cover": cover, "cover_source": CoverSource.THUMB})
 
 
 def fake_cover(title: str, size: int = 16) -> str:

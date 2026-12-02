@@ -1,8 +1,12 @@
 /* A porta (#68, painel "Movimento" e "PC · Impresso"): o ícone de LED da linha cresce até o
    painel grande, título e artista entram, e o painel pousa no ícone do mixer. Tudo em fração
    de `--dur-door` (3 s no celular, 2,4 s no PC), nas proporções do painel. As posições vêm da
-   camada (`DoorLayer`) em variáveis: palco (`--sx/--sy/--sw/--sh`), origem (`--ax/--ay/--as`)
-   e pouso (`--bx/--by/--bs`). */
+   camada (`DoorLayer`) em variáveis: palco (`--sx/--sy/--sw/--sh`), recorte do painel largo até
+   o quadrado do meio (`--crop`), origem (`--ax/--ay/--as`) e pouso (`--bx/--by/--bs`).
+
+   O painel anda em duas animações: `door-fly` (cresce e fica, até 78,3%) e `door-land` (desce,
+   20%), que só começa com o pouso medido (`.landing`). Os keyframes de `transform` congelam no
+   compositor quando a animação começa: numa animação só, o pouso medido depois não chegaria. */
 .layer {
   position: fixed;
   inset: 0;
@@ -38,14 +42,46 @@
   animation: door-dots var(--dur-door) var(--ease-out) both;
 }
 
-.panel {
+.flyer {
   position: absolute;
   left: var(--sx);
   top: var(--sy);
   width: var(--sw);
   transform-origin: 0 0;
+  animation: door-fly calc(var(--dur-door) * 0.783) var(--ease-linear) both;
+}
+
+/* O painel largo parte e pousa recortado no quadrado do meio (o recorte do ícone 16×16). */
+.panel {
+  width: 100%;
   outline: var(--divider) solid var(--ink);
-  animation: door-fly var(--dur-door) var(--ease-linear) both;
+  clip-path: inset(calc(-1 * var(--divider)));
+  animation: door-uncrop calc(var(--dur-door) * 0.783) var(--ease-linear) both;
+}
+
+/* O ícone 16×16, no quadrado do meio: some no começo e volta no fim do pouso. Desenhado no
+   tamanho do palco e encolhido, o contorno e a trama compensam a escala (`--k`), para ficarem
+   da mesma espessura dos ícones da linha e do mixer. */
+.flyer .icon {
+  --led-size: var(--sh);
+  --k: var(--as);
+
+  position: absolute;
+  top: 0;
+  left: var(--crop);
+  opacity: 0;
+  outline-width: calc(var(--divider) / var(--k));
+  animation: door-icon-out calc(var(--dur-door) * 0.783) var(--ease-linear) both;
+}
+
+.flyer .icon::after {
+  background-image:
+    linear-gradient(to right, var(--led-grid) calc(1px / var(--k)), transparent 0),
+    linear-gradient(to bottom, var(--led-grid) calc(1px / var(--k)), transparent 0);
+}
+
+.landing .flyer .icon {
+  --k: var(--bs);
 }
 
 .names {
@@ -105,13 +141,35 @@
   }
 }
 
-/* Pular (toque ou Esc): o painel vai de onde está até o pouso; o resto some. */
+/* A descida, criada só com o pouso medido. */
+.landing .flyer {
+  animation: door-land calc(var(--dur-door) * 0.2) var(--ease-in-out) both;
+}
+
+.landing .panel {
+  animation: door-crop calc(var(--dur-door) * 0.2) var(--ease-in-out) both;
+}
+
+.landing .flyer .icon {
+  animation: door-icon-in calc(var(--dur-door) * 0.2) var(--ease-linear) both;
+}
+
+/* Pular (toque ou Esc): o painel para onde está, desce do ponto em que parou, e o resto some. */
 .skip {
   cursor: default;
 }
 
-.skip .panel {
-  animation: door-land var(--dur-skip) var(--ease-in-out) both;
+.skip .flyer,
+.skip .panel,
+.skip .flyer .icon {
+  animation-play-state: paused;
+}
+
+.skip.landing .flyer,
+.skip.landing .panel,
+.skip.landing .flyer .icon {
+  animation-duration: var(--dur-skip);
+  animation-play-state: running;
 }
 
 .skip .backdrop,
@@ -130,18 +188,32 @@
     animation-timing-function: var(--ease-in-out);
   }
 
-  20% {
+  25.5%,
+  100% {
     transform: none;
   }
+}
 
-  78.3% {
-    transform: none;
+@keyframes door-uncrop {
+  0% {
+    clip-path: inset(0 var(--crop));
     animation-timing-function: var(--ease-in-out);
   }
 
-  98.3%,
+  25.5%,
   100% {
-    transform: translate(var(--bx), var(--by)) scale(var(--bs));
+    clip-path: inset(calc(-1 * var(--divider)));
+  }
+}
+
+@keyframes door-icon-out {
+  0% {
+    opacity: 1;
+  }
+
+  10%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -152,6 +224,23 @@
 
   to {
     transform: translate(var(--bx), var(--by)) scale(var(--bs));
+  }
+}
+
+@keyframes door-crop {
+  to {
+    clip-path: inset(0 var(--crop));
+  }
+}
+
+@keyframes door-icon-in {
+  0%,
+  60% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
   }
 }
 

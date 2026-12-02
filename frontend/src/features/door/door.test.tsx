@@ -9,7 +9,8 @@ import { renderApp, renderWithProviders } from '../../test/render';
 import { apiError, server } from '../../test/server';
 import { door, shouldOpen } from './door';
 import { DoorLayer } from './DoorLayer';
-import { placeOn, stageFor } from './stage';
+import { PANEL_WAIT_MS } from './useDoorLink';
+import { cropOf, placeOn, stageFor } from './stage';
 
 const ready = makeSession({ title: 'Moanin’', artist: 'Art Blakey', cover: solidCover(9, 9, 9) });
 
@@ -59,15 +60,21 @@ describe('DoorLayer', () => {
     const go = openDoor();
 
     expect(screen.getByTestId('door')).toHaveAttribute('aria-hidden', 'true');
+    // O ícone do mixer fica escondido enquanto a porta está aberta.
+    expect(document.documentElement).toHaveAttribute('data-door');
     expect(screen.getByText('Moanin’')).toBeInTheDocument();
     expect(screen.getByText('Art Blakey')).toBeInTheDocument();
     // Sem os tokens no jsdom a duração é 0: navega e fecha logo.
     await vi.waitFor(() => {
       expect(go).toHaveBeenCalledTimes(1);
     });
-    await vi.waitFor(() => {
-      expect(screen.queryByTestId('door')).toBeNull();
-    });
+    await vi.waitFor(
+      () => {
+        expect(screen.queryByTestId('door')).toBeNull();
+      },
+      { timeout: 2000 },
+    );
+    expect(document.documentElement).not.toHaveAttribute('data-door');
   });
 
   it('Esc e o toque pulam para o pouso', () => {
@@ -106,10 +113,33 @@ describe('a porta na Biblioteca', () => {
     renderApp('/');
     await userEvent.click(await screen.findByText('Moanin’'));
 
-    expect(open).toHaveBeenCalledTimes(1);
-    const [session, from] = open.mock.calls[0] ?? [];
+    await vi.waitFor(() => {
+      expect(open).toHaveBeenCalledTimes(1);
+    });
+    const [session, from, , panel] = open.mock.calls[0] ?? [];
     expect(session).toMatchObject({ id: ready.id });
     expect(from).toHaveAttribute('data-led');
+    // O painel grande vai fixo na cena: a forma não muda no meio da porta.
+    expect(panel).toMatchObject({ cols: 48, rows: 48 });
+  });
+
+  it('se o painel demora, a porta abre com o ícone, sem esperar mais', async () => {
+    server.use(
+      http.get('*/api/sessions/:id/cover.json', async () => {
+        await new Promise((resolve) => setTimeout(resolve, PANEL_WAIT_MS + 400));
+        return HttpResponse.json({ cols: 60, rows: 34, rgb: btoa('\0'.repeat(60 * 34 * 3)) });
+      }),
+    );
+    const open = vi.spyOn(door, 'open').mockReturnValue(true);
+    renderApp('/');
+    await userEvent.click(await screen.findByText('Moanin’'));
+    await vi.waitFor(
+      () => {
+        expect(open).toHaveBeenCalledTimes(1);
+      },
+      { timeout: PANEL_WAIT_MS + 200 },
+    );
+    expect(open.mock.calls[0]?.[3]).toBeNull();
   });
 
   it('com "reduzir movimento", abre direto, sem porta', async () => {
@@ -141,5 +171,31 @@ describe('geometria', () => {
   it('capa larga (60×34) fica com a proporção do painel', () => {
     const stage = stageFor(60, 34, 390, 844);
     expect(stage.panel.height).toBeCloseTo((390 * 34) / 60);
+  });
+
+  // Em vários celulares em pé, deitado e no PC: o quadrado do meio do painel (o recorte do ícone
+  // 16×16) parte e pousa exatamente no ícone, para a capa quadrada e para a larga.
+  it.each([
+    [360, 740],
+    [390, 844],
+    [430, 932],
+    [844, 390],
+    [1366, 657],
+  ])('o quadrado do meio cobre o ícone inteiro (%i×%i)', (width, height) => {
+    const icon = { left: 31, top: 73.5, width: 44, height: 44 };
+    for (const [cols, rows] of [
+      [48, 48],
+      [60, 34],
+    ] as const) {
+      const stage = stageFor(cols, rows, width, height).panel;
+      const at = placeOn(stage, icon);
+      const crop = cropOf(stage);
+      expect(crop).toBeCloseTo(Math.max(0, (stage.width - stage.height) / 2));
+      // Com transform-origin no canto: o quadrado do meio vai de `crop` a `crop + altura`.
+      expect(stage.left + at.x + crop * at.scale).toBeCloseTo(icon.left);
+      expect(stage.top + at.y).toBeCloseTo(icon.top);
+      expect(stage.height * at.scale).toBeCloseTo(icon.height);
+      expect((stage.width - 2 * crop) * at.scale).toBeCloseTo(icon.width);
+    }
   });
 });

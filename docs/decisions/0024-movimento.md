@@ -69,6 +69,13 @@ A porta (abrir uma música pronta) não é uma troca entre duas telas. No meio e
   - o título e o artista entram e saem;
   - o painel pousa de 78,3% a 98,3%.
 - As posições de origem e de pouso vão em variáveis CSS. O pouso é o ícone com `DoorTarget` (cabeçalho do mixer ou do esqueleto), medido no DOM por rAF até ficar estável, sem re-render.
+- **O pouso é uma animação à parte**, criada só depois de o ícone do mixer ser medido (ajuste do ensaio, #124 item 3):
+  - `door-fly` cresce o painel e o segura até 78,3%; `door-land` desce nos 20% finais e só começa com o pouso estável por 3 quadros (ou 500 ms sem ícone: volta à origem);
+  - o motivo: o Chrome roda `transform` no compositor com os keyframes resolvidos quando a animação começa. Numa animação só, as variáveis do pouso medidas depois não chegavam, e o painel pousava onde estava a linha tocada da Biblioteca. O `getBoundingClientRect` mostrava o lugar certo; só a tela (vídeo, print) mostrava o erro;
+  - o pular usa o mesmo caminho: para onde está e desce quando o pouso estiver medido.
+- **O quadrado do meio pousa no ícone.** O painel largo (60×34, das thumbs) é recortado (`clip-path`, `--crop`) até o quadrado do meio, que é o mesmo recorte do ícone 16×16, e é esse quadrado que parte do ícone da linha e pousa no do mixer. Antes ele pousava como uma faixa de 44×25 no meio do quadrado.
+- **Nas pontas, a porta é o próprio ícone.** Um `LedCover` 16×16 no quadrado do meio some no começo e volta no fim do pouso, com o contorno e a trama compensando a escala. O ícone do mixer fica escondido (`html[data-door]`) enquanto a porta está aberta. O último quadro é igual ao mixer, sem troca de grade nem de cor.
+- **O painel fica fixo desde o toque.** O toque espera o `cover.json` por até 300 ms (`PANEL_WAIT_MS`); sem ele, a porta inteira usa o ícone 16×16. Antes, o painel chegando no meio trocava a forma no ar (quadrado → faixa).
 - **A música abre por baixo** quando o fundo já cobriu a Biblioteca (15%). O mixer monta e carrega durante a porta.
 - **Toque ou Esc pulam** para o pouso (`--dur-skip`). Voltar no meio fecha a porta. Um timer de segurança fecha a porta se o fim da animação não vier.
 - **Quando abre:** só para a música pronta, com capa em LED, que não está no player, e sem "reduzir movimento".

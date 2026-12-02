@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.11.0](https://github.com/Arthur-Luciani/stemma/compare/v1.10.1...v1.11.0) (2026-12-02)
+
+
+### Features
+
+* adicionar em painel sobre a biblioteca no PC ([#118](https://github.com/Arthur-Luciani/stemma/issues/118)) ([9136206](https://github.com/Arthur-Luciani/stemma/commit/9136206ccf28064678b69e740ee0720ae2218a8f)), closes [#115](https://github.com/Arthur-Luciani/stemma/issues/115) [#85](https://github.com/Arthur-Luciani/stemma/issues/85)
+* bandeja e QR do instalador no Impresso e fechamento da F7 ([#121](https://github.com/Arthur-Luciani/stemma/issues/121)) ([98958a6](https://github.com/Arthur-Luciani/stemma/commit/98958a6619b9c7f6426a831bb2a0a1a398cd6551))
+* biblioteca como tela inicial, botão Adicionar e fim da aba Mixer ([#93](https://github.com/Arthur-Luciani/stemma/issues/93)) ([a8c3c57](https://github.com/Arthur-Luciani/stemma/commit/a8c3c579787c05f9766ecc4c785d6ad4a1e9c876))
+* biblioteca do PC com barra lateral, tabela e fila ([#117](https://github.com/Arthur-Luciani/stemma/issues/117)) ([22e8554](https://github.com/Arthur-Luciani/stemma/commit/22e8554d4d1b0ccf87f432e660eebd0410e05cb8)), closes [#114](https://github.com/Arthur-Luciani/stemma/issues/114) [#85](https://github.com/Arthur-Luciani/stemma/issues/85)
+* capa em painel de LED na lista, no mixer e na barrinha ([#95](https://github.com/Arthur-Luciani/stemma/issues/95)) ([41679a2](https://github.com/Arthur-Luciani/stemma/commit/41679a2dd005c4b07eb9ccd6a09260a1f4c69869))
+* celular deitado com mixer, Trechos e Mixagem próprios ([#113](https://github.com/Arthur-Luciani/stemma/issues/113)) ([81f7ec4](https://github.com/Arthur-Luciani/stemma/commit/81f7ec4daee8fbed7698281b162c40af7cecb66a))
+* escolher outro vídeo na música que falhou ([#111](https://github.com/Arthur-Luciani/stemma/issues/111)) ([c0e5ee4](https://github.com/Arthur-Luciani/stemma/commit/c0e5ee4f787c3833dabe339582afae20b0ffbb90))
+* gerenciar presets com Na Mixagem, solo salvo e mini-barras ([#104](https://github.com/Arthur-Luciani/stemma/issues/104)) ([12ac81d](https://github.com/Arthur-Luciani/stemma/commit/12ac81dfcc71ae32728606207bb2aabd1d0b43a6))
+* linguagem Impresso (tokens, Archivo, componentes e telas base) ([#88](https://github.com/Arthur-Luciani/stemma/issues/88)) ([e486a40](https://github.com/Arthur-Luciani/stemma/commit/e486a40567f0d41dda3eee0cb4cdc7cb11cf10bc))
+* Mixagem em tela cheia com a gaveta Todos os presets ([#103](https://github.com/Arthur-Luciani/stemma/issues/103)) ([8dc3f22](https://github.com/Arthur-Luciani/stemma/commit/8dc3f22115da2729ef61b2be86613501f705ea55))
+* mixer do PC numa tela só com atalhos e esqueleto ([#116](https://github.com/Arthur-Luciani/stemma/issues/116)) ([#119](https://github.com/Arthur-Luciani/stemma/issues/119)) ([017120b](https://github.com/Arthur-Luciani/stemma/commit/017120b17e84318c2eaea723240e894ad768b249))
+* mixer simples no celular com presets à vista e Ir para ([#98](https://github.com/Arthur-Luciani/stemma/issues/98)) ([055aed0](https://github.com/Arthur-Luciani/stemma/commit/055aed0a2949524110735d38b7182baf633a2037))
+* movimento com a porta, volta para a barrinha, gavetas e toque ([#68](https://github.com/Arthur-Luciani/stemma/issues/68)) ([#120](https://github.com/Arthur-Luciani/stemma/issues/120)) ([baeb9f4](https://github.com/Arthur-Luciani/stemma/commit/baeb9f4ceef4cef069fad52c78c8b4e2583bfcdc))
+* sobre o stemma em tela cheia e diálogo ([#112](https://github.com/Arthur-Luciani/stemma/issues/112)) ([100c6c1](https://github.com/Arthur-Luciani/stemma/commit/100c6c100b8ba72e28a712fffd0a1eb352851e04))
+* tela da música e mixer numa só ([#110](https://github.com/Arthur-Luciani/stemma/issues/110)) ([aad146b](https://github.com/Arthur-Luciani/stemma/commit/aad146b3541e4669a268d17646068b0d096d3aed))
+* trechos com nome e loop preciso ([#101](https://github.com/Arthur-Luciani/stemma/issues/101)) ([3d77341](https://github.com/Arthur-Luciani/stemma/commit/3d77341ee28b40301e7f49812da3cc2c676930f1))
+
 ## [1.10.1](https://github.com/Arthur-Luciani/stemma/compare/v1.10.0...v1.10.1) (2026-11-29)
 
 

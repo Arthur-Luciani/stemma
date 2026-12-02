@@ -129,6 +129,17 @@
           },
           "panel": {
             "$ref": "#/components/schemas/CoverPanelOut"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
           }
         },
         "required": [

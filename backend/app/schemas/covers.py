@@ -20,6 +20,9 @@ class CoverOptionOut(BaseModel):
     "upload", "auto")."""
 
     key: str
+    # O que vai no `ref` da escolha (MBID do lançamento, `group:<id>` do disco, "1"–"3" do
+    # quadro); nulo para as que não têm. O app não deve recortar a `key`.
+    ref: str | None = None
     label: str
     # Ícone 16x16 (como `SessionOut.cover`).
     icon: str

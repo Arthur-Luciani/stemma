@@ -9,8 +9,10 @@ import { apiError, server } from '../../test/server';
 
 function option(key: string, label: string, rgb: [number, number, number]): CoverOption {
   const panel = btoa(String.fromCharCode(...Array.from({ length: 48 * 48 }, () => rgb).flat()));
+  const [kind, ...rest] = key.split(':');
   return {
     key,
+    ref: kind === 'album' || kind === 'frame' ? rest.join(':') : null,
     label,
     icon: solidCover(...rgb),
     panel: { cols: 48, rows: 48, rgb: panel },
@@ -32,6 +34,7 @@ function options(overrides: Partial<CoverOptions> = {}): CoverOptions {
     auto: option('auto', 'Thumb do vídeo', [40, 80, 200]),
     auto_source: 'thumb',
     album: [
+      option('album:group:rg-1', '1986 · principal', [190, 60, 40]),
       option('album:rel-1986', '1986 · GB', [208, 96, 47]),
       option('album:rel-2007', '2007 · XE', [200, 40, 40]),
     ],
@@ -118,6 +121,21 @@ describe('Trocar capa', () => {
     expect(calls.choices).toEqual([{ choice: 'album', ref: 'rel-2007' }]);
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Trocar capa' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('a capa principal do disco (id com ":") vai com o ref inteiro', async () => {
+    const calls = serve(ready);
+    renderApp('/');
+    const dialog = await openFromLibrary('Invisible Touch');
+
+    await userEvent.click(
+      await within(dialog).findByRole('button', { name: 'Capa Outra capa: 1986 · principal' }),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Usar esta capa' }));
+
+    await waitFor(() => {
+      expect(calls.choices).toEqual([{ choice: 'album', ref: 'group:rg-1' }]);
     });
   });
 

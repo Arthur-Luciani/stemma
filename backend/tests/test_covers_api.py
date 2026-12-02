@@ -309,3 +309,29 @@ def test_sem_painel_a_automatica_usa_o_icone(pipeline_client: TestClient, remote
 
     assert body["auto"]["icon"] == session["cover"]
     assert (body["auto"]["panel"]["cols"], body["auto"]["panel"]["rows"]) == (16, 16)
+
+
+def test_capa_principal_do_disco_vai_e_volta_pelo_ref(
+    pipeline_client: TestClient, remote: Remote
+) -> None:
+    """A principal tem `:` no id (`group:<rg>`): o app usa o `ref` da opção, sem recortar."""
+    album, _ = remote
+    album.result = AlbumSearch(
+        "rg", (AlbumRelease("group:rg", "1986 · principal"), AlbumRelease("rel-1986", "1986"))
+    )
+    session = ready_session(pipeline_client)
+    sid = str(session["id"])
+    _forget_album(pipeline_client, sid)
+
+    body = pipeline_client.get(f"/api/sessions/{sid}/cover/options").json()
+    refs = [o["ref"] for o in body["album"]]
+    assert refs == ["group:rg", "rel-1986"]
+    assert [o["ref"] for o in body["frames"]] == ["1", "2", "3"]
+    assert body["auto"]["ref"] is None
+
+    chosen = pipeline_client.put(
+        f"/api/sessions/{sid}/cover", json={"choice": "album", "ref": refs[0]}
+    )
+
+    assert chosen.status_code == 200, chosen.text
+    assert chosen.json()["cover_source"] == "album"

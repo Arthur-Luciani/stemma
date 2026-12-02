@@ -606,6 +606,8 @@ export interface components {
             /** Label */
             label: string;
             panel: components["schemas"]["CoverPanelOut"];
+            /** Ref */
+            ref?: string | null;
         };
         /** CoverOptionsOut */
         CoverOptionsOut: {

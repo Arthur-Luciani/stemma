@@ -1,0 +1,73 @@
+# 0026: O som é LED, o controle é papel: acompanhamento, fita e ondas em LED
+
+- **Status:** aceita (2026-12-02)
+- Issue [#129](https://github.com/Arthur-Luciani/stemma/issues/129), item 2 da [#124](https://github.com/Arthur-Luciani/stemma/issues/124) (com os itens 8 e 9, que mexem nas mesmas ondas).
+- **Desenho:** painel Impresso, página "Acompanhar · fila, download, separação".
+  - Artboards `R17-*`: espera, falha, cancelada e Pronta → mixer.
+  - Artboards `R18-*`: mixer simples, Mixagem, mixer do PC e Pronta → mixer no PC.
+- **Relação com outras ADRs:**
+  - estende a [0021](0021-capa-em-painel-de-led.md) (o LED sai da capa e vai para o som);
+  - usa a [0024](0024-movimento.md) (durações, "reduzir movimento" e a porta como ponto alto);
+  - revê a [0025](0025-origem-da-capa-e-capa-gerada.md) (a busca da capa do álbum passa para o download).
+
+## Contexto
+
+O LED só existia na capa (ADR 0021). A tela da música em processamento era o esqueleto do mixer (#92, #116): um mixer vazio esperando. Ali, o acender da capa quase não aparecia, o download não tinha identidade e a capa do álbum trocava no meio da separação. As ondas do mixer eram tinta sobre papel e não mostravam a mixagem: mutar ou dar solo num stem não mudava o desenho.
+
+O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é LED; o que é controle é papel.** A espera passa a ter o que mostrar (a capa e a música chegando em LED), e o mixer ganha uma onda que reflete o que vai tocar.
+
+## Decisão
+
+### A regra
+- **Em LED:** capa, fita (a linha do tempo da música) e ondas dos stems. Tudo sobre o fundo escuro do "hardware" (`--led-back`), com LEDs quadrados.
+- **Em papel e tinta:** controles, textos, presets, transporte e moldura do visor.
+- **A porta (ADR 0024) continua sendo o ponto alto**, com o painel fino 48×48 sobre o fundo colorido. A espera usa o ícone 16×16 grande, sobre o papel e sem fundo, e é mais simples de propósito.
+
+### Um renderer só
+- **Um componente em `<canvas>`** desenha a fita da espera, a onda do mixer simples, a da Mixagem e as faixas do PC. O React só passa props. O canvas redesenha quando mudam o tamanho, os peaks, o brilho ou o loop, e o cursor continua desenhado fora do React.
+- **Modo pilha:** cada coluna tem a altura da energia da mistura, empilhada de baixo para cima em voz, bateria, baixo e outros, na proporção de cada stem naquele ponto (peaks de cada stem).
+- **Modo faixa:** um stem só, na cor dele (faixas do PC).
+
+### A mixagem muda o brilho, nunca a forma
+- volume = brilho;
+- mudo = fantasma (quase apagado, com um resto da cor);
+- solo = só ele aceso;
+- acima de 100%, clareia;
+- a transição leva ~150 ms;
+- presets mudam as luzes na hora.
+
+**Por que brilho e não altura:** se a altura mudasse, o desenho mudaria a cada ajuste. A pessoa perderia a referência de onde estão o refrão e os trechos, e as marcas ficariam boiando. Com o brilho, a forma da música fica fixa e só as luzes contam o que vai tocar. Luz apagada é som desligado.
+
+**Consequência para o "já tocado":** ele deixa de ser marcado pelo brilho e vira uma régua fina embaixo da onda. O cursor é uma linha contínua por cima dos LEDs, e o seek continua preciso. As colunas valem alguns segundos cada no celular; o cursor não anda de coluna em coluna.
+
+### A espera
+- **Fila:** a capa vira um sequenciador de 16 passos.
+  - o padrão é gerado pelo id da sessão;
+  - a cor segue a altura da nota, como um analisador de espectro;
+  - ser a próxima faz o padrão crescer.
+  
+  A fila não é um placar.
+- **Baixando:** áudio **e** capa do álbum. Os LEDs da capa acendem de baixo para cima com um "sinal" cinza, e a fita chega como ruído.
+- **Passagens sem corte seco:** fila → baixando e baixando → separando trocam LED a LED, espalhados, com um brilho curto na troca.
+- **Separando:** a capa acende (ADR 0021), e o brilho dos LEDs recém-acesos segue a energia do trecho que o Demucs está separando: os peaks do áudio baixado, na posição do progresso. Isso funciona porque o `htdemucs` anda pela música em pedaços de tempo, com os quatro stems juntos, então o progresso corresponde a uma posição na música.
+- **Stems gravados:** no fim, cada stem gravado pinta a sua parte da fita. É a ordem real do pipeline.
+- **Falha:** começa no painel, como um LED com defeito. Pisca, abre uma rachadura de LEDs mortos e deixa o painel sem força. A tela mostra onde parou.
+- **Tentar de novo:** o painel se conserta.
+- **Cancelada:** não é defeito; o painel desliga linha a linha, e a % e a fita voltam a zero.
+- **Pronta:** espera o toque em "Abrir mixer". A passagem reaproveita as peças:
+  - a capa vira o ícone do visor;
+  - a fita vira a onda do mixer;
+  - no PC, as 4 camadas descem para as 4 faixas.
+
+### Dados novos (backend)
+- **A busca da capa do álbum começa no início do job**, em paralelo com o yt-dlp, e a capa é aplicada antes de `separating`. Ela não troca mais durante a separação. Revê o "Busca no job" da ADR 0025: o orçamento `ALBUM_BUDGET_S` passa a contar do início do job.
+- **Peaks do áudio baixado** (`raw/source.peaks.json`), calculados logo depois do download com o mesmo `compute_peaks` dos stems. Uma falha aqui não falha o job.
+- **`stems_done`** (0–4) no job, para o front não deduzir pelos números do progresso. O banco continua a fonte da verdade.
+
+## Consequências
+- `SessionSkeleton` e `DesktopSkeleton` saem e dão lugar à tela de acompanhamento. Presets e "Ir para" tracejados deixam de existir antes do mixer.
+- O `LedCover` ganha estados novos (sequenciador, sinal, passagem, defeito, conserto, desligar). Eles continuam fora do React e trocam direto com "reduzir movimento".
+- As ondas do mixer passam a depender dos peaks de cada stem (já existiam) e não mais da mistura calculada no front.
+- Mais um arquivo pequeno por música (`raw/source.peaks.json`) e um campo no job (migration).
+- Pode acontecer de o download terminar e a separação esperar alguns segundos pela capa do álbum. É o preço de a capa não trocar no meio da separação; o orçamento continua limitando a espera.
+- Uma onda em LED em 8–14 linhas tem altura em degraus. Isso basta para ler a música (onde entra o refrão, onde fica calmo); para achar uma batida exata, continuam os trechos e o ±0,1.

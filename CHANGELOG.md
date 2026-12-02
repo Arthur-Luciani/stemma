@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.13.0](https://github.com/Arthur-Luciani/stemma/compare/v1.12.0...v1.13.0) (2026-12-02)
+
+
+### Features
+
+* prévia de 30 s e etiqueta do tipo de vídeo no Adicionar ([#126](https://github.com/Arthur-Luciani/stemma/issues/126)) ([ea0c9d8](https://github.com/Arthur-Luciani/stemma/commit/ea0c9d8a10c23a63d220dd8d282d5a25338465cb))
+
+
+### Bug Fixes
+
+* usar a capa principal do disco no Trocar capa ([#127](https://github.com/Arthur-Luciani/stemma/issues/127)) ([0d47cad](https://github.com/Arthur-Luciani/stemma/commit/0d47cadbb6fa3bff7a505c8f7a22b86a0bc4d24d))
+
 ## [1.12.0](https://github.com/Arthur-Luciani/stemma/compare/v1.11.0...v1.12.0) (2026-12-02)
 
 

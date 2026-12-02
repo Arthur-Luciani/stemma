@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.12.0](https://github.com/Arthur-Luciani/stemma/compare/v1.11.0...v1.12.0) (2026-12-02)
+
+
+### Features
+
+* capa do álbum, capa gerada e Trocar capa ([#81](https://github.com/Arthur-Luciani/stemma/issues/81)) ([#125](https://github.com/Arthur-Luciani/stemma/issues/125)) ([fdc6096](https://github.com/Arthur-Luciani/stemma/commit/fdc6096d69e51400db14cc738e22e137ef23458f))
+
+
+### Bug Fixes
+
+* thumb do covers fora do cwd e CLI em produção documentada ([#122](https://github.com/Arthur-Luciani/stemma/issues/122)) ([124803e](https://github.com/Arthur-Luciani/stemma/commit/124803ea6ba82741781c1d24ed13f4d02c72c30b))
+
 ## [1.11.0](https://github.com/Arthur-Luciani/stemma/compare/v1.10.1...v1.11.0) (2026-12-02)
 
 

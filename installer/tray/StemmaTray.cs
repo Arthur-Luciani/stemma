@@ -74,7 +74,8 @@ namespace Stemma
                     Dark = light is int && (int)light == 0;
                 }
             }
-            catch (System.Security.SecurityException) { Dark = false; }
+            // Nada aqui pode derrubar o ícone: sem ler o registro, fica no claro.
+            catch (Exception) { Dark = false; }
         }
 
         private static Color Pick(string light, string dark)
@@ -145,7 +146,7 @@ namespace Stemma
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
             if (!e.Item.Enabled) e.TextColor = Theme.Muted;
-            else e.TextColor = e.Item.Selected ? Theme.OnInk : Theme.Ink;
+            else e.TextColor = e.Item.Selected || e.Item.Pressed ? Theme.OnInk : Theme.Ink;
             base.OnRenderItemText(e);
         }
 
@@ -221,6 +222,8 @@ namespace Stemma
             {
                 Theme.Refresh();
                 if (menu.IsHandleCreated) Theme.StyleWindow(menu.Handle);
+                // Redesenha o ponto de estado nas cores do tema atual.
+                Refresh();
             };
 
             icon = new NotifyIcon
@@ -389,10 +392,16 @@ namespace Stemma
 
         internal void ShowQr()
         {
+            Theme.Refresh();
             if (qrForm != null && !qrForm.IsDisposed)
             {
-                qrForm.Activate();
-                return;
+                // Aberta noutro tema: recria nas cores de agora.
+                if (((QrForm)qrForm).Dark == Theme.Dark)
+                {
+                    qrForm.Activate();
+                    return;
+                }
+                qrForm.Close();
             }
             qrForm = new QrForm(ReadUrl(root), Path.Combine(setupDir, "qr.bmp"), iconOn);
             qrForm.Show();
@@ -465,10 +474,14 @@ namespace Stemma
     /// <summary>"Abrir no celular": QR do endereço do Tailscale, no Impresso e no tema do Windows.</summary>
     internal sealed class QrForm : Form
     {
+        /// <summary>O tema com que a janela foi aberta.</summary>
+        public readonly bool Dark;
+
         public QrForm(string url, string qrPath, Icon appIcon)
         {
             bool https = url.StartsWith("https://");
             Theme.Refresh();
+            Dark = Theme.Dark;
             Text = "Abrir no celular";
             Icon = appIcon;
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -561,15 +574,20 @@ namespace Stemma
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.None;
-            int side = Math.Min(Width, Height) - Shift;
+            // Borda e moldura acompanham a escala do DPI, como o resto da janela.
+            float scale = Math.Min(Width, Height) / (float)(260 + Shift);
+            int shift = Math.Max(1, (int)Math.Round(Shift * scale));
+            int stroke = Math.Max(1, (int)Math.Round(Stroke * scale));
+            int side = Math.Min(Width, Height) - shift;
             var card = new Rectangle(0, 0, side, side);
+            // O cartão do QR é igual nos dois temas: tinta escura sobre papel claro.
             using (var frame = new SolidBrush(Theme.Offset))
             using (var paper = new SolidBrush(Theme.QrLight))
-            using (var ink = new SolidBrush(Theme.Ink))
+            using (var ink = new SolidBrush(Theme.QrDark))
             {
-                g.FillRectangle(frame, Shift, Shift, side, side);
+                g.FillRectangle(frame, shift, shift, side, side);
                 g.FillRectangle(ink, card);
-                g.FillRectangle(paper, Rectangle.Inflate(card, -Stroke, -Stroke));
+                g.FillRectangle(paper, Rectangle.Inflate(card, -stroke, -stroke));
             }
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;

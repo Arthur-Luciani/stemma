@@ -221,8 +221,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* Janela baixa: as faixas não encolhem além do cabeçalho delas; a área rola. */
-  overflow-y: auto;
 }
 
 /* A régua só cobre a coluna das ondas. */
@@ -231,8 +229,9 @@
   margin-left: calc(var(--lane-header) + var(--stroke) * 2);
 }
 
+/* As faixas dividem a altura que sobra; cada uma tem um piso (`.lane`), e o mixer, um `min-height`. */
 .lanes {
-  flex: 1 0 auto;
+  flex: 1;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -425,5 +424,84 @@
   .hints {
     gap: 2px 12px;
     font-size: 12px;
+  }
+}
+
+/*
+ * Notebook (#124, item 9): abaixo de ~850px de altura útil o mixer entra no modo compacto, para
+ * caber sem rolagem. Cabeçalho e transporte mais baixos; na faixa, Vol e Pan dividem a linha
+ * (M e S continuam com 44px). Sem rolagem horizontal: a onda ocupa o que sobra da largura.
+ */
+@media (max-height: 850px) {
+  .mixer {
+    --lane-header: 320px;
+
+    /* Chrome (topo, cabeçalho, transporte, régua) + 4 faixas no piso. Menos que isso, a página rola. */
+    min-height: 560px;
+  }
+
+  .header {
+    height: 80px;
+    padding-top: 8px;
+  }
+
+  .transport {
+    height: 64px;
+    margin-top: 10px;
+  }
+
+  .body {
+    padding-top: 12px;
+    padding-bottom: 8px;
+  }
+
+  .lanes {
+    gap: 6px;
+    padding-top: 4px;
+  }
+
+  .lane {
+    min-height: 86px;
+  }
+
+  .laneHeader {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    gap: 6px 12px;
+    padding: 6px 12px;
+  }
+
+  .laneTop {
+    grid-column: 1 / -1;
+  }
+
+  .controlRow {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .controlLabel {
+    width: 24px;
+  }
+
+  .value {
+    width: 40px;
+    font-size: 12px;
+  }
+
+  .wave {
+    margin: 4px 0;
+  }
+
+  .hints {
+    min-height: 28px;
+  }
+}
+
+/* Muito baixa (notebook com a barra do navegador): o rodapé de atalhos sai. */
+@media (max-height: 720px) {
+  .hints {
+    display: none;
   }
 }

@@ -53,13 +53,28 @@
 }
 
 .result {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: 10px 0;
-  border: 0;
   border-bottom: var(--divider) solid var(--ink);
+  color: inherit;
+  cursor: pointer;
+}
+
+/* O botão que escolhe cobre a linha toda (o ▶ da thumb fica por cima dele). */
+.pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-family: var(--font-ui);
@@ -67,7 +82,17 @@
   cursor: pointer;
 }
 
-.result:focus-visible {
+.pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pick:focus-visible {
+  outline: none;
+}
+
+.pick:focus-visible::after {
   outline: var(--stroke) solid var(--offset);
   outline-offset: -2px;
 }
@@ -80,14 +105,6 @@
 .selected [data-thumb] {
   outline: 4px solid var(--offset);
   outline-offset: -4px;
-}
-
-.resultText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
 .resultTitle {

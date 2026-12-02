@@ -1,14 +1,19 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.domain.enums import JobKind, JobState, SessionState
-from app.main import create_app, default_job_handlers
-from app.pipeline.fake import FakeProcessHandler, fake_cover
+from app.domain.errors import AppError
+from app.main import create_app, default_job_handlers, preview_downloader
+from app.pipeline.fake import FakePreviewDownloader, FakeProcessHandler, fake_cover
 from app.pipeline.handlers import ExportHandler, ProcessHandler
+from app.pipeline.proc import CancelToken
+from app.pipeline.queue import JobCancelledError
 from app.storage import Storage
+from tests.audio_fixtures import FFMPEG, needs_ffmpeg
 from tests.conftest import job_row, job_state, process_session, session_row
 from tests.fakes import wait_until
 
@@ -52,3 +57,37 @@ def test_pipeline_falso_falha_com_marcador_no_titulo(fake_client: TestClient) ->
     session = session_row(fake_client, job["session_id"])
     assert (session.state, session.error_code) == (SessionState.FAILED, "fake_failure")
     assert job_row(fake_client, job["id"]).stage is SessionState.SEPARATING
+
+
+@needs_ffmpeg
+def test_previa_falsa_gera_um_tom(tmp_path: Path) -> None:
+    downloader = FakePreviewDownloader(FFMPEG or "ffmpeg", wait_s=0.05)
+
+    path = downloader.download_preview(
+        "https://youtu.be/abc", tmp_path, seconds=5, timeout=30, ctx=CancelToken()
+    )
+
+    assert path == tmp_path / "preview.m4a"
+    assert path.stat().st_size > 0
+
+
+def test_previa_falsa_cancela_e_falha(tmp_path: Path) -> None:
+    downloader = FakePreviewDownloader("ffmpeg", wait_s=5)
+    token = CancelToken()
+    token.cancel()
+    with pytest.raises(JobCancelledError):
+        downloader.download_preview(
+            "https://youtu.be/a", tmp_path, seconds=5, timeout=30, ctx=token
+        )
+
+    downloader.wait_s = 0
+    with pytest.raises(AppError) as exc:
+        downloader.download_preview(
+            "https://youtu.be/falha", tmp_path, seconds=5, timeout=30, ctx=CancelToken()
+        )
+    assert exc.value.code == "preview_failed"
+
+
+def test_app_no_modo_falso_usa_a_previa_falsa(settings: Settings) -> None:
+    fake = settings.model_copy(update={"stemma_fake_pipeline": True})
+    assert isinstance(preview_downloader(fake), FakePreviewDownloader)

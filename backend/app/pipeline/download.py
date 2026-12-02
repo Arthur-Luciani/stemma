@@ -19,8 +19,10 @@ from typing import Any, Protocol
 
 from yt_dlp import YoutubeDL
 
+from app.domain.enums import VideoKind
 from app.domain.errors import AppError
 from app.domain.text import guess_identity
+from app.domain.video_kind import guess_video_kind
 from app.pipeline.proc import Attachable, BinaryNotFoundError, ProcessTimeoutError, run_process
 
 logger = logging.getLogger(__name__)
@@ -37,6 +39,9 @@ _PROGRESS_RE = re.compile(r"\[stemma\] (\d+)/(\S+)/(\S+)")
 # Buscas que estouram o timeout continuam nesta pool até o yt-dlp desistir sozinho.
 _SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="search")
 SOURCE_STEM = "source"
+# Prévia de 30 s (#79): AAC primeiro, que toca em qualquer navegador.
+PREVIEW_STEM = "preview"
+_PREVIEW_FORMAT = "bestaudio[ext=m4a]/bestaudio/best"
 THUMBNAIL_STEM = "cover"
 _IMAGE_EXTENSIONS = (".webp", ".jpg", ".jpeg", ".png")
 # Preferência entre os arquivos baixados, se sobrar mais de um.
@@ -58,6 +63,7 @@ class SearchResult:
     thumbnail_url: str | None
     artist: str
     title: str
+    kind: VideoKind
 
 
 YdlFactory = Callable[[dict[str, Any]], Any]
@@ -73,12 +79,14 @@ class YtDlpClient:
         ydl_factory: YdlFactory = YoutubeDL,
         python: str = sys.executable,
         search_timeout: float = SEARCH_TIMEOUT_S,
+        ffmpeg_location: str | None = None,
     ) -> None:
         self.js_runtimes = list(js_runtimes)
         self.cookie_file = cookie_file
         self.timeout = timeout
         self.search_timeout = search_timeout
         self.python = python
+        self.ffmpeg_location = ffmpeg_location
         self._ydl_factory = ydl_factory
 
     # --- busca ---------------------------------------------------------------
@@ -150,6 +158,53 @@ class YtDlpClient:
             "--newline",
             "--progress-template",
             _PROGRESS_TEMPLATE,
+            *self._command_tail(),
+            "--",
+            url,
+        ]
+
+    # --- prévia (#79) ---------------------------------------------------------
+
+    def download_preview(
+        self, url: str, dest_dir: Path, *, seconds: int, timeout: float, ctx: Attachable
+    ) -> Path:
+        """Baixa só os primeiros `seconds` do áudio em `dest_dir/preview.<ext>`. Fora da fila de
+        jobs: roda no pedido da API, com timeout curto, e nunca atrasa uma separação."""
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            result = run_process(
+                self.preview_command(url, dest_dir, seconds),
+                timeout=timeout,
+                ctx=ctx,
+                env={"PYTHONIOENCODING": "utf-8"},
+                merge_output=True,
+            )
+        except ProcessTimeoutError as exc:
+            raise AppError(
+                "preview_timeout", "A prévia demorou demais. Tente de novo.", 504
+            ) from exc
+        except BinaryNotFoundError as exc:  # pragma: no cover - o Python do app sempre existe
+            raise AppError("preview_failed", "Não foi possível rodar o yt-dlp.", 500) from exc
+        if not result.ok:
+            raise map_ytdlp_error(error_lines(result.stderr_tail))
+        found = find_downloaded(dest_dir, PREVIEW_STEM)
+        if found is None:
+            raise AppError("preview_failed", "Não deu para baixar a prévia deste vídeo.", 502)
+        return found
+
+    def preview_command(self, url: str, dest_dir: Path, seconds: int) -> list[str]:
+        # O corte do trecho é feito pelo ffmpeg (o yt-dlp o chama com `--download-sections`).
+        ffmpeg = ["--ffmpeg-location", self.ffmpeg_location] if self.ffmpeg_location else []
+        return [
+            *self._command_head(),
+            "--format",
+            _PREVIEW_FORMAT,
+            "--download-sections",
+            f"*0-{seconds}",
+            "--output",
+            str(dest_dir / f"{PREVIEW_STEM}.%(ext)s"),
+            "--force-overwrites",
+            *ffmpeg,
             *self._command_tail(),
             "--",
             url,
@@ -256,7 +311,14 @@ def to_search_result(entry: dict[str, Any]) -> SearchResult | None:
         thumbnail_url=_thumbnail(entry, video_id),
         artist=artist,
         title=title,
+        kind=guess_video_kind(source_title, channel),
     )
+
+
+def ffmpeg_location(binary: str) -> str | None:
+    """O `FFMPEG_BIN` da config para o `--ffmpeg-location` do yt-dlp. Um nome solto ("ffmpeg")
+    é procurado no PATH pelo próprio yt-dlp, então não vai."""
+    return binary if Path(binary).parent != Path() else None
 
 
 def find_thumbnail(dest_dir: Path) -> Path | None:
@@ -269,10 +331,10 @@ def find_thumbnail(dest_dir: Path) -> Path | None:
     return files[0] if files else None
 
 
-def find_downloaded(dest_dir: Path) -> Path | None:
+def find_downloaded(dest_dir: Path, stem: str = SOURCE_STEM) -> Path | None:
     files = [
         f
-        for f in dest_dir.glob(f"{SOURCE_STEM}.*")
+        for f in dest_dir.glob(f"{stem}.*")
         if f.is_file() and f.stat().st_size > 0 and not f.name.endswith((".part", ".ytdl"))
     ]
     if not files:

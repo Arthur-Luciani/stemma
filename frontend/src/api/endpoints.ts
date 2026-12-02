@@ -9,6 +9,7 @@ import type {
   Job,
   MixPreset,
   MixState,
+  Preview,
   MixStateIn,
   PresetCreate,
   PresetUpdate,
@@ -132,6 +133,23 @@ export function searchArtists(q: string, signal?: AbortSignal): Promise<Artist[]
 }
 
 /** URL do MP3 do stem, para o `<audio>` do AudioEngine (o navegador faz os Range requests). */
+// --- Prévia de 30 s no Adicionar (#79) -----------------------------------------------
+
+/** Baixa os primeiros 30 s no PC (alguns segundos). Abortar o `signal` interrompe o download. */
+export function createPreview(sourceUrl: string, signal?: AbortSignal): Promise<Preview> {
+  return call(() => apiClient.POST('/api/previews', { body: { source_url: sourceUrl }, signal }));
+}
+
+export function previewAudioUrl(id: string): string {
+  return `/api/previews/${encodeURIComponent(id)}/audio`;
+}
+
+export async function deletePreview(id: string): Promise<void> {
+  await call(() =>
+    apiClient.DELETE('/api/previews/{preview_id}', { params: { path: { preview_id: id } } }),
+  );
+}
+
 export function stemUrl(id: string, stem: Stem): string {
   return `/api/sessions/${encodeURIComponent(id)}/stems/${stem}.mp3`;
 }

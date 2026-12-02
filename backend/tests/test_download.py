@@ -6,16 +6,19 @@ from typing import Any
 import pytest
 from yt_dlp.utils import DownloadError
 
+from app.domain.enums import VideoKind
 from app.domain.errors import AppError
 from app.domain.text import guess_identity
 from app.pipeline.download import (
     YtDlpClient,
     error_lines,
+    ffmpeg_location,
     find_downloaded,
     find_thumbnail,
     map_ytdlp_error,
     to_search_result,
 )
+from app.pipeline.proc import CancelToken
 from app.pipeline.queue import CancellableTask, JobCancelledError
 
 
@@ -97,6 +100,7 @@ def test_busca_por_texto_usa_ytsearch_e_monta_resultados() -> None:
     assert result.duration_s == 359.0
     assert result.thumbnail_url == "https://i.ytimg.com/b.jpg"
     assert (result.artist, result.title) == ("Queen", "Bohemian Rhapsody")
+    assert result.kind is VideoKind.CLIP
 
 
 def test_busca_por_url_extrai_o_proprio_video() -> None:
@@ -240,6 +244,82 @@ def test_comando_de_download(tmp_path: Path) -> None:
     # A thumb vem junto, para a capa em LED (ADR 0021).
     assert "--write-thumbnail" in cmd
     assert f"thumbnail:{tmp_path / 'cover'}.%(ext)s" in cmd
+
+
+def test_comando_da_previa_baixa_so_o_comeco(tmp_path: Path) -> None:
+    client, _ = make_client(ffmpeg_location="C:/ffmpeg/bin/ffmpeg.exe")
+
+    cmd = client.preview_command("https://youtu.be/abc", tmp_path, 30)
+
+    assert cmd[cmd.index("--download-sections") + 1] == "*0-30"
+    assert cmd[cmd.index("--format") + 1].startswith("bestaudio[ext=m4a]")
+    assert cmd[cmd.index("--output") + 1] == str(tmp_path / "preview.%(ext)s")
+    assert cmd[cmd.index("--ffmpeg-location") + 1] == "C:/ffmpeg/bin/ffmpeg.exe"
+    assert "--write-thumbnail" not in cmd
+    assert cmd[-2:] == ["--", "https://youtu.be/abc"]
+
+
+def test_ffmpeg_location_so_com_caminho() -> None:
+    assert ffmpeg_location("ffmpeg") is None
+    assert ffmpeg_location("C:/ffmpeg/bin/ffmpeg.exe") == "C:/ffmpeg/bin/ffmpeg.exe"
+    client, _ = make_client()
+    assert "--ffmpeg-location" not in client.preview_command("https://youtu.be/a", Path("x"), 30)
+
+
+def test_previa_baixa_no_subprocess(tmp_path: Path, fake_ytdlp: Path) -> None:
+    client, _ = make_client()
+
+    path = client.download_preview(
+        "https://youtu.be/abc", tmp_path / "p", seconds=30, timeout=10, ctx=CancelToken()
+    )
+
+    assert path == tmp_path / "p" / "preview.webm"
+    assert "*0-30" in fake_ytdlp.read_text()
+
+
+def test_previa_cancelada_mata_o_processo(
+    tmp_path: Path, fake_ytdlp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_YTDLP", "sleep")
+    client, _ = make_client()
+    token = CancelToken()
+    timer = threading.Timer(0.5, token.cancel)
+    timer.start()
+    try:
+        with pytest.raises(JobCancelledError):
+            client.download_preview(
+                "https://youtu.be/abc", tmp_path, seconds=30, timeout=20, ctx=token
+            )
+    finally:
+        timer.cancel()
+
+
+def test_previa_com_timeout_curto(
+    tmp_path: Path, fake_ytdlp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_YTDLP", "sleep")
+    client, _ = make_client()
+
+    with pytest.raises(AppError) as exc:
+        client.download_preview(
+            "https://youtu.be/a", tmp_path, seconds=30, timeout=1, ctx=CancelToken()
+        )
+
+    assert exc.value.code == "preview_timeout"
+
+
+def test_previa_com_erro_do_youtube(
+    tmp_path: Path, fake_ytdlp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_YTDLP", "login")
+    client, _ = make_client()
+
+    with pytest.raises(AppError) as exc:
+        client.download_preview(
+            "https://youtu.be/a", tmp_path, seconds=30, timeout=10, ctx=CancelToken()
+        )
+
+    assert exc.value.code == "youtube_login_required"
 
 
 def test_find_thumbnail_so_acha_imagem(tmp_path: Path) -> None:

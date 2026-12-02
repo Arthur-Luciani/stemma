@@ -16,6 +16,7 @@ from app.api import (
     media,
     mix,
     presets,
+    previews,
     search,
     sections,
     sessions,
@@ -28,8 +29,8 @@ from app.domain.enums import JobKind
 from app.logging_setup import configure_logging
 from app.pipeline.album import AlbumCovers
 from app.pipeline.audio import Ffmpeg
-from app.pipeline.download import YtDlpClient
-from app.pipeline.fake import FakeProcessHandler
+from app.pipeline.download import YtDlpClient, ffmpeg_location
+from app.pipeline.fake import FakePreviewDownloader, FakeProcessHandler
 from app.pipeline.frames import VideoFrames
 from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.pipeline.probe import GpuProbe
@@ -37,6 +38,7 @@ from app.pipeline.queue import JobHandler, JobRunner
 from app.pipeline.separate import DemucsSeparator, DemucsSettings
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
 from app.services.events import EventBus
+from app.services.previews import PreviewDownloader, PreviewJanitor, PreviewService
 from app.spa import install_spa
 from app.storage import Storage
 
@@ -77,6 +79,17 @@ def default_job_handlers(settings: Settings, storage: Storage) -> dict[JobKind, 
     return {JobKind.PROCESS: process, JobKind.EXPORT: export}
 
 
+def preview_downloader(settings: Settings) -> PreviewDownloader:
+    if settings.stemma_fake_pipeline:
+        return FakePreviewDownloader(settings.ffmpeg_bin)
+    return YtDlpClient(
+        js_runtimes=settings.ytdlp_js_runtime,
+        cookie_file=settings.ytdlp_cookie_file,
+        timeout=settings.preview_timeout_s,
+        ffmpeg_location=ffmpeg_location(settings.ffmpeg_bin),
+    )
+
+
 def album_covers(settings: Settings) -> AlbumCovers:
     return AlbumCovers(
         musicbrainz_url=settings.musicbrainz_url,
@@ -103,15 +116,27 @@ def create_app(
         sessionmaker, event_bus, handlers, max_attempts=settings.job_max_attempts
     )
 
+    previews_service = PreviewService(
+        storage,
+        preview_downloader(settings),
+        seconds=settings.preview_seconds,
+        timeout_s=settings.preview_timeout_s,
+        ttl_s=settings.preview_ttl_s,
+        max_bytes=settings.preview_max_bytes,
+    )
+    preview_janitor = PreviewJanitor(previews_service, settings.preview_sweep_interval_s)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         settings.storage_root.mkdir(parents=True, exist_ok=True)
         logger.info("Stemma %s — dados em %s", __version__, settings.storage_root)
         gpu_probe.start()
         job_runner.start()
+        preview_janitor.start()
         try:
             yield
         finally:
+            preview_janitor.stop()
             job_runner.stop()
             engine.dispose()
 
@@ -122,6 +147,7 @@ def create_app(
     app.state.event_bus = event_bus
     app.state.job_runner = job_runner
     app.state.storage = storage
+    app.state.previews = previews_service
     app.state.album_covers = album_covers(settings)
     app.state.video_frames = VideoFrames(base_url=settings.youtube_images_url)
     app.state.gpu_probe = gpu_probe
@@ -153,6 +179,7 @@ def create_app(
     app.include_router(artists.router)
     app.include_router(jobs.router)
     app.include_router(search.router)
+    app.include_router(previews.router)
     app.include_router(exports.router)
     app.include_router(media.router)
     app.include_router(covers.router)

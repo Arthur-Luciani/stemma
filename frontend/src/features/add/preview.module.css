@@ -1,0 +1,175 @@
+/* Prévia de 30 s (#79): ▶ no canto da thumb, LEDs baixando, barra do celular. */
+
+.button {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  /* Por cima da área que escolhe o resultado (a linha inteira). */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+  transition: filter var(--dur-dim) var(--ease-out);
+}
+
+.button:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.button:active {
+  filter: brightness(0.8);
+}
+
+.md {
+  width: var(--touch-min);
+  height: var(--touch-min);
+}
+
+.lg {
+  left: 8px;
+  top: 8px;
+  width: 52px;
+  height: 52px;
+}
+
+.leds {
+  display: grid;
+  grid-template-columns: repeat(3, 6px);
+  gap: 2px;
+}
+
+.led {
+  width: 6px;
+  height: 6px;
+  background: var(--muted);
+  animation: led-on var(--dur-leds) var(--ease-linear) infinite both;
+  animation-delay: calc(var(--step) * var(--led-step));
+}
+
+/* Ordem espalhada (a do painel): o do meio, os cantos, depois as bordas. */
+.led[data-led='4'] {
+  --step: 0;
+}
+.led[data-led='0'] {
+  --step: 1;
+}
+.led[data-led='8'] {
+  --step: 2;
+}
+.led[data-led='2'] {
+  --step: 3;
+}
+.led[data-led='6'] {
+  --step: 4;
+}
+.led[data-led='1'] {
+  --step: 5;
+}
+.led[data-led='7'] {
+  --step: 6;
+}
+.led[data-led='3'] {
+  --step: 7;
+}
+.led[data-led='5'] {
+  --step: 8;
+}
+
+@keyframes led-on {
+  0%,
+  6% {
+    background: var(--muted);
+  }
+  7%,
+  88% {
+    background: var(--offset);
+  }
+  89%,
+  100% {
+    background: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led {
+    animation: none;
+  }
+  .led:nth-child(odd) {
+    background: var(--offset);
+  }
+}
+
+/* Celular: barra no pé da tela enquanto baixa ou toca. */
+.bar {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  margin-top: var(--space-2);
+  padding: 0 6px 0 12px;
+  overflow: hidden;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+}
+
+.barText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.barLabel {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.barTitle {
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.stop {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+}
+
+.stop:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.barProgress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--offset);
+  transition: width var(--dur-progress) var(--ease-linear);
+}

@@ -84,6 +84,7 @@ export function makeResult(overrides: Partial<SearchResult> = {}): SearchResult 
     thumbnail_url: null,
     artist: 'Green Day',
     title: 'Basket Case',
+    kind: 'clip',
     ...overrides,
   };
 }

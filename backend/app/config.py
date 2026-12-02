@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     album_search_timeout_s: float = Field(default=30, gt=0)
     # Imagem do aparelho no Trocar capa: o maior arquivo aceito.
     cover_upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    # Prévia de 30 s no Adicionar (#79): trecho do começo baixado pelo yt-dlp numa pasta
+    # temporária, apagado no prazo ou quando o total passa do limite (as mais antigas primeiro).
+    preview_seconds: int = Field(default=30, ge=5, le=120)
+    preview_timeout_s: float = Field(default=45, gt=0)
+    preview_ttl_s: float = Field(default=15 * 60, gt=0)
+    preview_max_bytes: int = Field(default=200 * 1024 * 1024, gt=0)
+    preview_sweep_interval_s: float = Field(default=60, gt=0)
     # Retenção em disco. Mínimo 1: o backup mais novo (o da última atualização) nunca sai.
     backups_keep: int = Field(default=5, ge=1)
     # Exports prontos guardados por sessão (os mais recentes).

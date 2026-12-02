@@ -130,7 +130,7 @@ export const strings = {
     pasteHint: 'colar link',
     clear: 'Limpar busca',
     results: (n: number) => plural(n, 'resultado', 'resultados'),
-    resultsTapHint: 'toque para escolher',
+    resultsTapHint: '▶ ouve 30 s antes de escolher',
     resultsLabel: 'Resultados da busca',
     emptyTitle: (q: string) => `Nada para “${q}”`,
     emptyBody: 'Confira a grafia ou cole o link do vídeo direto.',
@@ -142,10 +142,31 @@ export const strings = {
     stopReplacing: 'Adicionar como música nova',
     /** PC (#115): o painel sobre a Biblioteca. */
     panelLabel: 'Adicionar música',
-    keysHint: '↑↓ escolhe · Enter separa',
-    resultsYouTube: (n: number) => `${plural(n, 'resultado', 'resultados')} do YouTube`,
+    keysHint: '↑↓ escolhe · Espaço ouve · Enter separa',
+    resultsYouTube: (n: number) =>
+      `${plural(n, 'resultado', 'resultados')} do YouTube · ▶ ouve 30 s sem escolher`,
     pickHint: 'Escolha um vídeo à esquerda para confirmar artista e título.',
     enterKey: 'Enter',
+    pick: (title: string) => `Escolher ${title}`,
+    /** Etiqueta do tipo de vídeo (#79), estimada pelo título e pelo canal. */
+    kinds: {
+      album: 'Áudio do álbum · provável estúdio',
+      clip: 'Clipe oficial · pode ter intro e efeitos',
+      live: 'Ao vivo',
+      cover: 'Cover',
+      other: 'Outro vídeo',
+    },
+  },
+  /** Prévia de 30 s no Adicionar (#79). */
+  preview: {
+    play: (title: string) => `Ouvir 30 segundos de ${title}`,
+    stop: (title: string) => `Parar a prévia de ${title}`,
+    cancel: (title: string) => `Cancelar a prévia de ${title}`,
+    loading: 'Baixando os primeiros 30 s…',
+    position: (time: string, total: string) => `Prévia · ${time} / ${total}`,
+    time: (time: string, total: string) => `${time} / ${total}`,
+    stopBar: 'Parar a prévia',
+    label: 'Prévia',
   },
   identity: {
     title: 'Confirme artista e título',

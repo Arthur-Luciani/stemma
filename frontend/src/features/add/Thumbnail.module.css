@@ -18,8 +18,8 @@
 }
 
 .md {
-  width: 112px;
-  height: 63px;
+  width: 128px;
+  height: 72px;
 }
 
 .sm {
@@ -51,4 +51,19 @@
   bottom: 6px;
   padding: 2px 6px;
   font-size: 13px;
+}
+
+/* Prévia tocando (#79): borda laranja de 4px e a barra do que já tocou. */
+.playing {
+  outline: 4px solid var(--offset);
+  outline-offset: -4px;
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--offset);
+  transition: width var(--dur-progress) var(--ease-linear);
 }

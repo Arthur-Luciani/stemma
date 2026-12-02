@@ -26,6 +26,9 @@ import { useSearch } from './hooks';
 import { IdentityForm } from './IdentityForm';
 import { cascadeItem, cascadeStyle } from '../../ui/cascade';
 import { panelKey } from './keys';
+import { KindTag } from './KindTag';
+import { PreviewBar, PreviewProvider } from './preview';
+import { usePreviewState } from './previewState';
 import { SearchBox } from './SearchBox';
 import { Thumbnail } from './Thumbnail';
 
@@ -54,27 +57,31 @@ function ResultList({
         aria-label={strings.add.resultsLabel}
       >
         {results.map((result, index) => (
-          <li key={result.source_url} className={cascadeItem} style={cascadeStyle(index)}>
+          <li
+            key={result.source_url}
+            className={cx(cascadeItem, styles.result, selected === index && styles.selected)}
+            style={cascadeStyle(index)}
+          >
+            <Thumbnail result={result} size={isDesktop ? 'xl' : 'md'} preview />
+            {/* A linha inteira escolhe (o botão cobre a linha); o ▶ da thumb fica por cima. */}
             <button
               type="button"
               data-result={index}
               aria-pressed={selected === index}
-              className={cx(styles.result, selected === index && styles.selected)}
+              className={styles.pick}
               onClick={() => {
                 onSelect(index);
               }}
             >
-              <Thumbnail result={result} size={isDesktop ? 'xl' : 'md'} />
-              <span className={styles.resultText}>
-                <span className={styles.resultTitle}>{result.source_title}</span>
-                {result.source_channel && (
-                  <span className={styles.resultChannel}>{result.source_channel}</span>
-                )}
-              </span>
-              {!isDesktop && selected === index && (
-                <Icon name="check_circle" filled className={styles.check} />
+              <span className={styles.resultTitle}>{result.source_title}</span>
+              {result.source_channel && (
+                <span className={styles.resultChannel}>{result.source_channel}</span>
               )}
+              <KindTag kind={result.kind} />
             </button>
+            {!isDesktop && selected === index && (
+              <Icon name="check_circle" filled className={styles.check} />
+            )}
           </li>
         ))}
       </ul>
@@ -84,9 +91,18 @@ function ResultList({
 
 /**
  * `/add` (ADR 0020): buscar (ou colar link) → escolher → confirmar identidade → Separar → tela da
- * música. A busca troca a entrada do histórico: o back volta para a Biblioteca.
+ * música. A busca troca a entrada do histórico: o back volta para a Biblioteca. O ▶ de cada
+ * resultado ouve 30 s sem escolher (#79); sair do Adicionar para e apaga as prévias.
  */
 export function AddPage() {
+  return (
+    <PreviewProvider>
+      <AddScreen />
+    </PreviewProvider>
+  );
+}
+
+function AddScreen() {
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const goBack = useGoBack();
@@ -106,6 +122,7 @@ export function AddPage() {
   const formId = useId();
   const panelList = useRef<HTMLDivElement>(null);
   const results = search.data;
+  const preview = usePreviewState().player;
 
   const pickIndex = pick === null ? null : Number(pick);
   const picked =
@@ -232,6 +249,9 @@ export function AddPage() {
         formId={formId}
         count={results?.length ?? 0}
         index={picked ? pickIndex : null}
+        onPreview={() => {
+          if (picked) preview?.toggle(picked.source_url);
+        }}
         onMove={(index) => {
           setPick(String(index), { replace: true });
           // O foco acompanha: a lista rola até o escolhido.
@@ -251,8 +271,9 @@ export function AddPage() {
         right={
           picked ? (
             <div key={picked.source_url} className={styles.picked}>
-              <Thumbnail result={picked} size="hero" />
+              <Thumbnail result={picked} size="hero" preview />
               <span className={styles.pickedTitle}>{picked.source_title}</span>
+              <KindTag kind={picked.kind} />
               <IdentityForm
                 id={formId}
                 result={picked}
@@ -286,6 +307,7 @@ export function AddPage() {
           {replaceBanner}
           <SearchBox query={q} onSearch={onSearch} onClear={onClear} />
           {body}
+          {results && <PreviewBar results={results} />}
         </div>
       </div>
       <BottomSheet open={picked !== null} onClose={clearPick} label={strings.identity.title}>
@@ -305,8 +327,8 @@ export function AddPage() {
 
 /**
  * PC (#115, painel "Adicionar · PC"): o Adicionar num painel de duas colunas sobre a Biblioteca
- * escurecida (a Biblioteca de onde se veio, só para ver). ↑↓ escolhem, Enter separa; Esc, ✕,
- * o véu e o back fecham.
+ * escurecida (a Biblioteca de onde se veio, só para ver). ↑↓ escolhem, Espaço ouve a prévia do
+ * escolhido (#79) e Enter separa; Esc, ✕, o véu e o back fecham.
  */
 function AddPanel({
   onClose,
@@ -314,6 +336,7 @@ function AddPanel({
   count,
   index,
   onMove,
+  onPreview,
   left,
   right,
 }: {
@@ -322,6 +345,7 @@ function AddPanel({
   count: number;
   index: number | null;
   onMove: (index: number) => void;
+  onPreview: () => void;
   left: ReactNode;
   right: ReactNode;
 }) {
@@ -340,6 +364,7 @@ function AddPanel({
     if (!action) return;
     event.preventDefault();
     if (action.type === 'move') onMove(action.index);
+    else if (action.type === 'preview') onPreview();
     else (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
   };
 

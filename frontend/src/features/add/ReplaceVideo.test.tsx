@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import type { Session, SessionSourceReplace } from '../../api/types';
 import { makeJob, makeResult, makeSession } from '../../test/fixtures';
-import { nth } from '../../test/helpers';
+import { nth, resultButtons } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
 
@@ -90,7 +90,7 @@ describe('Escolher outro vídeo (#82)', () => {
     expect(api.searched).toEqual(['Pink Floyd Echoes']);
 
     // A confirmação vem com o artista e o título da música, não os do vídeo.
-    await userEvent.click(nth(within(list).getAllByRole('button'), 0));
+    await userEvent.click(nth(resultButtons(list), 0));
     const sheet = await screen.findByRole('dialog', { name: 'Confirme artista e título' });
     expect(within(sheet).getByRole('combobox', { name: 'Artista' })).toHaveValue('Pink Floyd');
     expect(within(sheet).getByRole('textbox', { name: 'Título' })).toHaveValue('Echoes');
@@ -173,7 +173,7 @@ describe('Escolher outro vídeo (#82)', () => {
     expect(screen.queryByText('Trocando o vídeo de')).not.toBeInTheDocument();
 
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
-    await userEvent.click(nth(within(list).getAllByRole('button'), 0));
+    await userEvent.click(nth(resultButtons(list), 0));
     expect(await screen.findByRole('button', { name: 'Separar' })).toBeInTheDocument();
     expect(api.replaced).toEqual([]);
   });
@@ -183,7 +183,7 @@ describe('Escolher outro vídeo (#82)', () => {
     backend(ready);
     renderApp(`/add?q=Pink+Floyd+Echoes&troca=${ready.id}`, { desktop: true });
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
-    await userEvent.click(nth(within(list).getAllByRole('button'), 0));
+    await userEvent.click(nth(resultButtons(list), 0));
     expect(await screen.findByRole('button', { name: 'Separar' })).toBeInTheDocument();
     expect(screen.queryByText('Trocando o vídeo de')).not.toBeInTheDocument();
   });

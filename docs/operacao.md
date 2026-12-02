@@ -122,6 +122,7 @@ O Explorer ("Propriedades") soma cada caminho de um arquivo, e o Stemma usa **ha
   - **Backups do banco**: ficam os `BACKUPS_KEEP` mais novos (padrão 5, mínimo 1; o da última atualização nunca sai). A poda roda no fim de cada atualização bem-sucedida (`prune-backups`) e no `cleanup`. Atualização que falha ou volta (rollback) nunca poda.
   - **Exportações**: ficam as `EXPORTS_KEEP` mais recentes **prontas** de cada música (padrão 5, mínimo 1). Ao pedir um export novo, o mais antigo além do limite é apagado (arquivo e registro) e a lista "Anteriores" do mixer acompanha. Export na fila, rodando ou que falhou não conta nem é apagado. Se o Windows não deixar apagar o arquivo (em download), ele fica para a próxima poda.
   - Os dois limites vão no `C:\stemma\.env` (`BACKUPS_KEEP`, `EXPORTS_KEEP`; reinicie o serviço).
+  - **Prévias de 30 s do Adicionar** (`previews\`, [ADR 0026](decisions/0026-previa-de-30s.md)): somem sozinhas, sem `cleanup`. O app apaga as dele ao sair do Adicionar; o serviço apaga cada uma 15 min depois do último uso (`PREVIEW_TTL_S`) e as mais antigas quando o total passa de 200 MB (`PREVIEW_MAX_BYTES`), na subida e a cada minuto.
   - **Aplicar agora** (e pegar o que já existia), pela [CLI em produção](#comandos-da-cli-em-produção): `cleanup --dry-run` mostra o que sairia (órfãos, exportações e backups além do limite); sem `--dry-run` apaga. Só os backups: `prune-backups [--dry-run]`.
 - O cache do uv do seu usuário (`uv cache dir`) é outra coisa. Ele guarda os pacotes de todos os seus projetos de dev, e o Stemma não depende dele depois de instalado. `uv cache clean` libera o que nenhum venv usa; os venvs continuam funcionando.
 
@@ -143,6 +144,7 @@ C:\stemma\
   downloads\            instalador baixado pela atualização pelo app
 D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
   backups\              backups do banco feitos antes de cada atualização (ficam os `BACKUPS_KEEP` mais novos)
+  previews\             prévias de 30 s do Adicionar (temporárias: 15 min, até 200 MB no total)
 ```
 
 - O serviço `stemma` roda como **LocalSystem** (não pede senha) e executa `current\deploy\start.ps1`: põe `tools\` no `PATH`, carrega o `.env`, aplica as migrations e sobe o uvicorn (1 worker) em `127.0.0.1:<porta>`, servindo também o `frontend\dist` da versão.

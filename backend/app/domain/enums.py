@@ -112,3 +112,13 @@ class CoverSource(StrEnum):
     FRAME = "frame"  # um dos 3 quadros automáticos do YouTube
     GENERATED = "generated"  # gerada da energia dos stems
     UPLOAD = "upload"  # imagem do aparelho
+
+
+class VideoKind(StrEnum):
+    """Tipo provável de um resultado da busca (#79), estimado pelo título e pelo canal."""
+
+    ALBUM = "album"  # áudio do álbum: provável gravação de estúdio
+    CLIP = "clip"  # clipe oficial (pode ter intro e efeitos)
+    LIVE = "live"  # ao vivo
+    COVER = "cover"  # outra pessoa tocando
+    OTHER = "other"  # sem pista no título nem no canal

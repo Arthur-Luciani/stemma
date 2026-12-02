@@ -142,6 +142,64 @@ export interface paths {
         patch: operations["update_preset_api_presets__preset_id__patch"];
         trace?: never;
     };
+    "/api/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Preview
+         * @description Baixa os primeiros 30 s do áudio do vídeo (alguns segundos). Se o cliente desistir do
+         *     pedido (tocar de novo cancela), o download é interrompido.
+         */
+        post: operations["create_preview_api_previews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/previews/{preview_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Preview
+         * @description Apaga a prévia (o app saiu do Adicionar ou escolheu o vídeo). Já apagada também é 204.
+         */
+        delete: operations["delete_preview_api_previews__preview_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/previews/{preview_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Audio */
+        get: operations["preview_audio_api_previews__preview_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -943,6 +1001,19 @@ export interface components {
                 [key: string]: components["schemas"]["PresetStem"];
             } | null;
         };
+        /** PreviewCreate */
+        PreviewCreate: {
+            /** Source Url */
+            source_url: string;
+        };
+        /**
+         * PreviewOut
+         * @description Prévia pronta: o áudio fica em `GET /api/previews/{id}/audio`.
+         */
+        PreviewOut: {
+            /** Id */
+            id: string;
+        };
         /** ReleaseNotes */
         ReleaseNotes: {
             /** Sections */
@@ -964,13 +1035,14 @@ export interface components {
         };
         /**
          * SearchResultOut
-         * @description Um resultado da busca. Os campos casam com o `SessionCreate` (rascunho).
+         * @description Um resultado da busca. Os campos casam com o `SessionCreate` (rascunho), menos o `kind`.
          */
         SearchResultOut: {
             /** Artist */
             artist: string;
             /** Duration S */
             duration_s: number | null;
+            kind: components["schemas"]["VideoKind"];
             /** Source Channel */
             source_channel: string | null;
             /** Source Title */
@@ -1278,6 +1350,12 @@ export interface components {
          * @enum {string}
          */
         UpdateState: "running" | "succeeded" | "failed";
+        /**
+         * VideoKind
+         * @description Tipo provável de um resultado da busca (#79), estimado pelo título e pelo canal.
+         * @enum {string}
+         */
+        VideoKind: "album" | "clip" | "live" | "cover" | "other";
         /**
          * YtDlpStatusOut
          * @description yt-dlp instalado e o último publicado no PyPI (ADR 0016).
@@ -1774,6 +1852,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresetOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_preview_api_previews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_preview_api_previews__preview_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    preview_audio_api_previews__preview_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mp4": unknown;
+                    "audio/webm": unknown;
                 };
             };
             /** @description Não encontrado */

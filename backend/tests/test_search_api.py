@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_search_service
+from app.domain.enums import VideoKind
 from app.domain.errors import AppError
 from app.pipeline.download import SearchResult
 from app.services.search import SearchService
@@ -13,6 +14,7 @@ RESULT = SearchResult(
     thumbnail_url="https://i.ytimg.com/vi/abc123/hqdefault.jpg",
     artist="Queen",
     title="Bohemian Rhapsody",
+    kind=VideoKind.CLIP,
 )
 
 
@@ -50,12 +52,15 @@ def test_busca_devolve_resultados_prontos_para_o_rascunho(client: TestClient) ->
                 "thumbnail_url": "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
                 "artist": "Queen",
                 "title": "Bohemian Rhapsody",
+                "kind": "clip",
             }
         ]
     }
     assert fake.queries == ["queen bohemian"]
     # O resultado vira rascunho sem conversão.
-    draft = client.post("/api/sessions", json=response.json()["items"][0])
+    item = response.json()["items"][0]
+    del item["kind"]  # a etiqueta (#79) é só da busca
+    draft = client.post("/api/sessions", json=item)
     assert draft.status_code == 201
 
 

@@ -1,3 +1,4 @@
+import type { CoverPanel } from '../../api/endpoints';
 import type { Session } from '../../api/types';
 import { player } from '../../audio/player';
 import { REDUCED_MOTION_QUERY } from '../../ui/useMediaQuery';
@@ -15,6 +16,11 @@ export interface DoorScene {
   id: number;
   session: Pick<Session, 'id' | 'title' | 'artist' | 'cover'>;
   from: DoorRect;
+  /**
+   * O painel grande, fixo desde o toque (ou `null`: a porta inteira usa o ícone 16×16). Não muda
+   * no meio da cena: um painel largo chegando depois trocaria a forma do painel no ar.
+   */
+  panel: CoverPanel | null;
   /** `skip`: tocou na capa (ou Esc), vai direto para o pouso. */
   phase: 'open' | 'skip';
   /** Navega para a música (a camada chama quando o fundo já cobriu a Biblioteca). */
@@ -49,6 +55,7 @@ class Door {
     session: Pick<Session, 'id' | 'title' | 'artist' | 'cover' | 'state'>,
     from: Element,
     go: () => void,
+    panel: CoverPanel | null = null,
   ) {
     if (!shouldOpen(session)) return false;
     const rect = from.getBoundingClientRect();
@@ -62,6 +69,7 @@ class Door {
         cover: session.cover,
       },
       from: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      panel,
       phase: 'open',
       go,
     });

@@ -31,12 +31,23 @@ export function stageFor(cols: number, rows: number, width: number, height: numb
   };
 }
 
-/** Transform que leva o painel (no palco) a cobrir um ícone quadrado, centrado na vertical. */
+/**
+ * Quanto o painel largo perde de cada lado para virar o quadrado do meio (0 no quadrado). É o
+ * mesmo recorte central do ícone 16×16 (`build_cover`), por isso o quadrado casa com o ícone.
+ */
+export function cropOf(stage: DoorRect): number {
+  return Math.max(0, (stage.width - stage.height) / 2);
+}
+
+/**
+ * Transform que leva o quadrado do meio do painel (no palco) a cobrir o ícone quadrado: no
+ * painel largo, as sobras dos lados ficam recortadas (`--crop`) e o quadrado pousa no ícone.
+ */
 export function placeOn(stage: DoorRect, icon: DoorRect) {
-  const scale = icon.width / stage.width;
+  const scale = icon.height / Math.min(stage.width, stage.height);
   return {
-    x: icon.left - stage.left,
-    y: icon.top + icon.height / 2 - (stage.height * scale) / 2 - stage.top,
+    x: icon.left - stage.left - cropOf(stage) * scale,
+    y: icon.top - stage.top,
     scale,
   };
 }

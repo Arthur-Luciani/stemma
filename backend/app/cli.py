@@ -12,8 +12,6 @@
 - `uv run python -m app.cli ytdlp-begin`: início da tarefa do yt-dlp (ADR 0016); imprime
   `run|<versão atual>|<versão alvo>` ou `skip|<motivo>`
 - `uv run python -m app.cli ytdlp-result --state succeeded|failed [--message <texto>]`
-- `uv run python -m app.cli covers [--dry-run] [--limit N]`: capa em LED para as sessões sem
-  capa (baixa só a thumb de novo; ADR 0021)
 """
 
 import argparse
@@ -27,12 +25,9 @@ from app.db.types import utcnow
 from app.domain.enums import UpdateComponent, UpdateState
 from app.domain.errors import AppError
 from app.logging_setup import configure_logging
-from app.pipeline.audio import Ffmpeg
-from app.pipeline.download import YtDlpClient
 from app.pipeline.updater import UpdateTask, YtDlpReleases
 from app.services.backup import backup_database, restore_database
 from app.services.cleanup import CleanupService
-from app.services.covers import CoverBackfillService
 from app.services.retention import prune_backups
 from app.services.system_update import record_update_result
 from app.services.update_guard import is_running, latest_update
@@ -77,11 +72,6 @@ def main(argv: list[str] | None = None) -> int:
         "--state", required=True, choices=[UpdateState.SUCCEEDED, UpdateState.FAILED]
     )
     ytdlp_result.add_argument("--message", default=None, help="motivo da falha (PT-BR)")
-    covers = commands.add_parser(
-        "covers", help="gera a capa em LED das sessões sem capa (baixa só a thumb)"
-    )
-    covers.add_argument("--dry-run", action="store_true", help="só lista as sessões sem capa")
-    covers.add_argument("--limit", type=int, default=None, help="no máximo N sessões")
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -101,8 +91,6 @@ def main(argv: list[str] | None = None) -> int:
             return _update_result(settings.database_url, UpdateState(args.state), args.message)
         if args.command == "ytdlp-begin":
             return _ytdlp_begin(settings)
-        if args.command == "covers":
-            return _covers(settings, dry_run=args.dry_run, limit=args.limit)
         if args.command == "ytdlp-result":
             return _ytdlp_result(settings.database_url, UpdateState(args.state), args.message)
     except AppError as exc:
@@ -165,35 +153,6 @@ def _ytdlp_result(database_url: str, state: UpdateState, message: str | None) ->
             record_ytdlp_result(db, state, message)
     finally:
         engine.dispose()
-    return 0
-
-
-def _covers(settings: Settings, *, dry_run: bool, limit: int | None) -> int:
-    fetcher = YtDlpClient(
-        js_runtimes=settings.ytdlp_js_runtime,
-        cookie_file=settings.ytdlp_cookie_file,
-        timeout=settings.download_timeout_s,
-    )
-    ffmpeg = Ffmpeg(settings.ffmpeg_bin, settings.ffmpeg_timeout_s)
-    engine = make_engine(settings.database_url)
-    try:
-        with make_sessionmaker(engine)() as db:
-            report = CoverBackfillService(db, Storage(settings.storage_root), fetcher, ffmpeg).run(
-                dry_run=dry_run, limit=limit
-            )
-    finally:
-        engine.dispose()
-    if dry_run:
-        logger.info("%d sessões sem capa: %s", len(report.pending), " ".join(report.pending))
-        return 0
-    logger.info(
-        "Capas geradas: %d · sem thumb: %d · falharam: %d",
-        len(report.generated),
-        len(report.missing),
-        len(report.failed),
-    )
-    if report.failed:
-        logger.info("Falharam (rode de novo mais tarde): %s", " ".join(report.failed))
     return 0
 
 

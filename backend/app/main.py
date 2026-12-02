@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api import (
     artists,
+    covers,
     events,
     exports,
     health,
@@ -29,6 +30,7 @@ from app.pipeline.album import AlbumCovers
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.download import YtDlpClient
 from app.pipeline.fake import FakeProcessHandler
+from app.pipeline.frames import VideoFrames
 from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobHandler, JobRunner
@@ -120,6 +122,8 @@ def create_app(
     app.state.event_bus = event_bus
     app.state.job_runner = job_runner
     app.state.storage = storage
+    app.state.album_covers = album_covers(settings)
+    app.state.video_frames = VideoFrames()
     app.state.gpu_probe = gpu_probe
     app.state.releases = GitHubReleases(
         settings.update_repo,
@@ -151,6 +155,7 @@ def create_app(
     app.include_router(search.router)
     app.include_router(exports.router)
     app.include_router(media.router)
+    app.include_router(covers.router)
     app.include_router(system.router)
     app.include_router(events.router)
     if settings.serve_frontend_dir is not None:

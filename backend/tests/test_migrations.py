@@ -203,7 +203,7 @@ def test_0007_capa_led_sobe_e_desce_sem_perder_as_sessoes(settings: Settings) ->
             )
         command.upgrade(config, "head")
         with engine.connect() as conn:
-            # Sessões antigas ficam sem capa (o backfill é o `app.cli covers`).
+            # Sessões antigas ficam sem capa (migration não usa rede).
             assert conn.execute(text("SELECT code, cover FROM sessions")).all() == [
                 ("ST-001", None)
             ]
@@ -491,3 +491,41 @@ def test_0009_sem_preset_nenhum_cria_o_original(settings: Settings) -> None:
         engine.dispose()
 
     assert [tuple(r) for r in rows] == [("Original", 0)]
+
+
+def test_0010_capa_que_ja_existia_vem_da_thumb(settings: Settings) -> None:
+    from alembic import command
+
+    from tests.conftest import alembic_config
+
+    config = alembic_config(settings.database_url)
+    command.upgrade(config, "0009")
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            for n, cover in ((1, "'AAAA'"), (2, "NULL")):
+                conn.execute(
+                    text(
+                        "INSERT INTO sessions (id, code, source_url, artist, title, artist_key,"
+                        " search_key, state, progress, cover, created_at, updated_at) VALUES ("
+                        f"'0000000000000000000000000000000{n}', 'ST-00{n}', 'https://youtu.be/a',"
+                        f" 'Yes', 'Roundabout', 'yes', 'yes roundabout', 'ready', 100, {cover},"
+                        " '2026-12-01 00:00:00', '2026-12-01 00:00:00')"
+                    )
+                )
+        command.upgrade(config, "head")
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text(
+                    "SELECT code, cover_source, cover_manual, cover_seed, cover_album"
+                    " FROM sessions ORDER BY code"
+                )
+            ).all()
+            assert rows == [("ST-001", "thumb", 0, None, None), ("ST-002", None, 0, None, None)]
+        command.downgrade(config, "0009")
+        with engine.connect() as conn:
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(sessions)"))}
+            assert not {"cover_source", "cover_manual", "cover_seed", "cover_album"} & columns
+    finally:
+        engine.dispose()
+    command.upgrade(config, "head")

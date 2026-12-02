@@ -38,7 +38,6 @@ _PROGRESS_RE = re.compile(r"\[stemma\] (\d+)/(\S+)/(\S+)")
 _SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="search")
 SOURCE_STEM = "source"
 THUMBNAIL_STEM = "cover"
-THUMBNAIL_TIMEOUT_S = 60
 _IMAGE_EXTENSIONS = (".webp", ".jpg", ".jpeg", ".png")
 # Preferência entre os arquivos baixados, se sobrar mais de um.
 _AUDIO_EXTENSIONS = (".m4a", ".webm", ".opus", ".mp3", ".ogg", ".aac", ".wav", ".flac")
@@ -151,41 +150,6 @@ class YtDlpClient:
             "--newline",
             "--progress-template",
             _PROGRESS_TEMPLATE,
-            *self._command_tail(),
-            "--",
-            url,
-        ]
-
-    # --- só a thumb (backfill da capa, ADR 0021) -------------------------------
-
-    def download_thumbnail(
-        self, url: str, dest_dir: Path, ctx: Attachable | None = None
-    ) -> Path | None:
-        """Baixa só a thumb do vídeo em `dest_dir/cover.<ext>`; `None` se não veio nenhuma."""
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            result = run_process(
-                self.thumbnail_command(url, dest_dir),
-                timeout=THUMBNAIL_TIMEOUT_S,
-                ctx=ctx,
-                env={"PYTHONIOENCODING": "utf-8"},
-            )
-        except ProcessTimeoutError as exc:
-            raise AppError("thumbnail_timeout", "A capa do vídeo demorou demais.") from exc
-        if not result.ok:
-            raise map_ytdlp_error(error_lines(result.stderr_tail))
-        return find_thumbnail(dest_dir)
-
-    def thumbnail_command(self, url: str, dest_dir: Path) -> list[str]:
-        return [
-            *self._command_head(),
-            "--skip-download",
-            # Saída padrão também em dest_dir: com --skip-download o yt-dlp grava a thumb
-            # primeiro no nome padrão, relativo ao cwd, e só depois a move para o template
-            # `thumbnail:`. Em produção o cwd (C:\stemma\current\backend) é protegido.
-            "--output",
-            str(dest_dir / f"{THUMBNAIL_STEM}.%(ext)s"),
-            *self._thumbnail_args(dest_dir),
             *self._command_tail(),
             "--",
             url,

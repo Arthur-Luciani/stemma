@@ -178,7 +178,10 @@ class ProcessHandler:
         if energy is None:
             return
         seed = auto_seed(ctx.session.id)
-        icon = write_cover(self.storage, ctx.session.id, generate_cover(energy, seed), auto=True)
+        grids = generate_cover(energy, seed)
+        icon = write_cover(
+            self.storage, ctx.session.id, grids, auto=CoverSource.GENERATED, seed=seed
+        )
         ctx.save(session={"cover": icon, "cover_source": CoverSource.GENERATED, "cover_seed": seed})
 
     # --- capa do álbum, em paralelo com a separação (ADR 0025) ------------------------
@@ -231,7 +234,7 @@ class ProcessHandler:
         changed = False
         values: dict[str, object] = {"cover_album": result.search.to_json()}
         if result.grids is not None and not ctx.session.cover_manual:
-            icon = write_cover(self.storage, ctx.session.id, result.grids, auto=True)
+            icon = write_cover(self.storage, ctx.session.id, result.grids, auto=CoverSource.ALBUM)
             values |= {"cover": icon, "cover_source": CoverSource.ALBUM, "cover_seed": None}
             logger.info("Sessão %s com a capa do álbum", ctx.session.code)
             changed = True

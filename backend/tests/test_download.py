@@ -242,22 +242,6 @@ def test_comando_de_download(tmp_path: Path) -> None:
     assert f"thumbnail:{tmp_path / 'cover'}.%(ext)s" in cmd
 
 
-def test_comando_so_da_thumb(tmp_path: Path) -> None:
-    client, _ = make_client(js_runtimes=["node"], cookie_file=tmp_path / "c.txt")
-
-    cmd = client.thumbnail_command("https://youtu.be/abc", tmp_path)
-
-    assert "--skip-download" in cmd
-    assert "--write-thumbnail" in cmd
-    assert "--format" not in cmd
-    # Nada no cwd: a saída padrão também vai para dest_dir.
-    assert cmd[cmd.index("--output") + 1] == str(tmp_path / "cover.%(ext)s")
-    assert f"thumbnail:{tmp_path / 'cover'}.%(ext)s" in cmd
-    assert cmd[cmd.index("--cookies") + 1] == str(tmp_path / "c.txt")
-    assert cmd[cmd.index("--js-runtimes") + 1] == "node"
-    assert cmd[-2:] == ["--", "https://youtu.be/abc"]
-
-
 def test_find_thumbnail_so_acha_imagem(tmp_path: Path) -> None:
     assert find_thumbnail(tmp_path) is None
     (tmp_path / "source.webm").write_bytes(b"audio")
@@ -277,36 +261,6 @@ def test_download_traz_a_thumb_junto(tmp_path: Path, fake_ytdlp: Path) -> None:
 
     assert find_thumbnail(tmp_path / "raw") == tmp_path / "raw" / "cover.webp"
     assert find_downloaded(tmp_path / "raw") == tmp_path / "raw" / "source.webm"
-
-
-def test_download_thumbnail_baixa_so_a_imagem(tmp_path: Path, fake_ytdlp: Path) -> None:
-    client, _ = make_client()
-
-    path = client.download_thumbnail("https://youtu.be/abc", tmp_path / "tmp")
-
-    assert path == tmp_path / "tmp" / "cover.webp"
-    assert not (tmp_path / "tmp" / "source.webm").exists()
-
-
-def test_download_thumbnail_sem_thumb(
-    tmp_path: Path, fake_ytdlp: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("FAKE_YTDLP", "nothumb")
-    client, _ = make_client()
-
-    assert client.download_thumbnail("https://youtu.be/abc", tmp_path) is None
-
-
-def test_download_thumbnail_com_erro_do_youtube(
-    tmp_path: Path, fake_ytdlp: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("FAKE_YTDLP", "login")
-    client, _ = make_client()
-
-    with pytest.raises(AppError) as exc:
-        client.download_thumbnail("https://youtu.be/abc", tmp_path)
-
-    assert exc.value.code == "youtube_login_required"
 
 
 def test_download_salva_source_e_reporta_progresso(tmp_path: Path, fake_ytdlp: Path) -> None:

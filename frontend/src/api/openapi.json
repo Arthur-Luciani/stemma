@@ -19,6 +19,205 @@
         "title": "ArtistOut",
         "type": "object"
       },
+      "CoverChoice": {
+        "properties": {
+          "choice": {
+            "enum": [
+              "auto",
+              "album",
+              "frame",
+              "generated",
+              "upload"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "CoverChoice",
+        "type": "object"
+      },
+      "CoverCurrentOut": {
+        "properties": {
+          "manual": {
+            "title": "Manual",
+            "type": "boolean"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          }
+        },
+        "required": [
+          "source",
+          "manual",
+          "seed",
+          "style"
+        ],
+        "title": "CoverCurrentOut",
+        "type": "object"
+      },
+      "CoverOptionOut": {
+        "description": "Uma capa possível: `key` identifica a escolha (\"album:<id>\", \"frame:2\", \"generated:4821\",\n\"upload\", \"auto\").",
+        "properties": {
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "panel": {
+            "$ref": "#/components/schemas/CoverPanelOut"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "icon",
+          "panel"
+        ],
+        "title": "CoverOptionOut",
+        "type": "object"
+      },
+      "CoverOptionsOut": {
+        "properties": {
+          "album": {
+            "items": {
+              "$ref": "#/components/schemas/CoverOptionOut"
+            },
+            "title": "Album",
+            "type": "array"
+          },
+          "auto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverOptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "auto_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "$ref": "#/components/schemas/CoverCurrentOut"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/CoverOptionOut"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "generated_available": {
+            "title": "Generated Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current",
+          "auto",
+          "auto_source",
+          "album",
+          "frames",
+          "generated_available"
+        ],
+        "title": "CoverOptionsOut",
+        "type": "object"
+      },
+      "CoverPanelOut": {
+        "properties": {
+          "cols": {
+            "title": "Cols",
+            "type": "integer"
+          },
+          "rgb": {
+            "title": "Rgb",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cols",
+          "rows",
+          "rgb"
+        ],
+        "title": "CoverPanelOut",
+        "type": "object"
+      },
       "CoverSource": {
         "description": "De onde veio a capa em LED da sessão (ADR 0025).",
         "enum": [
@@ -3014,6 +3213,80 @@
         ]
       }
     },
+    "/api/sessions/{session_id}/cover": {
+      "put": {
+        "description": "Usa a capa escolhida; `auto` volta para a automática.",
+        "operationId": "choose_cover_api_sessions__session_id__cover_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Choose Cover",
+        "tags": [
+          "covers"
+        ]
+      }
+    },
     "/api/sessions/{session_id}/cover.json": {
       "get": {
         "description": "Painel da capa em LED para a porta: `{\"cols\", \"rows\", \"rgb\": base64}` (48x48 ou 60x34).",
@@ -3071,6 +3344,232 @@
         "summary": "Cover Panel",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/cover/generated/{seed}": {
+      "get": {
+        "description": "Prévia da capa gerada com o nº dado (404 sem os stems).",
+        "operationId": "generated_cover_api_sessions__session_id__cover_generated__seed__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "seed",
+            "required": true,
+            "schema": {
+              "maximum": 9999,
+              "minimum": 1,
+              "title": "Seed",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverOptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Generated Cover",
+        "tags": [
+          "covers"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/cover/options": {
+      "get": {
+        "description": "Capas possíveis com as grades para a prévia (409 com job andando). Busca o álbum se a\nmúsica nunca buscou.",
+        "operationId": "cover_options_api_sessions__session_id__cover_options_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Cover Options",
+        "tags": [
+          "covers"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/cover/upload": {
+      "post": {
+        "description": "Imagem do aparelho (JPEG, PNG ou WebP): conferida, reduzida e guardada como prévia.",
+        "operationId": "upload_cover_api_sessions__session_id__cover_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverOptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Upload Cover",
+        "tags": [
+          "covers"
         ]
       }
     },

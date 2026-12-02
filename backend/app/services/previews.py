@@ -140,9 +140,14 @@ class PreviewService:
         with self._using(pid) as lock, lock:
             found = find_downloaded(folder, PREVIEW_STEM) if folder.is_dir() else None
             if found is not None:
-                # Tocada de novo: o prazo conta do último uso.
-                self._touch(folder)
-                return PreviewOut(id=pid)
+                # Tocada de novo: o prazo conta do último uso. Marcada como em uso antes de
+                # olhar, ela não sai na varredura; se saiu um instante antes, baixa de novo.
+                try:
+                    self._touch(folder)
+                except FileNotFoundError:
+                    found = None
+                else:
+                    return PreviewOut(id=pid)
             self._remove_folder(folder)
             try:
                 self.downloader.download_preview(
@@ -159,7 +164,10 @@ class PreviewService:
                 self._remove_folder(folder)
                 raise
             self._touch(folder)
-        self.sweep()
+        try:
+            self.sweep()
+        except Exception:  # pragma: no cover - a prévia já está pronta; a varredura volta
+            logger.exception("Falha ao varrer as prévias")
         return PreviewOut(id=pid)
 
     def audio(self, pid: str) -> tuple[Path, str]:
@@ -186,22 +194,32 @@ class PreviewService:
         root = self.root
         if not root.is_dir():
             return report
-        entries: list[PreviewEntry] = []
-        for path in root.iterdir():
-            if not path.is_dir() or not _PREVIEW_ID_RE.match(path.name):
-                # Sobra que não é prévia (arquivo solto, nome estranho): a pasta é só delas.
-                report.freed_bytes += _size(path)
-                report.removed.append(path.name)
-                self._remove_folder(path)
-                continue
-            entries.append(PreviewEntry(path.name, _mtime(path), _size(path)))
         with self._lock:
             active = set(self._active)
+        entries: list[PreviewEntry] = []
+        for path in root.iterdir():
+            if path.name in active:
+                # Baixando agora: conta no total, mas não sai nem é medida pela metade.
+                entries.append(PreviewEntry(path.name, self.clock(), _size(path)))
+                continue
+            if not path.is_dir() or not _PREVIEW_ID_RE.match(path.name):
+                # Sobra que não é prévia (arquivo solto, nome estranho): a pasta é só delas.
+                size = _size(path)
+                if self._remove_folder(path):
+                    report.removed.append(path.name)
+                    report.freed_bytes += size
+                continue
+            entries.append(PreviewEntry(path.name, _mtime(path), _size(path)))
         sizes = {e.name: e.size for e in entries}
         for name in select_previews_to_remove(
             entries, now=self.clock(), ttl_s=self.ttl_s, max_bytes=self.max_bytes, keep=active
         ):
-            if self._remove_folder(root / name):
+            # Confere de novo com o lock: uma prévia que voltou a ser usada agora fica.
+            with self._lock:
+                if name in self._active:
+                    continue
+                removed = self._remove_folder(root / name)
+            if removed:
                 report.removed.append(name)
                 report.freed_bytes += sizes[name]
         if report.removed:
@@ -293,14 +311,29 @@ class PreviewJanitor:
 
 
 def _mtime(path: Path) -> float:
-    """Último uso: a pasta é tocada a cada uso; os arquivos dentro, ao baixar."""
-    newest = path.stat().st_mtime
-    for child in path.iterdir():
-        newest = max(newest, child.stat().st_mtime)
+    """Último uso: a pasta é tocada a cada uso; os arquivos dentro, ao baixar. Arquivo que some
+    no meio (o yt-dlp renomeando o `.part`) não conta."""
+    newest = _stat(path, "st_mtime")
+    for child in _children(path):
+        newest = max(newest, _stat(child, "st_mtime"))
     return newest
 
 
 def _size(path: Path) -> int:
-    if path.is_file():
-        return path.stat().st_size
-    return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
+    if not path.is_dir():
+        return int(_stat(path, "st_size"))
+    return sum(int(_stat(f, "st_size")) for f in _children(path, recursive=True) if f.is_file())
+
+
+def _stat(path: Path, field: str) -> float:
+    try:
+        return float(getattr(path.stat(), field))
+    except FileNotFoundError:
+        return 0.0
+
+
+def _children(path: Path, *, recursive: bool = False) -> list[Path]:
+    try:
+        return list(path.rglob("*") if recursive else path.iterdir())
+    except FileNotFoundError:
+        return []

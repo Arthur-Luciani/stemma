@@ -1,22 +1,19 @@
 """Prévia de 30 s no Adicionar (#79). O áudio não passa pelo `AudioEngine` do mixer."""
 
-import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Request, Response
 from fastapi.responses import FileResponse
-from starlette.concurrency import run_in_threadpool
 
+from app.api.cancel import run_cancellable
 from app.api.deps import PreviewServiceDep
 from app.api.errors import ERROR_RESPONSES
-from app.pipeline.proc import CancelToken
 from app.schemas.previews import PreviewCreate, PreviewOut
 from app.services.previews import PREVIEW_ID_PATTERN
 
 router = APIRouter(prefix="/api/previews", tags=["previews"], responses=ERROR_RESPONSES)
 
 PreviewId = Annotated[str, Path(pattern=PREVIEW_ID_PATTERN)]
-_DISCONNECT_POLL_S = 0.25
 
 
 @router.post("", status_code=201)
@@ -25,18 +22,7 @@ async def create_preview(
 ) -> PreviewOut:
     """Baixa os primeiros 30 s do áudio do vídeo (alguns segundos). Se o cliente desistir do
     pedido (tocar de novo cancela), o download é interrompido."""
-    token = CancelToken()
-
-    async def cancel_on_disconnect() -> None:
-        while not await request.is_disconnected():
-            await asyncio.sleep(_DISCONNECT_POLL_S)
-        token.cancel()
-
-    watcher = asyncio.create_task(cancel_on_disconnect())
-    try:
-        return await run_in_threadpool(service.create, body.source_url, token)
-    finally:
-        watcher.cancel()
+    return await run_cancellable(request, lambda token: service.create(body.source_url, token))
 
 
 @router.get(

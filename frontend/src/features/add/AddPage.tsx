@@ -123,6 +123,10 @@ function AddScreen() {
   const panelList = useRef<HTMLDivElement>(null);
   const results = search.data;
   const preview = usePreviewState().player;
+  // Busca nova: a prévia de um resultado que saiu da lista não pode seguir tocando sem controle.
+  useEffect(() => {
+    preview?.stop();
+  }, [q, preview]);
 
   const pickIndex = pick === null ? null : Number(pick);
   const picked =

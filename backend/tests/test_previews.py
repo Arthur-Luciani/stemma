@@ -320,3 +320,34 @@ def test_api_erros_da_previa(preview_client: TestClient, fake: FakePreviews) -> 
     failed = preview_client.post("/api/previews", json={"source_url": URL})
     assert failed.status_code == 503
     assert failed.json()["error"]["code"] == "youtube_login_required"
+
+
+def test_previa_apagada_no_meio_do_reuso_baixa_de_novo(
+    tmp_path: Path, fake: FakePreviews, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = make_service(tmp_path, fake, clock)
+    service.create(URL, CancelToken())
+    real_touch = service._touch
+    calls = {"n": 0}
+
+    def touch_after_sweep(folder: Path) -> None:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            # A varredura levou a pasta entre o "achou" e o "renovou o prazo".
+            PreviewService._remove_folder(folder)
+        real_touch(folder)
+
+    monkeypatch.setattr(service, "_touch", touch_after_sweep)
+
+    out = service.create(URL, CancelToken())
+
+    assert fake.calls == [URL, URL]
+    assert service.audio(out.id)[0].is_file()
+
+
+def test_varredura_aguenta_arquivo_sumindo(tmp_path: Path) -> None:
+    from app.services.previews import _mtime, _size
+
+    missing = tmp_path / "sumiu"
+    assert _mtime(missing) == 0.0
+    assert _size(missing) == 0

@@ -111,6 +111,22 @@ describe('Prévia de 30 s e etiqueta no Adicionar', () => {
     expect(audio.paused).toBe(true);
   });
 
+  it('busca nova para a prévia', async () => {
+    const api = previewApi();
+    const { router } = renderApp('/add?q=basket');
+    await screen.findByRole('list', { name: 'Resultados da busca' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvir 30 segundos de Basket Case' }));
+    api.release();
+    await screen.findByRole('button', { name: 'Parar a prévia de Basket Case' });
+
+    await act(() => router.navigate('/add?q=trooper', { replace: true }));
+
+    await waitFor(() => {
+      expect(nth(media, 0).paused).toBe(true);
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('tocar de novo enquanto baixa cancela', async () => {
     const api = previewApi();
     renderApp('/add?q=basket');

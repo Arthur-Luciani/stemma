@@ -81,6 +81,8 @@ export class PreviewPlayer {
     if (this.audio) {
       this.audio.pause();
       this.audio.removeAttribute('src');
+      // Solta o arquivo (e a conexão): no Windows, um arquivo aberto não sai do disco.
+      this.audio.load();
     }
     this.set(IDLE);
   }

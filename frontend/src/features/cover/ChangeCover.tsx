@@ -159,7 +159,7 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
     }
     const choice =
       selection.kind === 'album' || selection.kind === 'frame'
-        ? { choice: selection.kind, ref: selection.option.key.split(':')[1] }
+        ? { choice: selection.kind, ref: selection.option.ref ?? '' }
         : selection.kind === 'generated'
           ? { choice: 'generated' as const, seed }
           : { choice: selection.kind === 'upload' ? ('upload' as const) : ('auto' as const) };

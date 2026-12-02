@@ -84,8 +84,10 @@ def _icon_only(icon_b64: str) -> CoverGrids | None:
 
 
 def _option(key: str, label: str, grids: CoverGrids) -> CoverOptionOut:
+    kind, _, ref = key.partition(":")
     return CoverOptionOut(
         key=key,
+        ref=ref if kind in ("album", "frame") else None,
         label=label,
         icon=grids.icon_b64,
         panel=CoverPanelOut(

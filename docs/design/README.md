@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca (no PC, com a barra lateral, a tabela e a fila da #114), Adicionar (no PC, em painel, #115), o mixer do PC e o esqueleto dele (#116), a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila, a barrinha, o Sobre (#83), o celular deitado (#84) e o movimento (#68, [ADR 0024](../decisions/0024-movimento.md)) **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). O mixer do celular, os presets e o PC também já vieram com as próprias issues (#74, #73, #75, #76, #84, #85); o export ainda só herda tokens, fonte e bordas, e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> Desde a F7, todas as telas do app (celular em pé e deitado, PC) e o movimento seguem a direção **Impresso**. O export (gaveta e popover) só herdou tokens, fonte e bordas: não tem desenho próprio no painel.
 
 ## Marca
 
@@ -167,19 +167,15 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
   - **Download do YouTube**: "yt-dlp <versão>" 16/800 e a nota (desatualizado em `--warn`, atualizando, em dia); **Atualizar** com versão nova.
   - **Espaço em disco** ("X livres de Y" à direita): barra de 32px com borda 3px, dividida em stems (Voz com retícula), exportações (`--offset`), backups (Baixo), outros (hachura) e livre (papel), `role=img` com tudo no rótulo; legenda em 2 colunas com quadradinhos de 14px; a retenção embaixo.
   - **Aparência**: o seletor de tema (Automático, Claro, Escuro).
-- **M1 Adicionar** (`/add`): "‹" (volta para a Biblioteca) + título "Adicionar", busca com botão colar. Vazio, só a busca.
-- **M2 Resultados**: lista tocável.
-- **M3 Identidade**: bottom sheet com o vídeo escolhido, artista com autocomplete (artistas já usados + contagem), título, previsão "1 job na frente · pronto em ~2 min", botão Separar.
-- **M4 Processamento**: sheet com etapas (Baixado → Separando 62% → Pronto), ETA, Cancelar; fila; job falho com Tentar de novo/Descartar; job pronto com Abrir mixer.
-- **M5 Biblioteca**: busca, filtros, cards de sessão com chip e ⋯ (abre bottom sheet de ações).
-- **M6 Exportar**: resumo da mixagem (preset, LUFS, níveis por stem), formato WAV / MP3 320, progresso, exports anteriores com tamanho e download.
+- **Biblioteca** (`/`, painel "Telas · Impresso", `Biblioteca`): logo + `stemma` e o ⓘ (com o chip "vX disponível" quando há versão nova) no topo; busca ("Buscar em N sessões ou colar link"; colar um link leva ao Adicionar, e uma busca sem resultado oferece buscar no YouTube); os filtros de estado em chips e a ordenação "Mais recentes ▾"; linhas com a capa em LED de 44, título 16/800 itálico, "artista · `ST-###` · data", o chip de estado quando não está pronta e ⋯ (gaveta de ações). Rolagem infinita; a lista entra em cascata ao abrir e ao filtrar. O título "Biblioteca" é só para leitor de tela.
+- **Adicionar** (`/add`): ‹ (volta para a Biblioteca) + título "Adicionar" 28/900 itálico, busca com o botão colar; os resultados com a thumb do YouTube (borda de tinta; o escolhido com contorno laranja de 4px e ✓), título e canal; escolher abre a gaveta de **identidade** (o vídeo, Artista com autocomplete e contagem, Título, a previsão da fila e **Separar** com moldura). Sobe como uma folha sobre a Biblioteca (#68).
+- **Processamento** (a pílula da linha de pé): gaveta com a música atual (etapas, ETA, Cancelar), a fila, a falha recente com Tentar de novo / Descartar e a pronta com Abrir mixer.
+- **Exportar** (⋯ do mixer → `?export=1`): gaveta com o resumo da mixagem (preset, LUFS, níveis por stem), **Exportar MP3 320** e o seletor WAV / MP3 320, o progresso e os exports anteriores com tamanho e download. Só herda tokens, fonte e bordas.
 - **Mixer** — variações:
   - **Mixer A (simples, #74)**, a tela do mixer em pé, painel "Telas · Impresso" (`Mixer (modo prática)`): ‹ e ⋯ no topo; **visor com moldura** (capa 44, título 22/900 itálico, artista · `ST-###`, tempo 64/900 itálico + total 22, onda 52px em tinta com cursor laranja e alça de 20×14, **sem loop**: arrastar move só o cursor e o seek acontece ao soltar); "Presets" + link **Mixagem** e **3 teclas de 92px** (tinta cheia na ativa, marca e nome em até 2 linhas); "Ir para" com os trechos em **grade 2×2** de 56px (número em quadrado de 26px, nome e início; o atual em papel com o número em `--offset` e "· agora"; tocar pula sem ligar loop); transporte com −5 e +5 de 84×80 com borda e play em tinta ocupando o resto (80px). Sem rolagem a 390×844. Desde a #73, a onda mostra o começo de cada trecho e o link **Trechos e loop** abre a tela de Trechos.
   - **Trechos (#73)**, `?view=trechos`, painel "Telas · Impresso" (`Trechos e loop preciso`): ‹ (volta ao mixer) + título "Trechos" 28/900 itálico + **Novo trecho**; mapa da música (44px, trechos como faixas, o ativo com retícula laranja, cursor de tinta); lista dos trechos (linhas de 60px, número em quadrado de 30px, nome, intervalo e "Tocar"/selo **Loop**; só a lista rola, 4 à vista); visor com moldura: nome do trecho ativo + lápis (ou o título da música e "música inteira"), a onda inteira e fixa com a faixa do loop, etiquetas A e B e o cursor com alça, a dica em `aria-live` e as linhas A/B (−0,1 · Marcar aqui · +0,1, 44px); embaixo, o tempo com décimos (`4:01,2`) e o transporte compacto (52 / 72×52 / 52). O loop só existe nesta tela ([ADR 0022](../decisions/0022-trechos-e-loop.md)).
-  - **1d Console vertical**: 4 channel strips com faders ~230px, pan como knob, M/S; waveform única do mix + transport embaixo (não implementado).
   - **Mixagem (#75)**, `?view=mixagem` (antes `?view=ajustar`, o 1e), painel "Telas · Impresso" (`Mixagem: presets e canais`): tela cheia sem rolagem a 390×844. Cabeçalho com ‹ (volta ao mixer A), título "Mixagem" 28/900 itálico e **Salvar preset** (apagado a 50% até o mix virar Personalizado; aí, tinta cheia), com borda de 3px embaixo. "Presets" + etiqueta tracejada (**Personalizado**, ou **Ativo: …** com o preset ativo fora das teclas) + link **Todos · N**; **3 teclas de 64px** (as mesmas do mixer A), com a tecla de origem de um Personalizado tracejada. O espaço livre fica entre os presets e as faixas. **4 faixas** de papel com borda: quadrado de 20px na cor do stem com retícula, nome, valor (`N%`, `mudo` ou `calado` fora de um solo), **M · S · pan** numa linha (44×44, 44×44 e 56×44 com "pan" e o valor) e o **fader inteiro** embaixo (44px de alvo, trilho de 12px com borda e **14px de folga** em cada lado, preenchimento na cor com retícula, polegar de tinta 20×36). Mudo ou calado: sem fundo, quadrado vazio, nome apagado, fader hachurado. Rodapé de papel: barra de progresso (8px, cabeça laranja, arrastar só move o cursor), tempo 30/900 itálico + total e o transporte compacto (52 / 72×52 / 52). O pan abre uma gaveta (`?pan=<stem>`): "Pan de …" + valor 30/900, slider de 56px (trilho de 12px com borda, marca do centro, polegar 24×36), Esquerda · Centro · Direita, **Centralizar** e **Pronto**. **Todos · N** abre a gaveta "Todos os presets" (`?todos=1`): Gerenciar, **Na Mixagem** e **Outros presets** em linhas de 48px (marca, nome, selo **Ativo**); tocar aplica e fecha.
   - **Gerenciar presets (#76)**, `?view=presets`, painel "Telas · Impresso" (`Gerenciar presets`): ‹ (volta de onde veio) + título "Presets" 28/900 itálico + **Novo preset** (tinta cheia), com borda de 3px embaixo. **Na Mixagem** ("N lugar livre" ou "cheia · tire um para pôr outro"): o Original com "sempre o 1º, não muda" e sem botões; os 2 escolhidos com ✎ e ↓ (44×44, borda de 3px); lugar vazio com a marca tracejada e "Lugar livre: use a seta ↑ num preset abaixo". **Outros presets**: ✎, ↑ (a 30% e `aria-disabled` com a Mixagem cheia) e lixeira; excluir troca a linha por "Excluir "…"?" com Cancelar e Excluir (`--bad`). Linhas de 56px com as mini-barras e o nome em até 2 linhas; o aviso da última ação embaixo (`role="status"`). **Criar e editar** (`&preset=<id|novo|atual>`): ✕ + "Novo preset" ou "Editar preset"; Nome com contador `n/24`; as 4 faixas da Mixagem (`MixLanes`, com o pan na gaveta `?pan=`); no pé, **Ouvir** (120×60, play/pause da música aberta com o rascunho) e **Salvar preset** / **Salvar alterações** (tinta cheia com moldura; a 35% sem nome válido). Sem rolagem a 390×844.
-  - **1f Modo prática** (substituído pelo mixer A na #74): tempo 44px, play 104px, presets 72px, loop A–B arrastando na timeline; botão "Ajustar" abria o 1e.
   - ~~**1g Paisagem**: console horizontal.~~ Saiu na #84: deitado, o mixer A, os Trechos e a Mixagem têm o desenho abaixo.
 
 ### Celular deitado (#84, 844×390)
@@ -201,7 +197,7 @@ Painel "Telas · Impresso", última linha ([ADR 0020](../decisions/0020-navegaca
 
 ## Mini player (barrinha de reprodução global)
 
-Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto antigo do Claude Design, descontinuado; na direção Impresso é a barrinha). Aparece em todas as telas **fora do mixer**; tocar na barra (fora dos botões) abre `/sessions/:id/mix`. Decisão de arquitetura: [ADR 0017](../decisions/0017-player-global.md).
+Fonte: o componente "Barrinha" do painel Impresso. Aparece em todas as telas **fora do mixer da própria música**; tocar na barra (fora dos botões) abre `/sessions/:id`, com a barrinha se expandindo até a tela (#68). Decisão de arquitetura: [ADR 0017](../decisions/0017-player-global.md).
 
 | Item | Valor |
 |---|---|
@@ -245,14 +241,13 @@ Todas já refletidas nas fases (`docs/plan/`):
 
 ## Desvios
 
+Os grupos da F3 à #44 comparam o app com o projeto antigo do Claude Design (telas M1–M6 e 1d–1g); os da F7 (#69 em diante), com o painel Impresso. O que foi superado está riscado, com o que vale hoje.
+
 Feitos na F3 (frontend fora do mixer), de propósito:
 
 - **Sem "Vai entrar como ST-046"** no card de identidade do desktop. A API só gera o código no `POST /api/sessions`, e não há como prevê-lo antes. O card mostra só a previsão de fila, como o M3 do celular já fazia. O código aparece no toast "ST-046 entrou na fila".
 - **Previsão de fila** é "N jobs na frente · começa em ~X" (X = maior ETA entre os jobs ativos) ou "Fila livre · começa agora", e não "pronto em ~2 min". O backend não estima a duração de um job que ainda não existe.
-- **`/sessions/:id` (detalhe/acompanhar)** não tem tela no design. É uma página simples feita com peças existentes:
-  - o cabeçalho do mixer (título, artista · `ST-###` · duração · data) + chip de estado;
-  - o card de job do sheet M4 (etapas, ETA, Cancelar);
-  - para rascunho, o formulário de identidade + Separar (é para onde aponta "Continuar"); para falha, a mensagem + Tentar de novo; para pronta, Abrir mixer.
+- ~~**`/sessions/:id` (detalhe/acompanhar)** não tem tela no design. É uma página simples feita com peças existentes.~~ Desde a #92, é a tela da música no esqueleto do mixer (ver "Telas").
 - **"Duplicar"** saiu do menu ⋯ e do sheet de ações (decisão da F1).
 - **Filtros no celular**: a pílula visível tem 36px, como no M5, mas o alvo de toque é de 44px.
 - **Ordenação no celular**: o M5 não mostra ordenação. Ela aparece como um menu "Mais recentes ▾" abaixo dos filtros.
@@ -282,12 +277,12 @@ Feitos na F5b (instalador), de propósito:
 
 - **"Abrir no celular" (só desktop)**: não há tela no design. É um botão só com ícone (`qr_code_2`, *ghost*) no canto direito da topbar, que abre um Dialog com o QR code do endereço atual, a dica de instalar o app e o endereço em mono. Se o app foi aberto por `localhost`/`127.0.0.1`, o Dialog explica que esse endereço só funciona no PC, em vez de mostrar um QR que não abre nada.
 - **QR code escuro sobre claro** (`--qr-dark` tinta sobre `--qr-light` papel, iguais nos dois temas): no tema escuro, a única área clara do app. QR invertido (claro sobre escuro) falha em parte das câmeras.
-- **Fora do app**: o ícone da bandeja do Windows (`installer/tray`) e as telas do instalador usam o ícone da marca e os controles nativos do Windows, sem os tokens.
+- **Fora do app**: as telas do instalador usam o ícone da marca e os controles nativos do Windows, sem os tokens. ~~A bandeja também.~~ Desde o fechamento da F7, a bandeja (menu e "Abrir no celular") usa as cores do Impresso.
 
 Feitos na F5c (atualizar pelo app), de propósito:
 
 - **Aviso de versão nova do servidor** não tem tela no design. Ele usa peças existentes (decidido com o usuário):
-  - desktop: chip discreto na topbar, à esquerda do QR (pílula `surface` com borda `line`, ponto `accent` e "vX.Y.Z disponível"; alvo de 44px);
+  - desktop: ~~chip discreto na topbar, à esquerda do QR (pílula `surface` com borda `line`, ponto `accent` e "vX.Y.Z disponível"; alvo de 44px);~~ desde a #114, o chip de versão sempre à vista na topbar (ver "Telas");
   - ~~celular: faixa fina no topo da Biblioteca (até a #67, também do Descobrir) (card `surface`, ponto `accent`, "Stemma vX.Y.Z disponível" e botão **Ver**);~~ desde a #83, o chip "vX disponível" no cabeçalho da Biblioteca;
   - durante a atualização, os dois mostram um spinner e "Atualizando…".
 - ~~**"Ver"** abre um Dialog (desktop) ou BottomSheet (celular) por `?atualizacao=1`~~ (substituído pelo Sobre da #83: `/sobre` no celular, `?sobre=1` no PC), com:
@@ -318,7 +313,7 @@ Feitos na #69 (linguagem Impresso), de propósito:
 - **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78). As linhas ganharam a capa em LED na #80.
 - ~~**Etapas no dock do PC**: células mais baixas e sem o ✓, para "Separando 62%" caber nos 340px.~~ Desde a #114, a fila do PC tem as etapas em lista.
 - **Mixer, export, presets, update, yt-dlp, disco e QR** só trocaram tokens, fonte, bordas e o cursor: o desenho Impresso deles vem com as issues de cada um.
-- **Fora do app**: a janela da bandeja (`installer/tray`) e o QR gerado pelo instalador (`installer/qr.py`) ainda usam as cores do tema escuro antigo; o ícone (`installer/stemma.ico`) já é o novo. Ficam para o fechamento da F7.
+- ~~**Fora do app**: a janela da bandeja (`installer/tray`) e o QR gerado pelo instalador (`installer/qr.py`) ainda usam as cores do tema escuro antigo; o ícone (`installer/stemma.ico`) já é o novo. Ficam para o fechamento da F7.~~ No fechamento da F7: o QR do instalador usa `--qr-dark`/`--qr-light`; a bandeja segue o tema dos aplicativos do Windows (claro ou escuro, relido a cada abertura), com o menu em papel, borda e divisórias de tinta e o item escolhido em tinta cheia, e a janela "Abrir no celular" com o título em negrito itálico, o link sublinhado em tinta e o QR num cartão com borda de tinta e a moldura deslocada. Cantos retos (Windows 11). A fonte continua a Segoe UI (a Archivo não vem no Windows).
 
 Feitos na #67 (navegação, [ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)), de propósito:
 

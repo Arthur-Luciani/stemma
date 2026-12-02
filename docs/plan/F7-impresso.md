@@ -67,8 +67,9 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
   - [x] #115 Adicionar em painel sobre a Biblioteca (↑↓, Enter, Esc; a Biblioteca de onde se veio por trás) — PR #118
   - [x] #116 mixer do PC numa tela só (3 teclas, "Todos · N" e Salvar; transporte com moldura; régua com os trechos; P, T e L) e o esqueleto do PC no processando e na falha — PR #119
 - [x] #68 movimento + ADR 0024 (tokens e guarda; porta em camada própria com pular; View Transitions no roteador; gavetas e barrinha com saída; afundar, tinta, cascata, luz e tracejados) — PR #120
-- [ ] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai
-- [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro
+- [x] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai — PR #121
+- [x] bandeja (`installer/tray`, segue o tema do Windows) e QR do instalador (`installer/qr.py`) no Impresso — PR #121
+- [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro (decidido em 2026-12-02: feito com a release instalada)
 - [ ] PR de release mergeado
 - [ ] release instalada no PC e `app.cli covers` rodado nas músicas antigas (#80)
 
@@ -76,4 +77,22 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as telas no celular (em pé e deitado) e no PC, nos dois temas. Nenhuma tela fica no visual antigo, o contraste AA foi conferido e o CI está verde.
 
 ## Handoff
-_Preencher ao final._
+**Status:** 🟡 UI inteira mergeada (2026-12-02); falta o merge do PR de release (#89, v1.11.0), a instalação no PC e o ensaio. O usuário decidiu ensaiar com a release instalada, e não antes: um problema achado no ensaio vira correção numa release seguinte. Este Handoff é completado num PR `docs:` depois da release.
+
+### Feito
+- Todas as telas no Impresso, no celular (em pé e deitado) e no PC, nos dois temas: #69, #67, #80, #74, #73, #75, #76, #92, #82, #83, #84, #85 (#114, #115, #116) e #68 (checklist acima, com os PRs).
+- ADRs novas: 0020 (navegação), 0021 (capa em LED), 0022 (trechos e loop), 0023 (presets na Mixagem e solo), 0024 (movimento).
+- Fechamento (PR #121): o design README sem o aviso de "F7 em andamento", com as telas do celular descritas no Impresso e os Desvios antigos marcados; a bandeja segue o tema dos aplicativos do Windows (claro ou escuro), em papel e tinta, com cantos retos; o QR do instalador com `--qr-dark`/`--qr-light`.
+
+### Ações do usuário (fora do repo)
+1. Mergear o PR de release (#89) e atualizar o PC pelo app (ou pelo `Stemma-Setup-v1.11.0.exe`).
+2. Rodar uma vez `uv run python -m app.cli covers` (antes com `--dry-run`) para as músicas antigas ganharem a capa em LED; sem ela, a porta usa o ícone do app ampliado.
+3. Ensaio no Android (em pé e deitado) e no PC, claro e escuro. Do movimento (#68), o que só dá para ver no aparelho: a porta fluida (o desfoque na GPU), sem estalo nem atraso entre os stems com música tocando nas transições, o back do Android voltando do mixer para a barrinha, e "Remover animações" ligado (sem porta, só fades). Da bandeja: o menu e a janela "Abrir no celular" no tema claro e no escuro do Windows.
+
+### Pegadinhas
+- Duração ou curva de animação só por token (`tokens.css`); o `motion.test.ts` acusa literal ([ADR 0024](../decisions/0024-movimento.md)).
+- Link novo para a tela da música precisa de `viewTransition`, senão o back dela não anima (o roteador só anima o POP se a ida foi com transição).
+- A bandeja (`installer/tray/StemmaTray.cs`) só compila no Windows (C# 5, `csc` do .NET Framework, pelo `installer/build.ps1`); o CI confere no job `installer`.
+
+### Pendências descobertas
+- Achados do `/code-review` da #68 em código já mergeado (presets do PC, trechos, troca de vídeo, nome de preset só com espaços): ficaram fora da fase; viram issue se o usuário quiser.

@@ -1,0 +1,320 @@
+/* Trocar capa (#81): tela cheia no celular, como no painel; diálogo de duas colunas no PC. */
+
+.screenLayer {
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.dialogLayer {
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  min-height: 0;
+}
+
+.screen {
+  width: 100%;
+  height: 100dvh;
+  border: none;
+  padding-top: env(safe-area-inset-top);
+}
+
+.dialog {
+  width: min(880px, 100%);
+  max-height: min(760px, calc(100dvh - 2 * var(--space-5)));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4) 0 var(--space-1);
+  flex-shrink: 0;
+}
+
+.dialog .header {
+  padding: var(--space-5) var(--space-5) 0;
+}
+
+.titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog .body {
+  flex-direction: row;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+/* Prévia grande (com a moldura deslocada) e o ícone como fica na lista. */
+.preview {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  margin: var(--space-3) var(--space-4) 0;
+  flex-shrink: 0;
+}
+
+.dialog .preview {
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  width: 300px;
+}
+
+.big {
+  flex-shrink: 0;
+  margin-right: var(--offset-shift);
+  margin-bottom: var(--offset-shift);
+  box-shadow: var(--frame);
+  animation: pop var(--dur-sheet-in) var(--ease-out) both;
+}
+
+/* Metade do canvas do LedPanel (8px por LED) mais os 2px de folga de cada lado: cada LED com
+   4px, sem moiré. */
+.bigPanel {
+  display: block;
+  width: 196px;
+  height: auto;
+  --led-size: 196px;
+  outline: var(--stroke) solid var(--ink);
+}
+
+/* Reduzido (o canvas tem 8px por LED): suaviza, senão a folga entre LEDs some em umas
+   linhas e aparece em outras. */
+.bigPanel canvas {
+  image-rendering: auto;
+}
+
+.dialog .bigPanel {
+  width: 292px;
+  --led-size: 292px;
+}
+
+.inList {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: 2px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.name {
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  line-height: 1.25;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.strong {
+  color: var(--ink);
+}
+
+/* Opções: rolam no meio, entre a prévia e o rodapé. */
+.options {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-4) var(--space-3);
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.dialog .options {
+  margin-top: 0;
+  padding: 0 var(--space-1) var(--space-4);
+  border-top: none;
+  border-left: var(--stroke) solid var(--ink);
+  padding-left: var(--space-5);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.tiles {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tile,
+.square {
+  padding: var(--space-1);
+  background: transparent;
+  border: var(--stroke) solid transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tile {
+  width: 82px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.tile[aria-pressed='true'],
+.square[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+.tileLabel {
+  font-size: 11px;
+  font-weight: var(--text-label-weight);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.generate {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.link {
+  align-self: flex-start;
+  margin-top: 18px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  background: none;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.status {
+  margin: var(--space-4) 0 0;
+  color: var(--muted);
+}
+
+.error {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  color: var(--bad-text);
+}
+
+.footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--space-3) 22px calc(18px + env(safe-area-inset-bottom)) var(--space-4);
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.dialog .footer {
+  justify-content: flex-end;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.use {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dialog .use {
+  flex: 0 0 auto;
+}
+
+.footer .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0.2;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .big {
+    animation: none;
+  }
+}

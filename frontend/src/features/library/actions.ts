@@ -5,11 +5,14 @@ import type { MenuItem } from '../../ui/Menu';
 import { useToast } from '../../ui/toastContext';
 import { useReprocessSession } from '../session/hooks';
 
-export type SessionAct = 'menu' | 'edit' | 'delete';
+export type SessionAct = 'menu' | 'edit' | 'cover' | 'delete';
 
 export function canReprocess(session: Session): boolean {
   return session.state === 'ready' || session.state === 'failed';
 }
+
+/** Trocar capa só sem job andando (ADR 0025): pronta ou falhou. */
+export const canChangeCover = canReprocess;
 
 export function useReprocessWithToast() {
   const reprocess = useReprocessSession();
@@ -49,6 +52,14 @@ export function useMenuItems(
       },
     },
   ];
+  if (canChangeCover(session))
+    items.push({
+      label: strings.library.actions.cover,
+      icon: 'image',
+      onSelect: () => {
+        open('cover', session);
+      },
+    });
   if (canReprocess(session))
     items.push({
       label: strings.library.actions.reprocess,

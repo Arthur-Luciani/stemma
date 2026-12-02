@@ -123,7 +123,7 @@ def create_app(
     app.state.job_runner = job_runner
     app.state.storage = storage
     app.state.album_covers = album_covers(settings)
-    app.state.video_frames = VideoFrames()
+    app.state.video_frames = VideoFrames(base_url=settings.youtube_images_url)
     app.state.gpu_probe = gpu_probe
     app.state.releases = GitHubReleases(
         settings.update_repo,

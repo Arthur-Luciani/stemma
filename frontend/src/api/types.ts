@@ -32,6 +32,10 @@ export type DiskUsage = Schemas['DiskUsageOut'];
 export type UpdateRun = Schemas['UpdateRunOut'];
 export type YtDlpStatus = Schemas['YtDlpStatusOut'];
 export type ReleaseNotes = Schemas['ReleaseNotes'];
+export type CoverOption = Schemas['CoverOptionOut'];
+export type CoverOptions = Schemas['CoverOptionsOut'];
+export type CoverChoice = Schemas['CoverChoice'];
+export type CoverSource = Schemas['CoverSource'];
 
 /** `GET /peaks/{stem}.json` (o OpenAPI não tipa: é um arquivo servido como está). */
 export interface StemPeaks {

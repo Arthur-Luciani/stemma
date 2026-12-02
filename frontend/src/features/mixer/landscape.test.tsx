@@ -112,7 +112,7 @@ describe('Celular deitado', () => {
     expect(screen.queryByRole('dialog', { name: 'Todos os presets' })).not.toBeInTheDocument();
   });
 
-  it('mixer: o ⋯ é um menu com Exportar, Gerenciar presets e Editar; o back fecha', async () => {
+  it('mixer: o ⋯ é um menu com Exportar, Gerenciar presets, Editar e Trocar capa; o back fecha', async () => {
     const session = fakeBackend();
     const { router } = await open(`/sessions/${session.id}`, mixerReady);
 
@@ -127,6 +127,7 @@ describe('Celular deitado', () => {
       'ios_shareExportar mixagem',
       'tuneGerenciar presets',
       'editEditar artista e título',
+      'imageTrocar capa',
     ]);
     await act(async () => {
       await router.navigate(-1);

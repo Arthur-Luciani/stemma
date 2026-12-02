@@ -23,7 +23,7 @@ Até aqui o servidor guardava só o `thumbnail_url` vindo da busca, e a barrinha
 ### O que se guarda
 - **A cor média crua** (sRGB, 3 bytes por LED, linha a linha). O tratamento de LED (reforço de cor, 7 níveis por canal, LED apagado no quase preto, cinza pela luminância) é do frontend. Mudar o visual não pede gerar nada de novo, nem um backfill pela rede.
 - **Ícone no banco**: coluna `sessions.cover` (base64 de 768 bytes, ~1 KB). Ele vem no `SessionOut`, e por isso na lista, nos jobs e nos eventos do `/ws`, sem request extra. O banco continua a fonte da verdade.
-- **Painel em arquivo**: `sessions/<id>/cover.json` (`{"cols", "rows", "rgb": base64}`), em caminho fixo relativo ao `STORAGE_ROOT` (`Storage.cover_panel`), como os peaks. Ele já é gerado agora, mas **não entra na API até a #68**. Sai junto com a pasta da sessão, e o `cleanup` não toca nele.
+- **Painel em arquivo**: `sessions/<id>/cover.json` (`{"cols", "rows", "rgb": base64}`), em caminho fixo relativo ao `STORAGE_ROOT` (`Storage.cover_panel`), como os peaks. Ele já é gerado agora; desde a #68 ([ADR 0024](0024-movimento.md)) é servido em `GET /api/sessions/{id}/cover.json`, para a porta. Sai junto com a pasta da sessão, e o `cleanup` não toca nele.
 
 ### Quando
 - **Logo depois do download e antes de separar**: o ícone cinza já existe quando os LEDs começam a acender.
@@ -50,4 +50,4 @@ Migration não usa rede. A `0007` só cria a coluna, e as sessões antigas ficam
 - `SessionOut` cresce ~1 KB, e cada evento de progresso também.
 - As músicas antigas precisam do `covers` uma vez depois da atualização (`docs/operacao.md`). Vídeos que saíram do YouTube ficam com o ícone do app.
 - Thumbs montadas pelo canal (capa + vinil + texto) não dão para cortar e viram LED como estão.
-- A #81 pode trocar a origem da imagem (capa do álbum, quadros do vídeo, capa gerada) sem mudar o formato guardado. A #68 só precisa expor o `cover.json`.
+- A #81 pode trocar a origem da imagem (capa do álbum, quadros do vídeo, capa gerada) sem mudar o formato guardado. A #68 expôs o `cover.json` (ADR 0024).

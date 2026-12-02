@@ -111,7 +111,7 @@ export function DesktopMixer({
           className={styles.back}
           onClick={goBack}
         />
-        <SessionCover session={session} size={72} />
+        <SessionCover session={session} size={72} doorTarget />
         <div className={styles.identity}>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{session.title}</h1>

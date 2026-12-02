@@ -24,6 +24,7 @@ import { LibraryPage } from '../library/LibraryPage';
 import { YtDlpHint } from '../ytdlp/YtDlpHint';
 import { useSearch } from './hooks';
 import { IdentityForm } from './IdentityForm';
+import { cascadeItem, cascadeStyle } from '../../ui/cascade';
 import { panelKey } from './keys';
 import { SearchBox } from './SearchBox';
 import { Thumbnail } from './Thumbnail';
@@ -46,9 +47,14 @@ function ResultList({
           ? strings.add.resultsYouTube(results.length)
           : `${strings.add.results(results.length)} · ${strings.add.resultsTapHint}`}
       </div>
-      <ul className={styles.results} aria-label={strings.add.resultsLabel}>
+      {/* Nova busca = lista nova, que entra em cascata (#68). */}
+      <ul
+        key={results[0]?.source_url ?? ''}
+        className={styles.results}
+        aria-label={strings.add.resultsLabel}
+      >
         {results.map((result, index) => (
-          <li key={result.source_url}>
+          <li key={result.source_url} className={cascadeItem} style={cascadeStyle(index)}>
             <button
               type="button"
               data-result={index}

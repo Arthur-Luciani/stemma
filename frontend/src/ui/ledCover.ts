@@ -47,11 +47,58 @@ export function decodeCover(cover: string | null | undefined): Uint8Array | null
 const clamp = (value: number) => Math.max(0, Math.min(255, value));
 const quantize = (value: number) => Math.round((value / 255) * LEVELS) * (255 / LEVELS);
 
-export function ledColor(r: number, g: number, b: number): Rgb {
+/** O painel grande (porta, #68) não clareia como o ícone e apaga mais cedo, como no painel. */
+const PANEL = { brightness: 1, off: 30 } as const;
+
+export function ledColor(
+  r: number,
+  g: number,
+  b: number,
+  { brightness = BRIGHTNESS, off = OFF_LUMA }: { brightness?: number; off?: number } = {},
+): Rgb {
   const light = (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
-  const boost = (c: number) => quantize(clamp((light + (c - light) * SATURATION) * BRIGHTNESS));
+  const boost = (c: number) => quantize(clamp((light + (c - light) * SATURATION) * brightness));
   const out: Rgb = [boost(r), boost(g), boost(b)];
-  return luma(...out) < OFF_LUMA ? LED_OFF : out;
+  return luma(...out) < off ? LED_OFF : out;
+}
+
+/** Grade de LEDs pronta para desenhar: colunas, linhas e os bytes RGB crus, linha a linha. */
+export interface LedGrid {
+  cols: number;
+  rows: number;
+  pixels: Uint8Array;
+}
+
+/** Painel do servidor (48×48 ou 60×34) → grade; `null` se malformado. */
+export function decodePanel(
+  panel: { cols: number; rows: number; rgb: string } | null | undefined,
+): LedGrid | null {
+  if (!panel || panel.cols <= 0 || panel.rows <= 0) return null;
+  let binary: string;
+  try {
+    binary = atob(panel.rgb);
+  } catch {
+    return null;
+  }
+  if (binary.length !== panel.cols * panel.rows * 3) return null;
+  const pixels = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) pixels[i] = binary.charCodeAt(i);
+  return { cols: panel.cols, rows: panel.rows, pixels };
+}
+
+/** Cores do painel grande (sempre em cor), linha a linha. */
+export function panelColors({ pixels, cols, rows }: LedGrid): string[] {
+  const out: string[] = [];
+  for (let cell = 0; cell < cols * rows; cell++) {
+    const [r, g, b] = ledColor(
+      pixels[cell * 3] ?? 0,
+      pixels[cell * 3 + 1] ?? 0,
+      pixels[cell * 3 + 2] ?? 0,
+      PANEL,
+    );
+    out.push(`rgb(${String(r)},${String(g)},${String(b)})`);
+  }
+  return out;
 }
 
 export function ledGray(r: number, g: number, b: number): Rgb {

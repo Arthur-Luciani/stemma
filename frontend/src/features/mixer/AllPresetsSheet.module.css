@@ -125,3 +125,7 @@
   font-weight: var(--text-strong-weight);
   cursor: pointer;
 }
+
+.row:active {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}

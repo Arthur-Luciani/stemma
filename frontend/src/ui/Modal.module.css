@@ -9,7 +9,7 @@
   position: absolute;
   inset: 0;
   background: var(--scrim);
-  animation: fade 160ms ease-out;
+  animation: fade-in var(--dur-sheet-in) var(--ease-out);
 }
 
 .panel {
@@ -20,14 +20,30 @@
   outline: none;
 }
 
-@keyframes fade {
+/* Padrão do diálogo, sem especificidade (`:where`), para o BottomSheet trocar pela subida. */
+:where(.panel) {
+  animation: fade-in var(--dur-sheet-in) var(--ease-out);
+}
+
+/* Saída (#68): o véu e o painel somem antes de desmontar (`usePresence`). O BottomSheet troca
+   o nome da animação do painel pela descida. Nada recebe toque enquanto sai. */
+.layer[data-state='closing'] {
+  pointer-events: none;
+}
+
+.layer[data-state='closing'] .scrim,
+:where(.layer[data-state='closing'] .panel) {
+  animation: fade-out var(--dur-sheet-out) var(--ease-in) both;
+}
+
+@keyframes fade-in {
   from {
     opacity: 0;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .scrim {
-    animation: none;
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }

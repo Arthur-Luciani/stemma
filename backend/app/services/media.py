@@ -1,4 +1,4 @@
-"""Arquivos de uma sessão pronta servidos ao player: MP3 dos stems e peaks da waveform."""
+"""Arquivos de uma sessão servidos ao app: MP3 dos stems, peaks da waveform e o painel da capa."""
 
 import uuid
 from pathlib import Path
@@ -24,6 +24,14 @@ class MediaService:
         if stem.value not in self._stems(session_id):
             raise _stem_not_found()
         return self._existing(Storage.stem_peaks(session_id, stem.value))
+
+    def cover_panel(self, session_id: uuid.UUID) -> Path:
+        """Painel grande da capa em LED (ADR 0021), usado na porta (#68)."""
+        self.sessions.get(session_id)
+        path = self.storage.resolve(Storage.cover_panel(session_id))
+        if not path.is_file():
+            raise NotFoundError("cover_not_found", "Esta música não tem capa em LED.")
+        return path
 
     def _stems(self, session_id: uuid.UUID) -> dict[str, str]:
         return dict(self.sessions.get(session_id).stems or {})

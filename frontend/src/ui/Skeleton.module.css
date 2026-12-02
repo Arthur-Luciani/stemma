@@ -24,7 +24,7 @@
 
 .block {
   background: var(--faint);
-  animation: pulse 1.4s ease-in-out infinite;
+  animation: pulse var(--dur-pulse) var(--ease-in-out) infinite;
 }
 
 .thumb {
@@ -45,12 +45,6 @@
 
 @keyframes pulse {
   50% {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .block {
-    animation: none;
+    opacity: calc(1 - 0.45 * var(--motion));
   }
 }

@@ -131,7 +131,7 @@ export function SimpleMixer({
       <div ref={root} className={l.screen} data-layout="wide">
         <div className={l.top}>
           {back}
-          <SessionCover session={session} size={32} />
+          <SessionCover session={session} size={32} doorTarget />
           <div className={l.names}>
             <h1 className={l.title}>{session.title}</h1>
             <p className={l.meta}>{session.artist}</p>
@@ -219,7 +219,7 @@ export function SimpleMixer({
       <div className={styles.visorWrap}>
         <Frame className={styles.visor}>
           <div className={styles.identity}>
-            <SessionCover session={session} size={44} />
+            <SessionCover session={session} size={44} doorTarget />
             <div className={styles.names}>
               <h1 className={styles.title}>{session.title}</h1>
               <p className={styles.meta}>

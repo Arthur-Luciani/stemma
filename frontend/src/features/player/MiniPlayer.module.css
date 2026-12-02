@@ -10,11 +10,21 @@
   color: var(--ink);
   border: var(--stroke) solid var(--ink);
   overflow: hidden;
-  animation: enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Celular: logo acima da linha de pé (pílula | Adicionar), ou no pé se ela estiver vazia. */
   left: var(--space-3);
   right: var(--space-3);
   bottom: calc(var(--foot-gap) + var(--foot-offset, 0px) + env(safe-area-inset-bottom));
+}
+
+/* Entra só quando uma música começa (não ao sair do mixer, onde a capa viaja até aqui). */
+.entering {
+  animation: enter var(--dur-bar-in) var(--ease-out);
+}
+
+/* Fechar: a barrinha desce e some antes de desmontar (#68; era o desvio da #44). */
+.closing {
+  pointer-events: none;
+  animation: leave var(--dur-bar-out) var(--ease-in) both;
 }
 
 .open {
@@ -37,6 +47,33 @@
 
 .cover {
   --led-size: 40px;
+}
+
+/* A capa (o nome da View Transition vem do `DoorTarget`: viaja entre a barrinha e o mixer). */
+.coverBox {
+  position: relative;
+  flex: none;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Tocando (painel "Tocando"): uma faixa de luz leve varre o ícone de LED, parando no pause. */
+.coverBox::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 30%;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--scan-light), transparent);
+  mix-blend-mode: screen;
+  opacity: var(--motion);
+  transform: translateY(-110%);
+  animation: scan var(--dur-scan) var(--ease-linear) infinite;
+  animation-play-state: paused;
+}
+
+.coverBox[data-playing='true']::after {
+  animation-play-state: running;
 }
 
 .text {
@@ -119,8 +156,25 @@
 
 @keyframes enter {
   from {
-    transform: translateY(100%);
+    transform: translateY(calc(100% * var(--motion)));
     opacity: 0;
+  }
+}
+
+@keyframes leave {
+  to {
+    transform: translateY(calc(100% * var(--motion)));
+    opacity: 0;
+  }
+}
+
+@keyframes scan {
+  from {
+    transform: translateY(-110%);
+  }
+
+  to {
+    transform: translateY(330%);
   }
 }
 
@@ -150,17 +204,5 @@
 
   .cover {
     --led-size: 36px;
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: fade 120ms linear;
   }
 }

@@ -12,6 +12,9 @@ export const queryKeys = {
     ['sessions', 'list', 'library-page', params, page] as const,
   session: (id: string) => ['sessions', 'detail', id] as const,
   peaks: (id: string, stem: Stem) => ['sessions', 'peaks', id, stem] as const,
+  // O ícone entra na chave: outra capa ("Escolher outro vídeo", reprocessar) busca o painel novo.
+  coverPanel: (id: string, cover: string | null) =>
+    ['sessions', 'cover-panel', id, cover ?? ''] as const,
   mix: (id: string) => ['sessions', 'mix', id] as const,
   sections: (id: string) => ['sessions', 'sections', id] as const,
   exports: (id: string) => ['sessions', 'exports', id] as const,

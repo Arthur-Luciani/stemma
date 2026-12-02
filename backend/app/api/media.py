@@ -37,3 +37,15 @@ def stem_peaks(session_id: uuid.UUID, stem: Stem, service: MediaServiceDep) -> F
     return FileResponse(
         service.stem_peaks(session_id, stem), media_type="application/json", headers=_CACHE
     )
+
+
+@router.get(
+    "/{session_id}/cover.json",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/json": {}}}},
+)
+def cover_panel(session_id: uuid.UUID, service: MediaServiceDep) -> FileResponse:
+    """Painel da capa em LED para a porta: `{"cols", "rows", "rgb": base64}` (48x48 ou 60x34)."""
+    return FileResponse(
+        service.cover_panel(session_id), media_type="application/json", headers=_CACHE
+    )

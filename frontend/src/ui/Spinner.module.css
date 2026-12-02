@@ -6,7 +6,7 @@
   height: 18px;
   border: var(--stroke) solid var(--ink);
   border-right-color: transparent;
-  animation: spin 800ms linear infinite;
+  animation: spin var(--dur-spin) var(--ease-linear) infinite;
 }
 
 .small {
@@ -17,11 +17,5 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 3s;
   }
 }

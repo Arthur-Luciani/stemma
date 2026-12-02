@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { cx } from './cx';
 import styles from './Modal.module.css';
+import { usePresence } from './usePresence';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -80,10 +81,12 @@ export function Modal({
     };
   }, [open, initialFocus]);
 
-  if (!open) return null;
+  // Ao fechar, a gaveta ou o diálogo sai animado antes de desmontar (#68).
+  const { mounted, closing } = usePresence(open, panelRef);
+  if (!mounted) return null;
 
   return createPortal(
-    <div className={cx(styles.layer, layerClassName)}>
+    <div className={cx(styles.layer, layerClassName)} data-state={closing ? 'closing' : 'open'}>
       <div
         className={styles.scrim}
         aria-hidden="true"

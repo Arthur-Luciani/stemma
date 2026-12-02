@@ -1,0 +1,146 @@
+/* Trocas de tela com View Transitions (#68, painel "Movimento", ADR 0024). O roteador roda a
+   transição; o `data-vt` no <html> (src/app/viewTransitions.ts) diz qual é. Fora dos tipos
+   abaixo, a troca é seca: corte, como o resto do app. Sem suporte no navegador, nada daqui
+   aparece. Durações e curvas só pelos tokens (motion.test.ts). */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--dur-expand);
+  animation-timing-function: var(--ease-in-out);
+}
+
+/* Adicionar (celular): sobe como uma folha sobre a Biblioteca, que escurece; desce ao voltar. */
+html[data-vt='add-open']::view-transition-new(root) {
+  animation: vt-rise var(--dur-page-in) var(--ease-out) both;
+}
+
+html[data-vt='add-open']::view-transition-old(root) {
+  animation: vt-dim var(--dur-page-in) var(--ease-out) both;
+}
+
+html[data-vt='add-close']::view-transition-old(root) {
+  z-index: 1;
+  animation: vt-sink var(--dur-page-out) var(--ease-in) both;
+}
+
+html[data-vt='add-close']::view-transition-new(root) {
+  animation: vt-undim var(--dur-page-out) var(--ease-in) both;
+}
+
+/* Barrinha → mixer: a tela cresce do retângulo da barrinha, e a capa viaja até o cabeçalho. */
+html[data-vt='bar-open']::view-transition-new(root) {
+  animation: vt-expand var(--dur-expand) var(--ease-in-out) both;
+}
+
+html[data-vt='bar-open']::view-transition-group(player-cover) {
+  animation-duration: var(--dur-expand);
+}
+
+/* O ‹ de quem veio pela barrinha: o mixer encolhe até ela. */
+html[data-vt='bar-close']::view-transition-old(root) {
+  z-index: 1;
+  animation: vt-collapse var(--dur-collapse) var(--ease-in-out) both;
+}
+
+html[data-vt='bar-close']::view-transition-group(player-cover) {
+  animation-duration: var(--dur-collapse);
+}
+
+/* Volta do mixer: o mixer some e o ícone viaja até a barrinha, onde a música segue tocando. */
+html[data-vt='return']::view-transition-old(root) {
+  z-index: 1;
+  animation: vt-fade-out var(--dur-mixer-out) var(--ease-out) both;
+}
+
+html[data-vt='return']::view-transition-group(player-cover) {
+  z-index: 2;
+  animation-duration: var(--dur-return);
+}
+
+/* PC (mesma query do `DESKTOP_QUERY`): o Adicionar é um painel sobre a Biblioteca, que já está
+   por trás; ele só aparece e some, no tempo das gavetas. */
+@media (min-width: 900px) and (min-height: 600px) {
+  html[data-vt='add-open']::view-transition-new(root) {
+    animation: vt-fade-in var(--dur-sheet-in) var(--ease-out) both;
+  }
+
+  html[data-vt='add-open']::view-transition-old(root) {
+    animation: none;
+  }
+
+  html[data-vt='add-close']::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-sheet-out) var(--ease-in) both;
+  }
+
+  html[data-vt='add-close']::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* "Reduzir movimento": as trocas viram um fade curto, sem nada viajando. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-vt]:not([data-vt='none'], [data-vt='door'])::view-transition-new(root) {
+    animation: vt-fade-in var(--dur-fade) var(--ease-out) both;
+  }
+
+  html[data-vt]:not([data-vt='none'], [data-vt='door'])::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-fade) var(--ease-out) both;
+  }
+
+  ::view-transition-group(*) {
+    animation: none;
+  }
+}
+
+@keyframes vt-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-sink {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-dim {
+  to {
+    filter: brightness(0.65);
+  }
+}
+
+@keyframes vt-undim {
+  from {
+    filter: brightness(0.65);
+  }
+}
+
+@keyframes vt-expand {
+  from {
+    clip-path: inset(var(--vt-bar, 100% 0 0 0));
+  }
+}
+
+@keyframes vt-collapse {
+  to {
+    clip-path: inset(var(--vt-bar, 100% 0 0 0));
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -48,7 +48,12 @@ export function PresetKeys({
 }: PresetKeysProps) {
   const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
   const freeSlots = Array.from({ length: free }, (_, i) => (
-    <span key={`free-${String(i)}`} className={styles.free} role={pending ? 'listitem' : undefined}>
+    <span
+      key={`free-${String(i)}`}
+      className={styles.free}
+      role={pending ? 'listitem' : undefined}
+      data-fill={pending || undefined}
+    >
       <span className={styles.srOnly}>{strings.mixer.simple.freeSlot}</span>
     </span>
   ));
@@ -60,7 +65,7 @@ export function PresetKeys({
         className={cx(styles.keys, styles[size], styles.pendingList, className)}
       >
         {keys.map((preset) => (
-          <li key={preset.id} className={cx(styles.key, styles.pending)}>
+          <li key={preset.id} className={cx(styles.key, styles.pending)} data-fill>
             <PresetBars preset={preset} muted size={size === 'pc' ? 'sm' : undefined} />
             <span className={styles.name}>{preset.name}</span>
           </li>

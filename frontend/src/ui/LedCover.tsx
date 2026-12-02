@@ -78,7 +78,12 @@ export function LedCover({ cover, size, mode, lit = null, className }: LedCoverP
     size === undefined ? undefined : ({ '--led-size': `${String(size)}px` } as CSSProperties);
   if (!pixels) {
     return (
-      <span className={cx(styles.led, styles.logo, className)} style={style} aria-hidden="true">
+      <span
+        className={cx(styles.led, styles.logo, className)}
+        style={style}
+        aria-hidden="true"
+        data-led
+      >
         <svg viewBox="0 0 100 100" className={styles.bars}>
           <rect x="15" y="42" width="15" height="46" className={styles.vocals} />
           <rect x="34" y="14" width="15" height="74" className={styles.drums} />
@@ -93,6 +98,7 @@ export function LedCover({ cover, size, mode, lit = null, className }: LedCoverP
       className={cx(styles.led, className)}
       style={style}
       aria-hidden="true"
+      data-led
       data-mode={mode}
       data-lit={target ?? undefined}
     >

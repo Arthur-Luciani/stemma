@@ -116,6 +116,9 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   const filter = parseFilter(params.get('f'));
   const sort = parseSort(params.get('sort'));
   const page = parsePage(params.get('p'));
+  // A lista entra em cascata ao abrir, paginar e filtrar; um refetch, um evento do /ws ou a
+  // busca enquanto se digita não mudam a `key` e não animam de novo (#68).
+  const listKey = `${params.get('f') ?? ''}|${sort}|${String(page)}`;
 
   const [draft, setDraft] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);
@@ -297,7 +300,13 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         body={strings.library.noMatchBody}
         action={
           q ? (
-            <ButtonLink to={addPath(q)} state={addState} variant="secondary" icon="travel_explore">
+            <ButtonLink
+              to={addPath(q)}
+              state={addState}
+              viewTransition
+              variant="secondary"
+              icon="travel_explore"
+            >
               {strings.library.searchYouTube(q)}
             </ButtonLink>
           ) : undefined
@@ -325,10 +334,11 @@ export function LibraryPage({ background }: { background?: string } = {}) {
             </th>
           </tr>
         </thead>
-        <tbody>
-          {sessions.map((session) => (
+        <tbody key={listKey}>
+          {sessions.map((session, index) => (
             <SessionRow
               key={session.id}
+              index={index}
               session={session}
               position={positions.get(session.id)}
               playing={session.id === playing}
@@ -340,10 +350,11 @@ export function LibraryPage({ background }: { background?: string } = {}) {
     );
   } else {
     body = (
-      <ul className={styles.cards}>
-        {sessions.map((session) => (
+      <ul key={listKey} className={styles.cards}>
+        {sessions.map((session, index) => (
           <SessionCard
             key={session.id}
+            index={index}
             session={session}
             position={positions.get(session.id)}
             open={open}

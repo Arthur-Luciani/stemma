@@ -17,6 +17,7 @@ export function AddButton({ className }: { className?: string }) {
     <ButtonLink
       to="/add"
       state={state}
+      viewTransition
       variant="primary"
       icon="add"
       framed

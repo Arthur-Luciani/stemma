@@ -113,6 +113,31 @@ export async function getPeaks(id: string, stem: Stem, signal?: AbortSignal): Pr
   return data;
 }
 
+/** Painel grande da capa em LED (ADR 0021): grade crua, linha a linha, 3 bytes por LED. */
+export interface CoverPanel {
+  cols: number;
+  rows: number;
+  rgb: string;
+}
+
+function isCoverPanel(body: unknown): body is CoverPanel {
+  if (typeof body !== 'object' || body === null) return false;
+  const { cols, rows, rgb } = body as Partial<CoverPanel>;
+  return typeof cols === 'number' && typeof rows === 'number' && typeof rgb === 'string';
+}
+
+/** O painel da porta (#68). */
+export async function getCoverPanel(id: string, signal?: AbortSignal): Promise<CoverPanel> {
+  const data: unknown = await call(() =>
+    apiClient.GET('/api/sessions/{session_id}/cover.json', {
+      params: { path: { session_id: id } },
+      signal,
+    }),
+  );
+  if (!isCoverPanel(data)) throw toApiError(200, data);
+  return data;
+}
+
 export function getMix(id: string, signal?: AbortSignal): Promise<MixState> {
   return call(() => apiClient.GET('/api/sessions/{session_id}/mix', { ...path(id), signal }));
 }

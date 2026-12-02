@@ -15,6 +15,6 @@ export function useGoBack(fallback = '/') {
     const idx = (window.history.state as { idx?: number } | null)?.idx;
     const inApp = idx !== undefined ? idx > 0 : location.key !== 'default';
     if (inApp) void navigate(-1);
-    else void navigate(fallback, { replace: true });
+    else void navigate(fallback, { replace: true, viewTransition: true });
   }, [location.key, navigate, fallback]);
 }

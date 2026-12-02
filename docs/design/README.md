@@ -11,7 +11,7 @@ https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1
 
 As decisões e o porquê de cada uma estão em [`exploracao-identidade.md`](exploracao-identidade.md) (seção "Sessão 2: a direção Impresso"). O projeto antigo no Claude Design foi **descontinuado** e não é mais referência.
 
-> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca (no PC, com a barra lateral, a tabela e a fila da #114), Adicionar (no PC, em painel, #115), o mixer do PC e o esqueleto dele (#116), a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila, a barrinha, o Sobre (#83) e o celular deitado (#84) **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). O mixer do celular, os presets e o PC também já vieram com as próprias issues (#74, #73, #75, #76, #84, #85); o export ainda só herda tokens, fonte e bordas, e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
+> **Atenção (F7 em andamento):** tokens, fonte, ícones, marca, componentes base (`frontend/src/ui/`), Biblioteca (no PC, com a barra lateral, a tabela e a fila da #114), Adicionar (no PC, em painel, #115), o mixer do PC e o esqueleto dele (#116), a tela da música (processando e falhou no esqueleto do mixer, #92), a pílula, o dock, a fila, a barrinha, o Sobre (#83), o celular deitado (#84) e o movimento (#68, [ADR 0024](../decisions/0024-movimento.md)) **já são Impresso** (#69), a navegação é a da #67 ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)) e as músicas têm a capa em LED da #80 ([ADR 0021](../decisions/0021-capa-em-painel-de-led.md)). O mixer do celular, os presets e o PC também já vieram com as próprias issues (#74, #73, #75, #76, #84, #85); o export ainda só herda tokens, fonte e bordas, e as seções "Telas" e "Desvios" abaixo ainda descrevem o design anterior onde não foram atualizadas. Este aviso sai no fechamento da F7.
 
 ## Marca
 
@@ -83,6 +83,31 @@ Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de pap
 - Escala: display 30/900 itálico · title 22/900 itálico · body 16/400 · label 13/700 · forte 800 · número grande 64/900 itálico · número 28.
 - Ícones: **Material Symbols Sharp** (cantos retos, peso 600, mesmos nomes), via `<link>` do Google Fonts.
 - Sem caixa alta em botões.
+
+### Movimento (#68, [ADR 0024](../decisions/0024-movimento.md))
+
+Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, quieto enquanto toca; a porta é o único momento grande. Curva e duração **só** pelos tokens (`src/styles/motion.test.ts` acusa literal).
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--ease-out` · `--ease-in` · `--ease-in-out` | `(.2,.8,.2,1)` · `(.6,0,.8,.4)` · `(.65,0,.35,1)` | saída (entradas), entrada (saídas), ida e volta (viagens) |
+| `--dur-dim` | 40 ms | escurecer no toque (`--press-shade`, tinta a 16%) |
+| `--dur-press-in` / `--dur-press-out` | 50 / 90 ms | botão com moldura afunda 6px sobre ela |
+| `--dur-fade` | 120 ms | o que sobra com "reduzir movimento" |
+| `--dur-fill` | 140 ms | a tinta entra da esquerda no preset/trecho ativo; os tracejados se preenchem na virada |
+| `--dur-sheet-in` / `--dur-sheet-out` | 200 / 160 ms | gavetas (deitado, pela direita), véu, diálogos e o Adicionar do PC |
+| `--dur-cascade` / `--cascade-step` | 240 / 35 ms | cascata das listas (até 8 linhas) ao abrir, paginar e filtrar |
+| `--dur-bar-in` / `--dur-bar-out` | 240 / 180 ms | barrinha entrando (música nova) e saindo (✕) |
+| `--dur-page-in` / `--dur-page-out` | 380 / 280 ms | Adicionar sobe e desce (celular) |
+| `--dur-expand` / `--dur-collapse` | 460 / 360 ms | barrinha → mixer e o ‹ de volta |
+| `--dur-mixer-out` / `--dur-return` | 220 ms / 750 ms (PC 600) | volta do mixer: ele some e o ícone viaja até a barrinha |
+| `--dur-door` / `--dur-skip` | 3 s (PC 2,4 s) / 200 ms | a porta e o pulo dela |
+| `--dur-scan` | 2,4 s | faixa de luz no ícone da barrinha enquanto toca |
+| `--dur-spin` · `--dur-pulse` · `--dur-progress` · `--dur-toast` | 800 ms · 1,4 s · 300 ms · 180 ms | spinner, esqueleto, barra de progresso, toast |
+
+- **Reduzir movimento**: `--motion` 0 (os deslocamentos multiplicam por ele), durações em `--dur-fade`, toque e tinta em 0, nenhuma porta; as trocas de tela viram fade.
+- **Trocas de tela**: View Transitions do roteador, com o tipo em `data-vt` no `<html>` (`src/styles/viewTransitions.css`). Sem suporte no navegador, corte seco.
+- **A porta**: camada própria (`src/features/door/`), painel `LedPanel` 48×48 ou 60×34; tocar ou Esc pulam.
 
 ### Espaçamento e toque
 - Espaço: 4 · 8 · 12 · 16 · 24 · 32 · 48.
@@ -196,7 +221,8 @@ Fonte: `docs/design/mini-player.md` (o `MiniPlayer.dc.html` ficava no projeto an
 | Estados | tocando `pause` · pausada `play_arrow` · carregando spinner + `aria-busy` |
 | A11y | `<section aria-label="Player">` · link "Abrir mixer: {título}, {artista}" · "Tocar"/"Pausar", "Fechar player" · `role="progressbar"` sem aria-live |
 | Foco | `:focus-visible` outline 3px `--offset`, offset 2 · ordem: barra → play → fechar |
-| Entrada | translateY(100%→0) + opacity, 240ms `cubic-bezier(.2,.8,.2,1)` · reduced motion: só opacity, 120ms |
+| Entrada / saída | translateY(100%→0) + opacity, `--dur-bar-in` `--ease-out` (só quando uma música nova aparece fora do mixer) · ✕: desce em `--dur-bar-out` `--ease-in` · reduzir movimento: só opacity, `--dur-fade` |
+| Tocando | faixa de luz varre o ícone (`--dur-scan`), parada no pause (#68) |
 
 Reservado para a fila (#45): um botão "próxima" de 44 entre Tocar/Pausar e Fechar; a altura não muda.
 
@@ -279,7 +305,7 @@ Feitos na F5c (atualizar pelo app), de propósito:
 Feitos na #44 (barrinha de reprodução), de propósito:
 
 - ~~**Paisagem**: a barrinha compacta fica **à direita**, acima da linha de pé (desde a #67, sem bottom nav).~~ Desde a #84, na coluna em pé centralizada.
-- **Sem animação de saída**: a barrinha entra com a animação do design, mas some na hora ao fechar (a saída de 180 ms exigiria atrasar o unmount).
+- ~~**Sem animação de saída**: a barrinha entra com a animação do design, mas some na hora ao fechar (a saída de 180 ms exigiria atrasar o unmount).~~ Sai animada desde a #68 (`usePresence`).
 - **Fim da música**: a barrinha fica com o play e o progresso cheio, como o mixer; o design pedia `--progress: 0`. Tocar de novo recomeça do início.
 - **Desktop < 820px** não existe: o desktop do app começa em 900×600, então a regra de empilhar sob o dock não foi implementada.
 
@@ -329,7 +355,7 @@ Feitos na #74 (mixer simples no celular em pé), de propósito. Recorte da F7, q
 - **⋯** abre um sheet com Exportar mixagem e Editar artista e título (o painel só mostra o botão).
 - ~~**Marca do preset**: a da #62 (ícone ou barrinhas, na cor).~~ Desde a #76, as mini-barras do painel.
 - **Onda**: uma só, a do mix, com os níveis atuais, em tinta (tocado cheio, resto a 28%). As divisões dos trechos entraram com a #73.
-- **Sem movimento**: a tinta entrando no preset ou trecho ativo (140 ms) e o afundar dos botões ficam com a #68.
+- ~~**Sem movimento**: a tinta entrando no preset ou trecho ativo (140 ms) e o afundar dos botões ficam com a #68.~~ Vieram com a #68.
 
 Feitos na #73 (trechos com nome e loop preciso, [ADR 0022](../decisions/0022-trechos-e-loop.md)), de propósito:
 
@@ -393,7 +419,7 @@ Feitos na #92 (tela da música e mixer numa só, [ADR 0020](../decisions/0020-na
 - **Descartar** (falha) exclui a música, com a confirmação da Biblioteca, e volta para ela. O diálogo não empilha no histórico, para o back não cair na música excluída.
 - **Presets tracejados com o Na Mixagem de verdade** (os presets são globais, então os nomes já se sabem). Na falha, os 3 lugares ficam vazios, como no painel.
 - **Na fila**, que o painel não mostra: "Nº na fila" (40px) + "começa em ~X" no lugar da %, com a barra vazia e as 3 etapas tracejadas.
-- **Ao ficar pronta**, a tela vira o mixer sem animação (os tracejados se preenchendo são da #68). O mixer espera o play.
+- **Ao ficar pronta**, a tela vira o mixer ~~sem animação (os tracejados se preenchendo são da #68)~~ depois de os tracejados se preencherem no lugar (#68). O mixer espera o play.
 - **Preparando o mixer…**: entre a virada e o mix carregar, o esqueleto fica em 100% com as etapas feitas.
 - **Barrinha** na tela de outra música (processando, falhou, rascunho): ela continua no pé, e a tela encolhe para não cobrir o Cancelar.
 - ~~**PC**: o cartão da #69 continua como esqueleto até a #85 e vira o mixer do PC no lugar.~~ Desde a #116, o esqueleto do mixer do PC.
@@ -453,3 +479,14 @@ Feitos na #116 (mixer do PC, sub-issue da #85), de propósito:
 - **O popover "Todos"** leva o foco para dentro ao abrir, e os atalhos do mixer não disparam com ele aberto.
 - **Esqueleto do PC** desenhado aqui (o painel não tem): a estrutura do mixer, com a % e Cancelar no transporte e as ações da falha na coluna Trechos, junto do link do vídeo de origem.
 
+Feitos na #68 (movimento, [ADR 0024](../decisions/0024-movimento.md)), de propósito:
+
+- **Fundo da porta** com o próprio painel em LED desfocado, e não a thumb do YouTube: funciona sem rede e já está no app.
+- **A porta só abre** para a música pronta que não está no player. A que já toca abre pela barrinha se expandindo; processando, falhou e rascunho abrem direto; com "reduzir movimento", nunca.
+- **Tocar na porta (ou Esc) pula** para o pouso em 200 ms (proposto no painel, não prototipado).
+- **A música abre por baixo** aos 15% da porta (o fundo já cobriu a Biblioteca); no painel, a Biblioteca some aos 0,45 s e o mixer aparece aos 2,35 s.
+- **Celular deitado**: a porta põe o título ao lado do painel, como no PC (o painel só desenha em pé).
+- **Adicionar no PC**: o painel sobre a Biblioteca só aparece e some (tempo das gavetas); o painel do design só anima o do celular.
+- **Chip de estado sem transição de cor** (estava na issue antiga): o acender da capa já mostra o progresso.
+- **Escurecer no toque** com tinta a 16% por cima; nos botões de tinta cheia, pelo brilho (a tinta sobre tinta não aparece).
+- **Virada do processando**: o esqueleto fica à vista o tempo da tinta (~300 ms) antes de o mixer assumir, para os tracejados se preencherem à vista.

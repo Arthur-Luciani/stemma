@@ -15,9 +15,12 @@
   text-decoration: none;
   cursor: pointer;
   user-select: none;
+  /* Toque (#68): escurece em `--dur-dim`; com moldura, afunda sobre ela (abaixo). */
   transition:
-    background-color 40ms ease,
-    color 40ms ease;
+    background-color var(--dur-dim) var(--ease-out),
+    color var(--dur-dim) var(--ease-out),
+    box-shadow var(--dur-dim) var(--ease-out),
+    filter var(--dur-dim) var(--ease-out);
 }
 
 .button:focus-visible {
@@ -68,6 +71,24 @@
   margin-bottom: var(--offset-shift);
 }
 
+/* Toque no botão com moldura: afunda 6px sobre ela (50 ms descendo, 90 ms voltando). */
+.framed:not(:disabled) {
+  transition:
+    transform var(--dur-press-out) var(--ease-out),
+    box-shadow var(--dur-press-out) var(--ease-out);
+}
+
+.framed:active:not(:disabled) {
+  transform: translate(
+    calc(var(--offset-shift) * var(--motion)),
+    calc(var(--offset-shift) * var(--motion))
+  );
+  /* Com "reduzir movimento" (`--motion: 0`) nada se mexe: a moldura fica onde está. */
+  box-shadow: calc(var(--offset-shift) * (1 - var(--motion)))
+    calc(var(--offset-shift) * (1 - var(--motion))) 0 var(--offset);
+  transition-duration: var(--dur-press-in);
+}
+
 .framed.block {
   width: calc(100% - var(--offset-shift));
 }
@@ -102,6 +123,13 @@
   }
 }
 
-.button:active:not(:disabled) {
-  filter: brightness(0.92);
+/* Os outros escurecem: tinta a 16% por cima; os de fundo cheio, pelo brilho. */
+.button:active:not(:disabled):not(.framed) {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}
+
+.primary:active:not(:disabled):not(.framed),
+.destructive:active:not(:disabled):not(.framed) {
+  box-shadow: none;
+  filter: brightness(0.85);
 }

@@ -2974,6 +2974,66 @@
         ]
       }
     },
+    "/api/sessions/{session_id}/cover.json": {
+      "get": {
+        "description": "Painel da capa em LED para a porta: `{\"cols\", \"rows\", \"rgb\": base64}` (48x48 ou 60x34).",
+        "operationId": "cover_panel_api_sessions__session_id__cover_json_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Cover Panel",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/sessions/{session_id}/exports": {
       "get": {
         "operationId": "list_exports_api_sessions__session_id__exports_get",

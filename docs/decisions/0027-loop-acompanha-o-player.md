@@ -1,7 +1,7 @@
 # 0027: O loop acompanha o player e o trecho nasce marcando
 
 - **Status:** aceita (2026-12-02); implementação nas issues [#138](https://github.com/Arthur-Luciani/stemma/issues/138) e [#139](https://github.com/Arthur-Luciani/stemma/issues/139).
-- Issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124), item 7 (jornada de criação de trechos e loops). Desenho: painel Impresso, "Trechos" e "Mixer A" (Telas) e a coluna Trechos do mixer (PC). **Ainda não há desenho** para o que esta ADR muda: ele é pré-requisito das duas issues (ver "Em aberto").
+- Issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124), item 7 (jornada de criação de trechos e loops). Desenho: página "Trechos · marcar e loop" do painel Impresso (claro e escuro, interativa): Trechos em pé e deitado, mixer A em pé e deitado, Mixagem e a coluna do PC. **Aguardando validação do usuário**: é pré-requisito das duas issues (ver "Em aberto").
 - Muda a [0022](0022-trechos-e-loop.md) (o loop só existe na tela de Trechos; "Ir para" sem loop). Complementa a [0017](0017-player-global.md) (o player é dono do engine) e segue a [0003](0003-banco-como-verdade-e-fila.md) e a [0012](0012-audio-engine-sincronia.md) (o loop roda no `AudioEngine`). Não mexe na [0026-o-som-e-led](0026-o-som-e-led.md).
 
 ## Contexto
@@ -53,6 +53,6 @@ Decisões do usuário (2026-12-02): atrito em **tudo**; marcar tocando **substit
 
 ## Em aberto
 Pré-requisitos das issues #138 e #139 (sem eles elas não estão prontas):
-1. **Desenho no painel Impresso**, em claro e escuro: o botão em dois tempos e o rascunho (mapa e onda) nos Trechos em pé e deitado e na coluna do PC; o chip do loop nos Trechos e no mixer A, em pé e deitado, e o "Ir para" com o trecho em loop marcado.
+1. **Validar o desenho no painel Impresso** (página "Trechos · marcar e loop", já publicado em claro e escuro): o botão em dois tempos e o rascunho nos Trechos em pé e deitado e na coluna do PC; o chip do loop nos Trechos e no mixer A, em pé e deitado, e o "Ir para" com o trecho em loop marcado. O desenho propõe duas regras que esta ADR não decidiu: **Marcar começo desliga o loop ligado** (com o loop ligado o cursor não sai do trecho, o problema de que a ADR parte) e **tocar numa linha com rascunho aberto descarta o rascunho** e liga o loop nela.
 2. **Mixagem:** o loop segue até lá. Recomendação: chip pequeno no cabeçalho; a alternativa é aceitar o loop sem indicador ali.
 3. **Fronteira:** confirmar "termina ao sair da tela da música para a Biblioteca".

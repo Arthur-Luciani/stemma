@@ -74,6 +74,10 @@ describe('installViewTransitions', () => {
     await router.navigate(-1);
     expect(document.documentElement.dataset.vt).toBe('add-close');
     expect(router.state.location.pathname).toBe('/sobre');
+
+    // Uma troca sem transição não deixa o tipo anterior no <html>.
+    await router.navigate('/');
+    expect(document.documentElement.dataset.vt).toBeUndefined();
     stop();
     router.dispose();
   });

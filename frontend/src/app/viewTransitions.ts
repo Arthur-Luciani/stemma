@@ -86,14 +86,19 @@ export function installViewTransitions(router: RouterLike): () => void {
     const to = state.location;
     if (from.key === to.key) return;
     last = to;
-    if (!opts.viewTransitionOpts) return;
+    if (!opts.viewTransitionOpts) {
+      delete root.dataset.vt;
+      return;
+    }
     const kind = classifyTransition(from, to, {
       playing: player.getSnapshot().sessionId,
       dooring: (id) => door.opening(id),
       enteredBy: entered.get(from.key),
       pop: state.historyAction === 'POP',
     });
-    if (state.historyAction !== 'POP') entered.set(to.key, kind);
+    // Voltar descarta a entrada de onde se saiu: o mapa fica do tamanho do histórico.
+    if (state.historyAction === 'POP') entered.delete(from.key);
+    else entered.set(to.key, kind);
     if (kind === 'bar-open') rememberBar(root);
     root.dataset.vt = kind;
   });

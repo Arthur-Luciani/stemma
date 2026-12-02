@@ -23,7 +23,7 @@ export function useDoorLink(session: DoorSession) {
     // Sem capa grande (música antiga), a porta usa o ícone: o erro não importa aqui.
     client
       .query({
-        queryKey: queryKeys.coverPanel(session.id),
+        queryKey: queryKeys.coverPanel(session.id, session.cover),
         queryFn: ({ signal }) => getCoverPanel(session.id, signal),
         staleTime: Infinity,
       })

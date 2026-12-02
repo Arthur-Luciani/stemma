@@ -48,7 +48,7 @@ function Scene({ scene }: { scene: DoorScene }) {
   const navigated = useRef(false);
   const location = useLocation();
   const panel = useQuery({
-    queryKey: queryKeys.coverPanel(scene.session.id),
+    queryKey: queryKeys.coverPanel(scene.session.id, scene.session.cover),
     queryFn: ({ signal }) => getCoverPanel(scene.session.id, signal),
     staleTime: Infinity,
     enabled: scene.session.cover !== null,

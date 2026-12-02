@@ -64,6 +64,25 @@ describe('tokens', () => {
     expect(missing).toEqual([]);
   });
 
+  it('o hardware do LED (--led-*) é de :root e igual nos dois temas, nunca redefinido no escuro', () => {
+    const hardware = [
+      '--led-back',
+      '--led-off',
+      '--led-loop',
+      '--led-lit',
+      '--led-white',
+      '--led-vocals',
+      '--led-drums',
+      '--led-bass',
+      '--led-other',
+    ];
+    for (const name of hardware) {
+      expect(light.get(name), name).toMatch(/^#[0-9a-f]{6}$/);
+      expect(darkSystem.has(name), name).toBe(false);
+      expect(darkPicked.has(name), name).toBe(false);
+    }
+  });
+
   it('os dois blocos do tema escuro são iguais', () => {
     expect(Object.fromEntries(darkSystem)).toEqual(Object.fromEntries(darkPicked));
   });

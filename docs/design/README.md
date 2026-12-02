@@ -63,6 +63,19 @@ Papel creme e tinta preta; no escuro, o negativo (papel escuro, tinta creme). Os
 
 A moldura (`--offset`) é a cor da Bateria, de propósito: uma família de cores só. Stem mutado = cor a 30% + waveform tracejada. A cor **sempre** acompanha o nome do stem e diz *qual* canal; *como* ele está (ligado/mudo) vem da forma (cheio × vazio).
 
+### Fita e ondas em LED ([ADR 0026](../decisions/0026-o-som-e-led.md))
+
+O som é LED, o controle é papel. As cores do LED são "hardware", **iguais nos dois temas** (só em `:root`, conferido em `tokens.test.ts`), e por isso não usam os `--stem-*` do tema claro:
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--led-back` · `--led-grid` | `#0d0c0a` · tinta a 28% | fundo do painel e trama (já da capa, ADR 0021) |
+| `--led-off` | `#22201b` | LED apagado |
+| `--led-loop` | `#38342c` | fundo clareado das colunas do trecho do loop |
+| `--led-lit` | `#ece2cc` | LED neutro (parte da coluna ainda sem stem gravado) |
+| `--led-white` | `#fffaee` | alvo do clareamento acima de 100% |
+| `--led-vocals` · `--led-drums` · `--led-bass` · `--led-other` | `#6cb8f0` · `#e07a4f` · `#3fb896` · `#c98bd0` | cada stem aceso, igual ao `--stem-*` do tema escuro |
+
 ### Presets ([ADR 0023](../decisions/0023-presets-na-mixagem-e-solo.md))
 
 Cada preset é reconhecido pelas **mini-barras** (`PresetBars`): quadrado de papel com borda de tinta (30px; 24 nas pílulas, com borda de 2px) e 4 barras de 4px nas cores dos stems. A altura é o volume que se ouve (até 16px); um stem mudo, ou calado pelo solo de outro, vira um traço de 2px em `--muted`. O ícone e a cor da #62 (e os tokens `--preset-*`) saíram.
@@ -130,6 +143,7 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
 | Dialog / Modal | papel + borda 3px, sem raio nem sombra, título 22/900 itálico |
 | BottomSheet | fundo `--bg`, borda de topo 3px, alça 44×5 em tinta; ações em linhas com divisória |
 | Menu | papel + borda 3px, itens de 44px, divisória de tinta; destrutivo em `--bad-text` |
+| LedWave (#129) | fita e ondas em LED num `<canvas>` (`src/ui/`, fórmulas em `waveGrid.ts`): LED quadrado de 6px com 1px de vão e margem de 4px sobre `--led-back`; `stack` (voz, bateria, baixo e outros empilhados na proporção de cada peak) ou `lane` (um stem). O brilho por stem (0 fantasma, 1 normal, > 1 clareia, ~150ms) só muda a cor, nunca a forma; o loop clareia o fundo das colunas. Sem peaks, fita sem forma. O cursor fica fora, em quem usa |
 | Skeleton, EmptyState, ErrorState | esqueleto em `--faint`; vazio com borda tracejada e as 4 barras apagadas |
 
 ## Telas

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import type { SessionCreate } from '../../api/types';
 import { makeJob, makeResult, makeSession, sessionList } from '../../test/fixtures';
-import { nth } from '../../test/helpers';
+import { nth, resultButtons } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
 
@@ -115,9 +115,9 @@ describe('Adicionar', () => {
     await search('basket case');
     expect(router.state.location.search).toBe('?q=basket+case');
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
-    expect(screen.getByText('2 resultados · toque para escolher')).toBeInTheDocument();
+    expect(screen.getByText('2 resultados · ▶ ouve 30 s antes de escolher')).toBeInTheDocument();
 
-    await userEvent.click(nth(within(list).getAllByRole('button'), 1));
+    await userEvent.click(nth(resultButtons(list), 1));
     const sheet = await screen.findByRole('dialog', { name: 'Confirme artista e título' });
     expect(within(sheet).getByText(/Live at Woodstock/)).toBeInTheDocument();
     expect(within(sheet).getByText('1 job na frente · começa em ~2 min')).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe('Adicionar', () => {
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
     expect(await screen.findByText('Green Day · já usado em 3 sessões')).toBeInTheDocument();
     expect(screen.getByText('Fila livre · começa agora')).toBeInTheDocument();
-    expect(within(list).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(resultButtons(list)[0]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('link colado já vem escolhido', async () => {
@@ -221,7 +221,7 @@ describe('Adicionar', () => {
     );
     renderApp('/add?q=basket', { desktop: true });
     const list = await screen.findByRole('list', { name: 'Resultados da busca' });
-    await userEvent.click(nth(within(list).getAllByRole('button'), 0));
+    await userEvent.click(nth(resultButtons(list), 0));
     await userEvent.click(await screen.findByRole('button', { name: 'Separar' }));
     expect(
       await screen.findByText('ST-050 ficou como rascunho. A sessão não é mais um rascunho.'),
@@ -336,7 +336,7 @@ describe('Adicionar', () => {
       );
       const { router } = renderApp('/add?q=basket', { desktop: true });
       const list = await screen.findByRole('list', { name: 'Resultados da busca' });
-      const options = within(list).getAllByRole('button');
+      const options = resultButtons(list);
       await waitFor(() => {
         expect(nth(options, 0)).toHaveAttribute('aria-pressed', 'true');
       });

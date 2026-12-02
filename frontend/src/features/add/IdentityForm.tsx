@@ -14,6 +14,7 @@ import { queueForecast, useJobs } from '../processing/hooks';
 import { useReplaceSource } from '../session/hooks';
 import { ArtistField } from './ArtistField';
 import { DraftKeptError, useSeparate } from './hooks';
+import { KindTag } from './KindTag';
 import styles from './IdentityForm.module.css';
 import { Thumbnail } from './Thumbnail';
 
@@ -120,7 +121,7 @@ export function IdentityForm({ result, variant, id, onSeparated, replacing }: Id
     <form id={id} className={styles[variant]} onSubmit={onSubmit} noValidate>
       {variant === 'sheet' && (
         <div className={styles.video}>
-          <Thumbnail result={result} size="sm" />
+          <Thumbnail result={result} size="md" preview />
           <div className={styles.videoText}>
             <div className={styles.videoTitle}>{result.source_title}</div>
             <div className={styles.videoMeta}>
@@ -128,6 +129,7 @@ export function IdentityForm({ result, variant, id, onSeparated, replacing }: Id
                 .filter(Boolean)
                 .join(' · ')}
             </div>
+            <KindTag kind={result.kind} />
           </div>
         </div>
       )}

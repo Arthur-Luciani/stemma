@@ -307,7 +307,7 @@ Feitos na #44 (barrinha de reprodução), de propósito:
 Feitos na #69 (linguagem Impresso), de propósito:
 
 - **Seletor de tema** (Automático / Claro / Escuro) no "Sobre o Stemma". O painel não tem seletor; o usuário pediu. Desde a #83 é a seção **Aparência**, no fim.
-- **Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79). O nome, a rota `/add` e a navegação nova vieram com a #67.
+- ~~**Adicionar** sem ▶ de prévia nem etiqueta do tipo de vídeo (#79).~~ Vieram na #79. O nome, a rota `/add` e a navegação nova vieram com a #67.
 - **Miniatura do YouTube** com borda de tinta no Adicionar; escolhida = contorno laranja de 4px. A capa em LED (#80) fica para as músicas, não para os resultados da busca.
 - **Tela da música processando/falhou**: cartão com moldura (vermelha na falha) com o cabeçalho, a % grande, a barra com retícula, as 3 etapas em células e Cancelar com borda vermelha; na falha, "Falhou" grande, o motivo numa caixa `--bad-soft` e **Tentar de novo** com moldura. ~~Ainda não é o esqueleto do mixer.~~ Desde a #92, o celular usa o esqueleto do mixer, e o cartão ficou só no PC ~~(até a #85)~~; desde a #116, o PC também tem o esqueleto. "Escolher outro vídeo" é da #82.
 - **Biblioteca no celular**: logo + `stemma` no topo e o título só para leitor de tela; a contagem vai para o placeholder da busca ("Buscar em N sessões"). Mantém os filtros e a ordenação atuais (os filtros compactos são da #78). As linhas ganharam a capa em LED na #80.
@@ -455,13 +455,23 @@ Feitos na #114 (Biblioteca do PC, sub-issue da #85), de propósito:
 
 Feitos na #115 (Adicionar em painel no PC, sub-issue da #85), de propósito:
 
-- **Sem o ▶ de prévia**, sem a tecla Espaço e sem a etiqueta do tipo de vídeo (#79); a dica do cabeçalho fica só com "↑↓ escolhe · Enter separa".
+- ~~**Sem o ▶ de prévia**, sem a tecla Espaço e sem a etiqueta do tipo de vídeo (#79); a dica do cabeçalho fica só com "↑↓ escolhe · Enter separa".~~ Vieram na #79.
 - **Colar link** continua o botão do campo de busca (aparece com o campo vazio; com texto, o ✕ limpa), e não um botão separado ao lado.
 - **A Biblioteca por trás** é a de onde se veio (filtro, busca e ordenação, levados no `state` do link), sempre na 1ª página e só para ver; aberto direto pelo endereço, a Biblioteca padrão. Se o painel remontar (a janela vira celular e volta), o fundo volta para a padrão.
 - **Separar** sem o ícone, com o selo "Enter"; com a previsão da fila sem espaço ao lado (PC estreito), o botão desce para a linha de baixo.
 - **Chip do artista** só aparece quando a lista de artistas é a do texto atual (sem "Artista novo" piscando antes de carregar). O rascunho (`/sessions/:id`) continua com o "já usado · N sessões" dentro do campo.
 - **Modo troca** pela fila do PC: "Trocar e separar" volta para onde se estava (a Biblioteca), e não para a tela da música.
 - **Na coluna da direita** as setas rolam o formulário, e não trocam o vídeo.
+
+Feitos na #79 (prévia de 30 s e etiqueta do tipo de vídeo, [ADR 0026](../decisions/0026-previa-de-30s.md)), de propósito:
+
+- **Etiqueta "Outro vídeo"** (tracejada, como o Cover) quando o título e o canal não dão pista: o painel só tem os 4 tipos, e a issue pede etiqueta em todos os resultados.
+- **A barra do que já tocou fica dentro da thumb**, no pé (4px laranja), na lista e na thumb grande do PC; o painel a desenha 6px abaixo da thumb (na lista) e num trilho de 6px embaixo da thumb grande. O tempo ("0:12 / 0:30") e o "Baixando os primeiros 30 s…" ocupam o selo da duração da thumb grande, como no painel.
+- **A barra da prévia do celular** fica no pé da lista (gruda no pé da tela ao rolar), e não flutuando sobre a lista. Com o sheet aberto, ela fica atrás dele, e o ▶ da thumb do sheet toca e para a mesma prévia.
+- **Ouvir não escolhe**: o ▶ fica por cima da linha, que inteira escolhe o resultado (a thumb também).
+- **Espaço** ouve o escolhido com o foco no resultado escolhido ou fora de botões e campos; num campo é do campo, e num outro botão (o ▶, o ✕) é do botão.
+- **Começar a prévia pausa a música da barrinha**; parar a prévia não a retoma.
+- A thumb da lista do celular (e a do sheet) passou para **128×72**, a do painel; o sheet ganhou o ▶ e a etiqueta.
 
 Feitos na #116 (mixer do PC, sub-issue da #85), de propósito:
 

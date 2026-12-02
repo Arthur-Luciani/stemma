@@ -46,6 +46,32 @@ class Attachable(Protocol):
     def attach(self, task: CancellableTask | None) -> None: ...
 
 
+class CancelToken:
+    """`Attachable` avulso, fora de um job: a prévia (#79) desiste quando o cliente desiste."""
+
+    def __init__(self) -> None:
+        self._cancelled = threading.Event()
+        self._lock = threading.Lock()
+        self._task: CancellableTask | None = None
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancelled.is_set()
+
+    def attach(self, task: CancellableTask | None) -> None:
+        with self._lock:
+            self._task = task
+        if task is not None and self.cancelled:
+            task.cancel()
+
+    def cancel(self) -> None:
+        self._cancelled.set()
+        with self._lock:
+            task = self._task
+        if task is not None:
+            task.cancel()
+
+
 class BinaryNotFoundError(Exception):
     def __init__(self, binary: str) -> None:
         super().__init__(binary)

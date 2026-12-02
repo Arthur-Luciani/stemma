@@ -1098,6 +1098,36 @@
         "title": "PresetUpdate",
         "type": "object"
       },
+      "PreviewCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "source_url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_url"
+        ],
+        "title": "PreviewCreate",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "description": "Prévia pronta: o áudio fica em `GET /api/previews/{id}/audio`.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "PreviewOut",
+        "type": "object"
+      },
       "ReleaseNotes": {
         "properties": {
           "sections": {
@@ -1157,7 +1187,7 @@
         "type": "object"
       },
       "SearchResultOut": {
-        "description": "Um resultado da busca. Os campos casam com o `SessionCreate` (rascunho).",
+        "description": "Um resultado da busca. Os campos casam com o `SessionCreate` (rascunho), menos o `kind`.",
         "properties": {
           "artist": {
             "title": "Artist",
@@ -1173,6 +1203,9 @@
               }
             ],
             "title": "Duration S"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VideoKind"
           },
           "source_channel": {
             "anyOf": [
@@ -1216,7 +1249,8 @@
           "duration_s",
           "thumbnail_url",
           "artist",
-          "title"
+          "title",
+          "kind"
         ],
         "title": "SearchResultOut",
         "type": "object"
@@ -2085,6 +2119,18 @@
         "title": "UpdateState",
         "type": "string"
       },
+      "VideoKind": {
+        "description": "Tipo provável de um resultado da busca (#79), estimado pelo título e pelo canal.",
+        "enum": [
+          "album",
+          "clip",
+          "live",
+          "cover",
+          "other"
+        ],
+        "title": "VideoKind",
+        "type": "string"
+      },
       "YtDlpStatusOut": {
         "description": "yt-dlp instalado e o último publicado no PyPI (ADR 0016).",
         "properties": {
@@ -2788,6 +2834,185 @@
         "summary": "Update Preset",
         "tags": [
           "presets"
+        ]
+      }
+    },
+    "/api/previews": {
+      "post": {
+        "description": "Baixa os primeiros 30 s do áudio do vídeo (alguns segundos). Se o cliente desistir do\npedido (tocar de novo cancela), o download é interrompido.",
+        "operationId": "create_preview_api_previews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Create Preview",
+        "tags": [
+          "previews"
+        ]
+      }
+    },
+    "/api/previews/{preview_id}": {
+      "delete": {
+        "description": "Apaga a prévia (o app saiu do Adicionar ou escolheu o vídeo). Já apagada também é 204.",
+        "operationId": "delete_preview_api_previews__preview_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{16}$",
+              "title": "Preview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Delete Preview",
+        "tags": [
+          "previews"
+        ]
+      }
+    },
+    "/api/previews/{preview_id}/audio": {
+      "get": {
+        "operationId": "preview_audio_api_previews__preview_id__audio_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{16}$",
+              "title": "Preview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mp4": {},
+              "audio/webm": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Preview Audio",
+        "tags": [
+          "previews"
         ]
       }
     },

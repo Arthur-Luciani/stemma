@@ -52,6 +52,18 @@ describe('panelKey (Adicionar do PC)', () => {
     });
   });
 
+  it('Espaço ouve a prévia do escolhido (#79); em outro botão ou campo, é dele', () => {
+    expect(panelKey(key(' '), { count: 3, index: 1 })).toEqual({ type: 'preview' });
+    expect(panelKey(key(' '), { count: 3, index: null })).toBeNull();
+    const result = document.createElement('button');
+    result.dataset.result = '1';
+    expect(panelKey(key(' ', result), { count: 3, index: 1 })).toEqual({ type: 'preview' });
+    result.dataset.result = '2';
+    expect(panelKey(key(' ', result), { count: 3, index: 1 })).toBeNull();
+    expect(panelKey(key(' ', document.createElement('button')), { count: 3, index: 1 })).toBeNull();
+    expect(panelKey(key(' ', document.createElement('input')), { count: 3, index: 1 })).toBeNull();
+  });
+
   it('com Ctrl, Alt ou ⌘, nada', () => {
     expect(
       panelKey(key('ArrowDown', document.body, { ctrlKey: true }), { count: 3, index: 0 }),

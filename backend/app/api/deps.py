@@ -20,6 +20,7 @@ from app.services.jobs import JobService
 from app.services.media import MediaService
 from app.services.mix import MixService
 from app.services.presets import PresetService
+from app.services.previews import PreviewService
 from app.services.search import SearchService
 from app.services.sections import SectionService
 from app.services.sessions import SessionService
@@ -140,6 +141,11 @@ def get_search_service(
     )
 
 
+def get_preview_service(request: Request) -> PreviewService:
+    service: PreviewService = request.app.state.previews
+    return service
+
+
 def get_health_service(
     request: Request, settings: Annotated[Settings, Depends(get_app_settings)]
 ) -> HealthService:
@@ -178,6 +184,7 @@ JobServiceDep = Annotated[JobService, Depends(get_job_service)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]
 ExportServiceDep = Annotated[ExportService, Depends(get_export_service)]
 MediaServiceDep = Annotated[MediaService, Depends(get_media_service)]
+PreviewServiceDep = Annotated[PreviewService, Depends(get_preview_service)]
 SearchServiceDep = Annotated[SearchService, Depends(get_search_service)]
 SystemUpdateServiceDep = Annotated[SystemUpdateService, Depends(get_system_update_service)]
 DiskUsageServiceDep = Annotated[DiskUsageService, Depends(get_disk_usage_service)]

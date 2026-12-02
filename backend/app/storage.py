@@ -11,6 +11,8 @@ from app.domain.errors import AppError
 
 SESSIONS_DIR = "sessions"
 BACKUPS_DIR = "backups"
+# Prévias de 30 s do Adicionar (#79): pasta temporária própria, varrida sozinha.
+PREVIEWS_DIR = "previews"
 
 
 class Storage:
@@ -32,6 +34,11 @@ class Storage:
         if resolved == self.root or not resolved.is_relative_to(self.root):
             raise _invalid_path(str(path))
         return resolved.relative_to(self.root).as_posix()
+
+    @staticmethod
+    def preview_dir(preview_id: str) -> str:
+        """Uma prévia de 30 s (#79); apagada pelo prazo, pelo limite de tamanho ou pelo app."""
+        return f"{PREVIEWS_DIR}/{preview_id}"
 
     # --- layout de uma sessão (ADR 0010); tudo relativo ao STORAGE_ROOT -----------
 

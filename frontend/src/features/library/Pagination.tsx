@@ -1,6 +1,6 @@
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { pageItems } from './pagination';
+import { pageItems } from './pageItems';
 import styles from './Pagination.module.css';
 
 /** Paginação da tabela do PC (#114): ‹ 1 2 … › centralizada, com "1–8 de N". */

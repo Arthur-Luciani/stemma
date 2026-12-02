@@ -92,6 +92,7 @@ A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as te
 ### Pegadinhas
 - Duração ou curva de animação só por token (`tokens.css`); o `motion.test.ts` acusa literal ([ADR 0024](../decisions/0024-movimento.md)).
 - Link novo para a tela da música precisa de `viewTransition`, senão o back dela não anima (o roteador só anima o POP se a ida foi com transição).
+- Arquivo que só difere de outro da mesma pasta na maiúscula (`Pagination.tsx` × `pagination.ts`, `LedCover.tsx` × `ledCover.ts`) quebra o `tsc` no Windows, e o CI só compila o front no Windows quando `installer/` muda; por isso passou da #117 e da #80. Renomeados para `pageItems.ts` e `ledGrid.ts` no PR #121, e o `src/fileNames.test.ts` acusa o próximo.
 - A bandeja (`installer/tray/StemmaTray.cs`) só compila no Windows (C# 5, `csc` do .NET Framework, pelo `installer/build.ps1`); o CI confere no job `installer`.
 
 ### Pendências descobertas

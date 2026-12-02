@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type AnimationEventHandler, type CSSProperties } from 'react';
 
 import { cx } from './cx';
-import { decodeCover, decodePanel, LED_GRID, panelColors, type LedGrid } from './ledCover';
+import { decodeCover, decodePanel, LED_GRID, panelColors, type LedGrid } from './ledGrid';
 import styles from './LedPanel.module.css';
 
 /** Cada LED vira um quadrado de 7px com 1px de folga no canvas (ampliado sem suavizar). */

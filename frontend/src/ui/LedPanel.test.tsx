@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 
 import { solidCover } from '../test/fixtures';
-import { decodePanel, panelColors } from './ledCover';
+import { decodePanel, panelColors } from './ledGrid';
 import { LedPanel } from './LedPanel';
 
 const panel = (cols: number, rows: number, byte = 200) => ({

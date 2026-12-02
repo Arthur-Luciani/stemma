@@ -1,4 +1,4 @@
-import { pageItems } from './pagination';
+import { pageItems } from './pageItems';
 
 describe('pageItems', () => {
   it('até 7 páginas, todas à vista', () => {

@@ -39,7 +39,7 @@ Migration não usa rede. A `0007` só cria a coluna, e as sessões antigas ficam
 - pode rodar com o app no ar. Como roda em outro processo, os clientes abertos veem a capa no próximo carregamento da lista.
 
 ### No app
-- `LedCover` (`src/ui/`) desenha num `<canvas>` de 16×16 ampliado com `image-rendering: pixelated`, com a trama e o contorno de tinta em CSS. As cores fixas do "hardware" são tokens (`--led-back`, `--led-grid`), e as fórmulas ficam em `ledCover.ts`.
+- `LedCover` (`src/ui/`) desenha num `<canvas>` de 16×16 ampliado com `image-rendering: pixelated`, com a trama e o contorno de tinta em CSS. As cores fixas do "hardware" são tokens (`--led-back`, `--led-grid`), e as fórmulas ficam em `ledGrid.ts` (o antigo `ledCover.ts`, renomeado porque só diferia do `LedCover.tsx` na maiúscula e quebrava o build no Windows).
 - **Estado → capa** (`coverProps`): `ready` em cor; `separating` em cinza com `progress/100` dos LEDs acesos; o resto em cinza. Download e preparo do mixer não acendem.
 - **Ordem de acender**: Fisher–Yates com mulberry32, semeado pelo hash (FNV-1a) do próprio ícone. A mesma capa acende sempre na mesma ordem, sem guardar nada.
 - **O React não anima**: o canvas só redesenha quando as props mudam. Quando o progresso sobe, um `requestAnimationFrame` de ~400 ms leva a contagem do valor na tela ao novo e para. Ao abrir uma tela, o ícone já aparece no progresso atual. Os últimos 4% acesos clareiam até 45%. Com `prefers-reduced-motion`, a troca é direta e sem brilho.

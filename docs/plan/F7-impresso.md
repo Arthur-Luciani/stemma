@@ -71,7 +71,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] bandeja (`installer/tray`, segue o tema do Windows) e QR do instalador (`installer/qr.py`) no Impresso — PR #121
 - [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro (decidido em 2026-12-02: feito com a release instalada)
 - [ ] PR de release mergeado
-- [ ] release instalada no PC e `app.cli covers` rodado nas músicas antigas (#80)
+- [ ] release instalada no PC e `app.cli covers` rodado nas músicas antigas (#80) — o `covers` rodou e saiu na #81 (ADR 0025)
 
 ## Critério de pronto
 A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as telas no celular (em pé e deitado) e no PC, nos dois temas. Nenhuma tela fica no visual antigo, o contraste AA foi conferido e o CI está verde.

@@ -3,14 +3,17 @@
 import base64
 import json
 import uuid
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.domain.enums import JobState, SessionState
+from app.db.models import SessionModel
+from app.domain.enums import CoverSource, JobState, SessionState
 from app.domain.errors import AppError
+from app.pipeline.album import AlbumRelease, AlbumSearch
 from app.storage import Storage
-from tests.audio_fixtures import needs_ffmpeg
-from tests.conftest import job_row, job_state, process_session, session_row
+from tests.audio_fixtures import color_png, needs_ffmpeg
+from tests.conftest import job_row, job_state, open_db, process_session, session_row
 from tests.fakes import wait_until
 from tests.pipeline_fakes import SECONDS, PipelineFakes, fakes, pipeline_client, ready_session
 
@@ -162,3 +165,114 @@ def test_thumb_ilegivel_nao_falha_o_job(pipeline_client: TestClient, fakes: Pipe
 
     assert session["state"] == "ready"
     assert session["cover"] is None
+
+
+# --- capa do álbum (ADR 0025) -------------------------------------------------------
+
+
+def _album_found(fakes: PipelineFakes, tmp_path: Path) -> None:
+    fakes.album.result = AlbumSearch("rg", (AlbumRelease("rel-1", "1986 · GB"),))
+    fakes.album.image = color_png(
+        tmp_path / "album.png", color="0xD0602F", size="250x250"
+    ).read_bytes()
+
+
+def test_capa_do_album_troca_a_thumb(
+    pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
+) -> None:
+    _album_found(fakes, tmp_path)
+
+    session = ready_session(pipeline_client, artist="Genesis", title="Invisible Touch")
+
+    assert fakes.album.searches == [("Genesis", "Invisible Touch")]
+    assert session["cover_source"] == "album"
+    icon = base64.b64decode(session["cover"])
+    # A cor da capa do álbum (laranja), não a da thumb (azul).
+    assert all(abs(a - b) <= 6 for a, b in zip(icon[:3], (0xD0, 0x60, 0x2F), strict=True))
+    row = session_row(pipeline_client, session["id"])
+    assert row.cover_album == {
+        "release_group": "rg",
+        "releases": [{"id": "rel-1", "label": "1986 · GB"}],
+    }
+    storage = storage_of(pipeline_client)
+    panel = json.loads(storage.resolve(Storage.cover_panel(row.id)).read_text())
+    assert panel["cols"] == 48  # quadrada
+    assert storage.resolve(Storage.cover_auto(row.id)).is_file()
+
+
+def test_sem_album_fica_a_thumb_e_a_busca_fica_salva(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+
+    assert session["cover_source"] == "thumb"
+    row = session_row(pipeline_client, session["id"])
+    assert row.cover_album == {"release_group": None, "releases": []}
+
+
+def test_falha_na_busca_nao_falha_o_job_nem_salva(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    fakes.album.result = None  # rede fora, timeout, 503 duas vezes
+
+    session = ready_session(pipeline_client)
+
+    assert session["state"] == "ready"
+    assert session["cover_source"] == "thumb"
+    assert session_row(pipeline_client, session["id"]).cover_album is None
+
+
+def test_capa_do_album_chega_durante_a_separacao(
+    pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
+) -> None:
+    _album_found(fakes, tmp_path)
+    fakes.album.release.clear()
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+    url = f"/api/sessions/{job['session_id']}"
+    assert pipeline_client.get(url).json()["cover_source"] == "thumb"
+
+    fakes.album.release.set()
+    fakes.separator.hold.set()
+
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+    assert pipeline_client.get(url).json()["cover_source"] == "album"
+
+
+def test_reprocessar_nao_busca_de_novo_e_mantem_o_album(
+    pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
+) -> None:
+    _album_found(fakes, tmp_path)
+    session = ready_session(pipeline_client)
+
+    job = pipeline_client.post(f"/api/sessions/{session['id']}/reprocess").json()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+    assert len(fakes.album.searches) == 1
+    again = pipeline_client.get(f"/api/sessions/{session['id']}").json()
+    assert again["cover_source"] == "album"
+    assert again["cover"] == session["cover"]
+
+
+def test_capa_manual_nao_e_trocada_pelo_job(
+    pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
+) -> None:
+    session = ready_session(pipeline_client)
+    with open_db(pipeline_client) as db:
+        row = db.get(SessionModel, uuid.UUID(str(session["id"])))
+        assert row is not None
+        row.cover_manual = True
+        row.cover_source = CoverSource.UPLOAD
+        row.cover_album = None
+        db.commit()
+    _album_found(fakes, tmp_path)
+
+    job = pipeline_client.post(f"/api/sessions/{session['id']}/reprocess").json()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+    again = pipeline_client.get(f"/api/sessions/{session['id']}").json()
+    assert again["cover_source"] == "upload"
+    assert again["cover"] == session["cover"]
+    # A busca roda e fica salva, para o Trocar capa oferecer o álbum.
+    assert session_row(pipeline_client, session["id"]).cover_album is not None

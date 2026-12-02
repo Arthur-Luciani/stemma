@@ -5,11 +5,12 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Enum, ForeignKey, Index, MetaData, String, Text, Uuid
+from sqlalchemy import JSON, Enum, ForeignKey, Index, MetaData, String, Text, Uuid, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.db.types import UTCDateTime, utcnow
 from app.domain.enums import (
+    CoverSource,
     ExportFormat,
     ExportState,
     JobKind,
@@ -56,6 +57,15 @@ class SessionModel(Base):
     thumbnail_url: Mapped[str | None] = mapped_column(Text)
     # Ícone da capa em LED (ADR 0021): 16x16 RGB cru, linha a linha, em base64.
     cover: Mapped[str | None] = mapped_column(Text)
+    # Origem da capa (ADR 0025); nula sem capa.
+    cover_source: Mapped[CoverSource | None] = mapped_column(_enum(CoverSource))
+    # Escolhida no Trocar capa: o job (reprocessar) não troca; "Voltar para a automática" zera.
+    cover_manual: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Nº (1–9999) da capa gerada, quando ela é a capa.
+    cover_seed: Mapped[int | None]
+    # Resultado da busca do álbum: {"release_group": str | None, "releases": [{"id", "label"}]}
+    # (o 1º é o automático; vazio = buscou e não achou). Nulo = nunca buscou.
+    cover_album: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     artist: Mapped[str] = mapped_column(String(200))
     title: Mapped[str] = mapped_column(String(200))
     # Chaves normalizadas (sem acento/caixa) para autocomplete e busca.

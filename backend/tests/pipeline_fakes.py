@@ -12,6 +12,7 @@ from app.config import Settings
 from app.domain.enums import STEMS, JobKind, JobState
 from app.domain.errors import AppError
 from app.main import create_app
+from app.pipeline.album import NOT_FOUND, AlbumSearch
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.download import Progress
 from app.pipeline.handlers import ExportHandler, ProcessHandler
@@ -79,10 +80,31 @@ class FakeSeparator:
         return Separation(stems, "cpu")
 
 
+class FakeAlbum:
+    """Buscador de capa do álbum sem rede: devolve o que o teste mandar (ADR 0025)."""
+
+    def __init__(self) -> None:
+        self.result: AlbumSearch | None = NOT_FOUND
+        self.image: bytes | None = None
+        self.searches: list[tuple[str, str]] = []
+        # Segura a busca até o teste liberar (para ver a troca durante a separação).
+        self.release = threading.Event()
+        self.release.set()
+
+    def search(self, artist: str, title: str) -> AlbumSearch | None:
+        self.searches.append((artist, title))
+        self.release.wait(10)
+        return self.result
+
+    def front(self, release_id: str) -> bytes | None:
+        return self.image
+
+
 class PipelineFakes:
     def __init__(self) -> None:
         self.downloader = FakeDownloader()
         self.separator = FakeSeparator()
+        self.album = FakeAlbum()
 
 
 @pytest.fixture
@@ -96,7 +118,9 @@ def pipeline_client(migrated: Settings, fakes: PipelineFakes) -> Iterator[TestCl
     storage = Storage(migrated.storage_root)
     ffmpeg = Ffmpeg(FFMPEG or "ffmpeg", timeout=60)
     handlers = {
-        JobKind.PROCESS: ProcessHandler(storage, fakes.downloader, fakes.separator, ffmpeg),
+        JobKind.PROCESS: ProcessHandler(
+            storage, fakes.downloader, fakes.separator, ffmpeg, album=fakes.album, album_budget_s=5
+        ),
         JobKind.EXPORT: ExportHandler(storage, ffmpeg),
     }
     with TestClient(create_app(migrated, job_handlers=handlers)) as client:

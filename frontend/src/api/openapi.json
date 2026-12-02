@@ -19,6 +19,18 @@
         "title": "ArtistOut",
         "type": "object"
       },
+      "CoverSource": {
+        "description": "De onde veio a capa em LED da sessão (ADR 0025).",
+        "enum": [
+          "album",
+          "thumb",
+          "frame",
+          "generated",
+          "upload"
+        ],
+        "title": "CoverSource",
+        "type": "string"
+      },
       "DiskUsageOut": {
         "description": "Uso de disco do `STORAGE_ROOT` por categoria e espaço do volume dele (em bytes).",
         "properties": {
@@ -1327,6 +1339,31 @@
             ],
             "title": "Cover"
           },
+          "cover_manual": {
+            "title": "Cover Manual",
+            "type": "boolean"
+          },
+          "cover_seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Seed"
+          },
+          "cover_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1461,6 +1498,9 @@
           "source_channel",
           "thumbnail_url",
           "cover",
+          "cover_source",
+          "cover_manual",
+          "cover_seed",
           "artist",
           "title",
           "duration_s",

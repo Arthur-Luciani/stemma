@@ -25,6 +25,7 @@ from app.config import Settings, get_settings
 from app.db.engine import make_engine, make_sessionmaker
 from app.domain.enums import JobKind
 from app.logging_setup import configure_logging
+from app.pipeline.album import AlbumCovers
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.download import YtDlpClient
 from app.pipeline.fake import FakeProcessHandler
@@ -68,8 +69,18 @@ def default_job_handlers(settings: Settings, storage: Storage) -> dict[JobKind, 
             )
         ),
         ffmpeg,
+        album=album_covers(settings),
+        album_budget_s=settings.album_search_timeout_s,
     )
     return {JobKind.PROCESS: process, JobKind.EXPORT: export}
+
+
+def album_covers(settings: Settings) -> AlbumCovers:
+    return AlbumCovers(
+        musicbrainz_url=settings.musicbrainz_url,
+        coverart_url=settings.coverart_url,
+        min_score=settings.album_min_score,
+    )
 
 
 def create_app(

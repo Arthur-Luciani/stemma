@@ -134,6 +134,10 @@ class SessionService:
         session.artist = data.artist
         session.title = data.title
         session.cover = None
+        session.cover_source = None
+        session.cover_manual = False
+        session.cover_seed = None
+        session.cover_album = None
         session.stems = None
         session.metrics = None
         _refresh_keys(session)
@@ -141,7 +145,12 @@ class SessionService:
             self.db.execute(delete(model).where(model.session_id == session.id))
         after = {"source_url": session.source_url, "artist": session.artist, "title": session.title}
         self.log_event(session.id, "source_replaced", {"before": before, "after": after})
-        return (Storage.cover_panel(session.id), Storage.exports_dir(session.id))
+        return (
+            Storage.cover_panel(session.id),
+            Storage.cover_auto(session.id),
+            Storage.cover_upload(session.id),
+            Storage.exports_dir(session.id),
+        )
 
     def remove_files(self, rels: tuple[str, ...]) -> None:
         """Apaga arquivos ou pastas da sessão; o que não sair fica no log (não falha)."""

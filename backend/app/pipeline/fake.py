@@ -8,7 +8,7 @@ import base64
 import colorsys
 import zlib
 
-from app.domain.enums import SessionState
+from app.domain.enums import CoverSource, SessionState
 from app.domain.errors import AppError
 from app.pipeline.queue import JobContext
 
@@ -34,7 +34,9 @@ class FakeProcessHandler:
                     raise AppError("fake_failure", "Falha simulada pelo pipeline falso.")
                 ctx.progress(100 * step / steps)
             if stage is SessionState.DOWNLOADING:
-                ctx.save(session={"cover": fake_cover(ctx.session.title)})
+                if not ctx.session.cover_manual:
+                    cover = fake_cover(ctx.session.title)
+                    ctx.save(session={"cover": cover, "cover_source": CoverSource.THUMB})
 
 
 def fake_cover(title: str, size: int = 16) -> str:

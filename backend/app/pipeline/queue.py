@@ -68,6 +68,10 @@ class SessionInfo:
     duration_s: float | None
     # {stem: path relativo ao STORAGE_ROOT}; vazio antes de processar.
     stems: dict[str, str]
+    # Capa escolhida no Trocar capa: o job não troca (ADR 0025).
+    cover_manual: bool = False
+    # Resultado guardado da busca do álbum (`sessions.cover_album`); nulo = nunca buscou.
+    cover_album: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -402,6 +406,8 @@ class JobRunner:
                     title=session.title,
                     duration_s=session.duration_s,
                     stems=dict(session.stems or {}),
+                    cover_manual=session.cover_manual,
+                    cover_album=session.cover_album,
                 ),
                 db=db,
                 bus=self._bus,

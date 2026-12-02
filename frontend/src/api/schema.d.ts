@@ -491,6 +491,12 @@ export interface components {
             sessions: number;
         };
         /**
+         * CoverSource
+         * @description De onde veio a capa em LED da sessão (ADR 0025).
+         * @enum {string}
+         */
+        CoverSource: "album" | "thumb" | "frame" | "generated" | "upload";
+        /**
          * DiskUsageOut
          * @description Uso de disco do `STORAGE_ROOT` por categoria e espaço do volume dele (em bytes).
          */
@@ -957,6 +963,11 @@ export interface components {
             code: string;
             /** Cover */
             cover: string | null;
+            /** Cover Manual */
+            cover_manual: boolean;
+            /** Cover Seed */
+            cover_seed: number | null;
+            cover_source: components["schemas"]["CoverSource"] | null;
             /**
              * Created At
              * Format: date-time

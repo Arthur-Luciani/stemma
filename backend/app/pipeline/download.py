@@ -180,6 +180,11 @@ class YtDlpClient:
         return [
             *self._command_head(),
             "--skip-download",
+            # Saída padrão também em dest_dir: com --skip-download o yt-dlp grava a thumb
+            # primeiro no nome padrão, relativo ao cwd, e só depois a move para o template
+            # `thumbnail:`. Em produção o cwd (C:\stemma\current\backend) é protegido.
+            "--output",
+            str(dest_dir / f"{THUMBNAIL_STEM}.%(ext)s"),
             *self._thumbnail_args(dest_dir),
             *self._command_tail(),
             "--",

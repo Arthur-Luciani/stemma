@@ -250,6 +250,9 @@ def test_comando_so_da_thumb(tmp_path: Path) -> None:
     assert "--skip-download" in cmd
     assert "--write-thumbnail" in cmd
     assert "--format" not in cmd
+    # Nada no cwd: a saída padrão também vai para dest_dir.
+    assert cmd[cmd.index("--output") + 1] == str(tmp_path / "cover.%(ext)s")
+    assert f"thumbnail:{tmp_path / 'cover'}.%(ext)s" in cmd
     assert cmd[cmd.index("--cookies") + 1] == str(tmp_path / "c.txt")
     assert cmd[cmd.index("--js-runtimes") + 1] == "node"
     assert cmd[-2:] == ["--", "https://youtu.be/abc"]

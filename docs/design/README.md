@@ -477,7 +477,7 @@ Feitos na #116 (mixer do PC, sub-issue da #85), de propósito:
 Feitos na #68 (movimento, [ADR 0024](../decisions/0024-movimento.md)), de propósito:
 
 - **Fundo da porta** com o próprio painel em LED desfocado, e não a thumb do YouTube: funciona sem rede e já está no app.
-- **A porta só abre** para a música pronta que não está no player. A que já toca abre pela barrinha se expandindo; processando, falhou e rascunho abrem direto; com "reduzir movimento", nunca.
+- **A porta só abre** para a música pronta, com capa em LED, que não está no player. A que já toca abre pela barrinha se expandindo; processando, falhou e rascunho abrem direto; com "reduzir movimento", nunca.
 - **Tocar na porta (ou Esc) pula** para o pouso em 200 ms (proposto no painel, não prototipado).
 - **A música abre por baixo** aos 15% da porta (o fundo já cobriu a Biblioteca); no painel, a Biblioteca some aos 0,45 s e o mixer aparece aos 2,35 s.
 - **Celular deitado**: a porta põe o título ao lado do painel, como no PC (o painel só desenha em pé).

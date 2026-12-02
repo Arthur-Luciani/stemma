@@ -42,8 +42,8 @@ class Door {
 
   /**
    * Só a música pronta que não está no player abre pela porta. A que já toca abre com a
-   * barrinha se expandindo; processando, falhou ou rascunho, direto. Com "reduzir movimento",
-   * nunca. Devolve se abriu.
+   * barrinha se expandindo; processando, falhou, rascunho ou sem capa em LED, direto. Com
+   * "reduzir movimento", nunca. Devolve se abriu.
    */
   open(
     session: Pick<Session, 'id' | 'title' | 'artist' | 'cover' | 'state'>,
@@ -89,8 +89,10 @@ class Door {
   }
 }
 
-export function shouldOpen(session: Pick<Session, 'id' | 'state'>): boolean {
+export function shouldOpen(session: Pick<Session, 'id' | 'state' | 'cover'>): boolean {
   if (session.state !== 'ready') return false;
+  // Sem capa em LED (música de antes da #80, sem o `covers`): não há painel para crescer.
+  if (!session.cover) return false;
   if (player.getSnapshot().sessionId === session.id) return false;
   return !window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }

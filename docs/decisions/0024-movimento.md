@@ -71,9 +71,9 @@ A porta (abrir uma música pronta) não é uma troca entre duas telas. No meio e
 - As posições de origem e de pouso vão em variáveis CSS. O pouso é o ícone com `DoorTarget` (cabeçalho do mixer ou do esqueleto), medido no DOM por rAF até ficar estável, sem re-render.
 - **A música abre por baixo** quando o fundo já cobriu a Biblioteca (15%). O mixer monta e carrega durante a porta.
 - **Toque ou Esc pulam** para o pouso (`--dur-skip`). Voltar no meio fecha a porta. Um timer de segurança fecha a porta se o fim da animação não vier.
-- **Quando abre:** só para a música pronta que não está no player, e sem "reduzir movimento".
+- **Quando abre:** só para a música pronta, com capa em LED, que não está no player, e sem "reduzir movimento".
   - A música que já toca abre pela barrinha (`bar-open`).
-  - Processando, falhou e rascunho abrem direto.
+  - Processando, falhou, rascunho e música sem capa em LED (de antes da #80, sem o `covers`) abrem direto.
 - **Fundo:** o próprio painel em LED, desfocado. Não usa a thumb do YouTube, que pede rede e não está no app.
 - **Backend:** `GET /api/sessions/{id}/cover.json` serve o painel que o pipeline já gerava (404 `cover_not_found` sem capa). O app busca o painel no toque da linha. Sem ele, a porta usa o ícone 16×16 ampliado.
 

@@ -26,6 +26,8 @@ describe('quando a porta abre', () => {
     expect(shouldOpen({ ...ready, state: 'separating' })).toBe(false);
     expect(shouldOpen({ ...ready, state: 'failed' })).toBe(false);
     expect(shouldOpen({ ...ready, state: 'draft' })).toBe(false);
+    // Sem capa em LED (música antiga sem o `covers`), abre direto.
+    expect(shouldOpen({ ...ready, cover: null })).toBe(false);
     vi.spyOn(player, 'getSnapshot').mockReturnValue({
       sessionId: ready.id,
       engine: null,

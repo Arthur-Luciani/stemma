@@ -20,7 +20,7 @@ export function useDoorLink(session: DoorSession) {
   const client = useQueryClient();
   const prefetch = () => {
     if (session.state !== 'ready' || !session.cover) return;
-    // Sem capa grande (música antiga), a porta usa o ícone: o erro não importa aqui.
+    // Sem o painel grande, a porta usa o ícone 16×16 ampliado: o erro não importa aqui.
     client
       .query({
         queryKey: queryKeys.coverPanel(session.id, session.cover),

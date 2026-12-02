@@ -86,7 +86,7 @@ A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as te
 
 ### Ações do usuário (fora do repo)
 1. Mergear o PR de release (#89) e atualizar o PC pelo app (ou pelo `Stemma-Setup-v1.11.0.exe`).
-2. Rodar uma vez `uv run python -m app.cli covers` (antes com `--dry-run`) para as músicas antigas ganharem a capa em LED. Sem ela, essas músicas ficam com o ícone do app (papel + 4 barras) na Biblioteca, na barrinha e no mixer, e abrem sem a porta; nada quebra.
+2. Rodar uma vez o `covers` (antes com `--dry-run`), como administrador e pelo venv da versão (`docs/operacao.md`, "Comandos da CLI em produção"), para as músicas antigas ganharem a capa em LED. Sem ela, essas músicas ficam com o ícone do app (papel + 4 barras) na Biblioteca, na barrinha e no mixer, e abrem sem a porta; nada quebra.
 3. Ensaio no Android (em pé e deitado) e no PC, claro e escuro. Do movimento (#68), o que só dá para ver no aparelho: a porta fluida (o desfoque na GPU), sem estalo nem atraso entre os stems com música tocando nas transições, o back do Android voltando do mixer para a barrinha, e "Remover animações" ligado (sem porta, só fades). Da bandeja: o menu e a janela "Abrir no celular" no tema claro e no escuro do Windows.
 
 ### Pegadinhas

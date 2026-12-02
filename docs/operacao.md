@@ -49,12 +49,25 @@ Linha de comando do instalador usada pela tarefa: `/VERYSILENT /SUPPRESSMSGBOXES
 
 Ensaio sem publicar release (como foi feito na F5c): `UPDATE_RELEASES_URL=file:///C:/…/releases.json` no `.env` (lista no formato da API do GitHub) e `-InstallerPath <exe>` (com `-SimulateFailure`, se for o caso) nos argumentos da tarefa.
 
+### Comandos da CLI em produção
+
+Num PowerShell **como administrador**: `C:\stemma` e `<dados>` são protegidos (ADR 0014), e sem elevação o comando só consegue ler. O ambiente é o mesmo do serviço (`start.ps1`). Use o Python do venv, não `uv run`, que sincronizaria o venv da versão:
+
+```powershell
+Import-Module C:\stemma\current\deploy\StemmaDeploy.psm1 -Force
+Set-StemmaToolEnv -Root C:\stemma                  # FFmpeg, Deno e uv de C:\stemma\tools no PATH
+Import-DotEnv -Path C:\stemma\.env | Out-Null      # o .env do serviço
+$env:PYTHONUTF8 = '1'
+Set-Location C:\stemma\current\backend
+.\.venv\Scripts\python.exe -m app.cli <comando>    # ex.: covers --dry-run
+```
+
 ### Capa das músicas antigas (depois de atualizar para a capa em LED)
 
-Músicas novas ganham a capa em LED sozinhas, no download (ADR 0021). As que já existiam ficam com o ícone do app até rodar, uma vez, na pasta `C:\stemma\current\backend`, com o mesmo `.env` do serviço:
+Músicas novas ganham a capa em LED sozinhas, no download (ADR 0021). As que já existiam ficam com o ícone do app até rodar uma vez (ver [Comandos da CLI em produção](#comandos-da-cli-em-produção)):
 
-- `uv run python -m app.cli covers --dry-run`: lista as músicas sem capa;
-- `uv run python -m app.cli covers`: baixa só a thumb de cada uma (1 por segundo) e gera a capa. Roda com o app no ar; recarregue a Biblioteca para ver. `--limit N` faz só as N mais novas.
+- `covers --dry-run`: lista as músicas sem capa;
+- `covers`: baixa só a thumb de cada uma (1 por segundo) e gera a capa. Roda com o app no ar; recarregue a Biblioteca para ver. `--limit N` faz só as N mais novas.
 
 As que falharem (vídeo removido, YouTube pedindo login) aparecem no fim e podem ser tentadas de novo depois; vídeo sem thumb fica com o ícone do app.
 
@@ -114,7 +127,7 @@ O Explorer ("Propriedades") soma cada caminho de um arquivo, e o Stemma usa **ha
   - **Backups do banco**: ficam os `BACKUPS_KEEP` mais novos (padrão 5, mínimo 1; o da última atualização nunca sai). A poda roda no fim de cada atualização bem-sucedida (`prune-backups`) e no `cleanup`. Atualização que falha ou volta (rollback) nunca poda.
   - **Exportações**: ficam as `EXPORTS_KEEP` mais recentes **prontas** de cada música (padrão 5, mínimo 1). Ao pedir um export novo, o mais antigo além do limite é apagado (arquivo e registro) e a lista "Anteriores" do mixer acompanha. Export na fila, rodando ou que falhou não conta nem é apagado. Se o Windows não deixar apagar o arquivo (em download), ele fica para a próxima poda.
   - Os dois limites vão no `C:\stemma\.env` (`BACKUPS_KEEP`, `EXPORTS_KEEP`; reinicie o serviço).
-  - **Aplicar agora** (e pegar o que já existia): `uv run python -m app.cli cleanup --dry-run` mostra o que sairia (órfãos, exportações e backups além do limite); sem `--dry-run` apaga. Só os backups: `uv run python -m app.cli prune-backups [--dry-run]`.
+  - **Aplicar agora** (e pegar o que já existia), pela [CLI em produção](#comandos-da-cli-em-produção): `cleanup --dry-run` mostra o que sairia (órfãos, exportações e backups além do limite); sem `--dry-run` apaga. Só os backups: `prune-backups [--dry-run]`.
 - O cache do uv do seu usuário (`uv cache dir`) é outra coisa. Ele guarda os pacotes de todos os seus projetos de dev, e o Stemma não depende dele depois de instalado. `uv cache clean` libera o que nenhum venv usa; os venvs continuam funcionando.
 
 ## Layout

@@ -2,16 +2,20 @@
 
 import base64
 import json
+import time
 import uuid
 from pathlib import Path
+from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db.models import SessionModel
 from app.domain.covers import auto_seed
-from app.domain.enums import CoverSource, JobState, SessionState
+from app.domain.enums import STEMS, CoverSource, JobState, SessionState
 from app.domain.errors import AppError
 from app.pipeline.album import AlbumRelease, AlbumSearch
+from app.pipeline.audio import Ffmpeg, Peaks
 from app.storage import Storage
 from tests.audio_fixtures import color_png, needs_ffmpeg
 from tests.conftest import job_row, job_state, open_db, process_session, session_row
@@ -231,22 +235,109 @@ def test_falha_na_busca_nao_falha_o_job_nem_salva(
     assert session_row(pipeline_client, session["id"]).cover_album is None
 
 
-def test_capa_do_album_chega_durante_a_separacao(
+def _job_out(client: TestClient, job_id: object) -> dict[str, Any]:
+    items = client.get("/api/jobs").json()["items"]
+    return next(j for j in items if j["id"] == job_id)  # type: ignore[no-any-return]
+
+
+def _job_progress(client: TestClient, job_id: object) -> tuple[SessionState | None, float]:
+    row = job_row(client, job_id)
+    return row.stage, row.progress
+
+
+def test_album_que_responde_antes_vale_na_separacao(
+    pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
+) -> None:
+    _album_found(fakes, tmp_path)
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+    url = f"/api/sessions/{job['session_id']}"
+
+    # Já separando, a capa definitiva está aplicada.
+    assert pipeline_client.get(url).json()["cover_source"] == "album"
+    fakes.separator.hold.set()
+
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+    assert pipeline_client.get(url).json()["cover_source"] == "album"
+
+
+def test_album_que_responde_depois_do_download_e_aplicado_antes_de_separar(
     pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
 ) -> None:
     _album_found(fakes, tmp_path)
     fakes.album.release.clear()
     fakes.separator.hold.clear()
     job = process_session(pipeline_client)
-    assert fakes.separator.started.wait(10)
     url = f"/api/sessions/{job['session_id']}"
-    assert pipeline_client.get(url).json()["cover_source"] == "thumb"
+    # O download termina e o job espera a busca, ainda na etapa de download e sem capa.
+    wait_until(lambda: _job_progress(pipeline_client, job["id"]) == (SessionState.DOWNLOADING, 100))
+    assert not fakes.separator.started.is_set()
+    assert pipeline_client.get(url).json()["cover"] is None
 
     fakes.album.release.set()
+
+    assert fakes.separator.started.wait(10)
+    session = pipeline_client.get(url).json()
+    assert (session["state"], session["cover_source"]) == ("separating", "album")
+    fakes.separator.hold.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+    assert pipeline_client.get(url).json()["cover_source"] == "album"
+
+
+def test_album_que_nao_responde_a_tempo_deixa_a_thumb_e_nao_troca_depois(
+    pipeline_client: TestClient, fakes: PipelineFakes, tmp_path: Path
+) -> None:
+    _album_found(fakes, tmp_path)
+    fakes.album.release.clear()  # a busca não responde dentro do orçamento
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    url = f"/api/sessions/{job['session_id']}"
+    assert fakes.separator.started.wait(10)
+    assert pipeline_client.get(url).json()["cover_source"] == "thumb"
+
+    # A resposta chega no meio da separação: a capa não troca mais.
+    fakes.album.release.set()
+    time.sleep(0.5)
+    assert pipeline_client.get(url).json()["cover_source"] == "thumb"
     fakes.separator.hold.set()
 
     wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
-    assert pipeline_client.get(url).json()["cover_source"] == "album"
+    session = pipeline_client.get(url).json()
+    assert session["cover_source"] == "thumb"
+    assert session_row(pipeline_client, session["id"]).cover_album is None
+
+
+def test_busca_do_album_comeca_antes_do_download_terminar(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    fakes.album.release.clear()
+    fakes.downloader.hold.clear()
+    job = process_session(pipeline_client, artist="Genesis", title="Invisible Touch")
+
+    # O yt-dlp ainda não terminou e a busca já saiu.
+    wait_until(lambda: fakes.album.searches == [("Genesis", "Invisible Touch")])
+    assert job_row(pipeline_client, job["id"]).stage is SessionState.DOWNLOADING
+
+    fakes.downloader.hold.set()
+    fakes.album.release.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+
+def test_os_100_do_download_saem_antes_da_espera_pela_capa(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    fakes.album.release.clear()
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+
+    # O downloader só avisou 50%; os 100% são do handler, antes de a capa responder.
+    wait_until(lambda: _job_progress(pipeline_client, job["id"]) == (SessionState.DOWNLOADING, 100))
+    assert not fakes.album.release.is_set()
+
+    fakes.album.release.set()
+    fakes.separator.hold.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
 
 
 def test_reprocessar_nao_busca_de_novo_e_mantem_o_album(
@@ -285,3 +376,106 @@ def test_capa_manual_nao_e_trocada_pelo_job(
     assert again["cover"] == session["cover"]
     # A busca roda e fica salva, para o Trocar capa oferecer o álbum.
     assert session_row(pipeline_client, session["id"]).cover_album is not None
+
+
+# --- peaks do áudio baixado e stems gravados (ADR 0026) ---------------------------
+
+
+def test_peaks_do_audio_baixado_existem_durante_a_separacao(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+    session_id = uuid.UUID(str(job["session_id"]))
+
+    response = pipeline_client.get(f"/api/sessions/{session_id}/peaks/source.json")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+    body = response.json()
+    assert body["duration_s"] == SECONDS
+    assert len(body["peaks"]) == 1600
+    assert all(0 <= p <= 1 for p in body["peaks"])
+    path = storage_of(pipeline_client).resolve(Storage.source_peaks(session_id))
+    assert path.relative_to(storage_of(pipeline_client).root).as_posix() == (
+        f"sessions/{session_id}/raw/source.peaks.json"
+    )
+    fakes.separator.hold.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+
+def test_peaks_do_audio_baixado_somem_com_o_raw_ao_fim(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+
+    response = pipeline_client.get(f"/api/sessions/{session['id']}/peaks/source.json")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "source_peaks_not_found"
+
+
+def test_falha_nos_peaks_de_origem_nao_falha_o_job(
+    pipeline_client: TestClient, fakes: PipelineFakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = Ffmpeg.compute_peaks
+
+    def compute_peaks(self: Ffmpeg, src: Path, **kwargs: Any) -> Peaks:
+        if src.name.startswith("source"):
+            raise AppError("ffmpeg_failed", "Falha ao processar o áudio (ffmpeg).", 500)
+        return original(self, src, **kwargs)
+
+    monkeypatch.setattr(Ffmpeg, "compute_peaks", compute_peaks)
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+    during = pipeline_client.get(f"/api/sessions/{job['session_id']}/peaks/source.json")
+    fakes.separator.hold.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+    # A fita fica "sem forma" (404), mas o job segue e os stems saem normais.
+    assert during.status_code == 404
+    session = pipeline_client.get(f"/api/sessions/{job['session_id']}").json()
+    assert session["state"] == "ready"
+    assert (
+        pipeline_client.get(f"/api/sessions/{session['id']}/peaks/vocals.json").status_code == 200
+    )
+
+
+def test_stems_done_vai_de_0_a_4_na_ordem_dos_stems(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    fakes.separator.hold.clear()
+    job = process_session(pipeline_client)
+    assert fakes.separator.started.wait(10)
+    seen: list[int] = []
+    with pipeline_client.websocket_connect("/ws") as ws:
+        fakes.separator.hold.set()
+        for _ in range(200):
+            event = ws.receive_json()
+            if event["type"] != "job.updated" or event["data"]["job"]["id"] != job["id"]:
+                continue
+            seen.append(event["data"]["job"]["stems_done"])
+            if event["data"]["job"]["state"] == "done":
+                break
+
+    # Um evento por stem gravado, sem pular nem voltar.
+    distinct = [n for i, n in enumerate(seen) if i == 0 or n != seen[i - 1]]
+    assert distinct == [0, 1, 2, 3, 4]
+    assert _job_out(pipeline_client, job["id"])["stems_done"] == 4
+    assert job_row(pipeline_client, job["id"]).stems_done == 4
+    assert STEMS[0].value == "vocals"  # a ordem é a de STEMS: voz, bateria, baixo, outros
+
+
+def test_stems_done_zera_ao_reprocessar(pipeline_client: TestClient, fakes: PipelineFakes) -> None:
+    session = ready_session(pipeline_client)
+    fakes.separator.hold.clear()
+
+    job = pipeline_client.post(f"/api/sessions/{session['id']}/reprocess").json()
+
+    assert job["stems_done"] == 0
+    assert fakes.separator.started.wait(10)
+    assert _job_out(pipeline_client, job["id"])["stems_done"] == 0
+    fakes.separator.hold.set()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)

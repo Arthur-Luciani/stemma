@@ -1,9 +1,9 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from app.domain.enums import JobKind, JobState, SessionState
+from app.domain.enums import STEMS, JobKind, JobState, SessionState
 from app.schemas.sessions import SessionOut
 
 
@@ -17,6 +17,8 @@ class JobOut(BaseModel):
     stage: SessionState | None
     # Progresso da etapa atual, 0–100.
     progress: float
+    # Stems já gravados no fim da separação, 0–4, na ordem voz, bateria, baixo, outros.
+    stems_done: int = Field(ge=0, le=len(STEMS))
     attempt: int
     error_code: str | None
     error_message: str | None

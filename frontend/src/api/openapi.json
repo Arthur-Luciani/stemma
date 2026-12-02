@@ -775,6 +775,12 @@
           },
           "state": {
             "$ref": "#/components/schemas/JobState"
+          },
+          "stems_done": {
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Stems Done",
+            "type": "integer"
           }
         },
         "required": [
@@ -785,6 +791,7 @@
           "state",
           "stage",
           "progress",
+          "stems_done",
           "attempt",
           "error_code",
           "error_message",
@@ -4075,6 +4082,66 @@
         "summary": "Save Mix",
         "tags": [
           "mix"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/peaks/source.json": {
+      "get": {
+        "description": "Peaks do áudio baixado, no mesmo formato dos stems. Só existem do download até o fim do\nprocessamento (a espera da tela de acompanhamento); depois é 404.",
+        "operationId": "source_peaks_api_sessions__session_id__peaks_source_json_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Source Peaks",
+        "tags": [
+          "media"
         ]
       }
     },

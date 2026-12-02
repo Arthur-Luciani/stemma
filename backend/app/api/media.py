@@ -27,6 +27,20 @@ def stem_audio(session_id: uuid.UUID, stem: Stem, service: MediaServiceDep) -> F
     )
 
 
+# Declarada antes da `{stem}.json`: senão "source" cairia nela e daria 422 no `Stem`.
+@router.get(
+    "/{session_id}/peaks/source.json",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/json": {}}}},
+)
+def source_peaks(session_id: uuid.UUID, service: MediaServiceDep) -> FileResponse:
+    """Peaks do áudio baixado, no mesmo formato dos stems. Só existem do download até o fim do
+    processamento (a espera da tela de acompanhamento); depois é 404."""
+    return FileResponse(
+        service.source_peaks(session_id), media_type="application/json", headers=_CACHE
+    )
+
+
 @router.get(
     "/{session_id}/peaks/{stem}.json",
     response_class=FileResponse,

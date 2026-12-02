@@ -138,6 +138,8 @@ class JobModel(Base):
     # Etapa atual (process: downloading/separating) e progresso dela, 0–100.
     stage: Mapped[SessionState | None] = mapped_column(_enum(SessionState))
     progress: Mapped[float] = mapped_column(default=0.0)
+    # Stems já gravados no fim da separação (0–4), na ordem de `STEMS` (ADR 0026).
+    stems_done: Mapped[int] = mapped_column(default=0, server_default="0")
     attempt: Mapped[int] = mapped_column(default=0)
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(Text)

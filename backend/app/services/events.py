@@ -109,6 +109,7 @@ def build_job_out(job: JobModel, session: SessionModel, estimate: JobEstimate | 
             "state": job.state,
             "stage": job.stage,
             "progress": job.progress,
+            "stems_done": job.stems_done,
             "attempt": job.attempt,
             "error_code": job.error_code,
             "error_message": job.error_message,

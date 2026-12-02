@@ -50,7 +50,7 @@ def default_job_handlers(settings: Settings, storage: Storage) -> dict[JobKind, 
     export = ExportHandler(storage, ffmpeg)
     if settings.stemma_fake_pipeline:
         return {
-            JobKind.PROCESS: FakeProcessHandler(settings.fake_pipeline_seconds),
+            JobKind.PROCESS: FakeProcessHandler(settings.fake_pipeline_seconds, storage=storage),
             JobKind.EXPORT: export,
         }
     assert settings.torch_home is not None  # preenchido pelo validador do Settings

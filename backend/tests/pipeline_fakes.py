@@ -17,6 +17,7 @@ from app.pipeline.audio import Ffmpeg
 from app.pipeline.download import Progress
 from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.pipeline.proc import Attachable
+from app.pipeline.queue import JobCancelledError
 from app.pipeline.separate import Separation
 from app.storage import Storage
 from tests.audio_fixtures import FFMPEG, color_png, sine_wav
@@ -32,6 +33,9 @@ class FakeDownloader:
     def __init__(self) -> None:
         self.urls: list[str] = []
         self.error: AppError | None = None
+        # Segura o download até o teste liberar (para ver a busca do álbum começar antes dele).
+        self.hold = threading.Event()
+        self.hold.set()
         # Thumb gravada ao lado do áudio, como o `--write-thumbnail` (None: vídeo sem thumb).
         self.thumbnail: bytes | None = b"png"
 
@@ -40,6 +44,9 @@ class FakeDownloader:
         if self.error is not None:
             raise self.error
         ctx.progress(50)
+        while not self.hold.wait(0.02):
+            if ctx.cancelled:
+                raise JobCancelledError
         if self.thumbnail is not None:
             if self.thumbnail == b"png":
                 color_png(dest_dir / "cover.png")
@@ -67,8 +74,6 @@ class FakeSeparator:
         self.started.set()
         while not self.hold.wait(0.02):
             if ctx.cancelled:
-                from app.pipeline.queue import JobCancelledError
-
                 raise JobCancelledError
         on_progress(50)
         out = work_dir / "demucs" / "htdemucs"
@@ -119,7 +124,7 @@ def pipeline_client(migrated: Settings, fakes: PipelineFakes) -> Iterator[TestCl
     ffmpeg = Ffmpeg(FFMPEG or "ffmpeg", timeout=60)
     handlers = {
         JobKind.PROCESS: ProcessHandler(
-            storage, fakes.downloader, fakes.separator, ffmpeg, album=fakes.album, album_budget_s=5
+            storage, fakes.downloader, fakes.separator, ffmpeg, album=fakes.album, album_budget_s=2
         ),
         JobKind.EXPORT: ExportHandler(storage, ffmpeg),
     }

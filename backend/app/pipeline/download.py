@@ -142,7 +142,6 @@ class YtDlpClient:
         found = find_downloaded(dest_dir)
         if found is None:
             raise AppError("download_failed", "O download terminou, mas nenhum áudio foi salvo.")
-        ctx.progress(100)
         return found
 
     def download_command(self, url: str, dest_dir: Path) -> list[str]:

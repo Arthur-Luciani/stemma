@@ -68,6 +68,6 @@ O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é 
 - `SessionSkeleton` e `DesktopSkeleton` saem e dão lugar à tela de acompanhamento. Presets e "Ir para" tracejados deixam de existir antes do mixer.
 - O `LedCover` ganha estados novos (sequenciador, sinal, passagem, defeito, conserto, desligar). Eles continuam fora do React e trocam direto com "reduzir movimento".
 - As ondas do mixer passam a depender dos peaks de cada stem (já existiam) e não mais da mistura calculada no front.
-- Mais um arquivo pequeno por música (`raw/source.peaks.json`) e um campo no job (migration).
+- Mais um arquivo pequeno (`raw/source.peaks.json`) e um campo no job (migration). O arquivo mora em `raw/`, que o job apaga ao terminar: ele só existe do download até o fim do processamento (a espera), e a rota dá 404 depois. Pronta e mixer usam os peaks dos stems.
 - Pode acontecer de o download terminar e a separação esperar alguns segundos pela capa do álbum. É o preço de a capa não trocar no meio da separação; o orçamento continua limitando a espera.
 - Uma onda em LED em 8–14 linhas tem altura em degraus. Isso basta para ler a música (onde entra o refrão, onde fica calmo); para achar uma batida exata, continuam os trechos e o ±0,1.

@@ -25,6 +25,16 @@ class MediaService:
             raise _stem_not_found()
         return self._existing(Storage.stem_peaks(session_id, stem.value))
 
+    def source_peaks(self, session_id: uuid.UUID) -> Path:
+        """Peaks do áudio baixado (ADR 0026). Só existem enquanto a música é processada."""
+        self.sessions.get(session_id)
+        path = self.storage.resolve(Storage.source_peaks(session_id))
+        if not path.is_file():
+            raise NotFoundError(
+                "source_peaks_not_found", "Esta música não tem os peaks do áudio baixado."
+            )
+        return path
+
     def cover_panel(self, session_id: uuid.UUID) -> Path:
         """Painel grande da capa em LED (ADR 0021), usado na porta (#68)."""
         self.sessions.get(session_id)

@@ -27,17 +27,20 @@ from app.storage import Storage
 
 logger = logging.getLogger(__name__)
 
-# Fatias do progresso da etapa "separando".
-_DEMUCS_SHARE = 90.0
-_STEM_FILES_SHARE = 8.0
-# Tempo máximo da busca do álbum, contado do fim do download; quase sempre acaba bem antes,
-# enquanto o Demucs separa.
+# Fatias do progresso da etapa "separando"; nos últimos ~8% os stems são gravados um a um.
+DEMUCS_SHARE = 90.0
+STEM_FILES_SHARE = 8.0
+# Tempo máximo da busca do álbum, contado do INÍCIO do job (ADR 0026): ela roda em paralelo com o
+# yt-dlp e quase sempre acaba bem antes dele. Só espera o que falta quando o download é curto.
 ALBUM_BUDGET_S = 30.0
-# A busca roda em paralelo com a separação; falha ou demora nunca afetam o job.
+# A busca roda em paralelo com o download; falha ou demora nunca afetam o job.
 _ALBUM_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="album")
 
 
 class Downloader(Protocol):
+    """Baixa o áudio (e a thumb) em `dest_dir`. Quem grava os 100% é o handler, quando o
+    download volta (ADR 0026); o downloader só reporta o que sabe, e sem tamanho fica em 0."""
+
     def download(self, url: str, dest_dir: Path, ctx: Progress) -> Path: ...
 
 
@@ -71,7 +74,6 @@ class _PendingAlbum:
     def __init__(self, future: "Future[AlbumLookup]", deadline: float) -> None:
         self.future = future
         self.deadline = deadline
-        self.applied = False
 
 
 class ProcessHandler:
@@ -102,18 +104,21 @@ class ProcessHandler:
             _remove(folder)
         ctx.save(session={"stems": None, "metrics": None})
         try:
+            # A busca do álbum só precisa de artista e título: começa já, junto com o yt-dlp.
+            pending = self._start_album(ctx)
             ctx.set_stage(SessionState.DOWNLOADING)
             source = self.downloader.download(ctx.session.source_url, raw_dir, ctx)
-            # Antes de separar: o ícone cinza já existe quando os pixels começam a acender.
-            has_cover = self._make_cover(raw_dir, ctx)
-            pending = self._start_album(ctx)
+            # O áudio terminou: os 100% saem agora, antes de esperar a capa (ADR 0026), para a
+            # espera não parecer um download travado em 99%.
+            ctx.progress(100)
+            self._save_source_peaks(source, ctx)
+            # Capa definitiva (álbum > thumb) antes de separar; depois disso ela não troca mais.
+            has_cover = self._await_album(pending, ctx) or self._make_cover(raw_dir, ctx)
 
             ctx.set_stage(SessionState.SEPARATING)
 
             def on_progress(pct: float) -> None:
-                ctx.progress(pct * _DEMUCS_SHARE / 100)
-                nonlocal has_cover
-                has_cover = self._poll_album(pending, ctx, wait=False) or has_cover
+                ctx.progress(pct * DEMUCS_SHARE / 100)
 
             separation = self.separator.separate(source, work_dir, ctx, on_progress)
             logger.info("Sessão %s separada na %s", ctx.session.code, separation.device)
@@ -129,9 +134,8 @@ class ProcessHandler:
                 peaks_path.write_text(json.dumps(peaks.to_json()), encoding="utf-8")
                 duration = max(duration, peaks.duration_s)
                 stems[stem.value] = mp3_rel
-                ctx.progress(_DEMUCS_SHARE + _STEM_FILES_SHARE * i / len(STEMS))
+                ctx.progress(DEMUCS_SHARE + STEM_FILES_SHARE * i / len(STEMS), stems_done=i)
 
-            has_cover = self._poll_album(pending, ctx, wait=True) or has_cover
             if not has_cover:
                 self._make_generated_cover(ctx)
             loudness = self.ffmpeg.measure_loudness(source, ctx=ctx)
@@ -149,6 +153,20 @@ class ProcessHandler:
         finally:
             _remove(raw_dir)
             _remove(work_dir)
+
+    def _save_source_peaks(self, source: Path, ctx: JobContext) -> None:
+        """Peaks do áudio baixado em `raw/source.peaks.json` (ADR 0026), para a tela de espera.
+        Falhar aqui nunca falha o job: o app cai na fita sem forma."""
+        try:
+            peaks = self.ffmpeg.compute_peaks(source, ctx=ctx)
+            path = self.storage.resolve(Storage.source_peaks(ctx.session.id))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            # Atômico: a rota serve o arquivo enquanto o job roda; ninguém lê JSON pela metade.
+            tmp = path.with_name(f"{path.name}.tmp")
+            tmp.write_text(json.dumps(peaks.to_json()), encoding="utf-8")
+            tmp.replace(path)
+        except (AppError, OSError, ValueError) as exc:
+            logger.warning("Peaks do áudio de %s não foram gerados: %s", ctx.session.code, exc)
 
     def _make_cover(self, raw_dir: Path, ctx: JobContext) -> bool:
         """Capa em LED da thumb baixada junto com o áudio (ADR 0021). Sem thumb, ou se a
@@ -184,7 +202,7 @@ class ProcessHandler:
         )
         ctx.save(session={"cover": icon, "cover_source": CoverSource.GENERATED, "cover_seed": seed})
 
-    # --- capa do álbum, em paralelo com a separação (ADR 0025) ------------------------
+    # --- capa do álbum, em paralelo com o download (ADR 0025, revista pela 0026) ------
 
     def _start_album(self, ctx: JobContext) -> _PendingAlbum | None:
         if self.album is None or ctx.session.cover_album is not None:
@@ -207,23 +225,18 @@ class ProcessHandler:
 
         return _PendingAlbum(_ALBUM_POOL.submit(lookup), time.monotonic() + self.album_budget_s)
 
-    def _poll_album(self, pending: _PendingAlbum | None, ctx: JobContext, *, wait: bool) -> bool:
-        """Aplica o resultado da busca uma vez, na thread do job. Com `wait`, espera o que
-        sobra do prazo; sem resposta a tempo, segue sem ela. Devolve se trocou a capa."""
-        if pending is None or pending.applied:
+    def _await_album(self, pending: _PendingAlbum | None, ctx: JobContext) -> bool:
+        """Espera o que sobra do prazo (contado do início do job) e aplica o resultado da busca,
+        na thread do job. Sem resposta a tempo, segue sem ela. Devolve se aplicou a capa."""
+        if pending is None:
             return False
-        if not pending.future.done():
-            if not wait:
-                return False
+        remaining = pending.deadline - time.monotonic()
+        while remaining > 0 and not pending.future.done():
+            ctx.sleep(min(0.1, remaining))
             remaining = pending.deadline - time.monotonic()
-            while remaining > 0 and not pending.future.done():
-                ctx.sleep(min(0.1, remaining))
-                remaining = pending.deadline - time.monotonic()
-            if not pending.future.done():
-                logger.warning("Capa do álbum de %s demorou demais", ctx.session.code)
-                pending.applied = True
-                return False
-        pending.applied = True
+        if not pending.future.done():
+            logger.warning("Capa do álbum de %s demorou demais", ctx.session.code)
+            return False
         try:
             result = pending.future.result()
         except Exception:  # o buscador não levanta; isto é só rede de segurança

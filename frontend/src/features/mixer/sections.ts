@@ -117,10 +117,14 @@ export function formatSectionTime(seconds: number): string {
 export const formatSectionRange = (section: Pick<Section, 'start_s' | 'end_s'>): string =>
   `${formatShortClock(section.start_s)}–${formatShortClock(section.end_s)}`;
 
-export function useSectionsQuery(sessionId: string) {
+export function useSectionsQuery(
+  sessionId: string,
+  { refetchOnMount = true }: { refetchOnMount?: boolean | 'always' } = {},
+) {
   return useQuery({
     queryKey: queryKeys.sections(sessionId),
     queryFn: async ({ signal }) => sortSections(await listSections(sessionId, signal)),
+    refetchOnMount,
   });
 }
 

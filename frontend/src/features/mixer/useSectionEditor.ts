@@ -72,7 +72,9 @@ export function useSectionEditor(
 ): SectionEditor {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  const query = useSectionsQuery(sessionId);
+  // 'always': o editor só aceita a lista buscada depois de montar (abaixo), então refaz a busca
+  // mesmo com o dado ainda fresco (`staleTime`), p. ex. quando o mixer acabou de buscá-lo (#137).
+  const query = useSectionsQuery(sessionId, { refetchOnMount: 'always' });
 
   const [sections, setSections] = useState<Section[] | null>(null);
   const listRef = useRef<Section[] | null>(null);

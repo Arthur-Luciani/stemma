@@ -669,6 +669,21 @@ describe('Mixer', () => {
       expect(screen.queryByText('Excluído')).not.toBeInTheDocument();
     });
 
+    it('com o cache fresco (dentro do staleTime), a lista aparece e o Novo trecho habilita (#137)', async () => {
+      const ponte = makeSection({ name: 'Ponte', start_s: 60, end_s: 80 });
+      const { session } = fakeBackend({}, [ponte]);
+      // Como no app (`staleTime` de 30 s): o mixer acabou de buscar os trechos, então o dado está
+      // fresco e o TanStack Query não refaz a busca ao montar o editor.
+      const client = testQueryClient();
+      client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity, staleTime: 30_000 } });
+      client.setQueryData(queryKeys.sections(session.id), [ponte]);
+      renderApp(`/sessions/${session.id}?view=trechos`, { client });
+      await screen.findByRole('heading', { name: 'Trechos' });
+
+      expect(await screen.findByRole('button', { name: /^Ponte, 1:00–1:20/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Novo trecho' })).toBeEnabled();
+    });
+
     it('erro ao salvar avisa e volta para o que o servidor tem', async () => {
       const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
       const { session } = fakeBackend({}, [tema]);

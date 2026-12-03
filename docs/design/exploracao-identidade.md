@@ -131,7 +131,7 @@ A miniatura do YouTube passa a ser **traduzida** para o visual do app: um painel
 
 ### O som é LED (#129, [ADR 0026](../decisions/0026-o-som-e-led.md))
 
-**O som é LED, o controle é papel.** O que mostra o som ou o trabalho da máquina vira LED: a capa, a **fita** (a linha do tempo da música em LEDs) e, no PR 4, as ondas do mixer. Botões, faders e presets continuam papel e tinta. Painéis `R17-*` do Impresso.
+**O som é LED, o controle é papel.** O que mostra o som ou o trabalho da máquina vira LED: a capa, a **fita** (a linha do tempo da música em LEDs) e as ondas do mixer (o visor do mixer A, a Mixagem e as faixas do PC; desde o PR 4). Presets, mudo, solo e volume só mudam o **brilho** dos LEDs (o que se ouve); o loop clareia o fundo; a forma nunca muda. Botões, faders e presets continuam papel e tinta. Painéis `R17-*` do Impresso.
 
 - **Tela de acompanhamento** (celular 272px, PC 480px): a capa grande 16×16 e a fita embaixo, com "0:00 · legenda · duração". Substitui o esqueleto do mixer.
 - **Fila:** a capa é um **sequenciador** de 16 passos, semeado pelo id da música, com a cor pela altura da nota; ser a próxima faz o padrão crescer. Não é um placar.
@@ -200,7 +200,8 @@ Princípios: **corte seco** (curva de saída forte `cubic-bezier(.2,.8,.2,1)`; *
 | Toque | Botões com moldura **afundam 6px** (50 ms descendo, 90 ms voltando); os outros escurecem (40 ms) |
 | Preset / trecho ativo | A tinta entra da esquerda (140 ms) |
 | Lista | Cascata curta (240 ms, 35 ms entre linhas), ao abrir, paginar e filtrar |
-| Processando → mixer | ~~Os tracejados se preenchem no mesmo lugar~~ Desde a #129, a tela de acompanhamento espera "Abrir mixer"; a passagem (capa → ícone, fita → onda) é do PR 4 |
+| Processando → mixer | ~~Os tracejados se preenchem no mesmo lugar~~ Desde a #129, a tela de acompanhamento espera "Abrir mixer". No toque (PR 4), a **passagem**: no celular (0,9 s) a capa de 272 vira o ícone de 44 e a fita vira a onda do visor, e presets, "Ir para" e transporte sobem; no PC (1,2 s) a capa vai ao ícone de 72 e as 4 camadas da fita descem, uma de cada vez, até as suas faixas. Com menos movimento, um fade curto |
+| Mixer ↔ Mixagem (em pé) | A mesma tela com uma parte trocada (360 ms): o "Ir para" desce e os 4 stems sobem no lugar dele, um de cada vez; o relógio encolhe até o título |
 | Tocando | Uma faixa de luz leve varre o ícone de LED **só na barrinha** (2,4 s), parando no pause |
 
 Pendente na porta: tocar na capa para pular a animação (proposto, não prototipado).

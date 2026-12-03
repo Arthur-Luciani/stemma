@@ -8,8 +8,6 @@ interface PresetBarsProps {
   preset: Pick<MixPreset, 'stems'>;
   /** `md`: 30px (teclas e listas). `sm`: 24px (pílulas e linhas do PC). */
   size?: 'md' | 'sm';
-  /** Apagada ("ainda não"): as barras em cinza, no esqueleto da música processando (#92). */
-  muted?: boolean;
   className?: string;
 }
 
@@ -18,14 +16,11 @@ interface PresetBarsProps {
  * cores dos stems. Mudo, ou calado por um solo de outro stem, é um traço no pé. Decorativa: o
  * nome identifica o preset para o leitor de tela.
  */
-export function PresetBars({ preset, size = 'md', muted, className }: PresetBarsProps) {
+export function PresetBars({ preset, size = 'md', className }: PresetBarsProps) {
   const levels = STEMS.map((stem) => presetLevel(preset.stems, stem));
   const anySolo = levels.some((l) => l.solo);
   return (
-    <span
-      aria-hidden="true"
-      className={cx(styles.box, styles[size], muted && styles.muted, className)}
-    >
+    <span aria-hidden="true" className={cx(styles.box, styles[size], className)}>
       {STEMS.map((stem, i) => {
         const level = levels[i] ?? presetLevel(preset.stems, stem);
         const silent = level.mute || (anySolo && !level.solo);

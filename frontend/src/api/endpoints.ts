@@ -1,4 +1,4 @@
-import { apiClient, call, toApiError } from './client';
+import { apiClient, call, isApiError, toApiError } from './client';
 import type {
   Artist,
   CoverChoice,
@@ -169,6 +169,26 @@ export async function getPeaks(id: string, stem: Stem, signal?: AbortSignal): Pr
   );
   if (!isStemPeaks(data)) throw toApiError(200, data);
   return data;
+}
+
+/**
+ * Peaks do áudio baixado (ADR 0026), no formato dos stems. Só existem do download até o fim do
+ * processamento: antes e depois, 404 (`source_peaks_not_found`) vira `null`, a fita sem forma.
+ */
+export async function getSourcePeaks(id: string, signal?: AbortSignal): Promise<StemPeaks | null> {
+  try {
+    const data: unknown = await call(() =>
+      apiClient.GET('/api/sessions/{session_id}/peaks/source.json', {
+        params: { path: { session_id: id } },
+        signal,
+      }),
+    );
+    if (!isStemPeaks(data)) throw toApiError(200, data);
+    return data;
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Painel grande da capa em LED (ADR 0021): grade crua, linha a linha, 3 bytes por LED. */

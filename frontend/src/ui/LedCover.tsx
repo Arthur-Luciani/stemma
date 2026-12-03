@@ -1,20 +1,60 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type Ref } from 'react';
 
 import { cx } from './cx';
 import {
+  LED_COUNT,
   LED_GRID,
   coverSeed,
   decodeCover,
+  defectCell,
   ledColors,
   litCount,
   litRanks,
   type LedMode,
 } from './ledGrid';
 import styles from './LedCover.module.css';
+import { parseColor } from './waveGrid';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from './useMediaQuery';
 
 /** Duração do acender entre dois avisos de progresso (chegam a cada ~0,5 s). */
 export const LIGHT_UP_MS = 400;
+
+/** Ícone sem capa, mas com sinal ou defeito: tudo apagado (cinza baixo) por baixo. */
+const NO_PIXELS = new Uint8Array(LED_COUNT * 3);
+
+/**
+ * A moldura do painel de LED 16×16 (ADR 0021): contorno de tinta, fundo do "hardware", canvas
+ * ampliado sem suavizar e a trama por cima. O `LedCover` e a capa grande do acompanhamento (ADR
+ * 0026, que é desenhada pela cena da tela) usam a mesma. `large`: a trama mais grossa da capa de
+ * 272/480 px.
+ */
+export function LedFrame({
+  size,
+  large = false,
+  className,
+  canvasRef,
+  data,
+}: {
+  size?: number;
+  large?: boolean;
+  className?: string;
+  canvasRef: Ref<HTMLCanvasElement>;
+  data?: Record<`data-${string}`, string | number | undefined>;
+}) {
+  const style =
+    size === undefined ? undefined : ({ '--led-size': `${String(size)}px` } as CSSProperties);
+  return (
+    <span
+      className={cx(styles.led, large && styles.large, className)}
+      style={style}
+      aria-hidden="true"
+      data-led
+      {...data}
+    >
+      <canvas ref={canvasRef} width={LED_GRID} height={LED_GRID} className={styles.canvas} />
+    </span>
+  );
+}
 
 interface LedCoverProps {
   /** Ícone do servidor (16×16 RGB em base64); sem ele, o ícone do app. */
@@ -24,38 +64,70 @@ interface LedCoverProps {
   mode: LedMode;
   /** No cinza: fração (0–1) dos LEDs que já acenderam; `null` = nenhum. */
   lit?: number | null;
+  /** Baixando (ADR 0026): fração (0–1) das linhas com o sinal, subindo; `null` = fora do download. */
+  signal?: number | null;
+  /** Falha (ADR 0026): cinza, com um LED preso em vermelho. */
+  defect?: boolean;
   className?: string;
 }
 
 /**
  * Capa em painel de LED (ADR 0021). Desenha num canvas de 16×16 ampliado sem suavizar, e só
- * quando as props mudam: o acender é um `requestAnimationFrame` curto, fora do React, até
- * chegar no progresso novo (com menos movimento, troca direta). Decorativa: o título ao lado
- * já diz qual é a música.
+ * quando as props mudam: o acender (e o sinal do download subindo) é um `requestAnimationFrame`
+ * curto, fora do React, até chegar no progresso novo (com menos movimento, troca direta).
+ * Decorativa: o título ao lado já diz qual é a música.
+ *
+ * O ícone pequeno (pílula, fila do PC, Biblioteca) segue a ADR 0026: separando acende, baixando
+ * mostra o sinal subindo, na fila fica parado e na falha fica cinza com o LED vermelho. Nada roda
+ * sem o progresso mudar.
  */
-export function LedCover({ cover, size, mode, lit = null, className }: LedCoverProps) {
+export function LedCover({
+  cover,
+  size,
+  mode,
+  lit = null,
+  signal = null,
+  defect = false,
+  className,
+}: LedCoverProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const shown = useRef<{ cover: string; count: number | null } | null>(null);
+  const shown = useRef<{ key: string; count: number | null } | null>(null);
   const reduced = useMediaQuery(REDUCED_MOTION_QUERY);
-  const pixels = useMemo(() => decodeCover(cover), [cover]);
+  const decoded = useMemo(() => decodeCover(cover), [cover]);
+  const drawn = decoded !== null || signal !== null || defect;
+  const pixels = decoded ?? (drawn ? NO_PIXELS : null);
   const ranks = useMemo(
-    () => (cover && pixels ? litRanks(coverSeed(cover)) : null),
-    [cover, pixels],
+    () => (cover && decoded ? litRanks(coverSeed(cover)) : null),
+    [cover, decoded],
   );
-  const target = mode === 'gray' && lit !== null ? litCount(lit) : null;
+  // O que sobe animado: os LEDs acesos (separando) ou as linhas do sinal (baixando).
+  const rows = signal === null ? null : Math.ceil(Math.min(1, Math.max(0, signal)) * LED_GRID);
+  const target = rows ?? (mode === 'gray' && lit !== null ? litCount(lit) : null);
+  const key = `${cover ?? ''}:${rows === null ? 'lit' : 'signal'}`;
 
   useEffect(() => {
-    const context = canvas.current?.getContext('2d');
-    if (!context || !pixels || !cover) return;
+    const element = canvas.current;
+    const context = element?.getContext('2d');
+    if (!element || !context || !pixels) return;
+    const red = parseColor(getComputedStyle(element).getPropertyValue('--led-red')) ?? undefined;
     const draw = (count: number | null) => {
-      shown.current = { cover, count };
-      const colors = ledColors({ pixels, mode, lit: count, ranks, glow: !reduced });
+      shown.current = { key, count };
+      const colors = ledColors({
+        pixels,
+        mode,
+        lit: rows === null ? count : null,
+        ranks,
+        glow: !reduced,
+        signal: rows === null ? null : (count ?? 0),
+        defect: defect ? defectCell(ranks) : null,
+        red,
+      });
       colors.forEach((color, cell) => {
         context.fillStyle = color;
         context.fillRect(cell % LED_GRID, Math.floor(cell / LED_GRID), 1, 1);
       });
     };
-    const from = shown.current?.cover === cover ? shown.current.count : null;
+    const from = shown.current?.key === key ? shown.current.count : null;
     // Só anima subindo, a partir do que já está na tela; o resto troca direto.
     if (reduced || target === null || from === null || target <= from) {
       draw(target);
@@ -72,11 +144,11 @@ export function LedCover({ cover, size, mode, lit = null, className }: LedCoverP
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [cover, pixels, ranks, mode, target, reduced]);
+  }, [key, pixels, ranks, mode, target, rows, defect, reduced]);
 
-  const style =
-    size === undefined ? undefined : ({ '--led-size': `${String(size)}px` } as CSSProperties);
   if (!pixels) {
+    const style =
+      size === undefined ? undefined : ({ '--led-size': `${String(size)}px` } as CSSProperties);
     return (
       <span
         className={cx(styles.led, styles.logo, className)}
@@ -94,15 +166,16 @@ export function LedCover({ cover, size, mode, lit = null, className }: LedCoverP
     );
   }
   return (
-    <span
-      className={cx(styles.led, className)}
-      style={style}
-      aria-hidden="true"
-      data-led
-      data-mode={mode}
-      data-lit={target ?? undefined}
-    >
-      <canvas ref={canvas} width={LED_GRID} height={LED_GRID} className={styles.canvas} />
-    </span>
+    <LedFrame
+      size={size}
+      className={className}
+      canvasRef={canvas}
+      data={{
+        'data-mode': mode,
+        'data-lit': rows === null ? (target ?? undefined) : undefined,
+        'data-signal': rows ?? undefined,
+        'data-defect': defect ? 'true' : undefined,
+      }}
+    />
   );
 }

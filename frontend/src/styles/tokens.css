@@ -54,6 +54,18 @@
   --led-drums: #e07a4f;
   --led-bass: #3fb896;
   --led-other: #c98bd0;
+  /* Acompanhamento (ADR 0026, PR 3 da #129): mais "hardware", igual nos dois temas. Fita ainda
+     não separada; o LED com defeito (vermelho), o LED morto da rachadura, os vizinhos presos
+     (magenta e verde) e a rachadura piscando; a coluna do passo do sequenciador da fila. */
+  --led-dim: #545048;
+  --led-red: #ec3a2e;
+  --led-dead: #0e0d0b;
+  --led-stuck-a: #d228be;
+  --led-stuck-b: #28d26e;
+  --led-crack: #781e18;
+  --led-seq-step: #2e5cb8;
+  /* Trama da capa grande (272/480 px): mais grossa e mais escura que a do ícone. */
+  --led-grid-strong: rgba(13, 12, 10, 0.55);
 
   /* QR code: sempre escuro sobre claro (câmeras leem mal o invertido), nos dois temas. */
   --qr-dark: #14130f;

@@ -964,7 +964,7 @@ describe('Mixer', () => {
       ),
     );
     await act(() => router.navigate(`/sessions/${other.id}`));
-    expect(await screen.findByRole('button', { name: 'Cancelar separação' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
     const bar = screen.getByRole('region', { name: 'Player' });
     expect(within(bar).getByText('Do It')).toBeInTheDocument();
     expect(player.getSnapshot().sessionId).toBe(session.id);
@@ -972,7 +972,7 @@ describe('Mixer', () => {
     expect(audio.contexts[0]?.state).not.toBe('closed');
     expect(audio.media.every((el) => !el.paused)).toBe(true);
 
-    // Sair do esqueleto (unmount) também não solta o áudio.
+    // Sair da tela de acompanhamento (unmount) também não solta o áudio.
     await act(() => router.navigate('/'));
     await screen.findByRole('heading', { name: 'Biblioteca' });
     expect(audio.contexts[0]?.state).not.toBe('closed');

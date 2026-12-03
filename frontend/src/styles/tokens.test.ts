@@ -75,6 +75,13 @@ describe('tokens', () => {
       '--led-drums',
       '--led-bass',
       '--led-other',
+      '--led-dim',
+      '--led-red',
+      '--led-dead',
+      '--led-stuck-a',
+      '--led-stuck-b',
+      '--led-crack',
+      '--led-seq-step',
     ];
     for (const name of hardware) {
       expect(light.get(name), name).toMatch(/^#[0-9a-f]{6}$/);

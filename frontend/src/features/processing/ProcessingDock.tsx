@@ -34,7 +34,7 @@ function headline(summary: ProcessingSummary): string {
   if (summary.job.state !== 'running') return summary.stage;
   const eta = formatEta(summary.job.eta_s);
   const pct = `${summary.stage} ${String(Math.round(summary.progress))}%`;
-  return eta ? `${pct} · ${strings.session.skeleton.remaining(eta)}` : pct;
+  return eta ? `${pct} · ${strings.session.track.remaining(eta)}` : pct;
 }
 
 /**

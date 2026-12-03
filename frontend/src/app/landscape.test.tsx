@@ -47,17 +47,20 @@ describe('Telas só adaptadas, deitado', () => {
   });
 
   it.each([
-    ['processando', makeSession({ state: 'queued', title: 'Trooper' }), 'Cancelar separação'],
+    ['processando', makeSession({ state: 'queued', title: 'Trooper' }), 'Cancelar'],
     [
       'com falha',
       makeSession({ state: 'failed', title: 'Trooper', error_message: 'Vídeo indisponível.' }),
       'Tentar de novo',
     ],
     ['rascunho', makeSession({ state: 'draft', title: 'Trooper' }), 'Separar'],
-  ])('a música %s abre o esqueleto (ou o rascunho) na coluna', async (_, session, action) => {
-    server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(session)));
-    renderApp(`/sessions/${session.id}`);
-    expect(await screen.findByRole('button', { name: action })).toBeInTheDocument();
-    await waitFor(notWide);
-  });
+  ])(
+    'a música %s abre a tela de acompanhamento (ou o rascunho) na coluna',
+    async (_, session, action) => {
+      server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(session)));
+      renderApp(`/sessions/${session.id}`);
+      expect(await screen.findByRole('button', { name: action })).toBeInTheDocument();
+      await waitFor(notWide);
+    },
+  );
 });

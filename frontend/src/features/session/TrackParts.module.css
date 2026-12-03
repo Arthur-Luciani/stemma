@@ -1,0 +1,106 @@
+/* Peças da tela de acompanhamento (ADR 0026), comuns ao celular e ao PC. Os tamanhos de letra
+   mudam por tela pelas variáveis `--track-*` de quem usa. */
+.status {
+  min-width: 0;
+}
+
+.stageRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stage,
+.pct {
+  font-size: var(--track-big, 32px);
+  line-height: 0.9;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.pct {
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bad {
+  color: var(--bad-text);
+}
+
+.detail {
+  margin: 6px 0 0;
+  min-height: 20px;
+  font-size: var(--track-detail, 14px);
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tapeBlock {
+  min-width: 0;
+}
+
+.tapeLegend {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 6px;
+  font-size: var(--track-legend, 12px);
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ahead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 12px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+.aheadCover {
+  flex: none;
+}
+
+.aheadText {
+  flex: 1;
+  min-width: 0;
+}
+
+.aheadLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.aheadName {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.aheadPct {
+  font-size: 18px;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+
+.fail {
+  margin: 0;
+  padding: 10px 12px;
+  border: var(--stroke) solid var(--bad);
+  color: var(--ink);
+  font-size: var(--track-detail, 14px);
+  line-height: 1.4;
+}

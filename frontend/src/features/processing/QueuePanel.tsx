@@ -16,7 +16,7 @@ import styles from './QueuePanel.module.css';
 function Running({ job }: { job: Job }) {
   const cancel = useCancelJob();
   const eta = formatEta(job.eta_s);
-  const sub = [job.session.artist, eta ? strings.session.skeleton.remaining(eta) : null]
+  const sub = [job.session.artist, eta ? strings.session.track.remaining(eta) : null]
     .filter(Boolean)
     .join(' · ');
   return (
@@ -50,7 +50,7 @@ function Queued({ job, startsInS }: { job: Job; startsInS: number | null | undef
   const sub = [
     job.session.artist,
     strings.processing.waiting,
-    eta ? strings.session.skeleton.startsIn(eta) : null,
+    eta ? strings.session.track.startsIn(eta) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -117,7 +117,7 @@ function Failed({ job }: { job: Job }) {
         </Button>
         {/* O vídeo errado (#82): o Adicionar já buscando artista e título, em modo troca. */}
         <ButtonLink to={replacePath(job.session)} state={addState} variant="secondary" size="sm">
-          {strings.session.skeleton.otherVideo}
+          {strings.session.track.otherVideo}
         </ButtonLink>
       </div>
     </li>

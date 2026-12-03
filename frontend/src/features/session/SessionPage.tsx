@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 
 import type { Session } from '../../api/types';
@@ -7,7 +7,6 @@ import { errorMessage } from '../../app/useErrorToast';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { ErrorState } from '../../ui/EmptyState';
-import { durationMs } from '../../ui/motion';
 import { SkeletonList } from '../../ui/Skeleton';
 import { TextField } from '../../ui/TextField';
 import { useIsDesktop } from '../../ui/useMediaQuery';
@@ -19,11 +18,9 @@ import { useDismissReadyJob } from '../processing/hooks';
 import { usePatchSession, useProcessSession, useOpenedSession } from './hooks';
 import { SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
-import { DesktopSkeleton } from './DesktopSkeleton';
-import { SessionSkeleton } from './SessionSkeleton';
-
-/** Folga depois da tinta, para o preenchido ficar um instante à vista. */
-const FILL_HOLD_MS = 160;
+import { DesktopTrackScreen } from './DesktopTrackScreen';
+import { MixerLoading } from './MixerLoading';
+import { TrackScreen } from './TrackScreen';
 
 /** Rascunho: confere a identidade e manda separar ("Continuar" da biblioteca). */
 function DraftPanel({ session }: { session: Session }) {
@@ -83,8 +80,9 @@ function DraftPanel({ session }: { session: Session }) {
 
 /**
  * `/sessions/:id`: a tela da música (#92, ADR 0020). Uma só por música: o rascunho com a
- * identidade e Separar; processando ou com falha, o esqueleto do mixer (no PC, o do mixer do PC,
- * #116); pronta, o mixer. A virada acontece no lugar, pelo `/ws`, sem navegação.
+ * identidade e Separar; na fila, processando, com falha ou cancelada, a tela de acompanhamento
+ * (ADR 0026); pronta, o mixer. A virada acontece no lugar, pelo `/ws`, sem navegação: a música
+ * que fica pronta com a tela aberta mostra "Pronta" e espera o toque em "Abrir mixer".
  */
 export function SessionPage() {
   const { id = '' } = useParams();
@@ -92,26 +90,11 @@ export function SessionPage() {
   const isDesktop = useIsDesktop();
   // Abrir a música pronta por qualquer caminho tira o card "Pronta" da fila (#124, 6a).
   useDismissReadyJob(id, session?.state === 'ready');
-  // A separação terminou com a tela aberta: os tracejados se preenchem no lugar (#68). Abrir
-  // uma música já pronta não anima.
+  // A música estava processando com a tela aberta: pronta, ela espera o "Abrir mixer".
   const [watched, setWatched] = useState<string | null>(null);
   const working = session && session.state !== 'ready' && session.state !== 'draft';
   if (working && watched !== session.id) setWatched(session.id);
-  // O esqueleto fica à vista o tempo da tinta entrar; só então o mixer assume no lugar.
-  const filling = session?.state === 'ready' && watched === session.id;
-  const [filled, setFilled] = useState<string | null>(null);
-  useEffect(() => {
-    if (!filling || filled === id) return;
-    const timer = window.setTimeout(
-      () => {
-        setFilled(id);
-      },
-      durationMs('--dur-fill') + FILL_HOLD_MS,
-    );
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [filling, filled, id]);
+  const [opened, setOpened] = useState<string | null>(null);
 
   if (notFound) return <NotFound />;
   if (query.isPending) {
@@ -137,16 +120,6 @@ export function SessionPage() {
     );
   }
 
-  if (session.state === 'ready') {
-    const fallback = isDesktop ? (
-      <DesktopSkeleton session={session} mode="preparing" filling={filling} />
-    ) : (
-      <SessionSkeleton session={session} mode="preparing" filling={filling} />
-    );
-    // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
-    if (filling && filled !== session.id) return fallback;
-    return <MixerScreen key={session.id} session={session} fallback={fallback} />;
-  }
   if (session.state === 'draft') {
     return (
       <div className={styles.page}>
@@ -156,12 +129,32 @@ export function SessionPage() {
       </div>
     );
   }
-  const mode = session.state === 'failed' ? 'failed' : 'active';
-  return isDesktop ? (
-    <DesktopSkeleton key={session.id} session={session} mode={mode} />
-  ) : (
-    <SessionSkeleton key={session.id} session={session} mode={mode} />
-  );
+  const Track = isDesktop ? DesktopTrackScreen : TrackScreen;
+  if (session.state === 'ready') {
+    // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
+    if (watched !== session.id)
+      return (
+        <MixerScreen
+          key={session.id}
+          session={session}
+          fallback={<MixerLoading session={session} />}
+        />
+      );
+    const track = (
+      <Track
+        key={session.id}
+        session={session}
+        opening={opened === session.id}
+        onOpenMixer={() => {
+          setOpened(session.id);
+        }}
+      />
+    );
+    // O PR 4 da #129 faz a passagem Pronta → mixer; por ora, o mixer assume no lugar.
+    if (opened !== session.id) return track;
+    return <MixerScreen key={session.id} session={session} fallback={track} />;
+  }
+  return <Track key={session.id} session={session} />;
 }
 
 function SourceLink({ session }: { session: Session }) {

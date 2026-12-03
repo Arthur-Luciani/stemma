@@ -152,6 +152,30 @@ export function glowAmount(rank: number, lit: number, count = LED_COUNT): number
 
 export type LedMode = 'color' | 'gray';
 
+/** Ruído fixo por índice (0–1): o mesmo LED tem sempre o mesmo valor (painel Impresso, R17). */
+export function noise(i: number): number {
+  const x = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * O "sinal" cinza do download (ADR 0026): um valor fixo por LED, o mesmo na capa grande da
+ * espera e no ícone pequeno.
+ */
+export function signalColor(cell: number): Rgb {
+  const g = 90 + 70 * noise(cell);
+  return [g, g * 0.98, g * 0.93];
+}
+
+/** O vermelho do LED com defeito (o token `--led-red`; aqui o reserva, sem CSS). */
+export const LED_RED: Rgb = [236, 58, 46];
+
+/** O LED com defeito do ícone pequeno: o primeiro a acender, fixo por capa. */
+export function defectCell(ranks: Uint16Array | null): number {
+  if (ranks) for (let i = 0; i < LED_COUNT; i++) if (ranks[i] === 0) return i;
+  return 120;
+}
+
 export interface LedFrame {
   pixels: Uint8Array;
   mode: LedMode;
@@ -159,12 +183,37 @@ export interface LedFrame {
   lit: number | null;
   ranks: Uint16Array | null;
   glow: boolean;
+  /** Baixando (ícone pequeno): quantas linhas, de baixo para cima, já têm o sinal; o resto apaga. */
+  signal?: number | null;
+  /** Falha (ícone pequeno): o LED preso em vermelho. */
+  defect?: number | null;
+  red?: Rgb;
 }
 
 /** Cor de cada LED (`rgb(...)`), linha a linha. */
-export function ledColors({ pixels, mode, lit, ranks, glow }: LedFrame): string[] {
+export function ledColors({
+  pixels,
+  mode,
+  lit,
+  ranks,
+  glow,
+  signal = null,
+  defect = null,
+  red = LED_RED,
+}: LedFrame): string[] {
   const out: string[] = [];
+  const rgbText = (c: Rgb) =>
+    `rgb(${String(Math.round(c[0]))},${String(Math.round(c[1]))},${String(Math.round(c[2]))})`;
   for (let cell = 0; cell < LED_COUNT; cell++) {
+    if (cell === defect) {
+      out.push(rgbText(red));
+      continue;
+    }
+    if (signal !== null) {
+      const fromBottom = LED_GRID - 1 - Math.floor(cell / LED_GRID);
+      out.push(rgbText(fromBottom < signal ? signalColor(cell) : LED_OFF));
+      continue;
+    }
     const r = pixels[cell * 3] ?? 0;
     const g = pixels[cell * 3 + 1] ?? 0;
     const b = pixels[cell * 3 + 2] ?? 0;
@@ -181,9 +230,7 @@ export function ledColors({ pixels, mode, lit, ranks, glow }: LedFrame): string[
           rgb[2] + (255 - rgb[2]) * f,
         ];
     }
-    out.push(
-      `rgb(${String(Math.round(rgb[0]))},${String(Math.round(rgb[1]))},${String(Math.round(rgb[2]))})`,
-    );
+    out.push(rgbText(rgb));
   }
   return out;
 }

@@ -66,12 +66,17 @@ describe('Tela da música (#92)', () => {
       `patch ${JSON.stringify({ artist: 'Green Day', title: 'The Trooper' })}`,
       'process',
     ]);
-    // Na fila, a mesma tela vira o esqueleto do mixer.
-    expect(await screen.findByText(/^(1º na fila|Na fila)$/)).toBeInTheDocument();
+    // Na fila, a mesma tela vira a de acompanhamento.
+    expect(await screen.findByText(/^(1ª na fila|Na fila)$/)).toBeInTheDocument();
   });
 
-  it('processando: o esqueleto do mixer, sem tocar no player', async () => {
-    const session = makeSession({ state: 'separating', progress: 62, title: 'Basket Case' });
+  it('separando: a capa grande, a %, a fita e Cancelar, sem tocar no player', async () => {
+    const session = makeSession({
+      state: 'separating',
+      progress: 62,
+      title: 'Basket Case',
+      duration_s: 268,
+    });
     const job = makeJob({ progress: 62, eta_s: 40 }, session);
     const next = makeJob(
       { state: 'queued', position: 1, stage: null, progress: 0 },
@@ -80,45 +85,76 @@ describe('Tela da música (#92)', () => {
     const calls = backend(session, [job, next]);
     renderApp(`/sessions/${session.id}`);
 
-    expect(await screen.findByText('62%')).toBeInTheDocument();
-    expect(await screen.findByText('falta ~40s')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '62');
-    expect(screen.getByText('Separando 62%')).toBeInTheDocument();
-    // Presets tracejados com o Na Mixagem de verdade, sem ação.
-    expect(screen.getByText('ficam prontos quando terminar')).toBeInTheDocument();
-    const presets = screen.getByRole('list', { name: 'Presets' });
-    expect(
-      within(presets)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual(['Original', 'Sem voz', 'Sem bateria']);
-    expect(screen.queryByRole('radiogroup', { name: 'Presets' })).not.toBeInTheDocument();
-    expect(screen.getByText('Os trechos que você marcar aparecem aqui')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Trechos e loop' })).not.toBeInTheDocument();
+    const stage = await screen.findByText('Separando');
+    const status = stage.closest<HTMLElement>('[role="status"]');
+    if (!status) throw new Error('sem role=status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(await within(status).findByText('62%')).toBeInTheDocument();
+    expect(within(status).getByText('Falta ~40s')).toBeInTheDocument();
+    // A fita: "0:00 · agora em 3:05 · 4:28" (62% da separação = 69% da música).
+    expect(screen.getByText('agora em 3:05')).toBeInTheDocument();
+    expect(screen.getByText('4:28', { selector: 'span' })).toBeInTheDocument();
+    // Painel e fita são decorativos; o estado vai em texto.
+    expect(document.querySelector('[data-led-tape]')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('canvas')?.closest('[data-led]')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
     expect(screen.getByText(/Depois desta: Camel — Lady Fantasy\./)).toBeInTheDocument();
-    // Sem linha de pé (tela cheia) e sem engine.
+    // Nada do mixer: sem presets, trechos, engine nem mix.
+    expect(screen.queryByRole('radiogroup', { name: 'Presets' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Abrir processamento/ })).not.toBeInTheDocument();
     expect(player.getSnapshot().sessionId).toBeNull();
     expect(audio.contexts).toHaveLength(0);
     expect(calls).not.toContain('mix');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar separação' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => {
       expect(calls).toContain(`cancel ${job.id}`);
     });
   });
 
-  it('na fila: a posição e quando começa, com as etapas pendentes', async () => {
+  it('stems gravados: cada um entra no texto e na legenda da fita', async () => {
+    const session = makeSession({ state: 'separating', progress: 95 });
+    backend(session, [makeJob({ progress: 95, stems_done: 2 }, session)]);
+    renderApp(`/sessions/${session.id}`);
+    expect(await screen.findByText('Voz, Bateria… gravando baixo')).toBeInTheDocument();
+    expect(screen.getByText('2 de 4 stems')).toBeInTheDocument();
+  });
+
+  it('baixando: conectando sem %, chegando com %, procurando a capa', async () => {
+    const session = makeSession({ state: 'downloading', progress: 0 });
+    const job = makeJob({ stage: 'downloading', progress: 0 }, session);
+    backend(session, [job]);
+    renderApp(`/sessions/${session.id}`);
+    expect(await screen.findByText('Conectando ao YouTube…')).toBeInTheDocument();
+    const pct = document.querySelector('[data-track-percent]');
+    expect(pct?.textContent).toBe('');
+
+    const arriving = { ...job, progress: 100, session: { ...session, progress: 100 } };
+    act(() => {
+      FakeWebSocket.latest().receive({ type: 'job.updated', data: { job: arriving } });
+    });
+    expect(
+      await screen.findByText('Áudio baixado · procurando a capa do álbum…'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Baixando')).toBeInTheDocument();
+  });
+
+  it('na fila: a posição, quando começa e o cartão "Separando agora"', async () => {
     const session = makeSession({ state: 'queued' });
-    const running = makeJob({ eta_s: 90 });
+    const running = makeJob({ eta_s: 90, progress: 72 }, { title: 'Roundabout', artist: 'Yes' });
     const job = makeJob({ state: 'queued', position: 2, stage: null, progress: 0 }, session);
     backend(session, [running, job]);
     renderApp(`/sessions/${session.id}`);
-    expect(await screen.findByText('2º na fila')).toBeInTheDocument();
-    expect(screen.getByText('começa em ~2 min')).toBeInTheDocument();
+    expect(await screen.findByText('2ª na fila')).toBeInTheDocument();
+    expect(screen.getByText('Começa em ~2 min')).toBeInTheDocument();
+    expect(screen.getByText('Separando agora')).toBeInTheDocument();
+    expect(screen.getByText('Yes — Roundabout')).toBeInTheDocument();
+    expect(screen.getByText('72%')).toBeInTheDocument();
   });
 
-  it('ao ficar pronta, a mesma tela vira o mixer, sem navegação, toque nem tocar sozinho', async () => {
+  it('ao ficar pronta, mostra "Pronta" e só vira o mixer no toque, sem navegação', async () => {
     const session = makeSession({ state: 'separating', progress: 90, title: 'Basket Case' });
     backend(session, [makeJob({ progress: 90 }, session)]);
     const { router } = renderApp(`/sessions/${session.id}`);
@@ -131,8 +167,14 @@ describe('Tela da música (#92)', () => {
       FakeWebSocket.latest().receive({ type: 'session.updated', data: { session: ready } });
     });
 
+    expect(await screen.findByText('Pronta')).toBeInTheDocument();
+    expect(screen.getByText('Voz, bateria, baixo e outros separados.')).toBeInTheDocument();
+    // Não vira o mixer sozinha: nada de engine até o toque.
+    expect(screen.queryByRole('radiogroup', { name: 'Presets' })).not.toBeInTheDocument();
+    expect(player.getSnapshot().sessionId).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
     expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Trechos e loop' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
     expect(router.state.location.key).toBe(entries);
     // O player abriu esta música, mas nada toca até o play.
@@ -187,45 +229,60 @@ describe('Tela da música (#92)', () => {
     expect(screen.queryByText('Só dá para descartar.')).not.toBeInTheDocument();
   });
 
-  it('falhou: o esqueleto com "Falhou", o motivo e a etapa; Tentar de novo', async () => {
+  it('falhou na separação: onde parou, o motivo; Tentar de novo volta para a fila', async () => {
     const failed = makeSession({
       state: 'failed',
-      error_message: 'YouTube pediu login. Atualize os cookies.',
+      duration_s: 268,
+      error_message: 'A GPU ficou sem memória.',
     });
-    const job = makeJob({ state: 'failed', stage: 'downloading' }, failed);
+    const job = makeJob({ state: 'failed', stage: 'separating', progress: 41 }, failed);
     let reprocessed = false;
     backend(failed, [job]);
     server.use(
       http.post('*/api/sessions/:id/reprocess', () => {
         reprocessed = true;
         return HttpResponse.json(
-          makeJob({ state: 'queued', position: 1 }, { ...failed, state: 'queued' }),
+          makeJob({ state: 'queued', position: 1, stage: null }, { ...failed, state: 'queued' }),
           { status: 201 },
         );
       }),
     );
     renderApp(`/sessions/${failed.id}`);
     expect(await screen.findByText('Falhou')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'YouTube pediu login. Atualize os cookies.',
-    );
-    expect(await screen.findByText('Baixando')).toBeInTheDocument();
-    expect(screen.queryByText('ficam prontos quando terminar')).not.toBeInTheDocument();
-    expect(screen.queryByText('Os trechos que você marcar aparecem aqui')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('A GPU ficou sem memória.');
+    expect(await screen.findByText('Parou em 2:02, separando.')).toBeInTheDocument();
+    expect(screen.getByText('41%')).toBeInTheDocument();
+    expect(screen.getByText('parou aqui')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => {
       expect(reprocessed).toBe(true);
     });
-    expect(await screen.findByText(/^(1º na fila|Na fila)$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^(1ª na fila|Na fila)$/)).toBeInTheDocument();
   });
 
-  it('cancelada na separação: a etapa marcada é a da separação', async () => {
-    const failed = makeSession({ state: 'failed', error_message: 'Processamento cancelado.' });
-    backend(failed, [makeJob({ state: 'cancelled', stage: 'separating' }, failed)]);
+  it('falhou no download: a % onde parou', async () => {
+    const failed = makeSession({ state: 'failed', error_message: 'O YouTube recusou.' });
+    backend(failed, [makeJob({ state: 'failed', stage: 'downloading', progress: 55 }, failed)]);
     renderApp(`/sessions/${failed.id}`);
-    expect(await screen.findByText('Baixado')).toBeInTheDocument();
-    expect(screen.getByText('Separando')).toBeInTheDocument();
+    expect(await screen.findByText('O download parou em 55%.')).toBeInTheDocument();
+  });
+
+  it('cancelada: sem vermelho nem motivo; tentar de novo começa do zero', async () => {
+    const failed = makeSession({
+      state: 'failed',
+      progress: 0,
+      error_code: 'cancelled',
+      error_message: 'Processamento cancelado.',
+    });
+    backend(failed, [makeJob({ state: 'cancelled', stage: 'separating', progress: 41 }, failed)]);
+    renderApp(`/sessions/${failed.id}`);
+    expect(await screen.findByText('Cancelada')).toBeInTheDocument();
+    expect(screen.getByText('Se tentar de novo, começa do zero.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
   });
 
   it('falhou: Descartar confirma, exclui e volta para a Biblioteca', async () => {
@@ -251,7 +308,7 @@ describe('Tela da música (#92)', () => {
     expect(await screen.findByText('ST-044 excluída')).toBeInTheDocument();
   });
 
-  it('o ⋯ do esqueleto só tem Editar artista e título', async () => {
+  it('o ⋯ da tela de acompanhamento só tem Editar artista e título', async () => {
     const session = makeSession({ state: 'separating' });
     backend(session);
     const { router } = renderApp(`/sessions/${session.id}`);
@@ -278,7 +335,7 @@ describe('Tela da música (#92)', () => {
     expect(router.state.historyAction).toBe('POP');
 
     await act(() => router.navigate(`/sessions/${session.id}`));
-    await screen.findByRole('button', { name: 'Cancelar separação' });
+    await screen.findByRole('button', { name: 'Cancelar' });
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe('/');
   });
@@ -294,33 +351,32 @@ describe('Tela da música (#92)', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  describe('PC: o esqueleto do mixer do PC (#116)', () => {
-    it('processando: % grande, Cancelar no transporte, etapas e faixas tracejadas', async () => {
+  describe('PC: a tela de acompanhamento do PC', () => {
+    it('separando: a %, Ver no YouTube, o lápis e Cancelar', async () => {
       const job = makeJob({ progress: 30, eta_s: 40 }, { title: 'Basket Case' });
       const calls = backend(job.session, [job]);
       renderApp(`/sessions/${job.session_id}`, { desktop: true });
       expect(await screen.findByText('30%')).toBeInTheDocument();
-      expect(screen.getByText('falta ~40s')).toBeInTheDocument();
-      expect(screen.getByText('Separando 30%')).toBeInTheDocument();
-      for (const name of ['Voz', 'Bateria', 'Baixo', 'Outros'])
-        expect(screen.getByRole('region', { name })).toBeInTheDocument();
-      expect(screen.getByRole('complementary', { name: 'Trechos' })).toHaveTextContent(
-        'aparecem aqui quando a música ficar pronta',
-      );
-      await userEvent.click(screen.getByRole('button', { name: 'Cancelar separação' }));
+      expect(screen.getByText('Falta ~40s')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Ver no YouTube' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Editar artista e título' })).toBeInTheDocument();
+      expect(
+        screen.getByText('Pode voltar para a Biblioteca: a fila mostra o progresso.'),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
       await waitFor(() => {
         expect(calls).toContain(`cancel ${job.id}`);
       });
     });
 
-    it('na fila: a posição no lugar da %', async () => {
+    it('na fila: a posição', async () => {
       const job = makeJob(
         { state: 'queued', stage: null, position: 2, progress: 0 },
         { state: 'queued', title: 'Tom Sawyer' },
       );
       backend(job.session, [job]);
       renderApp(`/sessions/${job.session_id}`, { desktop: true });
-      expect(await screen.findByText('2º na fila')).toBeInTheDocument();
+      expect(await screen.findByText('2ª na fila')).toBeInTheDocument();
     });
 
     it('com falha: o motivo, Tentar de novo, Escolher outro vídeo e Descartar', async () => {
@@ -347,7 +403,7 @@ describe('Tela da música (#92)', () => {
     const session = makeSession({ state: 'separating' });
     backend(session);
     const { router } = renderApp(`/sessions/${session.id}/mix?view=mixagem`);
-    await screen.findByRole('button', { name: 'Cancelar separação' });
+    await screen.findByRole('button', { name: 'Cancelar' });
     expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
     expect(router.state.location.search).toBe('?view=mixagem');
     expect(router.state.historyAction).toBe('REPLACE');

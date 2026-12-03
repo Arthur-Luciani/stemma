@@ -16,11 +16,6 @@ interface PresetKeysProps {
   /** Preset de onde veio o Personalizado: a tecla dele fica tracejada (Mixagem). */
   origin?: MixPreset | null;
   /**
-   * "Ainda não" (#92): a música está processando. As teclas ficam tracejadas, com nome e
-   * mini-barras apagadas, e sem ação (uma lista, não um grupo de rádio).
-   */
-  pending?: boolean;
-  /**
    * `lg`: 92px (mixer A). `md`: 64px (Mixagem). `sm`: 52px em 2×2, nome numa linha (deitado,
    * #84), com a tecla `extra` ("Todos · N") no 4º lugar. `pc`: 60px numa linha, no cabeçalho do
    * mixer do PC (#116).
@@ -41,39 +36,17 @@ export function PresetKeys({
   value,
   onChange,
   origin = null,
-  pending = false,
   size = 'lg',
   extra,
   className,
 }: PresetKeysProps) {
   const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
   const freeSlots = Array.from({ length: free }, (_, i) => (
-    <span
-      key={`free-${String(i)}`}
-      className={styles.free}
-      role={pending ? 'listitem' : undefined}
-      data-fill={pending || undefined}
-    >
+    <span key={`free-${String(i)}`} className={styles.free}>
       <span className={styles.srOnly}>{strings.mixer.simple.freeSlot}</span>
     </span>
   ));
 
-  if (pending) {
-    return (
-      <ul
-        aria-label={strings.mixer.presets}
-        className={cx(styles.keys, styles[size], styles.pendingList, className)}
-      >
-        {keys.map((preset) => (
-          <li key={preset.id} className={cx(styles.key, styles.pending)} data-fill>
-            <PresetBars preset={preset} muted size={size === 'pc' ? 'sm' : undefined} />
-            <span className={styles.name}>{preset.name}</span>
-          </li>
-        ))}
-        {freeSlots}
-      </ul>
-    );
-  }
   const radios = (
     <PresetRadios
       keys={keys}

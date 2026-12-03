@@ -33,7 +33,7 @@ import {
 
 /**
  * O mixer da música pronta, dentro da tela da música (`/sessions/:id`, #92). Conecta-se ao
- * player (o engine nasce aqui, sem tocar sozinho) e mostra o `fallback` (o esqueleto em 100%)
+ * player (o engine nasce aqui, sem tocar sozinho) e mostra o `fallback` (a tela de acompanhamento na pronta, ou o cabeçalho mínimo)
  * até o mix carregar, para a virada do processando não piscar um "carregando".
  *
  * No celular, a tela sai só da `view` (#84): em pé e deitado é o mesmo componente, que troca só o

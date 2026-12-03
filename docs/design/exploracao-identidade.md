@@ -120,7 +120,7 @@ O celular fica **deitado numa mesinha, com a tela para cima e em retrato**, pert
 A miniatura do YouTube passa a ser **traduzida** para o visual do app: um painel de LED com a cor de cada região da capa.
 
 - **Ícone** (Biblioteca, mixer, barrinha, editor de repertório): 16×16 LEDs quadrados, encostados, com uma trama fina por cima; borda de tinta. **Em cor** quando a música está pronta; **em cinza** enquanto separa, em rascunho ou com falha.
-- **Acender durante a separação:** o ícone cinza vai **ganhando cor pixel a pixel, espalhado** (sempre na mesma ordem para a mesma capa), na proporção do progresso da separação; o pixel recém-aceso brilha um pouco e assenta. Download e preparo do mixer não acendem pixels. Vale na Biblioteca (celular e PC), no Processando, no dock e na fila. Comparado com varredura (linha a linha) e do centro (anéis); o espalhado ganhou.
+- **Acender durante a separação:** o ícone cinza vai **ganhando cor pixel a pixel, espalhado** (sempre na mesma ordem para a mesma capa), na proporção do progresso da separação; o pixel recém-aceso brilha um pouco e assenta. ~~Download e preparo do mixer não acendem pixels.~~ Desde a #129, o download mostra um sinal cinza subindo (ver "O som é LED"). Vale na Biblioteca (celular e PC), no Processando, no dock e na fila. Comparado com varredura (linha a linha) e do centro (anéis); o espalhado ganhou.
 - **Painel grande** (na porta): 48×48 LEDs **quadrados** (60×34 em 16:9), com 1px entre eles, cor reforçada e reduzida a 7 níveis por canal; regiões pretas viram LEDs apagados.
 - **Fundo da porta:** a capa em cor, bem desfocada, com pontos grandes que crescem e deslizam.
 - Descartados no caminho: retícula preto e branco (perdia tudo), duotone de tons contínuos ("parece só uma foto"), posterizado de 4 tons (não estilizava o suficiente), cor dominante (a "por região" ganhou).
@@ -128,6 +128,20 @@ A miniatura do YouTube passa a ser **traduzida** para o visual do app: um painel
 - **Capa gerada:** desenhada no painel de LED com a **energia de cada stem ao longo da música**, nas cores dos stems. **10 estilos** (Espelhada, Equalizador, Anéis, Quadros, Espiral, Caleidoscópio, Constelação, Faixas, Diagonal, Blocos) e um **nº de 1 a 9999** que escolhe o estilo e os parâmetros (ordem dos stems, giro, espelho, largura, fase, amplitude). A mesma música com o mesmo nº dá sempre a mesma capa: o banco guarda só o nº. Antes da separação terminar, fica o ícone cinza.
 - **Trocar capa** (⋯ da música; implementado na #81, [ADR 0025](../decisions/0025-origem-da-capa-e-capa-gerada.md)): outras capas do álbum, **quadros do vídeo** (os 3 automáticos do YouTube; pequenos, mas o painel só precisa de 48×48), **gerar da música** com "Sortear de novo" e ↶ voltar ao anterior, imagem do aparelho e "Voltar para a automática". Prévia grande + o ícone como fica na lista.
 - **Para o código:** o servidor gera as grades de cor uma vez, ao baixar a música, e guarda junto da sessão (são poucos bytes); o app desenha num canvas, não em milhares de elementos. Thumbs 16:9 aparecem inteiras; as barras pretas laterais (vídeos "Topic") são cortadas automaticamente. Thumbs montadas pelo canal (capa + vinil + texto) não dão para cortar.
+
+### O som é LED (#129, [ADR 0026](../decisions/0026-o-som-e-led.md))
+
+**O som é LED, o controle é papel.** O que mostra o som ou o trabalho da máquina vira LED: a capa, a **fita** (a linha do tempo da música em LEDs) e, no PR 4, as ondas do mixer. Botões, faders e presets continuam papel e tinta. Painéis `R17-*` do Impresso.
+
+- **Tela de acompanhamento** (celular 272px, PC 480px): a capa grande 16×16 e a fita embaixo, com "0:00 · legenda · duração". Substitui o esqueleto do mixer.
+- **Fila:** a capa é um **sequenciador** de 16 passos, semeado pelo id da música, com a cor pela altura da nota; ser a próxima faz o padrão crescer. Não é um placar.
+- **Baixando:** conectando (1º LED da fita piscando), chegando (sinal cinza subindo na capa, ruído na fita), procurando a capa. Nada pula: no máximo uma linha do painel a cada 75 ms.
+- **Passagens** fila → baixando → separando trocam LED a LED, espalhados, com um brilho curto. Sem corte seco.
+- **Separando:** a capa acende; o brilho dos recém-acesos segue a energia do trecho que o Demucs está separando; cada stem gravado pinta a sua parte da fita.
+- **Falha** é um LED com defeito: pisca, racha, o painel fica sem força (LEDs mortos e presos), e o LED vermelho volta a piscar a cada 3 s. **Tentar de novo** conserta o painel. **Cancelada** não é defeito: desliga linha a linha, sem vermelho.
+- **Pronta** espera o toque em "Abrir mixer".
+- **Ícone pequeno** (pílula, fila do PC, Biblioteca): separando acende, baixando mostra o sinal, fila parado, falha cinza com um LED vermelho.
+- **Cores de hardware** (`--led-*`) iguais nos dois temas; os LEDs são decorativos e o estado vai sempre em texto.
 
 ### Telas do celular
 
@@ -186,7 +200,7 @@ Princípios: **corte seco** (curva de saída forte `cubic-bezier(.2,.8,.2,1)`; *
 | Toque | Botões com moldura **afundam 6px** (50 ms descendo, 90 ms voltando); os outros escurecem (40 ms) |
 | Preset / trecho ativo | A tinta entra da esquerda (140 ms) |
 | Lista | Cascata curta (240 ms, 35 ms entre linhas), ao abrir, paginar e filtrar |
-| Processando → mixer | Os tracejados se preenchem no mesmo lugar |
+| Processando → mixer | ~~Os tracejados se preenchem no mesmo lugar~~ Desde a #129, a tela de acompanhamento espera "Abrir mixer"; a passagem (capa → ícone, fita → onda) é do PR 4 |
 | Tocando | Uma faixa de luz leve varre o ícone de LED **só na barrinha** (2,4 s), parando no pause |
 
 Pendente na porta: tocar na capa para pular a animação (proposto, não prototipado).

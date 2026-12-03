@@ -14,13 +14,16 @@
   border: var(--stroke) solid var(--ink);
 }
 
+/* As variáveis `--preset-key-*` deixam a Mixagem em pé (R19) apertar a tecla na troca. */
 .key {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
+  flex-direction: var(--preset-key-dir, column);
+  justify-content: var(--preset-key-justify, space-between);
+  align-items: var(--preset-key-align, flex-start);
+  gap: var(--preset-key-gap, 0);
   min-width: 0;
-  padding: 10px;
+  overflow: hidden;
+  padding: var(--preset-key-pad, 10px);
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -60,7 +63,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--preset-name-lines, 2);
   line-clamp: var(--preset-name-lines, 2);
-  font-size: var(--text-body-size);
+  font-size: var(--preset-name-size, var(--text-body-size));
   font-weight: var(--text-strong-weight);
   line-height: 1.15;
   overflow-wrap: anywhere;

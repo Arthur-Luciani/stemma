@@ -96,6 +96,8 @@ describe('brilho da onda = o que se ouve (ADR 0026)', () => {
     const palette = readPalette({ getPropertyValue: () => '#808080' });
     const gains = normalizeGains({});
     expect(cellColor(null, true, gains, palette)).toBe(palette.loop);
-    expect(cellColor('bass', true, gains, palette)).toEqual(cellColor('bass', false, gains, palette));
+    expect(cellColor('bass', true, gains, palette)).toEqual(
+      cellColor('bass', false, gains, palette),
+    );
   });
 });

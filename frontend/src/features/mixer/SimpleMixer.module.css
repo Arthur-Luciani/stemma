@@ -193,6 +193,7 @@
   justify-content: space-between;
   height: 32px;
   margin: 14px var(--space-4) 0;
+  transition: margin-top var(--swap);
 }
 
 .jumps .sectionHead {
@@ -307,7 +308,7 @@
 
 .stems {
   position: absolute;
-  inset: 6px 0 10px;
+  inset: 6px 0 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -385,9 +386,18 @@
   opacity: 1;
 }
 
+/* Teclas de 64 px: quadrado de 24 e o nome numa linha, logo abaixo (como no painel). */
 [data-view='mixagem'] .keys {
   --preset-key-h: var(--key-h-mixing);
+  --preset-key-pad: 6px 10px;
+  --preset-bars-box: 24px;
   --preset-name-lines: 1;
+  --preset-name-size: 15px;
+}
+
+/* No painel, o cabeçalho dos presets encosta nas teclas (alvo de 44 px por cima do vão). */
+[data-view='mixagem'] .presets > .sectionHead {
+  margin-top: 0;
 }
 
 [data-view='mixagem'] .jumps {
@@ -442,5 +452,21 @@
 
   .transport {
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  /* Teclas de 72 px: o nome numa linha. */
+  .keys {
+    --preset-name-lines: 1;
+  }
+
+  /* Teclas de 48 px na Mixagem: o quadrado ao lado do nome, numa linha. */
+  [data-view='mixagem'] .keys {
+    --preset-key-dir: row;
+    --preset-key-align: center;
+    --preset-key-justify: flex-start;
+    --preset-key-gap: 6px;
+    --preset-key-pad: 0 6px;
+    --preset-bars-box: 18px;
+    --preset-name-size: 14px;
   }
 }

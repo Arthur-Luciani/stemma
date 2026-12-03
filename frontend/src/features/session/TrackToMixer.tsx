@@ -58,7 +58,7 @@ export function TrackToMixer({
   };
 
   return (
-    <div ref={root} className={styles.root}>
+    <div ref={root} className={styles.root} data-stage={stage}>
       {stage !== 'track' && (
         <div className={styles.mixer} data-open-mixer="mixer">
           <MixerScreen session={session} fallback={null} />

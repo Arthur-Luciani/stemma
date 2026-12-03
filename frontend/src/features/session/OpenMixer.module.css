@@ -22,13 +22,9 @@
   background: var(--bg);
 }
 
-/* O mixer monta por baixo e só aparece quando a passagem começa. */
-.mixer {
+/* Durante a passagem o mixer monta por baixo e só aparece quando ela começa (`data-run`). */
+.root[data-stage='passing']:not([data-run]) > .mixer {
   visibility: hidden;
-}
-
-.root[data-run] > .mixer {
-  visibility: visible;
 }
 
 .root[data-run] > .track {

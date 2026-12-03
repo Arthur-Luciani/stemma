@@ -110,19 +110,93 @@ export function measure(track: Element, mixer: Element, desktop: boolean): Passa
 
 const px = (n: number) => `${String(n)}px`;
 
+/**
+ * As variáveis de cada peça (`OpenMixer.module.css`): onde está (x, y, w, h) e o caminho até o
+ * pouso (dx, dy, sx, sy). Escritas por extenso para o guarda dos tokens achar cada uma.
+ */
+const PIECE_VARS = {
+  cover: [
+    '--cover-x',
+    '--cover-y',
+    '--cover-w',
+    '--cover-h',
+    '--cover-dx',
+    '--cover-dy',
+    '--cover-sx',
+    '--cover-sy',
+  ],
+  tape: [
+    '--tape-x',
+    '--tape-y',
+    '--tape-w',
+    '--tape-h',
+    '--tape-dx',
+    '--tape-dy',
+    '--tape-sx',
+    '--tape-sy',
+  ],
+  'lane-vocals': [
+    '--lane-vocals-x',
+    '--lane-vocals-y',
+    '--lane-vocals-w',
+    '--lane-vocals-h',
+    '--lane-vocals-dx',
+    '--lane-vocals-dy',
+    '--lane-vocals-sx',
+    '--lane-vocals-sy',
+  ],
+  'lane-drums': [
+    '--lane-drums-x',
+    '--lane-drums-y',
+    '--lane-drums-w',
+    '--lane-drums-h',
+    '--lane-drums-dx',
+    '--lane-drums-dy',
+    '--lane-drums-sx',
+    '--lane-drums-sy',
+  ],
+  'lane-bass': [
+    '--lane-bass-x',
+    '--lane-bass-y',
+    '--lane-bass-w',
+    '--lane-bass-h',
+    '--lane-bass-dx',
+    '--lane-bass-dy',
+    '--lane-bass-sx',
+    '--lane-bass-sy',
+  ],
+  'lane-other': [
+    '--lane-other-x',
+    '--lane-other-y',
+    '--lane-other-w',
+    '--lane-other-h',
+    '--lane-other-dx',
+    '--lane-other-dy',
+    '--lane-other-sx',
+    '--lane-other-sy',
+  ],
+} as const;
+
+type Piece = keyof typeof PIECE_VARS;
+
 /** As variáveis que a camada lê: onde cada peça está e para onde vai. */
 export function passageVars(rects: PassageRects): Record<string, string> {
   const vars: Record<string, string> = {};
-  const place = (name: string, rect: Rect, to: Rect) => {
+  const place = (piece: Piece, rect: Rect, to: Rect) => {
     const move = moveTo(rect, to);
-    vars[`--${name}-x`] = px(rect.left);
-    vars[`--${name}-y`] = px(rect.top);
-    vars[`--${name}-w`] = px(rect.width);
-    vars[`--${name}-h`] = px(rect.height);
-    vars[`--${name}-dx`] = px(move.dx);
-    vars[`--${name}-dy`] = px(move.dy);
-    vars[`--${name}-sx`] = String(move.sx);
-    vars[`--${name}-sy`] = String(move.sy);
+    const values = [
+      px(rect.left),
+      px(rect.top),
+      px(rect.width),
+      px(rect.height),
+      px(move.dx),
+      px(move.dy),
+      String(move.sx),
+      String(move.sy),
+    ];
+    PIECE_VARS[piece].forEach((name, i) => {
+      vars[name] = values[i] ?? '';
+    });
   };
   place('cover', rects.cover[0], rects.cover[1]);
   place('tape', rects.tape, rects.wave ?? rects.tape);

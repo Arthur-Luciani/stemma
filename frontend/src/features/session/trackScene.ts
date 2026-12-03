@@ -654,7 +654,7 @@ export class TrackScene {
  * e as duas têm que ter o mesmo desenho (sem a energia, a altura é a soma dos stems).
  */
 export function shapeFor(
-  data: Pick<SceneData, 'energy' | 'stems'> & { phase?: SceneData['phase'] } | null,
+  data: (Pick<SceneData, 'energy' | 'stems'> & { phase?: SceneData['phase'] }) | null,
   cols: number,
   rows: number,
 ): WaveCell[][] | null {

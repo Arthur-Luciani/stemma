@@ -312,35 +312,35 @@ export function SimpleMixer({
       <div className={styles.presets} data-passage="rise-1">
         <div className={styles.sectionHead}>
           <div className={styles.labelRow}>
-          <h2 className={styles.label}>{strings.mixer.simple.presets}</h2>
-          {tagText && (
-            <span className={styles.aside} role="status">
-              {tagText}
-            </span>
-          )}
+            <h2 className={styles.label}>{strings.mixer.simple.presets}</h2>
+            {tagText && (
+              <span className={styles.aside} role="status">
+                {tagText}
+              </span>
+            )}
+          </div>
+          <span className={styles.links}>
+            <button
+              type="button"
+              className={styles.link}
+              onClick={onOpenMixing}
+              aria-hidden={mixing || undefined}
+              {...inertProps(mixing)}
+            >
+              {strings.mixer.simple.mixing}
+            </button>
+            <button
+              type="button"
+              className={styles.link}
+              aria-haspopup="dialog"
+              onClick={all.open}
+              aria-hidden={!mixing || undefined}
+              {...inertProps(!mixing)}
+            >
+              {strings.mixer.mixing.all(presets.length)}
+            </button>
+          </span>
         </div>
-        <span className={styles.links}>
-          <button
-            type="button"
-            className={styles.link}
-            onClick={onOpenMixing}
-            aria-hidden={mixing || undefined}
-            {...inertProps(mixing)}
-          >
-            {strings.mixer.simple.mixing}
-          </button>
-          <button
-            type="button"
-            className={styles.link}
-            aria-haspopup="dialog"
-            onClick={all.open}
-            aria-hidden={!mixing || undefined}
-            {...inertProps(!mixing)}
-          >
-            {strings.mixer.mixing.all(presets.length)}
-          </button>
-        </span>
-      </div>
         <PresetKeys
           className={cx(styles.block, styles.keys)}
           keys={keys}

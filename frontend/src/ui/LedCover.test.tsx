@@ -4,7 +4,8 @@ import { coverProps } from '../lib/session';
 import { setReducedMotion } from '../test/media';
 import { solidCover } from '../test/fixtures';
 import { LedCover, LIGHT_UP_MS } from './LedCover';
-import { ledColor } from './ledGrid';
+import type { Session } from '../api/types';
+import { LED_OFF, LED_RED, ledColor } from './ledGrid';
 
 const COVER = solidCover(200, 30, 40);
 const COLOR = `rgb(${ledColor(200, 30, 40).map(Math.round).join(',')})`;
@@ -129,11 +130,69 @@ describe('LedCover', () => {
   });
 });
 
-describe('coverProps', () => {
+describe('coverProps (o ícone pequeno, ADR 0021/0026)', () => {
+  const none = { lit: null, signal: null, defect: false };
+  const props = (state: Session['state'], progress = 40, error_code: string | null = null) =>
+    coverProps({ state, progress, error_code });
+
   it('cor só quando pronta; acende só separando', () => {
-    expect(coverProps({ state: 'ready', progress: 100 })).toEqual({ mode: 'color', lit: null });
-    expect(coverProps({ state: 'separating', progress: 62 })).toEqual({ mode: 'gray', lit: 0.62 });
-    for (const state of ['draft', 'queued', 'downloading', 'failed'] as const)
-      expect(coverProps({ state, progress: 40 })).toEqual({ mode: 'gray', lit: null });
+    expect(props('ready', 100)).toEqual({ ...none, mode: 'color' });
+    expect(props('separating', 62)).toEqual({ ...none, mode: 'gray', lit: 0.62 });
+  });
+
+  it('baixando: o sinal subindo com o progresso', () => {
+    expect(props('downloading', 55)).toEqual({ ...none, mode: 'gray', signal: 0.55 });
+  });
+
+  it('fila e rascunho: parados, sem sequenciador', () => {
+    for (const state of ['draft', 'queued'] as const)
+      expect(props(state)).toEqual({ ...none, mode: 'gray' });
+  });
+
+  it('falhou: cinza com o LED vermelho; cancelada: sem vermelho', () => {
+    expect(props('failed', 40, 'gpu_oom')).toEqual({ ...none, mode: 'gray', defect: true });
+    expect(props('failed', 0, 'cancelled')).toEqual({ ...none, mode: 'gray' });
+  });
+});
+
+describe('LedCover: o ícone pequeno', () => {
+  it('baixando: as linhas de baixo com o sinal, o resto apagado', () => {
+    const cells = new Map<number, string>();
+    const context = {
+      fillStyle: '',
+      fillRect(x: number, y: number) {
+        cells.set(y * 16 + x, this.fillStyle);
+      },
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () => context as unknown as CanvasRenderingContext2D,
+    );
+    setReducedMotion(true);
+    const { container } = render(<LedCover cover={null} size={44} mode="gray" signal={0.25} />);
+    expect(container.querySelector('[data-signal]')).toHaveAttribute('data-signal', '4');
+    const off = `rgb(${LED_OFF.join(',')})`;
+    expect(cells.get(15 * 16)).not.toBe(off);
+    expect(cells.get(12 * 16)).not.toBe(off);
+    expect(cells.get(11 * 16)).toBe(off);
+    setReducedMotion(false);
+  });
+
+  it('falhou: um LED vermelho, sem animação', () => {
+    const cells = new Map<number, string>();
+    const context = {
+      fillStyle: '',
+      fillRect(x: number, y: number) {
+        cells.set(y * 16 + x, this.fillStyle);
+      },
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () => context as unknown as CanvasRenderingContext2D,
+    );
+    const raf = vi.fn();
+    vi.stubGlobal('requestAnimationFrame', raf);
+    render(<LedCover cover={COVER} size={44} mode="gray" defect />);
+    const red = `rgb(${LED_RED.join(',')})`;
+    expect([...cells.values()].filter((c) => c === red)).toHaveLength(1);
+    expect(raf).not.toHaveBeenCalled();
   });
 });

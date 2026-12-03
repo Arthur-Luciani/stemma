@@ -75,6 +75,14 @@ O som é LED, o controle é papel. As cores do LED são "hardware", **iguais nos
 | `--led-lit` | `#ece2cc` | LED neutro (parte da coluna ainda sem stem gravado) |
 | `--led-white` | `#fffaee` | alvo do clareamento acima de 100% |
 | `--led-vocals` · `--led-drums` · `--led-bass` · `--led-other` | `#6cb8f0` · `#e07a4f` · `#3fb896` · `#c98bd0` | cada stem aceso, igual ao `--stem-*` do tema escuro |
+| `--led-dim` | `#545048` | fita: o trecho ainda não separado |
+| `--led-red` | `#ec3a2e` | o LED com defeito (falha) no painel, na fita e no ícone pequeno |
+| `--led-dead` · `--led-crack` | `#0e0d0b` · `#781e18` | LED morto e a borda da rachadura (falha) |
+| `--led-stuck-a` · `--led-stuck-b` | `#d228be` · `#28d26e` | LEDs presos (magenta e verde) no painel sem força |
+| `--led-seq-step` | `#2e5cb8` | a coluna do passo do sequenciador (fila) |
+| `--led-grid-strong` | tinta a 55% | a trama de 2px da capa grande (272/480 px) |
+
+**O som é LED, o controle é papel.** Tudo o que mostra o som ou o trabalho da máquina (capa, fita, ondas, sequenciador, sinal do download) é LED sobre `--led-back`; tudo o que se toca (botões, faders, presets) continua papel e tinta. O estado também vai **em texto** ao lado: os LEDs são decorativos (`aria-hidden`).
 
 ### Presets ([ADR 0023](../decisions/0023-presets-na-mixagem-e-solo.md))
 
@@ -107,7 +115,7 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
 | `--dur-dim` | 40 ms | escurecer no toque (`--press-shade`, tinta a 16%) |
 | `--dur-press-in` / `--dur-press-out` | 50 / 90 ms | botão com moldura afunda 6px sobre ela |
 | `--dur-fade` | 120 ms | o que sobra com "reduzir movimento" |
-| `--dur-fill` | 140 ms | a tinta entra da esquerda no preset/trecho ativo; os tracejados se preenchem na virada |
+| `--dur-fill` | 140 ms | a tinta entra da esquerda no preset/trecho ativo |
 | `--dur-sheet-in` / `--dur-sheet-out` | 200 / 160 ms | gavetas (deitado, pela direita), véu, diálogos e o Adicionar do PC |
 | `--dur-cascade` / `--cascade-step` | 240 / 35 ms | cascata das listas (até 8 linhas) ao abrir, paginar e filtrar |
 | `--dur-bar-in` / `--dur-bar-out` | 240 / 180 ms | barrinha entrando (música nova) e saindo (✕) |
@@ -144,6 +152,8 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
 | BottomSheet | fundo `--bg`, borda de topo 3px, alça 44×5 em tinta; ações em linhas com divisória |
 | Menu | papel + borda 3px, itens de 44px, divisória de tinta; destrutivo em `--bad-text` |
 | LedWave (#129) | fita e ondas em LED num `<canvas>` (`src/ui/`, fórmulas em `waveGrid.ts`): LED quadrado de 6px com 1px de vão e margem de 4px sobre `--led-back`; `stack` (voz, bateria, baixo e outros empilhados na proporção de cada peak) ou `lane` (um stem). O brilho por stem (0 fantasma, 1 normal, > 1 clareia, ~150ms) só muda a cor, nunca a forma; o loop clareia o fundo das colunas. Sem peaks, fita sem forma. O cursor fica fora, em quem usa |
+| LedFrame (#129) | a moldura do painel 16×16 (contorno de tinta, `--led-back`, canvas ampliado sem suavizar e a trama), usada pelo `LedCover` e pela capa grande do acompanhamento; `large` = trama de 2px em `--led-grid-strong` |
+| TrackPanel · TrackTape (#129) | a capa grande e a fita da tela de acompanhamento (`features/session/`), desenhadas por uma cena fora do React (`trackScene.ts`, fórmulas em `ui/panelFrames.ts` e `ui/tapeFrames.ts`); a % suavizada é escrita pela cena, o estado em texto vai em `role="status"` |
 | Skeleton, EmptyState, ErrorState | esqueleto em `--faint`; vazio com borda tracejada e as 4 barras apagadas |
 
 ## Telas
@@ -158,22 +168,23 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
   - **4 faixas** com cabeçalho de 240px: o quadrado do stem (18, borda e retícula), nome 17/800, **M** e **S** de 44px (M ativo em tinta cheia, S em âmbar), Vol (fader + %) e Pan (slider + valor); faixa muda ou calada pelo solo com hachura e o nome apagado; a onda na cor do stem (tocado cheio, resto apagado). A faixa do loop e o cursor (com a alça laranja em cima) atravessam as faixas; arrastar move só o cursor;
   - **coluna Trechos** de 340px à direita (#73, [ADR 0022](../decisions/0022-trechos-e-loop.md)) ou o painel Presets (#76, [ADR 0023](../decisions/0023-presets-na-mixagem-e-solo.md));
   - **rodapé** com os atalhos: Espaço tocar · ← → 5 s · 1–4 mutar · ⇧1–4 solo · **P** próximo preset (Original → 1 → 2 → Original; do Personalizado, a 1ª) · **T** próximo trecho (o loop passa para o seguinte ao ativo; sem ativo, o 1º depois do cursor; no fim, volta ao 1º) · A / B marcar no cursor · **L** loop (desliga; sem loop, liga o trecho sob o cursor sem pular, senão o último usado). Nada dispara em campo de texto nem com um diálogo aberto.
-- **Música processando ou com falha** (#116): o **esqueleto do mixer do PC**, no mesmo lugar: o cabeçalho com as 3 teclas tracejadas ("ficam prontos quando terminar"; vazias na falha); no transporte com moldura, a % grande (ou "2º na fila"), "falta ~X", a barra e **Cancelar separação**; as 3 etapas acima das 4 faixas tracejadas; a coluna Trechos tracejada com o link do vídeo de origem. Na falha, moldura vermelha, "Falhou", o motivo em `--bad-soft` e **Tentar de novo** no transporte, e **Escolher outro vídeo** (#82) e **Descartar** na coluna. Pronta, enquanto o mix carrega, fica em 100% com "Preparando o mixer…" e vira o mixer no lugar, sem tocar sozinho.
+- **Música processando ou com falha** (#129, painel `R17-Acompanhar-PC`): a **tela de acompanhamento do PC**. Cabeçalho com **‹ Biblioteca**; à esquerda a capa grande em LED (480px; 400 em janelas baixas); à direita o título 38/900 itálico + lápis, "artista · ST-### · duração · Ver no YouTube", o estado (palavra + % de 56px + detalhe), a fita (12 linhas de LEDs de 7px) com "0:00 · legenda · duração", o cartão "Separando agora" (na fila) ou o motivo (na falha) e as ações em linha: "Pode sair…" + **Cancelar**; **Abrir mixer** (pronta); **Tentar de novo**, **Escolher outro vídeo** e **Descartar** (falha e cancelada). ~~O esqueleto do mixer do PC (#116).~~
 - **Adicionar** (`/add`, #115, painel "Adicionar · PC"): um **painel de 1120×772** com borda de 3px e moldura, sobre a Biblioteca escurecida (a de onde se veio, com o mesmo filtro, sempre na 1ª página e inerte). Cabeçalho de 68px: "Adicionar" 30/900 itálico, a dica "↑↓ escolhe · Enter separa" e **Esc ✕**. Esquerda (600px, divisória de 3px): busca de 48px com o foco ao abrir, "N resultados do YouTube" e a lista (thumb 144×81 com a duração, título e canal; o escolhido em papel com a tarja de tinta de 6px à esquerda). O 1º resultado de toda busca já vem escolhido. Direita: a thumb grande (352×198) com a duração, o título do vídeo, "Confirme artista e título" (22/900 itálico, divisória de 3px em cima), Artista com o chip "Artista · já usado em N sessões" (ponto verde) ou "Artista novo na biblioteca" (tracejado), Título, e embaixo a previsão da fila e **Separar** com moldura e o selo "Enter". Teclado: ↑↓ trocam o escolhido (fora dos campos; num resultado com foco, partem dele), Enter separa (num resultado com foco que não é o escolhido, escolhe ele primeiro); Esc, ✕, o véu e o back fecham. O modo troca (#82) usa o mesmo painel.
 - **Biblioteca** (#114, painel "Biblioteca · PC"): **barra lateral** de 280px (borda direita 3px, até o pé da tela) com "Todas as músicas · N" em tinta cheia e a **barrinha no pé** (24 à esquerda, 20 do pé, 240 de largura); os Repertórios (#77) entram entre os dois. No conteúdo (padding 20/32): "Biblioteca" 38/900 itálico + "N sessões"; busca de 48px (`/` foca) e a ordenação ao lado; pílulas de estado de 40px **todas com a contagem** (`Todas · 18`, ativa em tinta); tabela capa 44 · Música (título 16/800 itálico, artista 13 embaixo) · Código · Estado · Duração · Criada · ação principal (Abrir mixer em tinta cheia; Acompanhar / Continuar / Tentar de novo em papel) + ⋯; cabeçalho de 36px com borda de 3px, linhas de 60px com divisória de 2px. A música que toca na barrinha aparece como **Tocando** (marca laranja). **8 por página** com a paginação centralizada (‹ 1 2 3 ›, teclas de 44px, atual em tinta, e "1–8 de N"); a página fica na URL (`?p=`), volta a 1 ao mudar busca, filtro ou ordenação, e uma página além do fim cai para a última.
 - **Dock de processamento** (#114): recolhido com 340×56 (capa 36, "Separando 62% · falta ~40s", "Artista — Título · N na fila", seta de 44 e barra de 4px na base). A seta abre a **fila** no mesmo canto (400px): cabeçalho "Fila · N" de 52px; a música atual com capa 44, Cancelar, as 3 etapas em lista (marca quadrada: feita em verde, atual pela metade, pendente vazia) e a barra; as próximas com "1º" e **Remover**; a falha com o motivo em vermelho, **Tentar de novo**, **Escolher outro vídeo** e ✕ (descartar); a pronta recente com Abrir mixer; e "Ver em andamento na lista" (`/?f=active`, recolhe a fila).
 
 ### Celular (390×844)
 - **Tela da música (#92)**, `/sessions/:id`, painel "Telas · Impresso" (`Música processando`, `Música que falhou`): uma tela só por música, em tela cheia.
-  - **Processando:** o esqueleto do mixer A.
-    - Visor com moldura: % 64/900 itálico + "falta ~X" (na fila, "Nº na fila" 40px + "começa em ~X"), a barra de 52px com retícula e as 3 etapas.
-    - "Presets" + "ficam prontos quando terminar" e as 3 teclas do Na Mixagem tracejadas, com nome e mini-barras apagadas e sem ação.
-    - "Ir para" tracejado.
-    - Embaixo, a dica da pílula (com "Depois desta: …" quando há fila) e **Cancelar separação** (80px, borda `--bad`).
-  - **Falhou:** moldura vermelha, "Falhou" 64px em `--bad-text`, o motivo numa caixa `--bad-soft` (`role=alert`), as etapas com a que falhou em vermelho e "!", e 3 lugares tracejados vazios. Embaixo, **Tentar de novo** (72px, com moldura) e, lado a lado (56px), **Escolher outro vídeo** (papel com borda) e **Descartar** (borda `--bad`).
+  - **Acompanhamento** (#129, [ADR 0026](../decisions/0026-o-som-e-led.md), painel `R17-Acompanhar`): ‹ e ⋯ no topo; a **capa grande em LED** (272px) com o título e "artista · ST-### · duração" centralizados; o estado em texto (palavra da etapa + % suavizada + detalhe, `role="status"`); a **fita** (9 linhas de LEDs de 6px) com "0:00 · legenda · duração"; embaixo a dica (com "Depois desta: …" quando há fila) e **Cancelar** (borda `--bad`). ~~O esqueleto do mixer A (#92).~~
+    - **Fila:** a capa é um sequenciador de 16 passos (o padrão vem do id da música; a próxima ganha a linha de baixo), "Nª na fila" + "começa em ~X", a fita apagada e o cartão "Separando agora" com a música da vez.
+    - **Baixando:** conectando (o 1º LED da fita pisca), chegando (o sinal cinza sobe na capa, linha a linha, e a fita chega como ruído) e procurando a capa. A % nunca pula: anda no máximo 1/16 a cada 75 ms.
+    - **Separando:** a capa acende espalhada; o brilho dos recém-acesos segue a energia da música na posição do progresso; a fita mostra a forma, separada × não separada (`--led-dim`), e cada stem gravado pinta a sua parte ("Voz, Bateria gravados · gravando baixo").
+    - **Pronta:** "Pronta" + **Abrir mixer**; não vira o mixer sozinha.
+  - **Falhou:** o painel dá defeito (um LED vermelho pisca, a rachadura abre, o painel fica sem força e o LED volta a piscar a cada 3 s); "Falhou" em `--bad-text`, onde parou ("O download parou em 55%." / "Parou em 2:01, separando."), o motivo numa caixa `--bad-soft` (`role=alert`) e o LED vermelho na fita. Embaixo, **Tentar de novo** (o painel se conserta) e, lado a lado, **Escolher outro vídeo** e **Descartar**.
+  - **Cancelada:** não é defeito: o painel desliga linha a linha, a fita drena e apaga, sem vermelho; as mesmas 3 ações.
   - **Escolher outro vídeo (#82):** abre o Adicionar em `/add?q=<artista título>&troca=<id>`, com a faixa "Trocando o vídeo de …" (borda `--bad`, ✕ = "Adicionar como música nova") acima da busca. A confirmação vem com o artista e o título da música e o botão **Trocar e separar**; depois volta para a tela da música, que vira o processando no lugar.
   - **O ⋯** só tem "Editar artista e título".
-  - **Ao ficar pronta,** vira o mixer A no lugar. Enquanto o mix carrega, o esqueleto fica em 100%, com "Preparando o mixer…" tracejado no lugar do transporte.
+  - **Pronta aberta direto** (sem ter acompanhado): o mixer, com um cabeçalho mínimo (‹, ícone, título e "Abrindo o mixer…") enquanto o mix carrega. A passagem animada da pronta para o mixer é do PR 4 da #129.
   - **O rascunho** continua com o formulário de identidade e Separar.
 - **Navegação** ([ADR 0020](../decisions/0020-navegacao-biblioteca-inicial.md)): sem bottom nav. A Biblioteca (`/`) é a tela inicial. No pé fica a **barrinha** de reprodução (quando há música) e, só na Biblioteca, o **Adicionar** (tinta cheia, moldura, 56px) à direita, que sobe acima dela; sem música ele desce para o pé. O **processamento** é um ícone no cabeçalho da Biblioteca, ao lado do ⓘ (#124). O mixer é tela cheia, sem o pé.
 - **Sobre o Stemma (#83)**, `/sobre`, painel "Telas · Impresso" (`Sobre o Stemma`): tela cheia, com ‹ e o título 28/900 itálico sobre uma borda de 3px. Entra pelo chip "vX disponível" (ponto `--offset`, só texto) e pelo ⓘ do cabeçalho da Biblioteca.
@@ -261,7 +272,7 @@ Feitos na F3 (frontend fora do mixer), de propósito:
 
 - **Sem "Vai entrar como ST-046"** no card de identidade do desktop. A API só gera o código no `POST /api/sessions`, e não há como prevê-lo antes. O card mostra só a previsão de fila, como o M3 do celular já fazia. O código aparece no toast "ST-046 entrou na fila".
 - **Previsão de fila** é "N jobs na frente · começa em ~X" (X = maior ETA entre os jobs ativos) ou "Fila livre · começa agora", e não "pronto em ~2 min". O backend não estima a duração de um job que ainda não existe.
-- ~~**`/sessions/:id` (detalhe/acompanhar)** não tem tela no design. É uma página simples feita com peças existentes.~~ Desde a #92, é a tela da música no esqueleto do mixer (ver "Telas").
+- ~~**`/sessions/:id` (detalhe/acompanhar)** não tem tela no design. É uma página simples feita com peças existentes.~~ ~~Desde a #92, é a tela da música no esqueleto do mixer.~~ Desde a #129, a tela de acompanhamento em LED (ver "Telas").
 - **"Duplicar"** saiu do menu ⋯ e do sheet de ações (decisão da F1).
 - **Filtros no celular**: a pílula visível tem 36px, como no M5, mas o alvo de toque é de 44px.
 - **Ordenação no celular**: o M5 não mostra ordenação. Ela aparece como um menu "Mais recentes ▾" abaixo dos filtros.
@@ -430,7 +441,7 @@ Feitos na #92 (tela da música e mixer numa só, [ADR 0020](../decisions/0020-na
 - **Presets tracejados com o Na Mixagem de verdade** (os presets são globais, então os nomes já se sabem). Na falha, os 3 lugares ficam vazios, como no painel.
 - **Na fila**, que o painel não mostra: "Nº na fila" (40px) + "começa em ~X" no lugar da %, com a barra vazia e as 3 etapas tracejadas.
 - **Ao ficar pronta**, a tela vira o mixer ~~sem animação (os tracejados se preenchendo são da #68)~~ depois de os tracejados se preencherem no lugar (#68). O mixer espera o play.
-- **Preparando o mixer…**: entre a virada e o mix carregar, o esqueleto fica em 100% com as etapas feitas.
+- ~~**Preparando o mixer…**: entre a virada e o mix carregar, o esqueleto fica em 100% com as etapas feitas.~~ Desde a #129, a tela de acompanhamento espera "Abrir mixer".
 - **Barrinha** na tela de outra música (processando, falhou, rascunho): ela continua no pé, e a tela encolhe para não cobrir o Cancelar.
 - ~~**PC**: o cartão da #69 continua como esqueleto até a #85 e vira o mixer do PC no lugar.~~ Desde a #116, o esqueleto do mixer do PC.
 - ~~**Deitado**: o esqueleto em pé numa coluna de até 420px, centralizada e rolando, até a #84.~~ Desde a #84, a coluna em pé da casca (390px).
@@ -499,6 +510,15 @@ Feitos na #116 (mixer do PC, sub-issue da #85), de propósito:
 - **O popover "Todos"** leva o foco para dentro ao abrir, e os atalhos do mixer não disparam com ele aberto.
 - **Esqueleto do PC** desenhado aqui (o painel não tem): a estrutura do mixer, com a % e Cancelar no transporte e as ações da falha na coluna Trechos, junto do link do vídeo de origem.
 
+Feitos na #129 (PR 3, tela de acompanhamento em LED, [ADR 0026](../decisions/0026-o-som-e-led.md)), de propósito:
+
+- **Pronta vista ao vivo** espera "Abrir mixer"; o toque troca para o mixer no lugar, ainda sem a passagem (capa → ícone, fita → onda), que é do PR 4.
+- **Pronta aberta direto** vai para o mixer, com um cabeçalho mínimo enquanto o mix carrega (o painel não desenha esse caso); o ícone dele é o `DoorTarget`, para a porta continuar pousando.
+- **Ícone pequeno** (pílula, fila do PC, Biblioteca): separando acende, baixando mostra o sinal subindo (sem relógio: muda só quando a % muda), fila parado, falha cinza com um LED vermelho (o 1º da ordem de acender daquela capa), cancelada cinza sem vermelho.
+- **Fita depois da falha**: o áudio baixado é apagado ao terminar o job (também na falha e na cancelada), então a fita só tem a forma se a tela já tinha os peaks de origem; aberta depois, mostra o trecho até onde parou sem forma.
+- **Celular deitado** (#136, ainda sem desenho): a mesma tela em pé, na coluna da casca.
+- **Reduzir movimento**: sequenciador parado, passagens e conserto viram fade de 120 ms, falha e cancelada direto no estado final. Com a aba escondida, o relógio para e volta no estado atual, sem replay.
+
 Feitos na #68 (movimento, [ADR 0024](../decisions/0024-movimento.md)), de propósito:
 
 - **Fundo da porta** com o próprio painel em LED desfocado, e não a thumb do YouTube: funciona sem rede e já está no app.
@@ -509,7 +529,7 @@ Feitos na #68 (movimento, [ADR 0024](../decisions/0024-movimento.md)), de propó
 - **Adicionar no PC**: o painel sobre a Biblioteca só aparece e some (tempo das gavetas); o painel do design só anima o do celular.
 - **Chip de estado sem transição de cor** (estava na issue antiga): o acender da capa já mostra o progresso.
 - **Escurecer no toque** com tinta a 16% por cima; nos botões de tinta cheia, pelo brilho (a tinta sobre tinta não aparece).
-- **Virada do processando**: o esqueleto fica à vista o tempo da tinta (~300 ms) antes de o mixer assumir, para os tracejados se preencherem à vista.
+- ~~**Virada do processando**: o esqueleto fica à vista o tempo da tinta (~300 ms) antes de o mixer assumir, para os tracejados se preencherem à vista.~~ Saiu com o esqueleto na #129.
 
 Feitos na #81 (capa do álbum, capa gerada e Trocar capa, [ADR 0025](../decisions/0025-origem-da-capa-e-capa-gerada.md)), de propósito:
 

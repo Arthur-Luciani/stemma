@@ -1,9 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { isApiError } from '../../api/client';
 import {
   deleteSession,
+  getPeaks,
   getSession,
+  getSourcePeaks,
   patchSession,
   processSession,
   replaceSessionSource,
@@ -12,6 +15,8 @@ import {
 import type { Job, Session, SessionPatch, SessionSourceReplace } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
+import { STEMS } from '../../audio/stems';
+import type { StemPeaksMap } from '../../ui/waveGrid';
 
 export function useSession(id: string, enabled = true) {
   return useQuery({
@@ -109,4 +114,48 @@ export function useDeleteSession() {
     },
     onError,
   });
+}
+
+/**
+ * Peaks do áudio baixado (ADR 0026): a forma da fita na espera. Só existem do download até o fim
+ * do processamento; ficam no cache depois (a fita da falha mostra onde parou). `null` = 404.
+ */
+export function useSourcePeaks(sessionId: string, enabled: boolean): readonly number[] | null {
+  const { data } = useQuery({
+    queryKey: queryKeys.sourcePeaks(sessionId),
+    queryFn: ({ signal }) => getSourcePeaks(sessionId, signal),
+    enabled,
+    retry: false,
+    // Some no download e chega uma vez: pedido de novo só se ainda não veio.
+    staleTime: (query) => (query.state.data ? Infinity : 0),
+  });
+  return data?.peaks ?? null;
+}
+
+/**
+ * Peaks dos stems já gravados (`stems_done`, na ordem de `STEMS`): cada um pinta a sua parte da
+ * fita. As referências são as do TanStack, estáveis entre renders.
+ */
+export function useDoneStemPeaks(sessionId: string, stemsDone: number): StemPeaksMap | null {
+  const stems = STEMS.slice(0, Math.max(0, Math.min(STEMS.length, stemsDone)));
+  const results = useQueries({
+    queries: STEMS.map((stem, i) => ({
+      queryKey: queryKeys.peaks(sessionId, stem),
+      queryFn: ({ signal }: { signal: AbortSignal }) => getPeaks(sessionId, stem, signal),
+      enabled: i < stems.length,
+      staleTime: Infinity,
+      retry: false,
+    })),
+  });
+  const [vocals, drums, bass, other] = results.map((result, i) =>
+    i < stems.length ? result.data?.peaks : undefined,
+  );
+  return useMemo(() => {
+    const out: StemPeaksMap = {};
+    if (vocals) out.vocals = vocals;
+    if (drums) out.drums = drums;
+    if (bass) out.bass = bass;
+    if (other) out.other = other;
+    return Object.keys(out).length > 0 ? out : null;
+  }, [vocals, drums, bass, other]);
 }

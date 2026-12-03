@@ -47,14 +47,23 @@ export function queuePositions(jobs: readonly Job[] | undefined): Map<string, nu
 }
 
 /**
- * Como a capa em LED aparece para o estado da sessão (ADR 0021): em cor quando pronta; em
- * cinza no resto. Só a separação acende LEDs, na proporção do progresso dela.
+ * Como a capa em LED aparece para o estado da sessão (ADR 0021, revista pela 0026 para o ícone
+ * pequeno fora da tela de acompanhamento): em cor quando pronta; em cinza no resto. A separação
+ * acende os LEDs na proporção do progresso; o download mostra o sinal subindo; a fila fica parada;
+ * a falha fica cinza com um LED vermelho (a cancelada, não: ela não é defeito).
  */
-export function coverProps(session: Pick<Session, 'state' | 'progress'>): {
+export function coverProps(session: Pick<Session, 'state' | 'progress' | 'error_code'>): {
   mode: 'color' | 'gray';
   lit: number | null;
+  signal: number | null;
+  defect: boolean;
 } {
-  if (session.state === 'ready') return { mode: 'color', lit: null };
-  if (session.state === 'separating') return { mode: 'gray', lit: session.progress / 100 };
-  return { mode: 'gray', lit: null };
+  const none = { lit: null, signal: null, defect: false };
+  if (session.state === 'ready') return { ...none, mode: 'color' };
+  if (session.state === 'separating') return { ...none, mode: 'gray', lit: session.progress / 100 };
+  if (session.state === 'downloading')
+    return { ...none, mode: 'gray', signal: session.progress / 100 };
+  if (session.state === 'failed')
+    return { ...none, mode: 'gray', defect: session.error_code !== 'cancelled' };
+  return { ...none, mode: 'gray' };
 }

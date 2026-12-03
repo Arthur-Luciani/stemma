@@ -7,7 +7,7 @@
   view-transition-name: player-cover;
 }
 
-/* Onde a porta pousa: o ícone do cabeçalho do mixer (ou do esqueleto), nunca o da barrinha.
+/* Onde a porta pousa: o ícone do cabeçalho do mixer (ou do cabeçalho mínimo enquanto ele carrega), nunca o da barrinha.
    Fica escondido enquanto a porta está aberta: senão aparece por baixo antes de o painel chegar,
    e no fim quem está nele é o ícone da porta, igual a ele. */
 .landing {

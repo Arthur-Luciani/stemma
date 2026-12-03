@@ -1,0 +1,125 @@
+/* Tela de acompanhamento no PC (R17-Acompanhar-PC, ADR 0026): a capa grande à esquerda e o
+   estado à direita, sem rolar a partir de 1366×768. */
+.screen {
+  --track-big: 56px;
+  --track-detail: 17px;
+  --track-legend: 13px;
+
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-height));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: var(--space-4) var(--space-6) 0;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  gap: 56px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-7);
+  box-sizing: border-box;
+}
+
+.panel {
+  --led-size: 480px;
+
+  align-self: flex-start;
+}
+
+.side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 108%;
+  color: var(--ink);
+}
+
+.meta {
+  margin: var(--space-1) 0 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.source {
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.status {
+  margin-top: var(--space-7);
+}
+
+.tape {
+  margin-top: 28px;
+}
+
+.card {
+  max-width: 460px;
+  margin-top: var(--space-5);
+}
+
+.spacer {
+  flex: 1;
+  min-height: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hint {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.open {
+  padding-inline: 36px;
+}
+
+/* PC mais baixo (notebook): a capa encolhe para caber sem rolar. */
+@media (max-height: 820px) {
+  .panel {
+    --led-size: 400px;
+  }
+
+  .status {
+    margin-top: var(--space-5);
+  }
+}

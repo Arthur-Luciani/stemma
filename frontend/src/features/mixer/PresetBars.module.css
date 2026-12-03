@@ -39,14 +39,3 @@
   height: 2px;
   background: var(--muted);
 }
-
-/* Apagada (esqueleto da música processando): sem as cores dos stems, borda tracejada. */
-.muted {
-  border-style: dashed;
-  border-color: var(--faint-line);
-  background: transparent;
-}
-
-.muted .bar {
-  background: var(--faint-line);
-}

@@ -51,3 +51,14 @@
 .other {
   fill: var(--stem-other);
 }
+
+/* A capa grande do acompanhamento (ADR 0026, 272/480 px): contorno e trama mais grossos. */
+.large {
+  outline-width: var(--stroke);
+}
+
+.large:not(.logo)::after {
+  background-image:
+    linear-gradient(to right, var(--led-grid-strong) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--led-grid-strong) 2px, transparent 2px);
+}

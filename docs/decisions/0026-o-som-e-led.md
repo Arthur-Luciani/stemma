@@ -72,6 +72,17 @@ O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é 
 - **Brilho:** ≤ 0,02 é o fantasma (14% da cor sobre o LED apagado), até 1 vai de 30% a 100% da cor, acima clareia até metade do caminho para o branco. A transição de 150 ms é um `requestAnimationFrame` fora do React e vira troca direta com "reduzir movimento".
 - **Cores:** tokens `--led-*` de hardware em `:root`, iguais nos dois temas (os `--stem-*` do claro são outros); o canvas os lê com `getComputedStyle`.
 
+### Acompanhamento (PR 3 da #129)
+- **O React decide o estado, uma cena fora do React anima.** `trackState.ts` (puro) traduz sessão + job na fase (`queued`, `connecting`, `downloading`, `cover`, `separating`, `ready`, `failed`, `cancelled`), no progresso, em `stems_done` e em onde parou (`failAt`). A `TrackScene` (`trackScene.ts`, como o `player` e a porta) pinta a capa grande, a fita e a %, com um relógio `setTimeout` de 100 ms (200 ms no sequenciador) que **só roda enquanto algo anima**. O React não re-renderiza a 10 fps: a % é escrita num `<span>` por ref.
+- **Fórmulas puras** em `ui/panelFrames.ts` (sequenciador, sinal, separação, passagens espalhadas, defeito, conserto, desligar) e `ui/tapeFrames.ts` (a fita, que usa o `waveColumns` do `LedWave` em pilha para a forma casar com a onda do PR 4).
+- **Suavização** (`ui/chase.ts`): o mostrado anda no máximo 1/16 a cada 75 ms (0 → 100% em ~1,2 s), para cima e para baixo. Abrir a tela já num estado mostra o estado, sem replay; passagens só animam o que a tela viu acontecer.
+- **Posição na música durante a separação:** o Demucs é 90% do progresso (`DEMUCS_SHARE` no backend); o front repete a constante como `SEPARATION_SHARE`, com comentário apontando o backend.
+- **Onde parou:** cancelar zera o `progress` da sessão, então a tela lê o último job encerrado (progresso, etapa e `stems_done`). O áudio baixado (`raw/`) é apagado ao terminar o job, também na falha e na cancelada: a fita só tem a forma depois da falha se a tela já tinha os peaks de origem no cache.
+- **Pronta vista ao vivo** espera "Abrir mixer" e troca para o mixer no lugar (a passagem é do PR 4). **Pronta aberta direto** vai para o mixer, com um cabeçalho mínimo (`MixerLoading`) enquanto o mix carrega.
+- **Ícone pequeno** (`LedCover` + `coverProps`): separando acende, baixando mostra o sinal subindo (props `signal`; anima só quando a % muda, como o acender), fila parado, falha cinza com um LED vermelho (prop `defect`), cancelada cinza.
+- **Reduzir movimento** (ADR 0024): sem relógio contínuo; sequenciador parado, passagens e conserto como fade de 120 ms, falha e cancelada no quadro final. Com a aba escondida (`visibilitychange`) o relógio para e volta no estado atual.
+- **Tokens novos** de hardware em `:root`: `--led-dim`, `--led-red`, `--led-dead`, `--led-stuck-a`, `--led-stuck-b`, `--led-crack`, `--led-seq-step` e `--led-grid-strong`. O `LedFrame` (a moldura do painel) sai do `LedCover` para a capa grande reusar.
+
 ## Consequências
 - `SessionSkeleton` e `DesktopSkeleton` saem e dão lugar à tela de acompanhamento. Presets e "Ir para" tracejados deixam de existir antes do mixer.
 - O `LedCover` ganha estados novos (sequenciador, sinal, passagem, defeito, conserto, desligar). Eles continuam fora do React e trocam direto com "reduzir movimento".

@@ -21,7 +21,7 @@ interface JumpGridProps {
   className?: string;
 }
 
-/** O lugar tracejado do "Ir para": sem trechos, e no esqueleto da música processando (#92). */
+/** O lugar tracejado do "Ir para": sem trechos. */
 export function JumpPlaceholder({ className }: { className?: string }) {
   return (
     <div className={cx(styles.empty, className)}>

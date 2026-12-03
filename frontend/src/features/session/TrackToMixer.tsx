@@ -1,15 +1,17 @@
-import { useCallback, useMemo, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { useSearchParams } from 'react-router';
 
 import type { Session } from '../../api/types';
 import { STEMS } from '../../audio/stems';
 import { inertProps } from '../../ui/inert';
+import { LedFrame } from '../../ui/LedCover';
+import { PANEL_GRID } from '../../ui/ledGrid';
 import { LedWave } from '../../ui/LedWave';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { usePeaks } from '../mixer/hooks';
 import { MixerScreen } from '../mixer/MixerScreen';
 import { stemPeaksMap } from '../mixer/waveBrightness';
-import { useOpenMixer } from './openMixer';
+import { useCopyCover, useOpenMixer } from './openMixer';
 import styles from './OpenMixer.module.css';
 import { SessionCover } from './SessionCover';
 import type { TrackScreenProps } from './TrackScreen';
@@ -75,7 +77,7 @@ export function TrackToMixer({
           />
         </div>
       )}
-      {stage === 'passing' && <PassageLayer session={session} desktop={desktop} />}
+      {stage === 'passing' && <PassageLayer root={root} session={session} desktop={desktop} />}
     </div>
   );
 }
@@ -83,8 +85,19 @@ export function TrackToMixer({
 /**
  * O que viaja por cima das duas telas: a capa (até o ícone do mixer) e a fita (até a onda do
  * visor; no PC, as 4 camadas dela, cada uma até a sua faixa). Só aparece com `data-run` ligado.
+ * A capa parte do painel de 48×48 (o quadro que o acompanhamento mostra) e, já pequena, o ícone
+ * de 16×16 sobe por cima e pousa no do mixer (a mesma troca de grade da porta, #146).
  */
-function PassageLayer({ session, desktop }: { session: Session; desktop: boolean }) {
+function PassageLayer({
+  root,
+  session,
+  desktop,
+}: {
+  root: RefObject<HTMLElement | null>;
+  session: Session;
+  desktop: boolean;
+}) {
+  const copyCover = useCopyCover(root);
   const { vocals, drums, bass, other } = usePeaks(session.id);
   const peaks = useMemo(
     () => stemPeaksMap({ vocals, drums, bass, other }),
@@ -93,7 +106,13 @@ function PassageLayer({ session, desktop }: { session: Session; desktop: boolean
   return (
     <div className={styles.layer} aria-hidden="true">
       <span className={styles.cover}>
-        <SessionCover session={session} />
+        <LedFrame
+          large
+          grid={PANEL_GRID}
+          canvasRef={copyCover}
+          data={{ 'data-passage-cover': 'panel', 'data-grid': PANEL_GRID }}
+        />
+        <SessionCover session={session} className={styles.icon} />
       </span>
       {desktop ? (
         <>

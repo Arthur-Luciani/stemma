@@ -25,7 +25,8 @@
   background-image:
     linear-gradient(to right, var(--led-grid) 1px, transparent 1px),
     linear-gradient(to bottom, var(--led-grid) 1px, transparent 1px);
-  background-size: calc(var(--led-size) / 16) calc(var(--led-size) / 16);
+  background-size: calc(var(--led-size) / var(--led-cells, 16))
+    calc(var(--led-size) / var(--led-cells, 16));
 }
 
 /* Sem capa: o ícone do app (papel + as 4 barras dos stems). */
@@ -61,4 +62,11 @@
   background-image:
     linear-gradient(to right, var(--led-grid-strong) 2px, transparent 2px),
     linear-gradient(to bottom, var(--led-grid-strong) 2px, transparent 2px);
+}
+
+/* Desde a #146 a capa grande é 48×48 (LED de ~5,7 px no celular): a trama é uma linha de 1px. */
+.large.dense:not(.logo)::after {
+  background-image:
+    linear-gradient(to right, var(--led-grid-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--led-grid-strong) 1px, transparent 1px);
 }

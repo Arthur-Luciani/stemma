@@ -1,18 +1,27 @@
 /**
- * A capa grande do acompanhamento (ADR 0026, PR 3 da #129): os quadros do painel 16×16 em cada
- * momento da espera. Funções puras (de um instante para as cores de cada LED, linha a linha);
- * quem anima é a cena da tela (`features/session/trackScene.ts`). Fórmulas do componente
- * `R17-Painel` do painel Impresso, com o tempo em "tiques" de 100 ms, como lá:
+ * A capa grande do acompanhamento (ADR 0026, PR 3 da #129): os quadros do painel em cada momento
+ * da espera. Funções puras (de um instante para as cores de cada LED, linha a linha); quem anima
+ * é a cena da tela (`features/session/trackScene.ts`). Fórmulas do componente `R17-Painel` do
+ * painel Impresso, com o tempo em "tiques" de 100 ms, como lá:
  * - **fila**: sequenciador de 16 passos (~200 ms por passo), semeado pelo id da sessão;
  * - **baixando**: "conectando" (uma luz indo e voltando na linha de baixo), "chegando" (as linhas
  *   acendem de baixo para cima com um sinal cinza) e "procurando a capa" (uma linha clara varre);
  * - **separando**: a capa acende (ADR 0021) e os recém-acesos brilham com a energia do trecho;
  * - **passagens**: `scatter` troca um quadro pelo outro LED a LED, espalhado, com um brilho curto;
  * - **falha**: o LED com defeito e a rachadura; **cancelada**: o painel desliga linha a linha.
+ *
+ * Desde a #146 o painel é de 48×48 (`PANEL_COUNT` LEDs) em todas as fases. O desenho do painel
+ * Impresso (16×16) fica no espaço de **blocos**: o sequenciador, o sinal do download e a geometria
+ * do defeito são calculados em células de 16×16 e `expandBlocks` as leva à grade de 48×48, cada
+ * uma em 3×3 LEDs. A capa (separando, pronta, fantasma) é desenhada LED a LED na grade nova.
  */
 import {
+  BLOCK,
   LED_COUNT,
   LED_GRID,
+  PANEL_COUNT,
+  PANEL_GRID,
+  PANEL_LED,
   ledColor,
   ledGray,
   litRanks,
@@ -24,7 +33,11 @@ import {
 export { noise, signalColor };
 import { parseColor } from './waveGrid';
 
+/** Um quadro: a cor de cada LED, linha a linha (2304 no painel; 256 nos quadros de blocos). */
 export type Frame = Rgb[];
+
+/** LEDs de um bloco (3×3): o que escala as contagens que o painel Impresso dá em LEDs de 16×16. */
+export const AREA = BLOCK * BLOCK;
 
 /** Um tique da cena: o relógio do painel (as fórmulas do desenho contam em tiques de 100 ms). */
 export const TICK_MS = 100;
@@ -86,8 +99,31 @@ function hsl(h: number, s: number, l: number): Rgb {
 
 const luma = (c: Rgb) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 
-export const blank = (palette: TrackPalette): Frame =>
-  Array.from({ length: LED_COUNT }, () => palette.off);
+export const blank = (palette: TrackPalette, count = PANEL_COUNT): Frame =>
+  Array.from({ length: count }, () => palette.off);
+
+/** A célula de 16×16 (a do desenho do painel Impresso) a que o LED de 48×48 pertence. */
+export function blockOf(led: number): number {
+  const x = Math.floor((led % PANEL_GRID) / BLOCK);
+  const y = Math.floor(Math.floor(led / PANEL_GRID) / BLOCK);
+  return y * LED_GRID + x;
+}
+
+/** Um quadro de blocos (16×16) na grade do painel: cada célula vira 3×3 LEDs. */
+export function expandBlocks(blocks: Frame): Frame {
+  return Array.from(
+    { length: PANEL_COUNT },
+    (_, led) => blocks[blockOf(led)] ?? blocks[0] ?? [0, 0, 0],
+  );
+}
+
+/** Pinta o bloco (célula de 16×16) inteiro de uma cor. */
+function paintBlock(out: Frame, cell: number, color: Rgb): void {
+  const x0 = (cell % LED_GRID) * BLOCK;
+  const y0 = Math.floor(cell / LED_GRID) * BLOCK;
+  for (let dy = 0; dy < BLOCK; dy++)
+    for (let dx = 0; dx < BLOCK; dx++) out[(y0 + dy) * PANEL_GRID + x0 + dx] = color;
+}
 
 /** Semente de texto (FNV-1a), para o padrão da fila sair do id da sessão. */
 export function textSeed(text: string): number {
@@ -110,7 +146,7 @@ function mulberry(seed: number): () => number {
 }
 
 /** A ordem espalhada das passagens (a mesma para todas as músicas, como no painel). */
-export const SCATTER_ORDER = litRanks(77);
+export const SCATTER_ORDER = litRanks(77, PANEL_COUNT);
 
 // --- Fila: o sequenciador ----------------------------------------------------------------
 
@@ -144,9 +180,9 @@ export function sequencerPattern(seed: number): Note[] {
 export const SEQ_TICKS = 2;
 
 /**
- * Um quadro do sequenciador. A cor segue a altura da nota, como um analisador de espectro (rosa no
- * agudo, violeta, azul, ciano, verde no grave), e deriva devagar com o tempo. A coluna do passo
- * varre o painel; a nota tocada clareia e apaga em ~4 passos. `next`: é a próxima (entra o baixo).
+ * Um quadro do sequenciador, em blocos de 16×16 (`expandBlocks` o leva ao painel). A cor segue a
+ * altura da nota, como um analisador de espectro (rosa no agudo, violeta, azul, ciano, verde no
+ * grave), e deriva devagar com o tempo. A coluna do passo varre o painel; a nota tocada clareia e apaga em ~4 passos. `next`: é a próxima (entra o baixo).
  * `fade` (0–1) tira a cor e a força (passagem para o download). `still`: "reduzir movimento",
  * o padrão parado, sem varredura.
  */
@@ -166,7 +202,7 @@ export function sequencerFrame({
   palette: TrackPalette;
 }): Frame {
   const { off, white } = palette;
-  const out = blank(palette);
+  const out = blank(palette, LED_COUNT);
   const t = still ? 0 : tick;
   const step = still ? -1 : Math.floor(t / SEQ_TICKS) % LED_GRID;
   const hue = (r: number) => (((320 - r * 14 + t * 0.8) % 360) + 360) % 360;
@@ -198,7 +234,7 @@ export function sequencerFrame({
 export type DownloadMoment = 'connecting' | 'arriving' | 'cover';
 
 /**
- * Baixando. `rows` (0–16) é o valor mostrado (já suavizado).
+ * Baixando, em blocos de 16×16. `rows` (0–16) é o valor mostrado (já suavizado).
  * - conectando: só a linha de baixo, fraca, com uma luz indo e voltando (parada com `still`);
  * - chegando: as linhas acendem de baixo para cima com o sinal; a de cima brilha;
  * - procurando a capa: o painel cheio do sinal, com uma linha clara varrendo de cima para baixo.
@@ -220,7 +256,7 @@ export function downloadFrame({
   palette: TrackPalette;
 }): Frame {
   const { off, white } = palette;
-  const out = blank(palette);
+  const out = blank(palette, LED_COUNT);
   const last = (LED_GRID - 1) * LED_GRID;
   if (moment === 'connecting') {
     const k = Math.floor(tick / 1.2) % 30;
@@ -264,20 +300,20 @@ export function downloadFrame({
   return out;
 }
 
-/** O painel inteiro no sinal (o começo da passagem para a separação). */
+/** O painel inteiro no sinal, em blocos de 16×16 (o começo da passagem para a separação). */
 export function signalFrame(): Frame {
   return Array.from({ length: LED_COUNT }, (_, i) => signalColor(i));
 }
 
 // --- Separando ---------------------------------------------------------------------------
 
-/** Quantos LEDs recém-acesos brilham com a energia. */
-export const FRESH = 14;
+/** Quantos LEDs recém-acesos brilham com a energia (14 do painel de 16×16, em LEDs de 48×48). */
+export const FRESH = 14 * AREA;
 
 /**
- * Separando (ou pronta, com `lit` = 256): a capa acende espalhada na ordem dela (ADR 0021), e os
- * recém-acesos clareiam com a energia `amp` (0–1) do trecho que está sendo separado. Sem a capa
- * (`pixels` nulo), o sinal faz o papel do cinza.
+ * Separando (ou pronta, com `lit` = `PANEL_COUNT`): a capa de 48×48 acende espalhada na ordem dela
+ * (ADR 0021), e os recém-acesos clareiam com a energia `amp` (0–1) do trecho que está sendo
+ * separado. Sem a capa (`pixels` nulo), o sinal (em blocos) faz o papel do cinza.
  */
 export function separatingFrame({
   pixels,
@@ -295,19 +331,20 @@ export function separatingFrame({
   palette: TrackPalette;
 }): Frame {
   const out: Frame = [];
-  for (let i = 0; i < LED_COUNT; i++) {
-    const rank = ranks[i] ?? LED_COUNT;
+  for (let i = 0; i < PANEL_COUNT; i++) {
+    const rank = ranks[i] ?? PANEL_COUNT;
     const on = rank < lit;
     let c: Rgb;
     if (pixels) {
       const r = pixels[i * 3] ?? 0;
       const g = pixels[i * 3 + 1] ?? 0;
       const b = pixels[i * 3 + 2] ?? 0;
-      c = on ? ledColor(r, g, b) : ledGray(r, g, b);
+      c = on ? ledColor(r, g, b, PANEL_LED) : ledGray(r, g, b);
     } else {
-      c = on ? mix(signalColor(i), palette.lit, 0.7) : signalColor(i);
+      const sig = signalColor(blockOf(i));
+      c = on ? mix(sig, palette.lit, 0.7) : sig;
     }
-    if (on && glow && lit < LED_COUNT && lit - rank < FRESH)
+    if (on && glow && lit < PANEL_COUNT && lit - rank < FRESH)
       c = mix(c, palette.white, (1 - (lit - rank) / FRESH) * (0.15 + 0.75 * amp));
     out.push(c);
   }
@@ -319,7 +356,8 @@ export function separatingFrame({
 /**
  * Troca `from` por `to` LED a LED, espalhado na `order`, com um brilho curto na troca: `t` (0–1)
  * é o andamento da passagem. Fila → baixando (1,5 s), baixando → separando (1,6 s) e o conserto
- * do Tentar de novo (0,6 s) são esta mesma troca, com brilhos diferentes.
+ * do Tentar de novo (0,6 s) são esta mesma troca, com brilhos diferentes. `flash` é em LEDs do
+ * painel (o do painel Impresso, em LEDs de 16×16, vezes `AREA`).
  */
 export function scatter({
   from,
@@ -338,12 +376,12 @@ export function scatter({
   amount: number;
   palette: TrackPalette;
 }): Frame {
-  const gone = Math.round(Math.min(1, Math.max(0, t)) * LED_COUNT);
+  const gone = Math.round(Math.min(1, Math.max(0, t)) * to.length);
   return to.map((target, i) => {
     const rank = order[i] ?? 0;
     if (rank >= gone) return from[i] ?? palette.off;
     const age = gone - rank;
-    if (age >= flash || gone >= LED_COUNT) return target;
+    if (age >= flash || gone >= to.length) return target;
     // Um LED que acende do nada brilha a partir de um cinza baixo, não do apagado.
     const lit = target === palette.off ? mix(palette.off, palette.white, 0.15) : target;
     return mix(lit, palette.white, amount * (1 - age / flash));
@@ -368,13 +406,16 @@ export const FAIL_FINAL = FAIL_SETTLE + 1;
 /** A cancelada desliga duas linhas por tique (~0,8 s). */
 export const SHUTDOWN_TICKS = 8.5;
 
-/** O LED com defeito na falha da separação: o último aceso (ou o do meio, sem LED aceso). */
+/**
+ * O bloco (célula de 16×16) com defeito na falha da separação: o do último LED aceso (ou o do
+ * meio, sem LED aceso).
+ */
 export function separationDefect(ranks: Uint16Array, lit: number): number {
-  if (lit > 0) for (let i = 0; i < LED_COUNT; i++) if (ranks[i] === lit - 1) return i;
+  if (lit > 0) for (let i = 0; i < PANEL_COUNT; i++) if (ranks[i] === lit - 1) return blockOf(i);
   return 120;
 }
 
-/** O LED com defeito na falha do download: um da linha de cima das que chegaram. */
+/** O bloco com defeito na falha do download: um da linha de cima das que chegaram. */
 export function downloadDefect(rowsLit: number): number {
   const top = LED_GRID - Math.max(1, rowsLit);
   return top * LED_GRID + 6 + Math.floor(noise(rowsLit) * 4);
@@ -386,10 +427,10 @@ export function crackBlink(f: number): boolean {
 }
 
 /**
- * O LED com defeito, `f` tiques depois da falha. Ele pisca sem ritmo (branco, vermelho, apagado);
+ * O defeito, `f` tiques depois da falha. Ele pisca sem ritmo (branco, vermelho, apagado);
  * depois uma rachadura de LEDs mortos corre pela coluna dele, com vizinhos presos em magenta ou
  * verde; ao assentar o painel perde força, o defeito fica preso em vermelho e a rachadura pisca
- * a cada ~3 s.
+ * a cada ~3 s. `defect` é uma célula de 16×16: o defeito, a rachadura e os presos são blocos 3×3.
  */
 export function breakdownFrame({
   base,
@@ -405,7 +446,7 @@ export function breakdownFrame({
   const out = base.slice();
   const { white, red, dead, off } = palette;
   if (f < FAIL_BLINK) {
-    out[defect] = [white, red, dead, red][Math.floor(noise(f * 3 + 1) * 4)] ?? red;
+    paintBlock(out, defect, [white, red, dead, red][Math.floor(noise(f * 3 + 1) * 4)] ?? red);
     return out;
   }
   const dx = defect % LED_GRID;
@@ -415,31 +456,35 @@ export function breakdownFrame({
   for (const dir of [-1, 1]) {
     let x = dx;
     for (let k = 1; k <= grow; k++) {
-      x = Math.max(0, Math.min(15, x + Math.round((noise(k * 13 + dir * 7 + dx) - 0.5) * 2.2)));
+      x = Math.max(
+        0,
+        Math.min(LED_GRID - 1, x + Math.round((noise(k * 13 + dir * 7 + dx) - 0.5) * 2.2)),
+      );
       const y = dy + dir * k;
       if (y >= 0 && y < LED_GRID) crack.add(y * LED_GRID + x);
     }
   }
   const settled = f > FAIL_SETTLE;
   const blink = crackBlink(f);
-  if (settled) for (let i = 0; i < LED_COUNT; i++) out[i] = mix(out[i] ?? off, off, 0.42);
+  if (settled) for (let i = 0; i < PANEL_COUNT; i++) out[i] = mix(out[i] ?? off, off, 0.42);
   for (const i of crack) {
-    out[i] = blink ? palette.crack : dead;
+    paintBlock(out, i, blink ? palette.crack : dead);
     for (const j of [i - 1, i + 1]) {
       if (j < 0 || j >= LED_COUNT || crack.has(j)) continue;
       if (Math.floor(j / LED_GRID) !== Math.floor(i / LED_GRID)) continue;
       const n = noise(j * 5 + 2);
-      if (n < 0.14) out[j] = palette.stuckA;
-      else if (n < 0.24) out[j] = palette.stuckB;
+      if (n < 0.14) paintBlock(out, j, palette.stuckA);
+      else if (n < 0.24) paintBlock(out, j, palette.stuckB);
     }
   }
-  out[defect] = blink ? white : red;
+  paintBlock(out, defect, blink ? white : red);
   return out;
 }
 
 /**
- * Cancelada: o painel desliga de propósito, linha a linha de cima para baixo (~0,8 s), e sobra um
- * fantasma fraco da capa (ou nada, sem capa). Sem vermelho.
+ * Cancelada: o painel desliga de propósito, linha a linha de cima para baixo (~0,8 s, em linhas
+ * de blocos, como no painel Impresso), e sobra um fantasma fraco da capa (ou nada, sem capa). Sem
+ * vermelho.
  */
 export function shutdownFrame({
   base,
@@ -454,7 +499,7 @@ export function shutdownFrame({
 }): Frame {
   const off = f * 2;
   return base.map((c, i) => {
-    const y = Math.floor(i / LED_GRID);
+    const y = Math.floor(Math.floor(i / PANEL_GRID) / BLOCK);
     const ghost = pixels
       ? mix(
           palette.off,

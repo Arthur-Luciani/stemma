@@ -23,35 +23,44 @@ export const LIGHT_UP_MS = 400;
 const NO_PIXELS = new Uint8Array(LED_COUNT * 3);
 
 /**
- * A moldura do painel de LED 16×16 (ADR 0021): contorno de tinta, fundo do "hardware", canvas
- * ampliado sem suavizar e a trama por cima. O `LedCover` e a capa grande do acompanhamento (ADR
- * 0026, que é desenhada pela cena da tela) usam a mesma. `large`: a trama mais grossa da capa de
- * 272/480 px.
+ * A moldura do painel de LED (ADR 0021): contorno de tinta, fundo do "hardware", canvas ampliado
+ * sem suavizar e a trama por cima. O `LedCover` (16×16) e a capa grande do acompanhamento (ADR
+ * 0026, desenhada pela cena da tela, em 48×48 desde a #146) usam a mesma. `large`: o contorno e a
+ * trama da capa de 272/480 px. `grid`: LEDs por lado (16 no ícone, 48 na capa grande).
  */
 export function LedFrame({
   size,
   large = false,
+  grid = LED_GRID,
   className,
   canvasRef,
   data,
 }: {
   size?: number;
   large?: boolean;
+  grid?: number;
   className?: string;
   canvasRef: Ref<HTMLCanvasElement>;
   data?: Record<`data-${string}`, string | number | undefined>;
 }) {
-  const style =
-    size === undefined ? undefined : ({ '--led-size': `${String(size)}px` } as CSSProperties);
+  const style = {
+    ...(size === undefined ? {} : { '--led-size': `${String(size)}px` }),
+    ...(grid === LED_GRID ? {} : { '--led-cells': grid }),
+  } as CSSProperties;
   return (
     <span
-      className={cx(styles.led, large && styles.large, className)}
+      className={cx(
+        styles.led,
+        large && styles.large,
+        grid !== LED_GRID && styles.dense,
+        className,
+      )}
       style={style}
       aria-hidden="true"
       data-led
       {...data}
     >
-      <canvas ref={canvasRef} width={LED_GRID} height={LED_GRID} className={styles.canvas} />
+      <canvas ref={canvasRef} width={grid} height={grid} className={styles.canvas} />
     </span>
   );
 }

@@ -2,11 +2,12 @@ import { useCallback } from 'react';
 
 import { cx } from '../../ui/cx';
 import { LedFrame } from '../../ui/LedCover';
+import { PANEL_GRID } from '../../ui/ledGrid';
 import { ledHeight } from '../../ui/waveGrid';
 import type { TrackScene } from './trackScene';
 import styles from './TrackLeds.module.css';
 
-/** A capa grande 16×16 (272 px no celular, 480 no PC), desenhada pela cena. Decorativa. */
+/** A capa grande 48×48 (272 px no celular, 480 no PC), desenhada pela cena. Decorativa. */
 export function TrackPanel({
   scene,
   size,
@@ -28,9 +29,10 @@ export function TrackPanel({
     <LedFrame
       size={size}
       large
+      grid={PANEL_GRID}
       canvasRef={ref}
       className={className}
-      data={{ 'data-passage-from': 'cover' }}
+      data={{ 'data-passage-from': 'cover', 'data-grid': PANEL_GRID }}
     />
   );
 }

@@ -3,7 +3,7 @@ import { act, render } from '@testing-library/react';
 import { coverProps } from '../lib/session';
 import { setReducedMotion } from '../test/media';
 import { solidCover } from '../test/fixtures';
-import { LedCover, LIGHT_UP_MS } from './LedCover';
+import { LedCover, LedFrame, LIGHT_UP_MS } from './LedCover';
 import type { Session } from '../api/types';
 import { LED_OFF, LED_RED, ledColor } from './ledGrid';
 
@@ -194,5 +194,30 @@ describe('LedCover: o ícone pequeno', () => {
     const red = `rgb(${LED_RED.join(',')})`;
     expect([...cells.values()].filter((c) => c === red)).toHaveLength(1);
     expect(raf).not.toHaveBeenCalled();
+  });
+});
+
+describe('LedFrame: a grade (#146)', () => {
+  it('o ícone segue 16×16, sem variável de grade; a capa grande é 48×48', () => {
+    const icon = render(<LedFrame canvasRef={null} />);
+    const small = icon.container.querySelector<HTMLElement>('[data-led]');
+    expect(small?.querySelector('canvas')).toHaveAttribute('width', '16');
+    expect(small?.querySelector('canvas')).toHaveAttribute('height', '16');
+    expect(small?.style.getPropertyValue('--led-cells')).toBe('');
+    icon.unmount();
+
+    const big = render(<LedFrame canvasRef={null} large grid={48} />);
+    const panel = big.container.querySelector<HTMLElement>('[data-led]');
+    expect(panel?.querySelector('canvas')).toHaveAttribute('width', '48');
+    expect(panel?.querySelector('canvas')).toHaveAttribute('height', '48');
+    expect(panel?.style.getPropertyValue('--led-cells')).toBe('48');
+  });
+
+  it('o LedCover (a Biblioteca, a barrinha, a fila e o mixer) continua desenhando 16×16', () => {
+    const { container } = render(<LedCover cover={COVER} mode="color" />);
+    expect(container.querySelector('canvas')).toHaveAttribute('width', '16');
+    expect(container.querySelector('[data-led]')?.getAttribute('style') ?? '').not.toContain(
+      '--led-cells',
+    );
   });
 });

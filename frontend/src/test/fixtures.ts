@@ -1,3 +1,4 @@
+import type { CoverPanel } from '../api/endpoints';
 import type {
   DiskUsage,
   Export,
@@ -254,4 +255,23 @@ export function makeYtDlpStatus(overrides: Partial<YtDlpStatus> = {}): YtDlpStat
 /** Ícone de capa em LED de uma cor só (16×16 RGB em base64), como vem do servidor. */
 export function solidCover(r: number, g: number, b: number): string {
   return btoa(String.fromCharCode(...Array.from({ length: 256 }, () => [r, g, b]).flat()));
+}
+
+/**
+ * Painel grande da capa (`cover.json`): `colorAt(x, y)` dá a cor de cada LED. Por padrão 48×48; o
+ * painel largo do servidor (thumbs 16:9) é 60×34.
+ */
+export function panelOf(
+  colorAt: (x: number, y: number) => readonly [number, number, number],
+  cols = 48,
+  rows = 48,
+): CoverPanel {
+  const bytes: number[] = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) bytes.push(...colorAt(x, y));
+  return { cols, rows, rgb: btoa(String.fromCharCode(...bytes)) };
+}
+
+/** Painel grande de uma cor só. */
+export function solidPanel(r: number, g: number, b: number, cols = 48, rows = 48): CoverPanel {
+  return panelOf(() => [r, g, b], cols, rows);
 }

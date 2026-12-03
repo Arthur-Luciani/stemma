@@ -228,7 +228,9 @@
  * polegar fica com 28 px, dentro da faixa.
  */
 .dense {
-  --lane-h: 90px;
+  --lane-h: 92px;
+  /* Respiro em cima: os botões de 44 px não encostam na borda da faixa. */
+  --lane-pad-top: 5px;
 
   gap: 4px;
 }
@@ -238,14 +240,16 @@
   flex-direction: column;
   height: var(--lane-h);
   box-sizing: border-box;
-  padding: 0 var(--space-2);
-  --lane-thumb-top: 8px;
-  --lane-thumb-h: 28px;
+  padding: var(--lane-pad-top) var(--space-2) 0;
+  --lane-thumb-top: 9px;
+  --lane-thumb-h: 26px;
 }
 
 .dense .lane > :last-child {
   flex: none;
-  margin-bottom: calc(var(--lane-h) - 2 * var(--stroke) - 2 * var(--touch-min));
+  margin-bottom: calc(
+    var(--lane-h) - 2 * var(--stroke) - var(--lane-pad-top) - 2 * var(--touch-min)
+  );
 }
 
 .dense .chip {
@@ -255,7 +259,7 @@
 
 @media (max-height: 779px) {
   .dense {
-    --lane-h: 80px;
+    --lane-h: 82px;
 
     gap: 6px;
   }

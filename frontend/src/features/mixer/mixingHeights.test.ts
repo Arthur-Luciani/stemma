@@ -36,9 +36,9 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     expect(block).toContain('--key-h-mixing: 48px');
   });
 
-  it('abaixo de 780 px: onda de 6 linhas e stems de 80 px', () => {
+  it('abaixo de 780 px: onda de 6 linhas e stems de 82 px', () => {
     expect(read('SimpleMixer.tsx')).toContain("'(max-height: 779px)'");
-    expect(mediaBlock(read('MixLane.module.css'), 779)).toContain('--lane-h: 80px');
+    expect(mediaBlock(read('MixLane.module.css'), 779)).toContain('--lane-h: 82px');
   });
 
   it('abaixo de 700 px: só a lista dos stems rola, por dentro', () => {

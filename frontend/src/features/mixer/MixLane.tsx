@@ -30,7 +30,7 @@ interface MixLanesProps {
   stems: StemsMix;
   dispatch: (action: LaneAction) => void;
   /**
-   * Faixas de altura fixa (90 px, 80 abaixo de 780 px de altura), como na Mixagem do R19: o fader
+   * Faixas de altura fixa (92 px, 82 abaixo de 780 px de altura), como na Mixagem do R19: o fader
    * continua com 44 px de alvo, sobrando para baixo da faixa.
    */
   dense?: boolean;

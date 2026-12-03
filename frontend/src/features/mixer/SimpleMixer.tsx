@@ -34,7 +34,7 @@ import {
   type MixerViewProps,
 } from './views';
 
-/** Abaixo desta altura, a onda do visor tem 6 linhas e os stems da Mixagem 80 px (R19). */
+/** Abaixo desta altura, a onda do visor tem 6 linhas e os stems da Mixagem 82 px (R19). */
 const LOW_QUERY = '(max-height: 779px)';
 
 /** ⋯ na URL; escolher troca pelo `export`/`edit` do `MixerScreen` (ou abre o gerenciador). */

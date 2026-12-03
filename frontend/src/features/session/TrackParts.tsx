@@ -101,7 +101,6 @@ export function RetryButton({ session, className }: { session: Session; classNam
     <Button
       variant="primary"
       size="lg"
-      icon="refresh"
       className={className}
       disabled={retry.isPending}
       onClick={() => {

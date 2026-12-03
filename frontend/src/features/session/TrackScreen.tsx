@@ -102,8 +102,8 @@ export function TrackScreen({ session, onOpenMixer, opening = false }: TrackScre
           <>
             <RetryButton session={session} className={styles.retry} />
             <div className={styles.row}>
-              <OtherVideoLink session={session} />
-              <DiscardButton onClick={discard.onOpen} />
+              <OtherVideoLink session={session} className={styles.rowAction} />
+              <DiscardButton onClick={discard.onOpen} className={styles.rowAction} />
             </div>
           </>
         )}

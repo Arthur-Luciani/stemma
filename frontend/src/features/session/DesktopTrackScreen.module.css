@@ -24,7 +24,8 @@
   width: 100%;
   max-width: 1160px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-6) var(--space-7);
+  /* O pé deixa livre o canto do dock da fila (fixo, ~64px a 20px do chão), que cobria as ações. */
+  padding: var(--space-6) var(--space-6) calc(84px + var(--space-5));
   box-sizing: border-box;
 }
 
@@ -122,4 +123,10 @@
   .status {
     margin-top: var(--space-5);
   }
+}
+
+/* Botões de 48px no PC, como no painel (o `lg` do celular é maior). */
+.actions .action {
+  min-height: 48px;
+  font-size: 16px;
 }

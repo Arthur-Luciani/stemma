@@ -83,7 +83,7 @@ export function DesktopTrackScreen({ session, onOpenMixer, opening = false }: Tr
             {track.working && (
               <>
                 <p className={styles.hint}>{hintText(track, true)}</p>
-                <CancelButton track={track} />
+                <CancelButton track={track} className={styles.action} />
               </>
             )}
             {phase === 'ready' && onOpenMixer && (
@@ -91,9 +91,9 @@ export function DesktopTrackScreen({ session, onOpenMixer, opening = false }: Tr
             )}
             {(phase === 'failed' || phase === 'cancelled') && (
               <>
-                <RetryButton session={session} />
-                <OtherVideoLink session={session} />
-                <DiscardButton onClick={discard.onOpen} />
+                <RetryButton session={session} className={styles.action} />
+                <OtherVideoLink session={session} className={styles.action} />
+                <DiscardButton onClick={discard.onOpen} className={styles.action} />
               </>
             )}
           </div>

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0](https://github.com/Arthur-Luciani/stemma/compare/v1.15.0...v1.16.0) (2026-12-03)
+
+
+### Features
+
+* capa grande em 48×48 no acompanhamento ([#147](https://github.com/Arthur-Luciani/stemma/issues/147)) ([a5bffd0](https://github.com/Arthur-Luciani/stemma/commit/a5bffd074ee6bb05f4c5d6472efbdd726db26332)), closes [#146](https://github.com/Arthur-Luciani/stemma/issues/146)
+
+
+### Bug Fixes
+
+* Trechos mostra a lista e habilita o Novo trecho ao abrir logo depois do mixer ([#149](https://github.com/Arthur-Luciani/stemma/issues/149)) ([f8f6d2f](https://github.com/Arthur-Luciani/stemma/commit/f8f6d2f25a3f5494dec7a14987521adce03eefff)), closes [#137](https://github.com/Arthur-Luciani/stemma/issues/137)
+
 ## [1.15.0](https://github.com/Arthur-Luciani/stemma/compare/v1.14.0...v1.15.0) (2026-12-03)
 
 

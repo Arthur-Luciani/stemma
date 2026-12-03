@@ -34,6 +34,10 @@ interface LedWaveProps {
   energy?: readonly number[] | null;
   /** Modo faixa: o stem desenhado. */
   stem?: Stem;
+  /** Modo pilha: só a camada deste stem (a forma continua a da pilha inteira). */
+  only?: Stem;
+  /** Sem fundo nem LEDs apagados: só os acesos, para uma camada passar por cima de outra coisa. */
+  transparent?: boolean;
   /** Brilho de cada stem: 0 fantasma, 1 normal, > 1 clareia. O que falta fica em 1. */
   brightness?: Partial<Record<Stem, number>>;
   /** Trecho do loop (s): o fundo das colunas dele é clareado. Precisa de `duration`. */
@@ -65,6 +69,8 @@ export function LedWave({
   peaks = null,
   energy = null,
   stem,
+  only,
+  transparent = false,
   brightness,
   loop = null,
   duration = 0,
@@ -87,7 +93,7 @@ export function LedWave({
     if (!el || !ctx) return;
     const to: Gains = { vocals, drums, bass, other };
     const palette = readPalette(getComputedStyle(el));
-    const shape = { mode, peaks, energy, stem };
+    const shape = { mode, peaks, energy, stem, only };
     const trecho = loopA === undefined || loopB === undefined ? null : { a: loopA, b: loopB };
 
     let size = { width: 0, height: 0, dpr: 1 };
@@ -109,11 +115,16 @@ export function LedWave({
     const paint = (gains: Gains) => {
       shown.current = gains;
       const { layout, columns, inLoop } = prepared;
-      ctx.fillStyle = rgbString(palette.back);
-      ctx.fillRect(0, 0, el.width, el.height);
+      if (transparent) {
+        ctx.clearRect(0, 0, el.width, el.height);
+      } else {
+        ctx.fillStyle = rgbString(palette.back);
+        ctx.fillRect(0, 0, el.width, el.height);
+      }
       columns.forEach((column, c) => {
         for (let row = 0; row < layout.rows; row++) {
           const kind = column[layout.rows - 1 - row] ?? null;
+          if (transparent && kind === null) continue;
           const { x, y, size: px } = ledRect(layout, c, row, size.dpr);
           ctx.fillStyle = rgbString(cellColor(kind, inLoop[c] ?? false, gains, palette));
           ctx.fillRect(x, y, px, px);
@@ -157,6 +168,8 @@ export function LedWave({
     peaks,
     energy,
     stem,
+    only,
+    transparent,
     vocals,
     drums,
     bass,
@@ -177,6 +190,7 @@ export function LedWave({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       data-led-wave={mode}
+      data-transparent={transparent || undefined}
     >
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
     </span>

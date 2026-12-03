@@ -215,3 +215,42 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
+
+/*
+ * Mixagem em pé (R19, ADR 0026): faixas de altura fixa, para os 4 stems caberem no lugar do "Ir
+ * para". O fader mantém os 44 px de alvo e sobra para baixo, por cima da borda e do vão; o
+ * polegar fica com 28 px, dentro da faixa.
+ */
+.dense {
+  --lane-h: 90px;
+
+  gap: 4px;
+}
+
+.dense .lane {
+  display: flex;
+  flex-direction: column;
+  height: var(--lane-h);
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  --lane-thumb-top: 8px;
+  --lane-thumb-h: 28px;
+}
+
+.dense .lane > :last-child {
+  flex: none;
+  margin-bottom: calc(var(--lane-h) - 2 * var(--stroke) - 2 * var(--touch-min));
+}
+
+.dense .chip {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-height: 779px) {
+  .dense {
+    --lane-h: 80px;
+
+    gap: 6px;
+  }
+}

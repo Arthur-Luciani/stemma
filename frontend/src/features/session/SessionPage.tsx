@@ -21,6 +21,7 @@ import styles from './SessionPage.module.css';
 import { DesktopTrackScreen } from './DesktopTrackScreen';
 import { MixerLoading } from './MixerLoading';
 import { TrackScreen } from './TrackScreen';
+import { TrackToMixer } from './TrackToMixer';
 
 /** Rascunho: confere a identidade e manda separar ("Continuar" da biblioteca). */
 function DraftPanel({ session }: { session: Session }) {
@@ -94,7 +95,6 @@ export function SessionPage() {
   const [watched, setWatched] = useState<string | null>(null);
   const working = session && session.state !== 'ready' && session.state !== 'draft';
   if (working && watched !== session.id) setWatched(session.id);
-  const [opened, setOpened] = useState<string | null>(null);
 
   if (notFound) return <NotFound />;
   if (query.isPending) {
@@ -130,31 +130,17 @@ export function SessionPage() {
     );
   }
   const Track = isDesktop ? DesktopTrackScreen : TrackScreen;
-  if (session.state === 'ready') {
-    // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
-    if (watched !== session.id)
-      return (
-        <MixerScreen
-          key={session.id}
-          session={session}
-          fallback={<MixerLoading session={session} />}
-        />
-      );
-    const track = (
-      <Track
+  // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
+  if (session.state === 'ready' && watched !== session.id)
+    return (
+      <MixerScreen
         key={session.id}
         session={session}
-        opening={opened === session.id}
-        onOpenMixer={() => {
-          setOpened(session.id);
-        }}
+        fallback={<MixerLoading session={session} />}
       />
     );
-    // O PR 4 da #129 faz a passagem Pronta → mixer; por ora, o mixer assume no lugar.
-    if (opened !== session.id) return track;
-    return <MixerScreen key={session.id} session={session} fallback={track} />;
-  }
-  return <Track key={session.id} session={session} />;
+  // Vista ao vivo: o acompanhamento até a pronta, e a passagem para o mixer no toque.
+  return <TrackToMixer key={session.id} session={session} Track={Track} />;
 }
 
 function SourceLink({ session }: { session: Session }) {

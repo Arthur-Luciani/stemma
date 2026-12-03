@@ -23,7 +23,16 @@ export function TrackPanel({
     },
     [scene],
   );
-  return <LedFrame size={size} large canvasRef={ref} className={className} />;
+  // De onde a capa parte na passagem para o mixer (`openMixer.ts`).
+  return (
+    <LedFrame
+      size={size}
+      large
+      canvasRef={ref}
+      className={className}
+      data={{ 'data-passage-from': 'cover' }}
+    />
+  );
 }
 
 /** A fita (a linha do tempo em LED), desenhada pela cena. Decorativa: o estado vai em texto. */
@@ -50,6 +59,7 @@ export function TrackTape({
       style={{ height: `${String(ledHeight(rows, cell))}px` }}
       aria-hidden="true"
       data-led-tape
+      data-passage-from="tape"
     >
       <canvas ref={ref} className={styles.canvas} />
     </span>

@@ -105,8 +105,8 @@
 }
 
 .horizontal.lane .thumb {
-  top: 4px;
-  height: 36px;
+  top: var(--lane-thumb-top, 4px);
+  height: var(--lane-thumb-h, 36px);
 }
 
 .horizontal.lane.silent .fill {

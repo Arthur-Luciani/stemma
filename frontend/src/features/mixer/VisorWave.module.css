@@ -1,0 +1,95 @@
+/*
+ * A onda do visor em LED (R18-Mixer, ADR 0026): as marcas dos trechos acima, o cursor contínuo
+ * por cima dos LEDs com a alça embaixo e a régua fina do tocado. O tempo ocupa a área dos LEDs
+ * (`--inset` = a margem do painel, `LED_PAD`), igual ao gesto.
+ */
+.visorWave {
+  --inset: 4px;
+  --at-progress: calc(var(--inset) + var(--progress, 0) * (100% - 2 * var(--inset)));
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.box {
+  position: relative;
+  flex: none;
+}
+
+/* Deitado: a onda preenche a altura do visor. */
+.fill {
+  min-height: 0;
+}
+
+.fill .box {
+  flex: 1;
+  min-height: 0;
+}
+
+.wave {
+  outline: var(--stroke) solid var(--ink);
+  outline-offset: -1px;
+}
+
+/* Começo de cada trecho: um traço de tinta logo acima da onda. */
+.mark {
+  position: absolute;
+  top: -9px;
+  left: calc(var(--inset) + var(--at, 0) * (100% - 2 * var(--inset)));
+  width: var(--divider);
+  height: 7px;
+  margin-left: calc(var(--divider) / -2);
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* O cursor: uma linha contínua por cima dos LEDs (não anda de coluna em coluna). */
+.cursor {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: var(--at-progress);
+  width: var(--cursor-w);
+  margin-left: calc(var(--cursor-w) / -2);
+  background: var(--offset);
+  box-shadow: 0 0 0 var(--cursor-outline) var(--ink);
+  pointer-events: none;
+}
+
+/* A alça de 20×12 sob o cursor, para pegar com o dedo. */
+.grip {
+  position: absolute;
+  bottom: -18px;
+  left: var(--at-progress);
+  width: 20px;
+  height: 12px;
+  margin-left: -10px;
+  box-sizing: border-box;
+  background: var(--offset);
+  border: var(--cursor-outline) solid var(--ink);
+  pointer-events: none;
+}
+
+/* O já tocado: a régua fina embaixo (o brilho da onda é a mixagem, não o tempo). */
+.ruler {
+  position: relative;
+  flex: none;
+  display: block;
+  height: 4px;
+  margin: 22px var(--inset) 0;
+  overflow: hidden;
+  background: var(--faint);
+}
+
+.played {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+}

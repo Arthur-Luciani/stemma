@@ -1,15 +1,16 @@
 /* Quadrado de papel com borda de tinta: as cores dos stems não somem sobre a tecla ativa. */
+/* `--preset-bars-box`: a Mixagem em pé encolhe o quadrado (30 → 24 px) com as teclas. */
 .box {
-  --bars-h: 16px;
+  --bars-h: calc(var(--preset-bars-box, 30px) * 0.534);
   display: inline-flex;
   align-items: flex-end;
   justify-content: center;
   gap: 2px;
   flex: none;
   box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  padding: 0 4px 4px;
+  width: var(--preset-bars-box, 30px);
+  height: var(--preset-bars-box, 30px);
+  padding: 0 calc(var(--preset-bars-box, 30px) * 0.134) calc(var(--preset-bars-box, 30px) * 0.134);
   background: var(--paper);
   border: var(--stroke) solid var(--ink);
 }

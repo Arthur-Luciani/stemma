@@ -435,9 +435,10 @@ describe('Mixer', () => {
       y: 0,
       toJSON: () => ({}),
     });
+    // O tempo ocupa a área dos LEDs: 4 px de margem em cada lado (192 px de linha do tempo).
     fireEvent.pointerDown(wave, { clientX: 20, pointerId: 1, button: 0 });
-    fireEvent.pointerMove(wave, { clientX: 60, pointerId: 1 });
-    expect(wave.style.getPropertyValue('--progress')).toBe('0.3');
+    fireEvent.pointerMove(wave, { clientX: 4 + 0.25 * 192, pointerId: 1 });
+    expect(wave.style.getPropertyValue('--progress')).toBe('0.25');
     fireEvent.pointerMove(wave, { clientX: 100, pointerId: 1 });
     fireEvent.pointerUp(wave, { clientX: 100, pointerId: 1 });
     expect(wave.style.getPropertyValue('--progress')).toBe('');
@@ -446,7 +447,7 @@ describe('Mixer', () => {
 
     // Cancelar o arrasto devolve o cursor e o tempo para a posição real.
     const clock = screen.getByLabelText('Tempo');
-    fireEvent.pointerDown(wave, { clientX: 180, pointerId: 2, button: 0 });
+    fireEvent.pointerDown(wave, { clientX: 4 + 0.9 * 192, pointerId: 2, button: 0 });
     expect(clock).toHaveTextContent('3:18');
     fireEvent.pointerCancel(wave, { pointerId: 2 });
     expect(clock).toHaveTextContent('1:50');
@@ -725,23 +726,30 @@ describe('Mixer', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
       expect(router.state.location.search).toBe('?view=mixagem');
       expect(await screen.findByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
-      // Sem rolagem: só presets, as 4 faixas e o transporte compacto (sem onda nem capa). O jsdom
-      // não tem layout: a altura (scrollHeight = 844 a 390×844) é conferida com o Playwright.
+      // É o mixer simples com uma parte trocada (R19): o visor (com a onda) e o transporte grande
+      // ficam; os 4 stems entram no lugar do "Ir para". O jsdom não tem layout: as alturas (sem
+      // rolagem a 390×844 e 360×690) são conferidas com o Playwright.
       for (const name of ['Voz', 'Bateria', 'Baixo', 'Outros']) {
         expect(within(lane(name)).getByRole('slider', { name: `Volume de ${name}` })).toBeVisible();
       }
       expect(screen.getAllByRole('radio')).toHaveLength(3);
       expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
-      expect(screen.getByRole('group', { name: /Progresso da música/ })).toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: /Forma de onda/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Do It' })).not.toBeInTheDocument();
+      expect(screen.getByRole('group', { name: /Forma de onda/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Ir para' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Todos · 5' })).toBeInTheDocument();
       expect(within(lane('Bateria')).getByText('mudo')).toBeInTheDocument();
 
       act(() => {
         void router.navigate(-1);
       });
-      expect(await screen.findByRole('heading', { name: 'Do It' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByRole('heading', { name: 'Mixagem' })).not.toBeInTheDocument();
+      });
       expect(router.state.location.search).toBe('');
+      expect(screen.getByRole('heading', { name: 'Ir para' })).toBeInTheDocument();
+      expect(screen.queryByRole('slider')).not.toBeInTheDocument();
     });
 
     it('o ‹ volta para o mixer A, e o ?view=ajustar antigo abre o mixer A', async () => {

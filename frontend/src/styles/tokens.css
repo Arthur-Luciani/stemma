@@ -161,6 +161,10 @@
   --dur-return: 750ms;
   --dur-door: 3000ms;
   --dur-skip: 200ms;
+  /* Mixer ↔ Mixagem no celular (#129, R19): a mesma tela com uma parte trocada. */
+  --dur-mixing: 360ms;
+  /* Pronta → mixer (#129, R17-Abrir-Mixer): a capa vira o ícone e a fita vira a onda. */
+  --dur-open-mixer: 900ms;
   --dur-scan: 2400ms;
   --dur-spin: 800ms;
   --dur-pulse: 1400ms;
@@ -184,6 +188,8 @@
   :root {
     --dur-door: 2400ms;
     --dur-return: 600ms;
+    /* R18-Abrir-Mixer-PC: as 4 camadas da fita descem para as faixas. */
+    --dur-open-mixer: 1200ms;
   }
 }
 
@@ -208,6 +214,8 @@
     --dur-collapse: var(--dur-fade);
     --dur-return: var(--dur-fade);
     --dur-skip: var(--dur-fade);
+    --dur-mixing: var(--dur-fade);
+    --dur-open-mixer: var(--dur-fade);
     --dur-spin: 3000ms;
     --dur-progress: 0ms;
   }

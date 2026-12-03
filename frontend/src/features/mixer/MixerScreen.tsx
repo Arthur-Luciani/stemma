@@ -4,7 +4,7 @@ import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { ErrorState } from '../../ui/EmptyState';
-import { useIsDesktop } from '../../ui/useMediaQuery';
+import { useIsDesktop, useIsLandscape } from '../../ui/useMediaQuery';
 import { ChangeCover } from '../cover/ChangeCover';
 import { EditSessionDialog } from '../library/SessionDialogs';
 import { DesktopMixer } from './DesktopMixer';
@@ -13,6 +13,7 @@ import { useAudioEngine, usePeaks } from './hooks';
 import styles from './MixerScreen.module.css';
 import { MixingScreen } from './MixingScreen';
 import { nextPinnedPreset } from './presets';
+import { usePresetOrigin } from './presetOrigin';
 import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
 import { SectionsScreen } from './SectionsScreen';
@@ -41,6 +42,7 @@ import {
  */
 export function MixerScreen({ session, fallback }: { session: Session; fallback: ReactNode }) {
   const isDesktop = useIsDesktop();
+  const landscape = useIsLandscape();
   const [view, setView, clearView] = useUrlParam('view');
   const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
@@ -54,6 +56,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   const peaks = usePeaks(session.id);
   const mixer = useMixer(session.id, engine);
   const { state, dispatch, presets, preset } = mixer;
+  const origin = usePresetOrigin(preset);
   // A e B marcam no trecho ativo da coluna Trechos (PC), que registra o "Marcar aqui" aqui.
   const sectionKeys = useRef<SectionKeys | null>(null);
 
@@ -142,11 +145,15 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         <SectionsScreen {...props} onBack={clearView} />
       ) : view === PRESETS_VIEW ? (
         <PresetsScreen session={session} engine={engine} mixer={props.mixer} />
-      ) : view === MIXING_VIEW ? (
-        <MixingScreen {...props} onBack={clearView} />
+      ) : view === MIXING_VIEW && landscape ? (
+        <MixingScreen {...props} origin={origin} onBack={clearView} />
       ) : (
+        // Em pé, a Mixagem é o mixer simples com uma parte trocada (R19, ADR 0026).
         <SimpleMixer
           {...props}
+          mixing={view === MIXING_VIEW}
+          origin={origin}
+          onCloseMixing={clearView}
           onOpenMixing={() => {
             setView(MIXING_VIEW);
           }}

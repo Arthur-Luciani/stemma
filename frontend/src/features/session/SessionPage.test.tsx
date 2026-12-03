@@ -8,6 +8,7 @@ import { stubAudioGlobals } from '../../test/audio';
 import { makeJob, makeMix, makeSession } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
+import { setReducedMotion } from '../../test/media';
 import { FakeWebSocket } from '../../test/websocket';
 
 /** Backend falso de uma música e da fila; `mix` e `peaks` atendem quando ela fica pronta. */
@@ -184,6 +185,102 @@ describe('Tela da música (#92)', () => {
     });
     expect(audio.media.every((el) => el.paused)).toBe(true);
     expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+  });
+
+  describe('passagem Pronta → mixer (#129 PR 4)', () => {
+    /** A música separando com a tela aberta fica pronta pelo `/ws`. */
+    async function becomeReady(session: Session) {
+      expect(await screen.findByText('90%')).toBeInTheDocument();
+      const ready = { ...session, state: 'ready' as const, progress: 100 };
+      server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(ready)));
+      act(() => {
+        FakeWebSocket.latest().receive({ type: 'session.updated', data: { session: ready } });
+      });
+      expect(await screen.findByText('Pronta')).toBeInTheDocument();
+    }
+    const separating = () => makeSession({ state: 'separating', progress: 90, title: 'Trooper' });
+
+    afterEach(() => {
+      setReducedMotion(false);
+      document.documentElement.style.removeProperty('--dur-open-mixer');
+    });
+
+    it('o acompanhamento não remonta: nem ao ficar pronta, nem até o mixer pousar', async () => {
+      const session = separating();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      renderApp(`/sessions/${session.id}`);
+      const title = await screen.findByRole('heading', { name: 'Trooper' });
+      await becomeReady(session);
+      expect(screen.getByRole('heading', { name: 'Trooper' })).toBe(title);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      // O mesmo nó segue na tela enquanto o mixer monta por baixo; sai só no pouso.
+      expect(title.isConnected).toBe(true);
+      expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(title.isConnected).toBe(false);
+      });
+    });
+
+    it('"Abrir mixer" abre o mixer principal, nunca a Mixagem (tira o ?view)', async () => {
+      const session = separating();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      const { router } = renderApp(`/sessions/${session.id}?view=mixagem`);
+      await becomeReady(session);
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('');
+      expect(router.state.historyAction).toBe('REPLACE');
+      expect(screen.getByRole('button', { name: 'Mixagem' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Mixagem' })).not.toBeInTheDocument();
+      expect(screen.queryAllByRole('slider')).toHaveLength(0);
+    });
+
+    it('com menos movimento, a troca é um fade (sem viagem), sem corte seco', async () => {
+      setReducedMotion(true);
+      // Uma duração longa para ver a troca no meio.
+      document.documentElement.style.setProperty('--dur-open-mixer', '60000ms');
+      const session = separating();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      const { container } = renderApp(`/sessions/${session.id}`);
+      await becomeReady(session);
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      await waitFor(() => {
+        expect(container.querySelector<HTMLElement>('[data-run]')?.dataset.run).toBe('fade');
+      });
+      // As duas telas juntas durante a troca: o acompanhamento sai, o mixer entra.
+      expect(container.querySelector('[data-open-mixer="track"]')).not.toBeNull();
+      expect(container.querySelector('[data-open-mixer="mixer"]')).not.toBeNull();
+    });
+
+    it('reprocessada com o mixer aberto (outro aparelho): volta ao acompanhamento', async () => {
+      const session = separating();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      renderApp(`/sessions/${session.id}`);
+      await becomeReady(session);
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+      const queued = { ...session, state: 'queued' as const, progress: 0 };
+      server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(queued)));
+      act(() => {
+        FakeWebSocket.latest().receive({ type: 'session.updated', data: { session: queued } });
+      });
+      expect(await screen.findByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', { name: 'Presets' })).not.toBeInTheDocument();
+    });
+
+    it('o back do Android depois de abrir volta para a Biblioteca', async () => {
+      const session = separating();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      const { router } = renderApp('/');
+      await screen.findByRole('heading', { name: 'Biblioteca' });
+      await act(() => router.navigate(`/sessions/${session.id}`));
+      await becomeReady(session);
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+      await act(() => router.navigate(-1));
+      expect(router.state.location.pathname).toBe('/');
+    });
   });
 
   it('pronta aberta por qualquer caminho: descarta o job "Pronta" dela, e só o dela (#124)', async () => {

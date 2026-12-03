@@ -66,7 +66,8 @@
   transform-origin: 0 0;
 }
 
-/* A capa grande vira o ícone do visor (o mesmo LED, encolhendo). */
+/* A capa grande (o painel de 48×48) encolhe até o ícone do visor; no fim da viagem, já pequena,
+   o ícone de 16×16 sobe por cima, como na porta (#146). */
 .cover {
   --led-size: var(--cover-w);
   --dx: var(--cover-dx);
@@ -76,7 +77,25 @@
 
   left: var(--cover-x);
   top: var(--cover-y);
-  display: flex;
+  display: block;
+}
+
+/* O ícone, no tamanho da capa e encolhido com ela: o contorno e a trama compensam a escala
+   final (`--k`), para pousar com a mesma espessura do ícone do mixer. */
+.cover .icon {
+  --k: var(--cover-sx);
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  outline-width: calc(var(--divider) / var(--k));
+}
+
+.cover .icon::after {
+  background-image:
+    linear-gradient(to right, var(--led-grid) calc(1px / var(--k)), transparent 0),
+    linear-gradient(to bottom, var(--led-grid) calc(1px / var(--k)), transparent 0);
 }
 
 .tape,
@@ -151,6 +170,10 @@
   animation: open-travel calc(var(--dur-open-mixer) * 0.67) var(--ease-in-out) both;
 }
 
+.root[data-run='phone'] .cover .icon {
+  animation: open-icon-in calc(var(--dur-open-mixer) * 0.67) var(--ease-linear) both;
+}
+
 .root[data-run='phone'] .tape {
   animation:
     open-travel calc(var(--dur-open-mixer) * 0.67) var(--ease-in-out) both,
@@ -197,6 +220,10 @@
   animation: open-travel calc(var(--dur-open-mixer) * 0.6) var(--ease-in-out) both;
 }
 
+.root[data-run='pc'] .cover .icon {
+  animation: open-icon-in calc(var(--dur-open-mixer) * 0.6) var(--ease-linear) both;
+}
+
 /* O fundo da fita some de 12% a 42%: ficam só as 4 camadas acesas. */
 .root[data-run='pc'] .tapeBack {
   animation: open-out calc(var(--dur-open-mixer) * 0.3) var(--ease-linear)
@@ -240,6 +267,18 @@
 
   to {
     transform: translate(var(--dx), var(--dy)) scale(var(--sx), var(--sy));
+  }
+}
+
+/* O painel de 48×48 some por baixo do ícone de 16×16 na segunda metade da viagem. */
+@keyframes open-icon-in {
+  0%,
+  55% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
   }
 }
 

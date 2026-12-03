@@ -1,7 +1,21 @@
-import { LED_COUNT, LED_GRID, coverSeed, decodeCover, litCount, litRanks } from '../../ui/ledGrid';
+import type { CoverPanel } from '../../api/endpoints';
 import { STEMS } from '../../audio/stems';
 import { chase } from '../../ui/chase';
 import {
+  LED_GRID,
+  PANEL_COUNT,
+  PANEL_GRID,
+  coverSeed,
+  coverSquare,
+  decodeCover,
+  decodePanel,
+  iconToPanel,
+  litCount,
+  litRanks,
+  type LedGrid,
+} from '../../ui/ledGrid';
+import {
+  AREA,
   DEFAULT_PALETTE,
   FAIL_FINAL,
   FAIL_PERIOD,
@@ -12,6 +26,7 @@ import {
   breakdownFrame,
   downloadDefect,
   downloadFrame,
+  expandBlocks,
   fade,
   readTrackPalette,
   scatter,
@@ -50,8 +65,12 @@ export interface SceneData {
   position: number | null;
   /** Id da sessão: semeia o padrão da fila. */
   seed: string;
-  /** Ícone 16×16 (base64) da capa. */
+  /** Ícone 16×16 (base64) da capa: a chave dela (e a semente da ordem de acender). */
   cover: string | null;
+  /** O painel da capa (`cover.json`, o da porta); `null` enquanto não chegou. */
+  panel: CoverPanel | null;
+  /** O painel não pôde ser carregado: a capa grande usa o ícone, em blocos (último recurso). */
+  panelFailed: boolean;
   /** Peaks do áudio baixado (a forma da fita). */
   energy: readonly number[] | null;
   /** Peaks dos stems já gravados (na pronta, os 4). */
@@ -64,6 +83,8 @@ export const RESOLVE_MS = 1600;
 export const REPAIR_MS = 600;
 /** "Reduzir movimento": as passagens viram um fade de `--dur-fade`. */
 export const FADE_MS = 120;
+/** A capa trocada no meio do job (ou chegando depois): um fade curto, sem piscar. */
+export const SWAP_MS = 240;
 
 type Stage = 'queue' | 'download' | 'separation' | 'ready' | 'end';
 
@@ -79,7 +100,7 @@ const stageOf = (phase: TrackPhase): Stage =>
           : 'end';
 
 interface Transition {
-  kind: 'enter' | 'resolve' | 'repair' | 'fade';
+  kind: 'enter' | 'resolve' | 'repair' | 'fade' | 'swap';
   start: number;
   duration: number;
   from: Frame | null;
@@ -119,9 +140,14 @@ export class TrackScene {
   private data: SceneData | null = null;
   private pattern: Note[] = [];
   private patternSeed = '';
+  /** Os LEDs da capa (48×48) e a ordem de acender: seguem a capa mostrada, não a pedida. */
   private pixels: Uint8Array | null = null;
-  private ranks: Uint16Array = litRanks(0);
+  private ranks: Uint16Array = litRanks(0, PANEL_COUNT);
+  private ranksKey: string | null = null;
   private coverKey: string | null | undefined;
+  private panelRef: CoverPanel | null | undefined;
+  private panelFailed: boolean | undefined;
+  private image: ImageData | null = null;
   /** O valor mostrado (0–1) da etapa: persegue o real sem pular. */
   private shown = 0;
   private last = 0;
@@ -173,6 +199,7 @@ export class TrackScene {
 
   setPanel(canvas: HTMLCanvasElement | null): void {
     this.panel = canvas;
+    this.image = null;
     if (canvas) this.palette = readTrackPalette(getComputedStyle(canvas));
     this.paint();
   }
@@ -235,12 +262,8 @@ export class TrackScene {
       this.patternSeed = data.seed;
       this.pattern = sequencerPattern(textSeed(data.seed));
     }
-    if (data.cover !== this.coverKey) {
-      this.coverKey = data.cover;
-      this.pixels = decodeCover(data.cover);
-      this.ranks = litRanks(data.cover ? coverSeed(data.cover) : 0);
-    }
     const now = this.now();
+    this.adoptCover(data, before !== null, now);
     if (!before) {
       // Abrir a tela: tudo já no estado atual, sem replay.
       this.shown = this.target();
@@ -250,6 +273,48 @@ export class TrackScene {
     }
     this.paint(now);
     this.schedule();
+  }
+
+  /**
+   * A capa mostrada segue a atual sem piscar: com a chave nova e o painel dela ainda a caminho,
+   * os pixels e a ordem antigos ficam; ao chegar, os dois trocam juntos, num fade curto (direto com
+   * "reduzir movimento", ou no meio de outra passagem, que já mistura quadros inteiros).
+   */
+  private adoptCover(data: SceneData, live: boolean, now: number): void {
+    if (
+      data.cover === this.coverKey &&
+      data.panel === this.panelRef &&
+      data.panelFailed === this.panelFailed
+    )
+      return;
+    this.coverKey = data.cover;
+    this.panelRef = data.panel;
+    this.panelFailed = data.panelFailed;
+    let grid: LedGrid | null;
+    if (data.cover === null) grid = null;
+    else {
+      grid = coverSquare(decodePanel(data.panel));
+      // Sem painel utilizável (falhou, formato inesperado ou ainda a caminho, sem capa antiga para
+      // segurar), o ícone em blocos faz o papel dele; quando o painel chegar, os dois trocam.
+      if (!grid && (data.panelFailed || data.panel !== null || this.pixels === null)) {
+        const icon = decodeCover(data.cover);
+        grid = icon ? iconToPanel(icon) : null;
+      }
+      if (!grid) return;
+    }
+    if (data.cover !== this.ranksKey) {
+      this.ranksKey = data.cover;
+      this.ranks = litRanks(data.cover ? coverSeed(data.cover) : 0, PANEL_COUNT);
+    }
+    this.pixels = grid?.pixels ?? null;
+    if (live && grid && !this.still && !this.transition && this.lastPanel)
+      this.transition = {
+        kind: 'swap',
+        start: now,
+        duration: SWAP_MS,
+        from: this.lastPanel,
+        fromTape: null,
+      };
   }
 
   private onPhase(from: TrackPhase, to: TrackPhase, now: number): void {
@@ -343,7 +408,8 @@ export class TrackScene {
   private nextDelay(now: number): number | null {
     const data = this.data;
     if (!data || this.hidden || !this.active) return null;
-    if (this.transition) return this.still ? FADE_MS / 4 : TICK_MS;
+    if (this.transition)
+      return this.still || this.transition.kind === 'swap' ? FADE_MS / 4 : TICK_MS;
     if (Math.abs(this.shown - this.target()) > 1e-6 && !this.holding()) return TICK_MS;
     if (this.still) return null;
     switch (data.phase) {
@@ -428,51 +494,57 @@ export class TrackScene {
     const stop = Math.min(1, Math.max(0, data.progress / 100));
     switch (data.phase) {
       case 'queued':
-        return sequencerFrame({
-          pattern: this.pattern,
-          tick,
-          next: (data.position ?? 2) <= 1,
-          still,
-          palette,
-        });
+        return expandBlocks(
+          sequencerFrame({
+            pattern: this.pattern,
+            tick,
+            next: (data.position ?? 2) <= 1,
+            still,
+            palette,
+          }),
+        );
       case 'connecting':
-        return downloadFrame({ moment: 'connecting', rows: 0, tick, still, palette });
+        return expandBlocks(downloadFrame({ moment: 'connecting', rows: 0, tick, still, palette }));
       case 'downloading':
       case 'cover':
-        return downloadFrame({
-          moment: data.phase === 'cover' ? 'cover' : 'arriving',
-          rows: this.shown * LED_GRID,
-          tick,
-          still,
-          palette,
-        });
+        return expandBlocks(
+          downloadFrame({
+            moment: data.phase === 'cover' ? 'cover' : 'arriving',
+            rows: this.shown * LED_GRID,
+            tick,
+            still,
+            palette,
+          }),
+        );
       case 'separating':
         return separatingFrame({
           pixels,
           ranks,
-          lit: litCount(this.shown),
+          lit: litCount(this.shown, PANEL_COUNT),
           amp: this.amp(tick),
           glow: !still,
           palette,
         });
       case 'ready':
-        return separatingFrame({ pixels, ranks, lit: LED_COUNT, amp: 0, glow: false, palette });
+        return separatingFrame({ pixels, ranks, lit: PANEL_COUNT, amp: 0, glow: false, palette });
       case 'failed':
       case 'cancelled': {
         // Onde parou desconhecido (`null`): a capa cinza, sem o sinal do download.
         const separating = data.failAt !== 'downloading';
         const rowsLit = Math.max(1, Math.ceil(stop * LED_GRID));
-        const lit = data.failAt === null ? 0 : litCount(stop);
+        const lit = data.failAt === null ? 0 : litCount(stop, PANEL_COUNT);
         const base = separating
           ? separatingFrame({ pixels, ranks, lit, amp: 0, glow: false, palette })
-          : downloadFrame({
-              moment: 'arriving',
-              rows: rowsLit,
-              tick: 0,
-              still: true,
-              plain: true,
-              palette,
-            });
+          : expandBlocks(
+              downloadFrame({
+                moment: 'arriving',
+                rows: rowsLit,
+                tick: 0,
+                still: true,
+                plain: true,
+                palette,
+              }),
+            );
         const f = this.endTicks(now);
         if (data.phase === 'cancelled')
           return shutdownFrame({ base, pixels: separating ? pixels : null, f, palette });
@@ -492,21 +564,27 @@ export class TrackScene {
     const palette = this.palette;
     switch (tr.kind) {
       case 'fade':
+      case 'swap':
         return tr.from ? fade(tr.from, to, t) : to;
       case 'enter': {
-        const seq = sequencerFrame({
-          pattern: this.pattern,
-          tick,
-          next: true,
-          fade: t,
-          palette,
-        });
-        return scatter({ from: seq, to, t, flash: 18, amount: 0.35, palette });
+        const seq = expandBlocks(
+          sequencerFrame({ pattern: this.pattern, tick, next: true, fade: t, palette }),
+        );
+        return scatter({ from: seq, to, t, flash: 18 * AREA, amount: 0.35, palette });
       }
       case 'resolve':
-        return scatter({ from: signalFrame(), to, t, flash: 22, amount: 0.45, palette });
+        return scatter({
+          from: expandBlocks(signalFrame()),
+          to,
+          t,
+          flash: 22 * AREA,
+          amount: 0.45,
+          palette,
+        });
       case 'repair':
-        return tr.from ? scatter({ from: tr.from, to, t, flash: 6, amount: 0.3, palette }) : to;
+        return tr.from
+          ? scatter({ from: tr.from, to, t, flash: 6 * AREA, amount: 0.3, palette })
+          : to;
     }
   }
 
@@ -604,10 +682,15 @@ export class TrackScene {
     if (panelContext) {
       const frame = this.panelFrame(now);
       this.lastPanel = frame;
+      // Um `putImageData` por quadro (2304 LEDs): sem uma cor em texto por LED.
+      const image = (this.image ??= panelContext.createImageData(PANEL_GRID, PANEL_GRID));
       frame.forEach((color, cell) => {
-        panelContext.fillStyle = rgbString(color);
-        panelContext.fillRect(cell % LED_GRID, Math.floor(cell / LED_GRID), 1, 1);
+        image.data[cell * 4] = color[0];
+        image.data[cell * 4 + 1] = color[1];
+        image.data[cell * 4 + 2] = color[2];
+        image.data[cell * 4 + 3] = 255;
       });
+      panelContext.putImageData(image, 0, 0);
     } else {
       this.lastPanel = this.panelFrame(now);
     }

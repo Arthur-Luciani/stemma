@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 import type { Stem } from '../../api/types';
 import { STEMS } from '../../audio/stems';
@@ -44,6 +44,9 @@ export const FROM_TAPE = '[data-passage-from="tape"]';
 const TO_WAVE = '[data-passage="wave"] [data-led-wave]';
 const toLane = (stem: Stem) => `[data-passage="lane-${stem}"] [data-led-wave]`;
 const LANDING = `.${target.landing ?? ''}`;
+
+/** O canvas da capa grande dentro de um elemento com a marca de origem. */
+const FROM_COVER_CANVAS = `${FROM_COVER} canvas`;
 
 /** O ícone de pouso fica escondido até a capa chegar nele. */
 export const HIDE_ATTR = 'data-passage-hide';
@@ -285,4 +288,20 @@ export function useOpenMixer({ active, root, desktop, onLand }: OpenMixerOptions
       delete el.dataset.run;
     };
   }, [active, root, desktop]);
+}
+
+/**
+ * O canvas de 48×48 da capa que viaja na passagem: copia (no mount, uma vez) o que o painel do
+ * acompanhamento está mostrando, o mesmo quadro e a mesma capa. A troca para o ícone de 16×16 é
+ * feita pelo CSS durante a viagem (`OpenMixer.module.css`).
+ */
+export function useCopyCover(root: RefObject<HTMLElement | null>) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const source = root.current?.querySelector<HTMLCanvasElement>(FROM_COVER_CANVAS);
+    const target = canvas.current;
+    const context = target?.getContext('2d');
+    if (source && target && context) context.drawImage(source, 0, 0, target.width, target.height);
+  }, [root]);
+  return canvas;
 }

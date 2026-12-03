@@ -8,7 +8,8 @@
 - **Relação com outras ADRs:**
   - estende a [0021](0021-capa-em-painel-de-led.md) (o LED sai da capa e vai para o som);
   - usa a [0024](0024-movimento.md) (durações, "reduzir movimento" e a porta como ponto alto);
-  - revê a [0025](0025-origem-da-capa-e-capa-gerada.md) (a busca da capa do álbum passa para o download).
+  - revê a [0025](0025-origem-da-capa-e-capa-gerada.md) (a busca da capa do álbum passa para o download);
+  - revisada pela issue [#146](https://github.com/Arthur-Luciani/stemma/issues/146) (a capa grande passa a ser 48×48; ver "Capa grande em 48×48" abaixo).
 
 ## Contexto
 
@@ -21,7 +22,7 @@ O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é 
 ### A regra
 - **Em LED:** capa, fita (a linha do tempo da música) e ondas dos stems. Tudo sobre o fundo escuro do "hardware" (`--led-back`), com LEDs quadrados.
 - **Em papel e tinta:** controles, textos, presets, transporte e moldura do visor.
-- **A porta (ADR 0024) continua sendo o ponto alto**, com o painel fino 48×48 sobre o fundo colorido. A espera usa o ícone 16×16 grande, sobre o papel e sem fundo, e é mais simples de propósito.
+- **A porta (ADR 0024) continua sendo o ponto alto**, com o painel fino 48×48 sobre o fundo colorido. ~~A espera usa o ícone 16×16 grande, sobre o papel e sem fundo, e é mais simples de propósito.~~ Desde a #146 a espera usa o **painel 48×48** (o mesmo da porta), sobre o papel e sem fundo colorido; segue mais simples que a porta de propósito.
 
 ### Um renderer só
 - **Um componente em `<canvas>`** desenha a fita da espera, a onda do mixer simples, a da Mixagem e as faixas do PC. O React só passa props. O canvas redesenha quando mudam o tamanho, os peaks, o brilho ou o loop, e o cursor continua desenhado fora do React.
@@ -79,6 +80,7 @@ O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é 
 - **Posição na música durante a separação:** o Demucs é 90% do progresso (`DEMUCS_SHARE` no backend); o front repete a constante como `SEPARATION_SHARE`, com comentário apontando o backend.
 - **Onde parou:** cancelar zera o `progress` da sessão, então a tela lê o último job encerrado (progresso, etapa e `stems_done`). O áudio baixado (`raw/`) é apagado ao terminar o job, também na falha e na cancelada: a fita só tem a forma depois da falha se a tela já tinha os peaks de origem no cache. Sem o job encerrado (a lista ainda carregando, ou o card dispensado), não se sabe onde parou: texto neutro ("Parou antes de terminar.") e a capa cinza, sem afirmar que foi no download.
 - **Peaks em cache:** os de origem (que chegam uma vez) são pedidos de novo a cada 2 s enquanto não existem, porque o "procurando a capa" pode chegar antes do arquivo. Todo job novo (reprocessar, outro vídeo) descarta os peaks da sessão, para a fita não mostrar o áudio antigo.
+- **Capa grande** (~~16×16 ampliado, sem troca de grade~~): desde a #146 é o painel 48×48 em todas as fases (seção abaixo).
 - **Pronta vista ao vivo** espera "Abrir mixer" ~~e troca para o mixer no lugar (a passagem é do PR 4)~~ (a passagem veio no PR 4, abaixo). **Pronta aberta direto** vai para o mixer, com um cabeçalho mínimo (`MixerLoading`) enquanto o mix carrega.
 - **Ícone pequeno** (`LedCover` + `coverProps`): separando acende, baixando mostra o sinal subindo (props `signal`; anima só quando a % muda, como o acender), fila parado, falha cinza com um LED vermelho (prop `defect`), cancelada cinza.
 - **Reduzir movimento** (ADR 0024): sem relógio contínuo; sequenciador parado, passagens e conserto como fade de 120 ms, falha e cancelada no quadro final. Com a aba escondida (`visibilitychange`) o relógio para e volta no estado atual.
@@ -90,8 +92,23 @@ O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é 
 - **A Mixagem em pé é um modo do mixer simples** (`SimpleMixer mixing`, `data-view="mixagem"`), não outra tela: em 360 ms (`--dur-mixing`) o transporte grande fica, o "Ir para" desce e os 4 stems sobem no lugar dele, um de cada vez; o relógio encolhe para o lado do título e a onda continua à vista. Deitado, a Mixagem segue no `MixingScreen`. O `SeekBar` saiu. A origem tracejada do Personalizado subiu para o `MixerScreen`, para sobreviver ao giro.
 - **PC:** cada faixa é um `LedWave` em modo `lane`; M, S e volume mudam o brilho e o loop clareia o fundo das colunas do trecho (sai a faixa de loop sobreposta).
 - **Forma da pronta só dos stems:** na fase `ready`, a fita usa só os peaks dos 4 stems (sem a energia de origem), para casar quadro a quadro com a onda do visor na passagem.
-- **Passagem Pronta → mixer** (`TrackToMixer` + `openMixer.ts`, como a porta): o acompanhamento e o mixer são irmãos com lugar fixo, então o acompanhamento **não remonta** (nem ao ficar pronto, nem até o pouso). No toque, o mixer monta por baixo, escondido; com ele pronto, o pouso é medido no DOM até parar (3 quadros; 500 ms sem pouso = fade), as posições viram variáveis CSS e `data-run` liga keyframes em fração de `--dur-open-mixer` (0,9 s no celular, 1,2 s no PC). Uma camada fixa leva a capa até o ícone (44 / 72) e a fita até a onda do visor; no PC, a fita se abre em 4 camadas (`LedWave` com `only` e `transparent`) que descem cada uma para a sua faixa. "Abrir mixer" tira o `?view` (replace) e abre sempre o mixer principal. Com "reduzir movimento", um fade curto.
+- **Passagem Pronta → mixer** (`TrackToMixer` + `openMixer.ts`, como a porta): o acompanhamento e o mixer são irmãos com lugar fixo, então o acompanhamento **não remonta** (nem ao ficar pronto, nem até o pouso). No toque, o mixer monta por baixo, escondido; com ele pronto, o pouso é medido no DOM até parar (3 quadros; 500 ms sem pouso = fade), as posições viram variáveis CSS e `data-run` liga keyframes em fração de `--dur-open-mixer` (0,9 s no celular, 1,2 s no PC). Uma camada fixa leva a capa até o ícone (44 / 72) ~~(o mesmo 16×16 ampliado, sem troca de grade)~~ (desde a #146 o painel 48×48 parte do tamanho grande e troca para o ícone 16×16 no caminho, como a porta) e a fita até a onda do visor; no PC, a fita se abre em 4 camadas (`LedWave` com `only` e `transparent`) que descem cada uma para a sua faixa. "Abrir mixer" tira o `?view` (replace) e abre sempre o mixer principal. Com "reduzir movimento", um fade curto.
 - **`LedWave`** ganha `only` (só uma camada da pilha, com a forma da pilha inteira) e `transparent` (sem fundo nem LEDs apagados).
+
+### Capa grande em 48×48 (#146)
+
+A capa grande do acompanhamento (272 px no celular; 480/400 px no PC) deixa de ser o ícone de 16×16 ampliado (LED de 17–30 px) e passa a ser o **painel de 48×48**, o mesmo da porta (ADR 0024) e da prévia do "Trocar capa". Os ícones pequenos (`LedCover` 16×16 na Biblioteca, na barrinha, na fila e no mixer) não mudam.
+
+- **Uma grade só, do começo ao fim.** O painel é 48×48 (2304 LEDs) na fila, no download, na separação, na pronta, na falha e na cancelada; a resolução nunca troca no meio. Todos os quadros de transição (`enter`, `resolve`, `repair`, `fade` e a troca de capa) misturam quadros da mesma grade.
+- **Imagem:** vem do `GET /api/sessions/{id}/cover.json`, com o mesmo `getCoverPanel` e a mesma chave de cache da porta (`useCurrentPanel`). Antes de a capa existir só aparecem os padrões. Sem rota nem schema novos; o backend não muda.
+- **Thumb larga (60×34):** é a única grade diferente que o servidor devolve (a capa automática do YouTube; uploads são sempre quadrados). O front recorta o **quadrado do meio** (colunas 13..46, 34×34) e amplia para 48×48 por interpolação bilinear (`coverSquare` em `ui/ledGrid.ts`), a mesma regra do `cropOf` da porta, aplicada nos dados. Se o painel não carregar, cai no ícone de 16×16 em blocos de 3×3 (`iconToPanel`), que nunca troca de grade depois.
+- **Fila e download em blocos 3×3.** As fórmulas do sequenciador, do sinal e do download seguem desenhadas em 16×16 (o desenho do painel Impresso) e cada LED vira um bloco de 3×3 (`expandBlocks`). O vermelho da falha também é um bloco 3×3, no lugar do último LED aceso (separação) ou da linha de cima (download); a rachadura e os vizinhos presos também são blocos. É um desvio deliberado do painel Impresso, que desenha tudo em 16×16.
+- **Separação ponto a ponto.** O painel acende os 2304 LEDs espalhados (`litRanks(seed, 2304)`), com a **mesma ordem para a mesma capa**: a semente continua sendo o ícone do banco (`coverSeed`), que existe antes de o painel chegar. A janela de brilho recente (`FRESH`) e os tamanhos das passagens espalhadas foram multiplicados por 9 para manter a mesma duração visual.
+- **Capa trocando no meio do job** (ADR 0025): a cena segura os pixels e a ordem antigos enquanto o painel novo carrega; quando chega, adota os dois juntos com um fade curto (`swap`, 240 ms) a partir do último quadro, sem piscar. Com "reduzir movimento", ou com outra transição em curso, a troca é direta.
+- **Cores:** o painel grande usa a mesma fórmula do da porta (`PANEL_LED`: brilho 1, apaga mais cedo), não a do ícone 16×16. O ícone de 16×16 sobe por cima no fim da passagem, como na porta.
+- **Pintura:** um `ImageData` por quadro (`putImageData`), no mesmo relógio de 100 ms, parado quando nada anima; nada novo a 60 fps nem no React.
+- **Moldura** (`LedFrame`): ganha `grid` (LEDs por lado, padrão 16) e `--led-cells`; a trama da capa grande a 48×48 é uma linha de 1 px em `--led-grid-strong` (era 2 px a 16×16).
+- **Passagem Pronta → mixer:** parte do 48×48 (o canvas do acompanhamento é copiado para a camada com `drawImage`) e pousa no ícone 16×16 do visor; o ícone sobe por cima de 55% a 100% da viagem, já pequeno, com contorno e trama compensados pela escala final, igual ao `.flyer .icon` da porta. Com "reduzir movimento" segue o fade curto de hoje (sem camada).
 
 ## Consequências
 - `SessionSkeleton` e `DesktopSkeleton` saem e dão lugar à tela de acompanhamento. Presets e "Ir para" tracejados deixam de existir antes do mixer.

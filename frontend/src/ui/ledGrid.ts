@@ -13,6 +13,14 @@
 export const LED_GRID = 16;
 export const LED_COUNT = LED_GRID * LED_GRID;
 
+/**
+ * O painel grande do acompanhamento (#146): 48×48, a mesma grade da porta. Os desenhos da espera
+ * (sequenciador, sinal, defeito) seguem em células de 16×16 e ocupam blocos de `BLOCK`×`BLOCK` LEDs.
+ */
+export const PANEL_GRID = 48;
+export const PANEL_COUNT = PANEL_GRID * PANEL_GRID;
+export const BLOCK = PANEL_GRID / LED_GRID;
+
 export type Rgb = readonly [number, number, number];
 
 /** LED apagado: as regiões pretas da capa (cor do "hardware", igual nos dois temas). */
@@ -48,7 +56,7 @@ const clamp = (value: number) => Math.max(0, Math.min(255, value));
 const quantize = (value: number) => Math.round((value / 255) * LEVELS) * (255 / LEVELS);
 
 /** O painel grande (porta, #68) não clareia como o ícone e apaga mais cedo, como no painel. */
-const PANEL = { brightness: 1, off: 30 } as const;
+export const PANEL_LED = { brightness: 1, off: 30 } as const;
 
 export function ledColor(
   r: number,
@@ -86,6 +94,58 @@ export function decodePanel(
   return { cols: panel.cols, rows: panel.rows, pixels };
 }
 
+/**
+ * A capa do painel grande do acompanhamento: sempre quadrada, em 48×48. O painel de 48×48 passa
+ * direto; o largo (60×34) vira o quadrado do meio (34×34, o mesmo recorte do ícone 16×16 e do
+ * pouso da porta) ampliado para 48×48 por interpolação bilinear. Outro formato → `null`.
+ */
+export function coverSquare(grid: LedGrid | null): LedGrid | null {
+  if (!grid) return null;
+  const { cols, rows, pixels } = grid;
+  if (cols === PANEL_GRID && rows === PANEL_GRID) return grid;
+  if (rows >= cols || rows <= 0) return null;
+  const left = Math.floor((cols - rows) / 2);
+  const out = new Uint8Array(PANEL_COUNT * 3);
+  const at = (x: number, y: number, channel: number) =>
+    pixels[(y * cols + left + x) * 3 + channel] ?? 0;
+  const scale = rows / PANEL_GRID;
+  for (let y = 0; y < PANEL_GRID; y++) {
+    const fy = Math.min(rows - 1, Math.max(0, (y + 0.5) * scale - 0.5));
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(rows - 1, y0 + 1);
+    const wy = fy - y0;
+    for (let x = 0; x < PANEL_GRID; x++) {
+      const fx = Math.min(rows - 1, Math.max(0, (x + 0.5) * scale - 0.5));
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(rows - 1, x0 + 1);
+      const wx = fx - x0;
+      for (let c = 0; c < 3; c++) {
+        const top = at(x0, y0, c) * (1 - wx) + at(x1, y0, c) * wx;
+        const bottom = at(x0, y1, c) * (1 - wx) + at(x1, y1, c) * wx;
+        out[(y * PANEL_GRID + x) * 3 + c] = Math.round(top * (1 - wy) + bottom * wy);
+      }
+    }
+  }
+  return { cols: PANEL_GRID, rows: PANEL_GRID, pixels: out };
+}
+
+/**
+ * O ícone 16×16 na grade de 48×48, em blocos de 3×3: o último recurso quando o painel grande não
+ * chega, para a capa grande nunca mudar de grade no meio.
+ */
+export function iconToPanel(icon: Uint8Array): LedGrid {
+  const out = new Uint8Array(PANEL_COUNT * 3);
+  for (let cell = 0; cell < PANEL_COUNT; cell++) {
+    const x = Math.floor((cell % PANEL_GRID) / BLOCK);
+    const y = Math.floor(Math.floor(cell / PANEL_GRID) / BLOCK);
+    const from = (y * LED_GRID + x) * 3;
+    out[cell * 3] = icon[from] ?? 0;
+    out[cell * 3 + 1] = icon[from + 1] ?? 0;
+    out[cell * 3 + 2] = icon[from + 2] ?? 0;
+  }
+  return { cols: PANEL_GRID, rows: PANEL_GRID, pixels: out };
+}
+
 /** Cores do painel grande (sempre em cor), linha a linha. */
 export function panelColors({ pixels, cols, rows }: LedGrid): string[] {
   const out: string[] = [];
@@ -94,7 +154,7 @@ export function panelColors({ pixels, cols, rows }: LedGrid): string[] {
       pixels[cell * 3] ?? 0,
       pixels[cell * 3 + 1] ?? 0,
       pixels[cell * 3 + 2] ?? 0,
-      PANEL,
+      PANEL_LED,
     );
     out.push(`rgb(${String(r)},${String(g)},${String(b)})`);
   }

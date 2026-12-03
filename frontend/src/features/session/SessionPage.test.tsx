@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import type { Session } from '../../api/types';
 import { player } from '../../audio/player';
 import { stubAudioGlobals } from '../../test/audio';
-import { makeJob, makeMix, makeSession } from '../../test/fixtures';
+import { makeJob, makeMix, makeSession, solidCover, solidPanel } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
 import { setReducedMotion } from '../../test/media';
@@ -220,6 +220,81 @@ describe('Tela da música (#92)', () => {
       await waitFor(() => {
         expect(title.isConnected).toBe(false);
       });
+    });
+
+    /** Canvas falso que guarda o que foi copiado para a camada da passagem. */
+    function fakeCanvas() {
+      const drawImage = vi.fn();
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+        drawImage,
+        fillRect: vi.fn(),
+        putImageData: vi.fn(),
+        createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      } as unknown as CanvasRenderingContext2D);
+      return drawImage;
+    }
+    const withCover = () =>
+      makeSession({
+        state: 'separating',
+        progress: 90,
+        title: 'Trooper',
+        cover: solidCover(200, 60, 40),
+      });
+
+    it('a capa parte do painel de 48×48 e o ícone de 16×16 espera por cima, para pousar (#146)', async () => {
+      document.documentElement.style.setProperty('--dur-open-mixer', '60000ms');
+      const drawImage = fakeCanvas();
+      const session = withCover();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      server.use(
+        http.get('*/api/sessions/:id/cover.json', () => HttpResponse.json(solidPanel(200, 60, 40))),
+      );
+      const { container } = renderApp(`/sessions/${session.id}`);
+      await becomeReady(session);
+      // O acompanhamento já é 48×48 (e é dele que a capa parte).
+      const track = container.querySelector<HTMLElement>('[data-passage-from="cover"]');
+      expect(track?.dataset.grid).toBe('48');
+      expect(track?.querySelector('canvas')).toHaveAttribute('width', '48');
+      expect(container.querySelector('[data-passage-cover]')).toBeNull();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      const cover = container.querySelector<HTMLElement>('[data-passage-cover="panel"]');
+      expect(cover?.dataset.grid).toBe('48');
+      const canvas = cover?.querySelector('canvas');
+      expect(canvas).toHaveAttribute('width', '48');
+      expect(canvas).toHaveAttribute('height', '48');
+      // É uma cópia do que o acompanhamento mostra, quadro por quadro.
+      expect(drawImage).toHaveBeenCalledWith(track?.querySelector('canvas'), 0, 0, 48, 48);
+      // E o ícone de 16×16 está por cima dele, na mesma peça, para ser o pouso.
+      const icon = cover?.parentElement?.querySelector('[data-led]:not([data-passage-cover])');
+      expect(icon?.querySelector('canvas')).toHaveAttribute('width', '16');
+      expect(cover?.parentElement?.contains(icon ?? null)).toBe(true);
+    });
+
+    it('com menos movimento, a capa de 48×48 do acompanhamento some no fade e o mixer fica com o ícone', async () => {
+      setReducedMotion(true);
+      fakeCanvas();
+      const session = withCover();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      server.use(
+        http.get('*/api/sessions/:id/cover.json', () => HttpResponse.json(solidPanel(200, 60, 40))),
+      );
+      const { container } = renderApp(`/sessions/${session.id}`);
+      await becomeReady(session);
+      expect(container.querySelector('[data-passage-from="cover"]')).toHaveAttribute(
+        'data-grid',
+        '48',
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(container.querySelector('[data-passage-from="cover"]')).toBeNull();
+      });
+      // Pousado: sobra o ícone pequeno do cabeçalho do mixer (16×16), nenhum painel grande.
+      expect(container.querySelector('[data-grid="48"]')).toBeNull();
+      expect(
+        container.querySelector('[data-open-mixer="mixer"] [data-led] canvas'),
+      ).toHaveAttribute('width', '16');
     });
 
     it('"Abrir mixer" abre o mixer principal, nunca a Mixagem (tira o ?view)', async () => {

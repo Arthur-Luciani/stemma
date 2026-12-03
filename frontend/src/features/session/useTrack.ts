@@ -5,6 +5,7 @@ import { useUrlParam } from '../../app/useUrlParam';
 import { displayName } from '../../lib/session';
 import { strings } from '../../strings';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
+import { useCurrentPanel } from '../cover/hooks';
 import { useJobs } from '../processing/hooks';
 import { useDoneStemPeaks, useSourcePeaks } from './hooks';
 import { TrackScene, type SceneData } from './trackScene';
@@ -59,6 +60,8 @@ export function useTrack(session: Session): Track {
     session.id,
     phase === 'ready' ? 4 : phase === 'separating' ? state.stemsDone : 0,
   );
+  // O painel de 48×48 da capa, o mesmo (e o mesmo cache) da porta e do "Trocar capa".
+  const panel = useCurrentPanel(session);
   const data = useMemo<SceneData>(
     () => ({
       phase,
@@ -67,10 +70,23 @@ export function useTrack(session: Session): Track {
       position: state.position,
       seed: session.id,
       cover: session.cover,
+      panel: panel.data ?? null,
+      panelFailed: panel.isError,
       energy,
       stems,
     }),
-    [phase, state.progress, state.failAt, state.position, session.id, session.cover, energy, stems],
+    [
+      phase,
+      state.progress,
+      state.failAt,
+      state.position,
+      session.id,
+      session.cover,
+      panel.data,
+      panel.isError,
+      energy,
+      stems,
+    ],
   );
   const scene = useTrackScene(data);
   return {

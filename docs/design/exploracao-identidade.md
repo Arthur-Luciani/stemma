@@ -133,7 +133,7 @@ A miniatura do YouTube passa a ser **traduzida** para o visual do app: um painel
 
 **O som é LED, o controle é papel.** O que mostra o som ou o trabalho da máquina vira LED: a capa, a **fita** (a linha do tempo da música em LEDs) e as ondas do mixer (o visor do mixer A, a Mixagem e as faixas do PC; desde o PR 4). Presets, mudo, solo e volume só mudam o **brilho** dos LEDs (o que se ouve); o loop clareia o fundo; a forma nunca muda. Botões, faders e presets continuam papel e tinta. Painéis `R17-*` do Impresso.
 
-- **Tela de acompanhamento** (celular 272px, PC 480px): a capa grande 16×16 e a fita embaixo, com "0:00 · legenda · duração". Substitui o esqueleto do mixer.
+- **Tela de acompanhamento** (celular 272px, PC 480px): a capa grande e a fita embaixo, com "0:00 · legenda · duração". Substitui o esqueleto do mixer. ~~A capa grande é o ícone 16×16 ampliado.~~ Desde a #146 é o **painel 48×48** da porta, em todas as fases, com a fila e o download em blocos de 3×3 LEDs; a separação acende ponto a ponto na mesma ordem para a mesma capa, e a passagem Pronta → mixer parte do 48×48 e pousa no ícone 16×16.
 - **Fila:** a capa é um **sequenciador** de 16 passos, semeado pelo id da música, com a cor pela altura da nota; ser a próxima faz o padrão crescer. Não é um placar.
 - **Baixando:** conectando (1º LED da fita piscando), chegando (sinal cinza subindo na capa, ruído na fita), procurando a capa. Nada pula: no máximo uma linha do painel a cada 75 ms.
 - **Passagens** fila → baixando → separando trocam LED a LED, espalhados, com um brilho curto. Sem corte seco.

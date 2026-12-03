@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.15.0](https://github.com/Arthur-Luciani/stemma/compare/v1.14.0...v1.15.0) (2026-12-03)
+
+
+### Features
+
+* capa do álbum no download, peaks de origem e stems gravados ([#141](https://github.com/Arthur-Luciani/stemma/issues/141)) ([b7a28e7](https://github.com/Arthur-Luciani/stemma/commit/b7a28e775c6d0efea66ec5f8cea3cf5b5f74a36d)), closes [#129](https://github.com/Arthur-Luciani/stemma/issues/129)
+* ondas do mixer em LED e passagens ([#145](https://github.com/Arthur-Luciani/stemma/issues/145)) ([84b1bb8](https://github.com/Arthur-Luciani/stemma/commit/84b1bb8c6afc670ee4c85ab8cddd4fd894c6eaa3))
+* renderer de LED para fitas e ondas ([#143](https://github.com/Arthur-Luciani/stemma/issues/143)) ([191789e](https://github.com/Arthur-Luciani/stemma/commit/191789e611872923a888a497dfe45826678e030c))
+* tela de acompanhamento em LED ([#144](https://github.com/Arthur-Luciani/stemma/issues/144)) ([5d36845](https://github.com/Arthur-Luciani/stemma/commit/5d36845aaa6a8b6715b13ecfa42f22feab0c56c3))
+
 ## [1.14.0](https://github.com/Arthur-Luciani/stemma/compare/v1.13.0...v1.14.0) (2026-12-02)
 
 

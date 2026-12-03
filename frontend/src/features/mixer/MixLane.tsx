@@ -178,7 +178,7 @@ function levelText(control: StemsMix[Stem], silent: boolean): string {
   return `${String(control.volume)}%`;
 }
 
-/** Uma faixa: cor, nome, valor, M · S · pan numa linha e o fader inteiro embaixo. */
+/** Uma faixa: cor, nome, valor, pan · M · S numa linha e o fader inteiro embaixo. */
 function Lane({ stem, control, silent, onVolume, onMute, onSolo, onOpenPan }: LaneProps) {
   const name = stemLabel(stem);
   const quiet = control.mute || silent;
@@ -193,32 +193,34 @@ function Lane({ stem, control, silent, onVolume, onMute, onSolo, onOpenPan }: La
         <span className={styles.chip} style={{ '--stem': stemColorVar(stem) } as never} />
         <h3 className={styles.stemName}>{name}</h3>
         <span className={styles.value}>{levelText(control, silent)}</span>
-        <MuteSoloButton
-          kind="mute"
-          size="lane"
-          stem={name}
-          active={control.mute}
-          onToggle={onMute}
-        />
-        <MuteSoloButton
-          kind="solo"
-          size="lane"
-          stem={name}
-          active={control.solo}
-          onToggle={onSolo}
-        />
-        <button
-          type="button"
-          className={styles.pan}
-          aria-label={strings.mixer.mixing.panOpen(name, pan)}
-          aria-haspopup="dialog"
-          onClick={onOpenPan}
-        >
-          <span className={styles.panLabel} aria-hidden="true">
-            {strings.mixer.mixing.panShort}
-          </span>
-          <span aria-hidden="true">{pan}</span>
-        </button>
+        <div className={styles.laneButtons}>
+          <button
+            type="button"
+            className={styles.pan}
+            aria-label={strings.mixer.mixing.panOpen(name, pan)}
+            aria-haspopup="dialog"
+            onClick={onOpenPan}
+          >
+            <span className={styles.panLabel} aria-hidden="true">
+              {strings.mixer.mixing.panShort}
+            </span>
+            <span aria-hidden="true">{pan}</span>
+          </button>
+          <MuteSoloButton
+            kind="mute"
+            size="lane"
+            stem={name}
+            active={control.mute}
+            onToggle={onMute}
+          />
+          <MuteSoloButton
+            kind="solo"
+            size="lane"
+            stem={name}
+            active={control.solo}
+            onToggle={onSolo}
+          />
+        </div>
       </div>
       <Fader
         size="lane"

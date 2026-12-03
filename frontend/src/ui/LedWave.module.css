@@ -1,0 +1,17 @@
+/* Fita e ondas em LED (ADR 0026): o canvas pinta o fundo e os LEDs; aqui só o tamanho.
+   O canvas é absoluto, para o buffer dele nunca mudar a altura do elemento. */
+.wave {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--led-back);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}

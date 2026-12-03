@@ -64,6 +64,14 @@ O desenho da #124 achou uma regra que resolve as duas coisas: **o que é som é 
 - **Peaks do áudio baixado** (`raw/source.peaks.json`), calculados logo depois do download com o mesmo `compute_peaks` dos stems. Uma falha aqui não falha o job.
 - **`stems_done`** (0–4) no job, para o front não deduzir pelos números do progresso. O banco continua a fonte da verdade.
 
+### Renderer (PR 2 da #129)
+- **`LedWave`** (`src/ui/LedWave.tsx`) com as fórmulas puras em `waveGrid.ts` (o nome não pode diferir de `LedWave.tsx` só na maiúscula, como o `ledGrid.ts` da 0021).
+- **Props:** `mode` (`stack` | `lane`), `peaks` por stem, `energy` (peaks de origem), `stem`, `brightness` por stem, `loop` + `duration`, `rows` e `cell`. Sem `peaks`, a fita fica "sem forma" (LEDs apagados), como na espera antes de os peaks de origem chegarem.
+- **Forma só dos peaks:** a altura da coluna é `energy` (ou a soma dos stems) normalizada pelo ponto mais forte, com ao menos 1 LED acima de 3%. O brilho nunca entra nessa conta.
+- **Stems parciais** (os últimos ~8% da separação, quando cada stem gravado já tem peaks): com `energy`, cada stem presente pinta a sua parte e o que falta fica no neutro, supondo que o ausente tenha a média dos presentes. A forma não muda quando o resto chega, e o PR 3 só passa os stems já gravados.
+- **Brilho:** ≤ 0,02 é o fantasma (14% da cor sobre o LED apagado), até 1 vai de 30% a 100% da cor, acima clareia até metade do caminho para o branco. A transição de 150 ms é um `requestAnimationFrame` fora do React e vira troca direta com "reduzir movimento".
+- **Cores:** tokens `--led-*` de hardware em `:root`, iguais nos dois temas (os `--stem-*` do claro são outros); o canvas os lê com `getComputedStyle`.
+
 ## Consequências
 - `SessionSkeleton` e `DesktopSkeleton` saem e dão lugar à tela de acompanhamento. Presets e "Ir para" tracejados deixam de existir antes do mixer.
 - O `LedCover` ganha estados novos (sequenciador, sinal, passagem, defeito, conserto, desligar). Eles continuam fora do React e trocam direto com "reduzir movimento".

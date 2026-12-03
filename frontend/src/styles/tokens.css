@@ -44,6 +44,16 @@
   /* Capa em LED (ADR 0021): o "hardware" do painel, igual nos dois temas. */
   --led-back: #0d0c0a;
   --led-grid: rgba(13, 12, 10, 0.28);
+  /* Fita e ondas em LED (ADR 0026): também "hardware", iguais nos dois temas (por isso só aqui,
+     e não os `--stem-*`, que mudam com o tema). `LedWave` lê estes tokens no canvas. */
+  --led-off: #22201b;
+  --led-loop: #38342c;
+  --led-lit: #ece2cc;
+  --led-white: #fffaee;
+  --led-vocals: #6cb8f0;
+  --led-drums: #e07a4f;
+  --led-bass: #3fb896;
+  --led-other: #c98bd0;
 
   /* QR code: sempre escuro sobre claro (câmeras leem mal o invertido), nos dois temas. */
   --qr-dark: #14130f;

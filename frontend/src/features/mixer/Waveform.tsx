@@ -3,7 +3,7 @@ import { useEffect, useRef, type PointerEvent } from 'react';
 import type { Stem } from '../../api/types';
 import type { Loop } from '../../audio/mixLogic';
 import { cx } from '../../ui/cx';
-import { resamplePeaks } from './peaks';
+import { resamplePeaks } from '../../audio/peaks';
 import styles from './Waveform.module.css';
 
 const BAR = 2;

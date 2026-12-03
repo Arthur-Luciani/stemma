@@ -394,6 +394,11 @@ Feitos na #73 (trechos com nome e loop preciso, [ADR 0022](../decisions/0022-tre
 - **PC**: só a coluna Trechos e o chip do loop entram agora. ~~A régua com as marcas dos trechos, "Todos · N" dos presets, o cabeçalho de 72px e as teclas T e L são da #85.~~ (Vieram com a #116.) O dock de processamento fica por cima do pé da coluna, que reserva espaço para ele.
 - **Tempo das pontas e dos Trechos com vírgula** (`4:01,2`), como no painel; o transporte do PC continua com ponto (`1:12.4`).
 
+Decidido na #124, item 7 ([ADR 0027](../decisions/0027-loop-acompanha-o-player.md), **ainda não implementado**; desenhado, para validar, na página "Trechos · marcar e loop" do painel Impresso; issues [#138](https://github.com/Arthur-Luciani/stemma/issues/138) e [#139](https://github.com/Arthur-Luciani/stemma/issues/139)). Muda o que está acima:
+
+- **Marcar tocando** substitui o "Novo trecho" de 10 s: **Marcar começo** → **Marcar fim**, o trecho só nasce no segundo toque (nome "Trecho N", pontas a 0,1 s) e **não liga o loop**. O rascunho só existe na tela: o A fixo e o B seguindo o cursor, com Cancelar. No PC, A e B sem trecho ativo marcam começo e fim. Arrastar na onda continua só movendo o cursor. A dica "Leve o cursor ao fim e marque o B" sai.
+- **O loop continua ao sair dos Trechos** (vive no player; não é salvo e recarregar o desliga). Ao entrar, o trecho ligado já está ativo. O chip "Loop · Trecho · intervalo ×" aparece nos Trechos e no mixer A (em pé e deitado); a Mixagem e a fronteira (termina ao sair da música para a Biblioteca) estão em aberto na ADR. O **Ir para** com loop ligado leva o loop ao trecho escolhido.
+
 Feitos na #75 (Mixagem em tela cheia), de propósito. Recorte da F7, que tem a #75 antes da #76 (Na Mixagem, mini-barras):
 
 - **As 3 teclas e o "Na Mixagem"** são os mesmos do mixer A. Até a #76 eram os 3 primeiros com "Mostrar no seletor"; agora são o Original + os 2 escolhidos (`mixingPresets` em `presets.ts`).

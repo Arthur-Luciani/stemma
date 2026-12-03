@@ -19,6 +19,11 @@ interface TimelineGestureOptions {
   onSeek: (seconds: number) => void;
   /** Posição (s) sob o dedo enquanto arrasta; `null` ao soltar ou cancelar. */
   onScrub?: (seconds: number | null) => void;
+  /**
+   * Margem (px) em cada lado que não é linha do tempo: na onda em LED, o tempo vai da borda do
+   * primeiro LED à do último, como o cursor desenhado (`calc(inset + progress × (100% − 2 inset))`).
+   */
+  inset?: number;
 }
 
 /**
@@ -26,13 +31,19 @@ interface TimelineGestureOptions {
  * soltar. Não marca loop: o loop é o trecho ativo (ADR 0022). Os handlers vão no elemento que
  * cobre a linha do tempo.
  */
-export function useTimelineGesture({ duration, onSeek, onScrub }: TimelineGestureOptions) {
+export function useTimelineGesture({
+  duration,
+  onSeek,
+  onScrub,
+  inset = 0,
+}: TimelineGestureOptions) {
   const active = useRef(false);
 
   const secondsAt = (event: PointerEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0) return 0;
-    return Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1) * duration;
+    const width = rect.width - 2 * inset;
+    if (width <= 0) return 0;
+    return Math.min(Math.max((event.clientX - rect.left - inset) / width, 0), 1) * duration;
   };
 
   const end = () => {

@@ -99,6 +99,11 @@ export interface WaveShape {
   energy?: readonly number[] | null;
   /** Modo faixa: o stem desenhado. */
   stem?: Stem;
+  /**
+   * Modo pilha: só a camada deste stem acende (as outras ficam vazias, sem mudar a forma). É a
+   * camada que se descola da fita na passagem Pronta → mixer do PC.
+   */
+  only?: Stem;
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -166,9 +171,11 @@ export function waveColumns(shape: WaveShape, cols: number, rows: number): WaveC
         const part = (((byStem[i] ?? [])[c] ?? 0) / total) * owned * height;
         const from = Math.round(acc);
         acc += part;
+        if (shape.only && shape.only !== stem) return;
         for (let k = from; k < Math.round(acc); k++) out[k] = stem;
       });
     }
+    if (shape.only) return out;
     for (let k = Math.round(acc); k < height; k++) out[k] = 'lit';
     return out;
   });

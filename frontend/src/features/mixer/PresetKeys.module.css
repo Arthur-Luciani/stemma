@@ -7,7 +7,9 @@
 
 .key,
 .free {
-  height: 92px;
+  /* 92 px; a Mixagem em pé baixa para 64 px com a troca (`--preset-key-h`, R19). */
+  height: var(--preset-key-h, 92px);
+  transition: height var(--preset-key-dur, 0ms) var(--ease-out);
   box-sizing: border-box;
   border: var(--stroke) solid var(--ink);
 }
@@ -33,7 +35,8 @@
   transition:
     background-size var(--dur-fill) var(--ease-out),
     color var(--dur-fill) var(--ease-out),
-    box-shadow var(--dur-dim) var(--ease-out);
+    box-shadow var(--dur-dim) var(--ease-out),
+    height var(--preset-key-dur, 0ms) var(--ease-out);
 }
 
 .key:active {
@@ -55,8 +58,8 @@
   max-width: 100%;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: var(--preset-name-lines, 2);
+  line-clamp: var(--preset-name-lines, 2);
   font-size: var(--text-body-size);
   font-weight: var(--text-strong-weight);
   line-height: 1.15;

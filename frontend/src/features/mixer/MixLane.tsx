@@ -29,6 +29,11 @@ function usePanParam() {
 interface MixLanesProps {
   stems: StemsMix;
   dispatch: (action: LaneAction) => void;
+  /**
+   * Faixas de altura fixa (90 px, 80 abaixo de 780 px de altura), como na Mixagem do R19: o fader
+   * continua com 44 px de alvo, sobrando para baixo da faixa.
+   */
+  dense?: boolean;
   className?: string;
 }
 
@@ -36,13 +41,13 @@ interface MixLanesProps {
  * As 4 faixas da Mixagem e do editor de presets (celular em pé): cor, nome, valor, M · S · pan
  * numa linha e o fader inteiro embaixo. O pan abre uma gaveta (`?pan=<stem>`).
  */
-export function MixLanes({ stems, dispatch, className }: MixLanesProps) {
+export function MixLanes({ stems, dispatch, dense = false, className }: MixLanesProps) {
   const { openPan } = usePanParam();
   const anySolo = STEMS.some((stem) => stems[stem].solo);
 
   return (
     <>
-      <div className={cx(styles.lanes, className)}>
+      <div className={cx(styles.lanes, dense && styles.dense, className)}>
         {STEMS.map((stem) => (
           <Lane
             key={stem}
@@ -107,7 +112,7 @@ function laneHandlers(
 }
 
 /** A gaveta "Pan de …": slider, Esquerda · Centro · Direita, Centralizar e Pronto. */
-function PanSheet({ stems, dispatch }: Omit<MixLanesProps, 'className'>) {
+function PanSheet({ stems, dispatch }: Pick<MixLanesProps, 'stems' | 'dispatch'>) {
   const { panStem, closePan } = usePanParam();
   return (
     <BottomSheet
@@ -179,7 +184,11 @@ function Lane({ stem, control, silent, onVolume, onMute, onSolo, onOpenPan }: La
   const quiet = control.mute || silent;
   const pan = formatPan(control.pan);
   return (
-    <section className={cx(styles.lane, quiet && styles.quiet)} aria-label={name}>
+    <section
+      className={cx(styles.lane, quiet && styles.quiet)}
+      aria-label={name}
+      data-quiet={quiet || undefined}
+    >
       <div className={styles.laneTop}>
         <span className={styles.chip} style={{ '--stem': stemColorVar(stem) } as never} />
         <h3 className={styles.stemName}>{name}</h3>

@@ -630,7 +630,7 @@ export class TrackScene {
       tape.shapeKey = [];
     }
     const layout = tape.layout;
-    const key = [layout.cols, layout.rows, this.data?.energy, this.data?.stems];
+    const key = [layout.cols, layout.rows, this.data?.energy, this.data?.stems, this.data?.phase];
     if (key.some((value, i) => value !== tape.shapeKey[i])) {
       tape.shapeKey = key;
       tape.shape = shapeFor(this.data, layout.cols, layout.rows);
@@ -648,15 +648,20 @@ export class TrackScene {
   }
 }
 
-/** A forma da fita: a do `LedWave` em pilha (a energia de origem e os stems já gravados). */
+/**
+ * A forma da fita: a do `LedWave` em pilha (a energia de origem e os stems já gravados). Na pronta,
+ * só os stems, como a onda do visor do mixer: a passagem Pronta → mixer troca uma pela outra
+ * e as duas têm que ter o mesmo desenho (sem a energia, a altura é a soma dos stems).
+ */
 export function shapeFor(
-  data: Pick<SceneData, 'energy' | 'stems'> | null,
+  data: Pick<SceneData, 'energy' | 'stems'> & { phase?: SceneData['phase'] } | null,
   cols: number,
   rows: number,
 ): WaveCell[][] | null {
-  const energy = data?.energy?.length ? data.energy : null;
   const stems = data?.stems ?? null;
   const hasStems = !!stems && Object.values(stems).some((peaks) => peaks.length > 0);
+  const ready = data?.phase === 'ready' && hasStems;
+  const energy = !ready && data?.energy?.length ? data.energy : null;
   if (!energy && !hasStems) return null;
   return waveColumns({ mode: 'stack', peaks: stems, energy }, cols, rows);
 }

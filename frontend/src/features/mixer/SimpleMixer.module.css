@@ -1,5 +1,15 @@
-/* Mixer simples (A) no celular em pé: tela cheia, sem rolagem a 390×844. */
+/*
+ * Mixer simples (A) no celular em pé: tela cheia, sem rolagem (R18-Mixer). A Mixagem (R19) é a
+ * mesma tela com `data-view="mixagem"`: as peças trocam em `--dur-mixing` (360 ms) com a curva de
+ * saída da ADR 0024. Alturas (a página nunca rola, toque ≥ 44 px): o normal cabe em 844 px;
+ * abaixo de 840 px o transporte fica compacto e as teclas baixam; abaixo de 780 px a onda tem 6
+ * linhas (`SimpleMixer`) e os stems 80 px (`MixLane`); abaixo de 700 px só os stems rolam.
+ */
 .screen {
+  --swap: var(--dur-mixing) var(--ease-out);
+  --key-h: 92px;
+  --key-h-mixing: 64px;
+
   display: flex;
   flex-direction: column;
   height: calc(100dvh - env(safe-area-inset-top));
@@ -7,11 +17,75 @@
 }
 
 .top {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-1);
   padding: var(--space-2) var(--space-1) 0;
+}
+
+/* "Mixagem" entra ao lado do ‹. */
+.heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 108%;
+  opacity: 0;
+  transform: translateX(calc(-12px * var(--motion)));
+  transition:
+    opacity var(--swap),
+    transform var(--swap);
+}
+
+.topEnd {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+}
+
+.more {
+  display: flex;
+  transition: opacity var(--swap);
+}
+
+/* O ⋯ vira "Salvar": apagado até o mix virar Personalizado; aí, tinta cheia. */
+.save {
+  position: absolute;
+  top: 0;
+  right: calc(var(--space-3) - var(--space-1));
+  height: var(--touch-min);
+  padding: 0 14px;
+  border: var(--stroke) solid var(--faint-line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  cursor: default;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--swap);
+}
+
+.saveReady {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+}
+
+.save:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
 }
 
 /* Visor com moldura: o elemento principal da tela (o Frame já reserva a moldura). */
@@ -21,6 +95,7 @@
 }
 
 .visor {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -37,6 +112,8 @@
 .names {
   flex: 1;
   min-width: 0;
+  padding-right: 0;
+  transition: padding-right var(--swap);
 }
 
 .title {
@@ -64,31 +141,49 @@
   font-variant-numeric: tabular-nums;
 }
 
-.clock {
+/* A linha do relógio: o tempo grande é absoluto (viaja até o lado do título); o total fica aqui. */
+.clockRow {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex: none;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 55px;
   font-style: italic;
   font-variant-numeric: tabular-nums;
+  transition:
+    height var(--swap),
+    margin-top var(--swap);
 }
 
 .now {
+  position: absolute;
+  top: 66px;
+  left: var(--space-3);
   font-size: var(--text-num-lg-size);
   font-weight: 900;
   font-stretch: var(--wide);
   letter-spacing: -0.03em;
   line-height: 0.86;
+  transform-origin: 0 0;
+  transition:
+    top var(--swap),
+    left var(--swap),
+    transform var(--swap);
 }
 
 .total {
   font-size: var(--text-title-size);
   font-weight: var(--text-strong-weight);
   color: var(--muted);
+  transition: opacity var(--swap);
 }
 
 .wave {
-  height: 52px;
-  margin-top: var(--space-1);
+  flex: none;
+}
+
+.presets {
+  flex: none;
 }
 
 .sectionHead {
@@ -100,9 +195,13 @@
   margin: 14px var(--space-4) 0;
 }
 
+.jumps .sectionHead {
+  margin-inline: 0;
+}
+
 .labelRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -114,13 +213,40 @@
   font-weight: var(--text-label-weight);
 }
 
-/* Preset ativo fora das teclas, ou Personalizado. */
+/* Preset ativo fora das teclas, ou Personalizado: texto apagado no mixer, etiqueta tracejada na
+   Mixagem ("ainda não"). */
 .aside {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: var(--divider) dashed transparent;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-label-size);
   color: var(--muted);
+  transition:
+    border-color var(--swap),
+    color var(--swap),
+    padding var(--swap);
+}
+
+/* "Mixagem" e "Todos · N" no mesmo lugar: um entra quando o outro sai. */
+.links {
+  display: grid;
+  flex: none;
+  justify-items: end;
+}
+
+.links > * {
+  grid-area: 1 / 1;
+  transition: opacity var(--swap);
+}
+
+.links > :last-child {
+  opacity: 0;
 }
 
 .link {
@@ -134,6 +260,7 @@
   font-family: var(--font-ui);
   font-size: 15px;
   font-weight: var(--text-strong-weight);
+  white-space: nowrap;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
@@ -150,17 +277,170 @@
   margin: var(--space-1) var(--space-4) 0;
 }
 
-.spacer {
-  flex: 1;
-  min-height: var(--space-3);
+/* As teclas baixam de 92 para 64 px (o nome fica numa linha). */
+.keys {
+  --preset-key-h: var(--key-h);
+  --preset-key-dur: var(--dur-mixing);
+}
+
+/* O lugar do "Ir para" e dos stems: o "Ir para" desce e some; os stems sobem, um de cada vez. */
+.swap {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 var(--space-4);
+}
+
+.jumps {
+  flex: none;
+  padding-top: 14px;
+  transition:
+    opacity calc(var(--dur-mixing) / 2) var(--ease-out),
+    transform var(--swap);
+}
+
+.jumps > .block {
+  margin-inline: 0;
+}
+
+.stems {
+  position: absolute;
+  inset: 6px 0 10px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stems section {
+  opacity: 0;
+  transform: translateY(calc(48px * var(--motion)));
+  transition:
+    opacity calc(var(--dur-mixing) * 0.3) var(--ease-out),
+    transform calc(var(--dur-mixing) * 0.3) var(--ease-out);
 }
 
 .transport {
   flex: none;
-  padding: 0 var(--space-4) calc(22px + env(safe-area-inset-bottom));
+  padding: 10px var(--space-4) calc(22px + env(safe-area-inset-bottom));
 }
 
 .sheetActions {
   display: flex;
   flex-direction: column;
+}
+
+/* ---------------------------------------------------------------- a Mixagem */
+
+[data-view='mixagem'] .heading {
+  opacity: 1;
+  transform: none;
+}
+
+[data-view='mixagem'] .more {
+  opacity: 0;
+}
+
+[data-view='mixagem'] .save {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+[data-view='mixagem'] .save:disabled {
+  pointer-events: none;
+}
+
+/* O relógio encolhe (40%) e sobe para o lado do título; o título abre espaço para ele. */
+[data-view='mixagem'] .names {
+  padding-right: 72px;
+}
+
+[data-view='mixagem'] .clockRow {
+  height: 0;
+  margin-top: -10px;
+}
+
+[data-view='mixagem'] .now {
+  top: 23px;
+  left: calc(100% - var(--space-3));
+  transform: translateX(-40%) scale(0.4);
+}
+
+[data-view='mixagem'] .total {
+  opacity: 0;
+}
+
+[data-view='mixagem'] .aside {
+  padding: 0 6px;
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: var(--text-strong-weight);
+}
+
+[data-view='mixagem'] .links > :first-child {
+  opacity: 0;
+}
+
+[data-view='mixagem'] .links > :last-child {
+  opacity: 1;
+}
+
+[data-view='mixagem'] .keys {
+  --preset-key-h: var(--key-h-mixing);
+  --preset-name-lines: 1;
+}
+
+[data-view='mixagem'] .jumps {
+  opacity: 0;
+  transform: translateY(calc(40px * var(--motion)));
+}
+
+[data-view='mixagem'] .stems {
+  overflow-y: auto;
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+
+[data-view='mixagem'] .stems section {
+  opacity: 1;
+  transform: none;
+  transition-duration: calc(var(--dur-mixing) * 0.6);
+}
+
+/* Um de cada vez (como no painel: o 1º aos 20% da troca, os outros a cada 8%). */
+[data-view='mixagem'] .stems section:nth-child(1) {
+  transition-delay: calc(var(--dur-mixing) * 0.2);
+}
+
+[data-view='mixagem'] .stems section:nth-child(2) {
+  transition-delay: calc(var(--dur-mixing) * 0.28);
+}
+
+[data-view='mixagem'] .stems section:nth-child(3) {
+  transition-delay: calc(var(--dur-mixing) * 0.36);
+}
+
+[data-view='mixagem'] .stems section:nth-child(4) {
+  transition-delay: calc(var(--dur-mixing) * 0.44);
+}
+
+/* Mudo ou fora do solo: a faixa inteira mais apagada (o fader já fica listrado). */
+[data-view='mixagem'] .stems section[data-quiet] {
+  opacity: 0.62;
+}
+
+/* ---------------------------------------------------------------- alturas */
+
+/* Abaixo de 840 px: transporte compacto e teclas mais baixas (R19-Mixagem-Compacto). */
+@media (max-height: 839px) {
+  .screen {
+    --key-h: 72px;
+    --key-h-mixing: 48px;
+    --transport-h: 56px;
+    --transport-skip: 64px;
+  }
+
+  .transport {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
 }

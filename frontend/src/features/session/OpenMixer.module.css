@@ -1,0 +1,259 @@
+/*
+ * A passagem Pronta → mixer (#129 PR 4; painéis R17-Abrir-Mixer e R18-Abrir-Mixer-PC). Tudo em
+ * fração de `--dur-open-mixer` (0,9 s no celular, 1,2 s no PC; o fade curto com menos
+ * movimento), nas proporções do painel. As posições vêm de `openMixer.ts` em variáveis na raiz:
+ * de onde cada peça parte (`--<peça>-x/y/w/h`) e o caminho até o pouso (`--<peça>-dx/dy/sx/sy`).
+ * `data-run` só é ligado com tudo medido: os keyframes de `transform` congelam ao começar.
+ */
+.root {
+  display: grid;
+}
+
+/* As duas telas no mesmo lugar: o acompanhamento por cima até o pouso. */
+.root > .mixer,
+.root > .track {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.track {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+}
+
+/* O mixer monta por baixo e só aparece quando a passagem começa. */
+.mixer {
+  visibility: hidden;
+}
+
+.root[data-run] > .mixer {
+  visibility: visible;
+}
+
+.root[data-run] > .track {
+  pointer-events: none;
+}
+
+.root [data-passage-hide] {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- a camada */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-door);
+  display: none;
+  pointer-events: none;
+}
+
+.root[data-run='phone'] > .layer,
+.root[data-run='pc'] > .layer {
+  display: block;
+}
+
+.cover,
+.tape,
+.tapeBack,
+.lane {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+/* A capa grande vira o ícone do visor (o mesmo LED, encolhendo). */
+.cover {
+  --led-size: var(--cover-w);
+  --dx: var(--cover-dx);
+  --dy: var(--cover-dy);
+  --sx: var(--cover-sx);
+  --sy: var(--cover-sy);
+
+  left: var(--cover-x);
+  top: var(--cover-y);
+  display: flex;
+}
+
+.tape,
+.tapeBack,
+.lane {
+  left: var(--tape-x);
+  top: var(--tape-y);
+  width: var(--tape-w);
+  height: var(--tape-h);
+}
+
+.tape {
+  --dx: var(--tape-dx);
+  --dy: var(--tape-dy);
+  --sx: var(--tape-sx);
+  --sy: var(--tape-sy);
+
+  display: block;
+}
+
+.tapeBack {
+  background: var(--led-back);
+  outline: var(--stroke) solid var(--ink);
+  outline-offset: -1px;
+}
+
+.lane {
+  display: block;
+}
+
+.lane[data-stem='vocals'] {
+  --i: 0;
+  --dx: var(--lane-vocals-dx);
+  --dy: var(--lane-vocals-dy);
+  --sx: var(--lane-vocals-sx);
+  --sy: var(--lane-vocals-sy);
+}
+
+.lane[data-stem='drums'] {
+  --i: 1;
+  --dx: var(--lane-drums-dx);
+  --dy: var(--lane-drums-dy);
+  --sx: var(--lane-drums-sx);
+  --sy: var(--lane-drums-sy);
+}
+
+.lane[data-stem='bass'] {
+  --i: 2;
+  --dx: var(--lane-bass-dx);
+  --dy: var(--lane-bass-dy);
+  --sx: var(--lane-bass-sx);
+  --sy: var(--lane-bass-sy);
+}
+
+.lane[data-stem='other'] {
+  --i: 3;
+  --dx: var(--lane-other-dx);
+  --dy: var(--lane-other-dy);
+  --sx: var(--lane-other-sx);
+  --sy: var(--lane-other-sy);
+}
+
+/* ---------------------------------------------------------------- celular (0,9 s) */
+
+/* Texto e botão saem nos primeiros 28%; a capa e a fita já estão na camada, por cima. */
+.root[data-run='phone'] > .track {
+  animation: open-out calc(var(--dur-open-mixer) * 0.28) var(--ease-linear) both;
+}
+
+/* A capa e a fita viajam até 67%; a fita cruza com a onda do visor de 39% a 67%. */
+.root[data-run='phone'] .cover {
+  animation: open-travel calc(var(--dur-open-mixer) * 0.67) var(--ease-in-out) both;
+}
+
+.root[data-run='phone'] .tape {
+  animation:
+    open-travel calc(var(--dur-open-mixer) * 0.67) var(--ease-in-out) both,
+    open-out calc(var(--dur-open-mixer) * 0.28) var(--ease-linear)
+      calc(var(--dur-open-mixer) * 0.39) both;
+}
+
+/* No mixer: a moldura do visor de 39%; presets 50%, "Ir para" 58%, transporte 66%, subindo. */
+.root[data-run='phone'] [data-passage='visor'] {
+  animation: open-in calc(var(--dur-open-mixer) * 0.22) var(--ease-linear)
+    calc(var(--dur-open-mixer) * 0.39) both;
+}
+
+.root[data-run='phone'] [data-passage='wave'] {
+  animation: open-in calc(var(--dur-open-mixer) * 0.28) var(--ease-linear)
+    calc(var(--dur-open-mixer) * 0.39) both;
+}
+
+.root[data-run='phone'] [data-passage='rise-1'],
+.root[data-run='phone'] [data-passage='rise-2'],
+.root[data-run='phone'] [data-passage='rise-3'] {
+  animation: open-rise calc(var(--dur-open-mixer) * 0.3) var(--ease-out) both;
+}
+
+.root[data-run='phone'] [data-passage='rise-1'] {
+  animation-delay: calc(var(--dur-open-mixer) * 0.5);
+}
+
+.root[data-run='phone'] [data-passage='rise-2'] {
+  animation-delay: calc(var(--dur-open-mixer) * 0.58);
+}
+
+.root[data-run='phone'] [data-passage='rise-3'] {
+  animation-delay: calc(var(--dur-open-mixer) * 0.66);
+}
+
+/* ---------------------------------------------------------------- PC (1,2 s) */
+
+.root[data-run='pc'] > .track {
+  animation: open-out calc(var(--dur-open-mixer) * 0.25) var(--ease-linear) both;
+}
+
+.root[data-run='pc'] .cover {
+  animation: open-travel calc(var(--dur-open-mixer) * 0.6) var(--ease-in-out) both;
+}
+
+/* O fundo da fita some de 12% a 42%: ficam só as 4 camadas acesas. */
+.root[data-run='pc'] .tapeBack {
+  animation: open-out calc(var(--dur-open-mixer) * 0.3) var(--ease-linear)
+    calc(var(--dur-open-mixer) * 0.12) both;
+}
+
+/* Cada camada descola 8% depois da anterior e desce até a sua faixa; somem de 82% ao fim. */
+.root[data-run='pc'] .lane {
+  animation:
+    open-travel calc(var(--dur-open-mixer) * 0.55) var(--ease-in-out)
+      calc(var(--dur-open-mixer) * (0.1 + var(--i) * 0.08)) both,
+    open-out calc(var(--dur-open-mixer) * 0.18) var(--ease-linear)
+      calc(var(--dur-open-mixer) * 0.82) both;
+}
+
+.root[data-run='pc'] > .mixer {
+  animation: open-in calc(var(--dur-open-mixer) * 0.35) var(--ease-linear)
+    calc(var(--dur-open-mixer) * 0.55) both;
+}
+
+.root[data-run='pc'] [data-passage^='lane-'] [data-led-wave] {
+  animation: open-in calc(var(--dur-open-mixer) * 0.18) var(--ease-linear)
+    calc(var(--dur-open-mixer) * 0.82) both;
+}
+
+/* ---------------------------------------------------------------- menos movimento */
+
+/* Sem viagem: o acompanhamento some e o mixer aparece (`--dur-open-mixer` = `--dur-fade`). */
+.root[data-run='fade'] > .track {
+  animation: open-out var(--dur-open-mixer) var(--ease-linear) both;
+}
+
+.root[data-run='fade'] > .mixer {
+  animation: open-in var(--dur-open-mixer) var(--ease-linear) both;
+}
+
+@keyframes open-travel {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(var(--sx), var(--sy));
+  }
+}
+
+@keyframes open-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes open-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes open-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(16px * var(--motion)));
+  }
+}

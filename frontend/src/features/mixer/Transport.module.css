@@ -84,14 +84,15 @@
   font-size: 38px;
 }
 
-/* Mixer simples (A): −5 e +5 com borda (84×80), play em tinta ocupando o resto. */
+/* Mixer simples (A): −5 e +5 com borda (84×80), play em tinta ocupando o resto; num celular
+   baixo (< 840 px), 64×56 (`--transport-h` e `--transport-skip`, R19). */
 .simple {
   gap: var(--space-2);
 }
 
 .simple .skip {
-  width: 84px;
-  height: 80px;
+  width: var(--transport-skip, 84px);
+  height: var(--transport-h, 80px);
   background: transparent;
   border: var(--stroke) solid var(--ink);
   font-size: 24px;
@@ -100,7 +101,7 @@
 
 .simple .play {
   flex: 1;
-  height: 80px;
+  height: var(--transport-h, 80px);
 }
 
 .simple .play span {

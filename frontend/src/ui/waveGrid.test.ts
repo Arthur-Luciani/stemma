@@ -232,6 +232,19 @@ describe('pilha', () => {
       full.map((c) => c.map((k) => k !== null)),
     );
   });
+
+  it('só uma camada (passagem do PC): o stem no mesmo lugar da pilha, o resto vazio', () => {
+    const peaks = { vocals: [1], drums: [1], bass: [1], other: [1] };
+    const [column] = waveColumns({ mode: 'stack', peaks, only: 'bass' }, 1, 8);
+    expect(column).toEqual([null, null, null, null, 'bass', 'bass', null, null]);
+    // As 4 camadas juntas refazem a pilha inteira.
+    const [whole] = waveColumns({ mode: 'stack', peaks }, 1, 8);
+    const layers = (['vocals', 'drums', 'bass', 'other'] as const).map(
+      (only) => waveColumns({ mode: 'stack', peaks, only }, 1, 8)[0] ?? [],
+    );
+    const merged = (whole ?? []).map((_, k) => layers.find((l) => l[k] !== null)?.[k] ?? null);
+    expect(merged).toEqual(whole);
+  });
 });
 
 describe('faixa', () => {

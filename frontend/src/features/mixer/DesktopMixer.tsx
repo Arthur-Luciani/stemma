@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
@@ -10,6 +10,8 @@ import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
 import { Icon } from '../../ui/Icon';
+import { LedWave } from '../../ui/LedWave';
+import { LED_PAD } from '../../ui/waveGrid';
 import { SessionCover } from '../session/SessionCover';
 import { AllPresetsPopover } from './AllPresetsPopover';
 import styles from './DesktopMixer.module.css';
@@ -36,7 +38,7 @@ import {
   type MixerViewProps,
   type SectionKeys,
 } from './views';
-import { Waveform } from './Waveform';
+import { stemPeaksMap, waveBrightness } from './waveBrightness';
 
 /**
  * Mixer do PC (#116, painel "Mixer · PC"), numa tela só: cabeçalho com as 3 teclas do Na
@@ -79,6 +81,8 @@ export function DesktopMixer({
   const timeline = useRef<HTMLDivElement>(null);
   const { handlers } = useTimelineGesture({
     duration,
+    // O tempo vai da borda do primeiro LED à do último, como o cursor.
+    inset: LED_PAD,
     onSeek: (seconds) => engine?.seek(seconds),
     // Enquanto arrasta, o playhead segue o mouse (CSS var na própria linha do tempo).
     onScrub: (seconds) => {
@@ -96,6 +100,15 @@ export function DesktopMixer({
       sectionKeysRef.current = null;
     };
   }, [sectionKeysRef, mark, next, toggleLoop]);
+
+  // Mesma referência entre renders: o canvas só refaz a forma quando os peaks chegam.
+  const { vocals, drums, bass, other } = peaks;
+  const waves = useMemo(
+    () => stemPeaksMap({ vocals, drums, bass, other }),
+    [vocals, drums, bass, other],
+  );
+  const brightness = waveBrightness(state.stems);
+  const loop = active ? { a: active.start_s, b: active.end_s } : null;
 
   const custom = preset === null;
   const anySolo = STEMS.some((stem) => state.stems[stem].solo);
@@ -215,6 +228,7 @@ export function DesktopMixer({
                   key={stem}
                   className={cx(styles.lane, silent && styles.silent)}
                   aria-label={name}
+                  data-passage={`lane-${stem}`}
                 >
                   <div className={styles.laneHeader}>
                     <div className={styles.laneTop}>
@@ -266,28 +280,21 @@ export function DesktopMixer({
                       <span className={styles.value}>{formatPan(control.pan)}</span>
                     </div>
                   </div>
-                  <Waveform
+                  {/* A onda em LED do stem: M, S e volume mudam o brilho; o loop clareia o fundo. */}
+                  <LedWave
+                    mode="lane"
+                    stem={stem}
                     className={styles.wave}
-                    tone={stem}
-                    peaks={peaks[stem]?.peaks}
-                    muted={silent}
+                    peaks={waves}
+                    brightness={brightness}
+                    loop={loop}
                     duration={duration}
-                    playhead={false}
                   />
                 </section>
               );
             })}
-            {/* Loop (o trecho ativo) e playhead atravessam as lanes; clicar ou arrastar move o cursor. */}
+            {/* O cursor atravessa as faixas; clicar ou arrastar move o cursor. */}
             <div ref={timeline} className={styles.timeline} {...handlers}>
-              {active && duration > 0 && (
-                <div
-                  className={styles.loop}
-                  style={{
-                    left: `${String((active.start_s / duration) * 100)}%`,
-                    width: `${String(((active.end_s - active.start_s) / duration) * 100)}%`,
-                  }}
-                />
-              )}
               <div className={styles.playhead} />
             </div>
           </div>

@@ -1,5 +1,7 @@
 import { useMemo, useRef } from 'react';
 
+import type { MixPreset } from '../../api/types';
+
 import { useGoBack } from '../../app/useGoBack';
 import { useSwapUrlParam, useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
@@ -7,21 +9,23 @@ import { BottomSheet, SheetAction } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
+import { inertProps } from '../../ui/inert';
 import { Menu } from '../../ui/Menu';
-import { useIsLandscape } from '../../ui/useMediaQuery';
+import { useIsLandscape, useMediaQuery } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
 import { useAllPresets } from './allPresets';
 import { AllPresets, AllPresetsKey } from './AllPresetsSheet';
 import { usePlayhead } from './hooks';
 import { JumpGrid, JumpList } from './JumpGrid';
 import l from './Landscape.module.css';
-import { MixWaveform } from './MixWaveform';
+import { MixLanes } from './MixLane';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
 import { usePresetsNav } from './presetsNav';
 import { useSections } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
+import { VisorWave } from './VisorWave';
 import {
   COVER_PARAM,
   EDIT_PARAM,
@@ -29,6 +33,9 @@ import {
   formatShortClock,
   type MixerViewProps,
 } from './views';
+
+/** Abaixo desta altura, a onda do visor tem 6 linhas e os stems da Mixagem 80 px (R19). */
+const LOW_QUERY = '(max-height: 779px)';
 
 /** ⋯ na URL; escolher troca pelo `export`/`edit` do `MixerScreen` (ou abre o gerenciador). */
 const ACTIONS_PARAM = 'acoes';
@@ -38,6 +45,11 @@ const ACTIONS_PARAM = 'acoes';
  * loop), 3 presets à vista, "Ir para" os trechos e o transporte grande. Feito para ficar na
  * mesinha. "Mixagem" abre o ajuste fino; "Trechos e loop", a tela de Trechos. Aqui não há loop:
  * ele só existe nos Trechos (ADR 0022).
+ *
+ * Em pé, a **Mixagem** (`?view=mixagem`, R19, ADR 0026) é esta mesma tela com uma parte trocada
+ * em 360 ms: o relógio encolhe para o lado do título, o visor fica mais baixo, as teclas baixam
+ * de 92 para 64 px, "Mixagem" vira "Todos · N", o ⋯ vira "Salvar" e os 4 stems sobem no lugar do
+ * "Ir para". A onda mostra a mixagem pelo brilho, ao vivo. Toda a troca é CSS (`data-view`).
  *
  * Deitado (#84), o mesmo componente troca de layout: "Trechos e loop", "Mixagem" e o ⋯ no topo;
  * o visor e o transporte à esquerda; os presets 2×2 com "Todos · N" e o "Ir para" em lista à
@@ -51,8 +63,22 @@ export function SimpleMixer({
   duration,
   onOpenMixing,
   onOpenSections,
-}: MixerViewProps & { onOpenMixing: () => void; onOpenSections: () => void }) {
+  onSavePreset,
+  mixing = false,
+  onCloseMixing,
+  origin = null,
+}: MixerViewProps & {
+  onOpenMixing: () => void;
+  onOpenSections: () => void;
+  /** Em pé: a Mixagem (`?view=mixagem`), a mesma tela com os stems no lugar do "Ir para". */
+  mixing?: boolean;
+  onCloseMixing?: () => void;
+  /** Preset de onde veio o Personalizado (a tecla tracejada na Mixagem). */
+  origin?: MixPreset | null;
+}) {
   const landscape = useIsLandscape();
+  // Celular baixo (R19-Mixagem-Compacto): a onda cai de 8 para 6 linhas de LED.
+  const low = useMediaQuery(LOW_QUERY);
   const goBack = useGoBack('/');
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
@@ -97,14 +123,13 @@ export function SimpleMixer({
     </span>
   );
   const wave = (
-    <MixWaveform
+    <VisorWave
       className={landscape ? l.wave : styles.wave}
       peaks={peaks}
       stems={state.stems}
       marks={marks}
       duration={duration}
-      grip
-      label={strings.mixer.simple.wave}
+      rows={landscape ? undefined : low ? 6 : 8}
       onSeek={jump}
       onScrub={(seconds) => {
         scrubbing.current = seconds !== null;
@@ -212,22 +237,60 @@ export function SimpleMixer({
     );
   }
 
+  const custom = preset === null;
+  const tagText = aside
+    ? aside.kind === 'custom'
+      ? strings.mixer.simple.asideCustom
+      : mixing
+        ? strings.mixer.mixing.activeHidden(aside.name)
+        : aside.name
+    : null;
+
   return (
-    <div ref={root} className={styles.screen} data-layout="wide">
+    <div
+      ref={root}
+      className={styles.screen}
+      data-layout="wide"
+      data-view={mixing ? 'mixagem' : 'mixer'}
+    >
       <div className={styles.top}>
-        {back}
         <Button
           variant="ghost"
-          icon="more_horiz"
+          icon="chevron_left"
           iconOnly
-          label={strings.mixer.simple.more}
-          onClick={() => {
-            openActions('1');
-          }}
+          label={mixing ? strings.mixer.mixing.back : strings.mixer.back}
+          onClick={mixing && onCloseMixing ? onCloseMixing : goBack}
         />
+        <h2 className={styles.heading} aria-hidden={!mixing}>
+          {strings.mixer.mixing.title}
+        </h2>
+        <span className={styles.topEnd}>
+          <span className={styles.more} aria-hidden={mixing || undefined} {...inertProps(mixing)}>
+            <Button
+              variant="ghost"
+              icon="more_horiz"
+              iconOnly
+              label={strings.mixer.simple.more}
+              onClick={() => {
+                openActions('1');
+              }}
+            />
+          </span>
+          <button
+            type="button"
+            className={cx(styles.save, custom && styles.saveReady)}
+            aria-label={strings.mixer.mixing.save}
+            disabled={!custom}
+            onClick={onSavePreset}
+            aria-hidden={!mixing || undefined}
+            {...inertProps(!mixing)}
+          >
+            {strings.mixer.mixing.saveShort}
+          </button>
+        </span>
       </div>
 
-      <div className={styles.visorWrap}>
+      <div className={styles.visorWrap} data-passage="visor">
         <Frame className={styles.visor}>
           <div className={styles.identity}>
             <SessionCover session={session} size={44} doorTarget />
@@ -238,7 +301,7 @@ export function SimpleMixer({
               </p>
             </div>
           </div>
-          <div className={styles.clock} aria-label={strings.mixer.time}>
+          <div className={styles.clockRow} aria-label={strings.mixer.time}>
             {clock}
             <span className={styles.total}>{formatShortClock(duration)}</span>
           </div>
@@ -246,32 +309,70 @@ export function SimpleMixer({
         </Frame>
       </div>
 
-      <div className={styles.sectionHead}>
-        <div className={styles.labelRow}>
+      <div className={styles.presets} data-passage="rise-1">
+        <div className={styles.sectionHead}>
+          <div className={styles.labelRow}>
           <h2 className={styles.label}>{strings.mixer.simple.presets}</h2>
-          {aside && (
+          {tagText && (
             <span className={styles.aside} role="status">
-              {aside.kind === 'custom' ? strings.mixer.simple.asideCustom : aside.name}
+              {tagText}
             </span>
           )}
         </div>
-        <button type="button" className={styles.link} onClick={onOpenMixing}>
-          {strings.mixer.simple.mixing}
-        </button>
+        <span className={styles.links}>
+          <button
+            type="button"
+            className={styles.link}
+            onClick={onOpenMixing}
+            aria-hidden={mixing || undefined}
+            {...inertProps(mixing)}
+          >
+            {strings.mixer.simple.mixing}
+          </button>
+          <button
+            type="button"
+            className={styles.link}
+            aria-haspopup="dialog"
+            onClick={all.open}
+            aria-hidden={!mixing || undefined}
+            {...inertProps(!mixing)}
+          >
+            {strings.mixer.mixing.all(presets.length)}
+          </button>
+        </span>
       </div>
-      <PresetKeys className={styles.block} keys={keys} value={preset} onChange={applyPreset} />
-
-      <div className={styles.sectionHead}>
-        <h2 className={styles.label}>{strings.mixer.simple.jumpTo}</h2>
-        <button type="button" className={styles.link} onClick={onOpenSections}>
-          {strings.mixer.simple.sectionsLink}
-        </button>
+        <PresetKeys
+          className={cx(styles.block, styles.keys)}
+          keys={keys}
+          value={preset}
+          origin={mixing ? origin : null}
+          onChange={applyPreset}
+        />
       </div>
-      <JumpGrid className={styles.block} sections={sections} engine={engine} onJump={jump} />
 
-      <div className={styles.spacer} />
+      <div className={styles.swap}>
+        <div
+          className={styles.jumps}
+          data-passage="rise-2"
+          aria-hidden={mixing || undefined}
+          {...inertProps(mixing)}
+        >
+          <div className={styles.sectionHead}>
+            <h2 className={styles.label}>{strings.mixer.simple.jumpTo}</h2>
+            <button type="button" className={styles.link} onClick={onOpenSections}>
+              {strings.mixer.simple.sectionsLink}
+            </button>
+          </div>
+          <JumpGrid className={styles.block} sections={sections} engine={engine} onJump={jump} />
+        </div>
+        <div className={styles.stems} aria-hidden={!mixing || undefined} {...inertProps(!mixing)}>
+          <MixLanes dense stems={state.stems} dispatch={dispatch} />
+        </div>
+      </div>
 
-      <Transport engine={engine} variant="simple" className={styles.transport} />
+      <div className={styles.transport} data-passage="rise-3">
+        <Transport engine={engine} variant="simple" />
+      </div>
       {sheets}
     </div>
   );

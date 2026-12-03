@@ -14,6 +14,8 @@ export const queryKeys = {
   peaks: (id: string, stem: Stem) => ['sessions', 'peaks', id, stem] as const,
   /** Peaks do áudio baixado (ADR 0026): só durante o processamento. */
   sourcePeaks: (id: string) => ['sessions', 'peaks', id, 'source'] as const,
+  /** Todos os peaks da sessão (stems e origem), para descartar quando o áudio muda. */
+  sessionPeaks: (id: string) => ['sessions', 'peaks', id] as const,
   // O ícone entra na chave: outra capa ("Escolher outro vídeo", reprocessar) busca o painel novo.
   coverPanel: (id: string, cover: string | null) =>
     ['sessions', 'cover-panel', id, cover ?? ''] as const,

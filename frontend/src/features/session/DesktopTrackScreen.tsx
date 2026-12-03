@@ -34,7 +34,7 @@ export function DesktopTrackScreen({ session, onOpenMixer, opening = false }: Tr
   const { phase, ahead } = track.state;
 
   return (
-    <div className={styles.screen} aria-busy={track.working}>
+    <div className={styles.screen}>
       <header className={styles.header}>
         <Button variant="ghost" icon="chevron_left" onClick={goBack}>
           {strings.session.track.library}

@@ -87,6 +87,18 @@ describe('estado do job → estado da tela (ADR 0026)', () => {
     expect(trackTexts(download, 268).detail).toBe('O download parou em 55%.');
   });
 
+  it('falhou sem o job encerrado (lista carregando ou card dispensado): texto neutro', () => {
+    const session = makeSession({ state: 'failed', error_code: 'gpu_oom', progress: 60 });
+    const state = at(session, []);
+    expect(state).toMatchObject({ phase: 'failed', failAt: null });
+    expect(trackTexts(state, 268)).toMatchObject({
+      stage: 'Falhou',
+      detail: 'Parou antes de terminar.',
+      tape: '',
+      bad: true,
+    });
+  });
+
   it('cancelada: é outra fase, sem vermelho', () => {
     const session = makeSession({ state: 'failed', error_code: 'cancelled', progress: 0 });
     const state = at(session, [

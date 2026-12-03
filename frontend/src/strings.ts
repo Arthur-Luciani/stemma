@@ -362,6 +362,7 @@ export const strings = {
       downloadStopped: (pct: number) => `O download parou em ${String(pct)}%.`,
       separationStopped: (at: string) => `Parou em ${at}, separando.`,
       separationStoppedUnknown: 'Parou na separação.',
+      stoppedUnknown: 'Parou antes de terminar.',
       cancelled: 'Cancelada',
       cancelledDetail: 'Se tentar de novo, começa do zero.',
       tapeWaiting: 'esperando',

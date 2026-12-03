@@ -36,9 +36,14 @@ export function useOpenedSession(id: string) {
   return { query, session, notFound };
 }
 
-/** Depois de criar/enfileirar um job: a sessão e a fila mudaram. */
+/**
+ * Depois de criar/enfileirar um job: a sessão e a fila mudaram. O áudio vai ser baixado e separado
+ * de novo (reprocessar, outro vídeo), então os peaks em cache (`staleTime: Infinity`) saem: a fita
+ * não pode mostrar a forma do áudio antigo.
+ */
 export function applyNewJob(queryClient: ReturnType<typeof useQueryClient>, job: Job): void {
   queryClient.setQueryData(queryKeys.session(job.session_id), job.session);
+  queryClient.removeQueries({ queryKey: queryKeys.sessionPeaks(job.session_id) });
   queryClient.setQueryData<Job[]>(queryKeys.jobs, (jobs) =>
     jobs ? [...jobs.filter((j) => j.id !== job.id), job] : jobs,
   );
@@ -116,6 +121,9 @@ export function useDeleteSession() {
   });
 }
 
+/** De quanto em quanto tempo pedir de novo os peaks de origem que ainda não existem. */
+const SOURCE_PEAKS_RETRY_MS = 2000;
+
 /**
  * Peaks do áudio baixado (ADR 0026): a forma da fita na espera. Só existem do download até o fim
  * do processamento; ficam no cache depois (a fita da falha mostra onde parou). `null` = 404.
@@ -126,8 +134,10 @@ export function useSourcePeaks(sessionId: string, enabled: boolean): readonly nu
     queryFn: ({ signal }) => getSourcePeaks(sessionId, signal),
     enabled,
     retry: false,
-    // Some no download e chega uma vez: pedido de novo só se ainda não veio.
+    // Chega uma vez: pedido de novo só se ainda não veio. O "procurando a capa" (progresso 100)
+    // pode chegar antes do arquivo ser gravado, então o 404 é tentado de novo enquanto habilitado.
     staleTime: (query) => (query.state.data ? Infinity : 0),
+    refetchInterval: (query) => (query.state.data ? false : SOURCE_PEAKS_RETRY_MS),
   });
   return data?.peaks ?? null;
 }

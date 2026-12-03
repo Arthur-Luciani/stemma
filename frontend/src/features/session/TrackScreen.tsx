@@ -49,7 +49,7 @@ export function TrackScreen({ session, onOpenMixer, opening = false }: TrackScre
   const { phase, ahead } = track.state;
 
   return (
-    <div className={styles.screen} aria-busy={track.working}>
+    <div className={styles.screen}>
       <div className={styles.top}>
         <Button
           variant="ghost"

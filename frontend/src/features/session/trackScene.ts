@@ -44,7 +44,7 @@ export interface SceneData {
   phase: TrackPhase;
   /** Progresso da etapa (0–100), ou onde parou. */
   progress: number;
-  failAt: 'downloading' | 'separating';
+  failAt: 'downloading' | 'separating' | null;
   /** Posição na fila (1 = a próxima: o sequenciador ganha o baixo). */
   position: number | null;
   /** Id da sessão: semeia o padrão da fila. */
@@ -458,9 +458,10 @@ export class TrackScene {
         return separatingFrame({ pixels, ranks, lit: LED_COUNT, amp: 0, glow: false, palette });
       case 'failed':
       case 'cancelled': {
-        const separating = data.failAt === 'separating';
+        // Onde parou desconhecido (`null`): a capa cinza, sem o sinal do download.
+        const separating = data.failAt !== 'downloading';
         const rowsLit = Math.max(1, Math.ceil(stop * LED_GRID));
-        const lit = litCount(stop);
+        const lit = data.failAt === null ? 0 : litCount(stop);
         const base = separating
           ? separatingFrame({ pixels, ranks, lit, amp: 0, glow: false, palette })
           : downloadFrame({
@@ -565,13 +566,13 @@ export class TrackScene {
       case 'failed':
       case 'cancelled': {
         const f = this.endTicks(now);
-        const separating = data.failAt === 'separating';
+        const separating = data.failAt !== 'downloading';
         frame = tapeFrame({
           ...base,
           stage: separating ? 'separation' : 'download',
           moment: 'arriving',
           down: separating ? 1 : stop,
-          sep: separating ? songPosition(data.progress) : 0,
+          sep: data.failAt === 'separating' ? songPosition(data.progress) : 0,
           failed: data.phase === 'failed' ? f : null,
           cancelled: data.phase === 'cancelled' ? f : null,
         });

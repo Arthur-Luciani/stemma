@@ -16,7 +16,7 @@ export function MixerLoading({ session }: { session: Session }) {
   const goBack = useGoBack('/');
   const isDesktop = useIsDesktop();
   return (
-    <div className={styles.loading} aria-busy="true">
+    <div className={styles.loading}>
       <div className={styles.head}>
         <Button
           variant="ghost"

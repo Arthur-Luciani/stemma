@@ -34,7 +34,7 @@ export interface TrackState {
   /** Stems já gravados (0–4, na ordem de `STEMS`). */
   stemsDone: number;
   /** Onde parou (falha e cancelada). */
-  failAt: 'downloading' | 'separating';
+  failAt: 'downloading' | 'separating' | null;
   /** Posição na fila (1 = a próxima). */
   position: number | null;
   /** Segundos até começar (fila) ou até terminar (rodando). */
@@ -70,7 +70,7 @@ export function trackState(
     phase: 'queued',
     progress: job?.progress ?? session.progress,
     stemsDone: job?.stems_done ?? 0,
-    failAt: 'downloading',
+    failAt: null,
     position: job?.position ?? null,
     eta: job?.eta_s ?? null,
     job,
@@ -84,7 +84,9 @@ export function trackState(
     return {
       ...base,
       phase: session.error_code === 'cancelled' ? 'cancelled' : 'failed',
-      failAt: ended?.stage === 'separating' ? 'separating' : 'downloading',
+      // Sem o job encerrado (a lista ainda carregando, ou o card já dispensado), não se sabe onde
+      // parou: texto neutro, nada de "o download parou" numa falha da separação.
+      failAt: ended ? (ended.stage === 'separating' ? 'separating' : 'downloading') : null,
       progress: ended?.progress ?? session.progress,
       stemsDone: ended?.stems_done ?? 0,
       eta: null,
@@ -179,6 +181,8 @@ export function trackTexts(state: TrackState, duration: number | null): TrackTex
     case 'cancelled':
       return { stage: t.cancelled, detail: t.cancelledDetail, tape: '', bad: false };
     case 'failed': {
+      if (state.failAt === null)
+        return { stage: t.failed, detail: t.stoppedUnknown, tape: '', bad: true };
       if (state.failAt === 'downloading')
         return {
           stage: t.failed,

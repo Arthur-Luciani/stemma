@@ -253,6 +253,22 @@ describe('Tela da música (#92)', () => {
       expect(container.querySelector('[data-open-mixer="mixer"]')).not.toBeNull();
     });
 
+    it('reprocessada com o mixer aberto (outro aparelho): volta ao acompanhamento', async () => {
+      const session = separating();
+      backend(session, [makeJob({ progress: 90 }, session)]);
+      renderApp(`/sessions/${session.id}`);
+      await becomeReady(session);
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir mixer' }));
+      expect(await screen.findByRole('radiogroup', { name: 'Presets' })).toBeInTheDocument();
+      const queued = { ...session, state: 'queued' as const, progress: 0 };
+      server.use(http.get('*/api/sessions/:id', () => HttpResponse.json(queued)));
+      act(() => {
+        FakeWebSocket.latest().receive({ type: 'session.updated', data: { session: queued } });
+      });
+      expect(await screen.findByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', { name: 'Presets' })).not.toBeInTheDocument();
+    });
+
     it('o back do Android depois de abrir volta para a Biblioteca', async () => {
       const session = separating();
       backend(session, [makeJob({ progress: 90 }, session)]);

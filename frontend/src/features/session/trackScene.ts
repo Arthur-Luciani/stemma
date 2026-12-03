@@ -1,4 +1,5 @@
 import { LED_COUNT, LED_GRID, coverSeed, decodeCover, litCount, litRanks } from '../../ui/ledGrid';
+import { STEMS } from '../../audio/stems';
 import { chase } from '../../ui/chase';
 import {
   DEFAULT_PALETTE,
@@ -660,7 +661,9 @@ export function shapeFor(
 ): WaveCell[][] | null {
   const stems = data?.stems ?? null;
   const hasStems = !!stems && Object.values(stems).some((peaks) => peaks.length > 0);
-  const ready = data?.phase === 'ready' && hasStems;
+  // Só com os 4: com parte deles, a forma da pilha parcial mudaria quando o resto chegasse.
+  const ready =
+    data?.phase === 'ready' && !!stems && STEMS.every((s) => (stems[s]?.length ?? 0) > 0);
   const energy = !ready && data?.energy?.length ? data.energy : null;
   if (!energy && !hasStems) return null;
   return waveColumns({ mode: 'stack', peaks: stems, energy }, cols, rows);

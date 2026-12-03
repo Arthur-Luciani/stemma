@@ -1,7 +1,8 @@
 import { LED_COUNT } from '../../ui/ledGrid';
 import { DEFAULT_PALETTE as P, FAIL_FINAL } from '../../ui/panelFrames';
 import { solidCover } from '../../test/fixtures';
-import { ENTER_MS, TrackScene, type SceneData } from './trackScene';
+import { waveColumns } from '../../ui/waveGrid';
+import { ENTER_MS, TrackScene, shapeFor, type SceneData } from './trackScene';
 
 const data = (over: Partial<SceneData>): SceneData => ({
   phase: 'queued',
@@ -150,5 +151,28 @@ describe('cena do acompanhamento', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(pct.textContent).toBe('80%');
     expect(s.running).toBe(true);
+  });
+});
+
+describe('forma da fita na pronta (#129 PR 4)', () => {
+  const energy = [0.9, 0.1, 0.9, 0.1];
+  const all = {
+    vocals: [0.2, 0.6, 0.3, 0.1],
+    drums: [0.5, 0.5, 0.2, 0.4],
+    bass: [0.3, 0.2, 0.6, 0.2],
+    other: [0.1, 0.4, 0.2, 0.5],
+  };
+
+  it('com os 4 stems, é a forma da onda do visor (sem a energia de origem)', () => {
+    expect(shapeFor({ phase: 'ready', energy, stems: all }, 4, 8)).toEqual(
+      waveColumns({ mode: 'stack', peaks: all }, 4, 8),
+    );
+  });
+
+  it('com só parte dos stems, segue a energia (a forma não pula quando o resto chega)', () => {
+    const partial = { vocals: all.vocals, drums: all.drums };
+    expect(shapeFor({ phase: 'ready', energy, stems: partial }, 4, 8)).toEqual(
+      waveColumns({ mode: 'stack', peaks: partial, energy }, 4, 8),
+    );
   });
 });

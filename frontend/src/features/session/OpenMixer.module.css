@@ -22,6 +22,14 @@
   background: var(--bg);
 }
 
+/* O mixer fica preso no topo da janela: com o acompanhamento rolado (celular baixo), o pouso
+   medido é o mesmo lugar onde ele aparece quando o acompanhamento sai. */
+.root > .mixer {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
 /* Durante a passagem o mixer monta por baixo e só aparece quando ela começa (`data-run`). */
 .root[data-stage='passing']:not([data-run]) > .mixer {
   visibility: hidden;

@@ -38,6 +38,8 @@ export function TrackToMixer({
   const desktop = useIsDesktop();
   const [params, setParams] = useSearchParams();
   const ready = session.state === 'ready';
+  // Reprocessada (ex.: em outro aparelho) com o mixer aberto: volta ao acompanhamento.
+  if (!ready && stage !== 'track') setStage('track');
 
   const onLand = useCallback(() => {
     setStage('mixer');

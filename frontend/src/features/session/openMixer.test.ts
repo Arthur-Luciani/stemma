@@ -100,4 +100,29 @@ describe('passagem Pronta → mixer (#129 PR 4)', () => {
     mixer.querySelector('[data-passage="wave"]')?.remove();
     expect(measure(track, mixer, false)).toBeNull();
   });
+
+  it('no PC, mede a onda de cada uma das 4 faixas', () => {
+    const track = box(
+      '<span data-passage-from="cover"></span><span data-passage-from="tape"></span>',
+      { '[data-passage-from="cover"]': phone.cover[0], '[data-passage-from="tape"]': phone.tape },
+    );
+    const landing = target.landing ?? '';
+    const stems = ['vocals', 'drums', 'bass', 'other'] as const;
+    const lanes = stems.map(
+      (stem) => `<section data-passage="lane-${stem}"><span data-led-wave="lane"></span></section>`,
+    );
+    const rects = Object.fromEntries(
+      stems.map((stem, i) => [
+        `[data-passage="lane-${stem}"] [data-led-wave]`,
+        rect(300, 120 + i * 160, 1000, 150),
+      ]),
+    );
+    const mixer = box(`<span class="${landing}"></span>${lanes.join('')}`, {
+      [`.${landing}`]: phone.cover[1],
+      ...rects,
+    });
+    const measured = measure(track, mixer, true);
+    expect(measured?.lanes?.bass).toEqual(rect(300, 440, 1000, 150));
+    expect(passageMode(measured, true, false)).toBe('pc');
+  });
 });

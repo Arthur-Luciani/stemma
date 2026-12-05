@@ -491,7 +491,7 @@ Feitos na #84 (celular deitado, [ADR 0020](../decisions/0020-navegacao-bibliotec
 
 Feitos na #114 (Biblioteca do PC, sub-issue da #85), de propósito:
 
-- **Sem Repertórios** na barra lateral (#77) e ~~**sem Artista ▾** nem o clique no artista para filtrar (#78: a API não filtra por artista)~~ (vieram na #78). A coluna # (ordem do show) também é da #77.
+- ~~**Sem Repertórios** na barra lateral (#77)~~ (vieram na #77) e ~~**sem Artista ▾** nem o clique no artista para filtrar (#78: a API não filtra por artista)~~ (vieram na #78). A coluna # (ordem do show) veio com a #77.
 - **"sessões"** na contagem e na busca, e não "músicas" como no painel (o app inteiro ainda diz sessão; desvio da #69).
 - **Ordenação** pelo menu com as 6 opções, e não alternando 3 a cada clique como no painel (não simplificar).
 - **"Todas as músicas"** leva a `/` (limpa busca, filtro e ordenação) e só é a página atual sem busca nem filtro.
@@ -501,15 +501,25 @@ Feitos na #114 (Biblioteca do PC, sub-issue da #85), de propósito:
 - **Fila**: a pronta recente (Abrir mixer) e o ✕ de descartar a falha continuam, embora o painel não os mostre; a falha ganhou **Escolher outro vídeo** (o que ficou da #82). Sem nada rodando nem na fila, o cabeçalho é só "Fila". As etapas da fila usam os nomes de sempre (Baixado, Separando NN%, Pronto), e não os longos do painel.
 - **O celular não muda**: rolagem infinita de 30 em 30, pílulas e lista de antes.
 
+Feitos na #77 (repertórios, [ADR 0029](../decisions/0029-repertorios.md); painel "Telas · Impresso", Repertório, e "PC · Impresso", Biblioteca), de propósito:
+
+- **"Todas as músicas · N"** da barra lateral conta a biblioteca inteira (`library_total`), sem a busca nem o artista; o "N sessões" do topo continua contando com eles.
+- **Editor do celular é uma tela cheia** com ✕ e Salvar no pé (o painel tem ✕ e "Salvar" no topo): o Salvar fica ao alcance do polegar, como nos outros formulários do app. O "Adicionar músicas" sobe por cima do editor, fica na URL (`&musicas=1`) e o back o fecha antes do editor.
+- **Arrastar pela alça** (≡) troca a linha a cada meia linha andada; na alça, **↑ ↓ do teclado** também movem (no painel do PC, além dos botões ↑ ↓). Sem animação das outras linhas abrindo espaço.
+- **"Adicionar a repertório"** no ⋯ da música (o painel só desenha o editor): caixas de marcar que salvam a cada toque, e "Novo repertório" já com a música.
+- **Excluir repertório** pede confirmação no próprio pé do editor ("Excluir de vez"), e não num diálogo por cima.
+- **Repertório vazio** mostra o estado vazio com "Editar repertório"; link de um repertório excluído mostra "Repertório não encontrado." com "Todas as músicas".
+- **Coluna #** (a ordem do show) só aparece filtrando por repertório; a ordenação "Ordem do show" é a padrão ali e some fora dele.
+
 Feitos na #78 (filtros compactos e paginação; painel "Telas · Impresso" e "PC · Impresso", Biblioteca), de propósito:
 
-- **Sem Repertório ▾** na linha de filtros nem na barra lateral: entra com a #77.
+- ~~**Sem Repertório ▾** na linha de filtros nem na barra lateral: entra com a #77.~~ Veio na #77.
 - **Artista pela forma normalizada**: `?artist=` guarda o nome escolhido e o servidor compara pela mesma chave do autocomplete do Adicionar ("Queen Official" = "Queen"). As contagens por estado respeitam o artista.
 - **Lista de artistas pelos mais usados** (50; a busca acha o resto), e não em ordem alfabética como no painel: com centenas de artistas, os mais usados vêm primeiro. "Todos os artistas" fica sem contagem.
 - **Ordenação na gaveta com as 6 opções** do PC, e não só 4 como no painel.
 - **Celular sem rolagem infinita**: 7 por página com a mesma paginação do PC (‹ 1 2 › e "1–7 de N"), como no painel.
 - **No PC, o artista da linha é um botão** à parte do título (o título abre a música; o artista filtra), com o nome acessível "Filtrar por …" e sublinhado ao passar o mouse.
-- **"Todas as músicas · N"** e "N sessões" contam com a busca e o artista aplicados, como já faziam com a busca.
+- ~~**"Todas as músicas · N"** e "N sessões" contam com a busca e o artista aplicados, como já faziam com a busca.~~ Na #77, o "Todas as músicas · N" passou a contar a biblioteca inteira.
 
 Feitos na #115 (Adicionar em painel no PC, sub-issue da #85), de propósito:
 

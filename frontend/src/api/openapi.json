@@ -1523,6 +1523,23 @@
             "title": "Items",
             "type": "array"
           },
+          "show_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "format": "uuid"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Order"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -1808,7 +1825,8 @@
           "title",
           "artist",
           "longest",
-          "shortest"
+          "shortest",
+          "show"
         ],
         "title": "SessionSort",
         "type": "string"
@@ -1933,6 +1951,117 @@
           "data"
         ],
         "title": "SessionUpdatedEvent",
+        "type": "object"
+      },
+      "SetlistDetailOut": {
+        "description": "Repertório com as músicas na ordem do show (o editor).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sessions"
+        ],
+        "title": "SetlistDetailOut",
+        "type": "object"
+      },
+      "SetlistListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SetlistOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "library_total": {
+            "title": "Library Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "library_total"
+        ],
+        "title": "SetlistListOut",
+        "type": "object"
+      },
+      "SetlistOut": {
+        "properties": {
+          "contains": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ],
+        "title": "SetlistOut",
+        "type": "object"
+      },
+      "SetlistSave": {
+        "additionalProperties": false,
+        "description": "Repertório inteiro de uma vez (o Salvar do editor): nome e músicas na ordem do show.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "session_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Session Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SetlistSave",
         "type": "object"
       },
       "Stem": {
@@ -3124,6 +3253,23 @@
                 }
               ],
               "title": "Artist"
+            }
+          },
+          {
+            "in": "query",
+            "name": "setlist",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Setlist"
             }
           },
           {
@@ -4777,6 +4923,488 @@
         "summary": "Stem Audio",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/setlists": {
+      "get": {
+        "description": "Repertórios com a contagem; com `session_id`, diz em quais a música está.",
+        "operationId": "list_setlists_api_setlists_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "List Setlists",
+        "tags": [
+          "setlists"
+        ]
+      },
+      "post": {
+        "operationId": "create_setlist_api_setlists_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetlistSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Create Setlist",
+        "tags": [
+          "setlists"
+        ]
+      }
+    },
+    "/api/setlists/{setlist_id}": {
+      "delete": {
+        "operationId": "delete_setlist_api_setlists__setlist_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "setlist_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Setlist Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Delete Setlist",
+        "tags": [
+          "setlists"
+        ]
+      },
+      "get": {
+        "operationId": "get_setlist_api_setlists__setlist_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "setlist_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Setlist Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Get Setlist",
+        "tags": [
+          "setlists"
+        ]
+      },
+      "put": {
+        "description": "Troca o nome e as músicas, na ordem dada (o Salvar do editor).",
+        "operationId": "save_setlist_api_setlists__setlist_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "setlist_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Setlist Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetlistSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Save Setlist",
+        "tags": [
+          "setlists"
+        ]
+      }
+    },
+    "/api/setlists/{setlist_id}/sessions/{session_id}": {
+      "delete": {
+        "description": "Tira a música do repertório (não estando, nada muda).",
+        "operationId": "remove_from_setlist_api_setlists__setlist_id__sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "setlist_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Setlist Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Remove From Setlist",
+        "tags": [
+          "setlists"
+        ]
+      },
+      "put": {
+        "description": "Põe a música no fim do repertório (já estando, nada muda).",
+        "operationId": "add_to_setlist_api_setlists__setlist_id__sessions__session_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "setlist_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Setlist Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Add To Setlist",
+        "tags": [
+          "setlists"
         ]
       }
     },

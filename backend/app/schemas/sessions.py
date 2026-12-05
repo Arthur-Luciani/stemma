@@ -102,3 +102,5 @@ class SessionListOut(BaseModel):
     total: int
     # Contagem por estado com a busca e o artista aplicados (sem o filtro de estado).
     counts: dict[SessionState, int]
+    # Num repertório (`setlist`): o nº de cada sessão na ordem do show (1, 2, 3…), por id.
+    show_order: dict[uuid.UUID, int] | None = None

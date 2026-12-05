@@ -20,6 +20,7 @@ from app.api import (
     search,
     sections,
     sessions,
+    setlists,
     system,
 )
 from app.api.errors import install_error_handlers
@@ -176,6 +177,7 @@ def create_app(
     app.include_router(mix.router)
     app.include_router(sections.router)
     app.include_router(presets.router)
+    app.include_router(setlists.router)
     app.include_router(artists.router)
     app.include_router(jobs.router)
     app.include_router(search.router)

@@ -5,7 +5,7 @@ import type { MenuItem } from '../../ui/Menu';
 import { useToast } from '../../ui/toastContext';
 import { useReprocessSession } from '../session/hooks';
 
-export type SessionAct = 'menu' | 'edit' | 'cover' | 'delete';
+export type SessionAct = 'menu' | 'edit' | 'cover' | 'setlists' | 'delete';
 
 export function canReprocess(session: Session): boolean {
   return session.state === 'ready' || session.state === 'failed';
@@ -44,6 +44,13 @@ export function useMenuItems(
 ): MenuItem[] {
   const reprocess = useReprocessWithToast();
   const items: MenuItem[] = [
+    {
+      label: strings.setlists.addTo,
+      icon: 'playlist_add',
+      onSelect: () => {
+        open('setlists', session);
+      },
+    },
     {
       label: strings.library.actions.edit,
       icon: 'edit',

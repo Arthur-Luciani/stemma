@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
+import { isApiError } from '../../api/client';
 import type { Session } from '../../api/types';
-import { useUrlParam } from '../../app/useUrlParam';
+import { useSwapUrlParam, useUrlParam } from '../../app/useUrlParam';
 import { errorMessage } from '../../app/useErrorToast';
 import { addPath, isLink } from '../../lib/links';
 import { queuePositions } from '../../lib/session';
@@ -29,8 +30,9 @@ import {
   MOBILE_PAGE_SIZE,
   parseFilter,
   parsePage,
+  defaultSort,
   parseSort,
-  SORTS,
+  sortOptions,
   useLibraryPage,
   type LibraryFilter,
 } from './hooks';
@@ -42,6 +44,10 @@ import { Pagination } from './Pagination';
 import { ChangeCover } from '../cover/ChangeCover';
 import { DeleteSessionDialog, EditSessionDialog } from './SessionDialogs';
 import { SessionCard, SessionRow } from './SessionItems';
+import { useSetlists } from '../setlists/hooks';
+import { SetlistEditor } from '../setlists/SetlistEditor';
+import { SetlistOptions, SetlistSidebar } from '../setlists/SetlistNav';
+import { AddToSetlist } from '../setlists/AddToSetlist';
 
 function ActionsSheet({
   session,
@@ -74,7 +80,7 @@ function ActionsSheet({
 }
 
 /** Gaveta de filtro aberta no celular (`?filtro=`), para o back do Android fechar. */
-const FILTER_SHEETS = ['artista', 'estado', 'ordem'] as const;
+const FILTER_SHEETS = ['repertorio', 'artista', 'estado', 'ordem'] as const;
 type FilterSheet = (typeof FILTER_SHEETS)[number];
 
 /**
@@ -98,12 +104,14 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   const addState = useAddLinkState();
   const q = params.get('q') ?? '';
   const artist = params.get('artist') ?? '';
+  // Repertório (#77): só as músicas dele, na ordem do show por padrão.
+  const rep = params.get('rep') ?? '';
   const filter = parseFilter(params.get('f'));
-  const sort = parseSort(params.get('sort'));
+  const sort = parseSort(params.get('sort'), !!rep);
   const page = parsePage(params.get('p'));
   // A lista entra em cascata ao abrir, paginar e filtrar; um refetch, um evento do /ws ou a
   // busca enquanto se digita não mudam a `key` e não animam de novo (#68).
-  const listKey = `${artist}|${params.get('f') ?? ''}|${sort}|${String(page)}`;
+  const listKey = `${rep}|${artist}|${params.get('f') ?? ''}|${sort}|${String(page)}`;
 
   const [draft, setDraft] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);
@@ -171,7 +179,12 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   }, [isDesktop, readOnly]);
 
   const pageSize = isDesktop ? DESKTOP_PAGE_SIZE : MOBILE_PAGE_SIZE;
-  const query = useLibraryPage({ q, artist, filter, sort, page, pageSize });
+  const query = useLibraryPage({ q, artist, setlist: rep, filter, sort, page, pageSize });
+  const setlists = useSetlists({ enabled: !readOnly || isDesktop });
+  const setlistItems = setlists.data?.items;
+  const currentSetlist = rep ? setlistItems?.find((s) => s.id === rep) : undefined;
+  const libraryTotal = setlists.data?.library_total;
+  const showOrder = query.data?.show_order ?? undefined;
   const sessions = query.data?.items ?? [];
   const counts = query.data?.counts;
   const total = filterCount('all', counts);
@@ -240,18 +253,50 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       : strings.library.filters[value],
   }));
 
-  const sortItems = SORTS.map((value) => ({
+  const sorts = sortOptions(!!rep);
+  const sortValue = (value: (typeof sorts)[number]) =>
+    value === defaultSort(!!rep) ? null : value;
+  const sortItems = sorts.map((value) => ({
     label: strings.library.sorts[value],
     checked: value === sort,
     onSelect: () => {
-      update({ sort: value === 'newest' ? null : value });
+      update({ sort: sortValue(value) });
     },
   }));
+  // Trocar de repertório volta para a ordem padrão dele (a do show) ou da biblioteca.
+  const pickSetlist = (id: string | null) => ({ rep: id, sort: null });
+
+  // Editor de repertório (#77): `?editar=<id>`, `?editar=novo` ou `?editar=novo:<música>` (o
+  // "Novo repertório" do "Adicionar a repertório" já começa com ela); o back fecha.
+  const [editParam, setEditor, clearEditor] = useUrlParam('editar');
+  const editing = readOnly ? null : editParam;
+  const openEditor = (id: string | null) => {
+    setEditor(id ?? 'novo');
+  };
+  const swapToEditor = useSwapUrlParam();
 
   let body;
   // `pastEnd`: a página sumiu (o efeito acima a corrige); o esqueleto evita o "nada aqui".
   if (query.isPending || pastEnd) {
     body = <SkeletonList rows={5} thumb={false} label={strings.app.loading} />;
+  } else if (query.isError && isApiError(query.error, 'setlist_not_found')) {
+    // Link velho de um repertório excluído: volta para todas as músicas, sem "tentar de novo".
+    body = (
+      <ErrorState
+        title={errorMessage(query.error)}
+        body={strings.library.setlistGoneBody}
+        action={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              update(pickSetlist(null));
+            }}
+          >
+            {strings.library.allSongs}
+          </Button>
+        }
+      />
+    );
   } else if (query.isError) {
     body = (
       <ErrorState
@@ -260,6 +305,25 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         action={
           <Button variant="secondary" onClick={() => void query.refetch()}>
             {strings.common.retry}
+          </Button>
+        }
+      />
+    );
+  } else if (sessions.length === 0 && total === 0 && !q && !artist && rep) {
+    body = (
+      <EmptyState
+        icon="queue_music"
+        title={strings.library.emptySetlistTitle}
+        body={strings.library.emptySetlistBody}
+        action={
+          <Button
+            variant="primary"
+            icon="edit"
+            onClick={() => {
+              openEditor(rep);
+            }}
+          >
+            {strings.library.editSetlist}
           </Button>
         }
       />
@@ -304,6 +368,11 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       <table className={styles.table}>
         <thead>
           <tr>
+            {showOrder && (
+              <th scope="col" className={styles.orderCol}>
+                <abbr title={strings.library.showOrderLabel}>{strings.library.showOrder}</abbr>
+              </th>
+            )}
             <th scope="col" className={styles.coverCol}>
               <span className={styles.visuallyHidden}>{c.cover}</span>
             </th>
@@ -327,6 +396,7 @@ export function LibraryPage({ background }: { background?: string } = {}) {
               session={session}
               position={positions.get(session.id)}
               playing={session.id === playing}
+              showOrder={showOrder ? (showOrder[session.id] ?? null) : undefined}
               open={open}
               onArtist={(name) => {
                 update({ artist: name });
@@ -433,28 +503,69 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       {actSession && actKind === 'delete' && (
         <DeleteSessionDialog session={actSession} onClose={clearAct} />
       )}
+      {actSession && actKind === 'setlists' && (
+        <AddToSetlist
+          session={actSession}
+          desktop={isDesktop}
+          onClose={clearAct}
+          onNew={() => {
+            swapToEditor('act', 'editar', `novo:${actSession.id}`);
+          }}
+        />
+      )}
+      {editing !== null && (
+        <SetlistEditor
+          key={editing}
+          setlistId={editing.startsWith('novo') ? null : editing}
+          seedSessionId={editing.startsWith('novo:') ? editing.slice(5) : undefined}
+          desktop={isDesktop}
+          onClose={clearEditor}
+          onSaved={(saved, created) => {
+            // Novo: a Biblioteca passa a mostrar o repertório criado (no lugar do editor).
+            if (created) void navigate({ search: `?rep=${saved.id}` }, { replace: true });
+            else clearEditor();
+          }}
+          onDeleted={(id) => {
+            if (rep === id) void navigate({ search: '' }, { replace: true });
+            else clearEditor();
+          }}
+        />
+      )}
     </>
   );
 
   if (isDesktop) {
     return (
       <div className={styles.desktop}>
-        {/* Barra lateral (#114): Todas as músicas; os Repertórios (#77) entram aqui. A barrinha
-            fica no pé dela (a casca a posiciona). */}
+        {/* Barra lateral (#114): Todas as músicas e os Repertórios (#77). A barrinha fica no pé
+            dela (a casca a posiciona). */}
         <nav className={styles.sidebar} aria-label={strings.library.sidebar}>
-          <Link
-            to="/"
-            className={styles.allSongs}
-            aria-current={!q && !artist && filter === 'all' ? 'page' : undefined}
-          >
-            <span>{strings.library.allSongs}</span>
-            {counts && <span className={styles.allCount}>{total}</span>}
-          </Link>
+          <SetlistSidebar
+            items={setlistItems ?? []}
+            libraryTotal={libraryTotal}
+            selected={rep}
+            allActive={!q && !artist && !rep && filter === 'all'}
+            onNew={() => {
+              openEditor(null);
+            }}
+          />
         </nav>
         <div className={styles.main}>
           <div className={styles.desktopHead}>
-            <h1 className={styles.title}>{strings.library.title}</h1>
+            <h1 className={styles.title}>{currentSetlist?.name ?? strings.library.title}</h1>
             {counts && <span className={styles.count}>{strings.library.count(total)}</span>}
+            {rep && currentSetlist && (
+              <Button
+                variant="secondary"
+                icon="edit"
+                className={styles.editSetlist}
+                onClick={() => {
+                  openEditor(rep);
+                }}
+              >
+                {strings.library.editSetlist}
+              </Button>
+            )}
           </div>
           <div className={styles.searchRow}>
             {searchField}
@@ -489,6 +600,13 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       </div>
       <div className={filterStyles.bar} role="group" aria-label={strings.library.filterBar}>
         <FilterChip
+          label={currentSetlist?.name ?? strings.library.setlist}
+          active={!!rep}
+          onClick={() => {
+            setSheet('repertorio');
+          }}
+        />
+        <FilterChip
           label={artist || strings.library.artist}
           active={!!artist}
           onClick={() => {
@@ -517,13 +635,42 @@ export function LibraryPage({ background }: { background?: string } = {}) {
           tall={sheet === 'artista'}
           onClose={clearSheet}
           label={
-            sheet === 'artista'
-              ? strings.library.artist
-              : sheet === 'estado'
-                ? strings.library.state
-                : strings.library.sortTitle
+            sheet === 'repertorio'
+              ? strings.library.setlist
+              : sheet === 'artista'
+                ? strings.library.artist
+                : sheet === 'estado'
+                  ? strings.library.state
+                  : strings.library.sortTitle
           }
         >
+          {sheet === 'repertorio' && (
+            <>
+              <div className={styles.sheetHead}>
+                <h2 className={styles.sheetHeading}>{strings.library.setlist}</h2>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    swapToEditor('filtro', 'editar', 'novo');
+                  }}
+                >
+                  {strings.library.newSetlist}
+                </Button>
+              </div>
+              <SetlistOptions
+                items={setlistItems ?? []}
+                libraryTotal={libraryTotal}
+                selected={rep}
+                onPick={(id) => {
+                  pickFilter(pickSetlist(id));
+                }}
+                onEdit={(id) => {
+                  swapToEditor('filtro', 'editar', id);
+                }}
+              />
+            </>
+          )}
           {sheet === 'artista' && (
             <>
               <h2 className={styles.sheetHeading}>{strings.library.artist}</h2>
@@ -557,13 +704,13 @@ export function LibraryPage({ background }: { background?: string } = {}) {
             <>
               <h2 className={styles.sheetHeading}>{strings.library.sortTitle}</h2>
               <div className={filterStyles.options}>
-                {SORTS.map((value) => (
+                {sorts.map((value) => (
                   <FilterOption
                     key={value}
                     label={strings.library.sorts[value]}
                     selected={value === sort}
                     onSelect={() => {
-                      pickFilter({ sort: value === 'newest' ? null : value });
+                      pickFilter({ sort: sortValue(value) });
                     }}
                   />
                 ))}

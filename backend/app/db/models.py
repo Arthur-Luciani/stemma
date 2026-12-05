@@ -21,6 +21,7 @@ from app.domain.enums import (
 )
 from app.domain.presets import MAX_PRESET_NAME_STORED
 from app.domain.sections import MAX_SECTION_NAME
+from app.domain.setlists import MAX_SETLIST_NAME
 
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -228,3 +229,30 @@ class SystemUpdateModel(Base):
     message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class SetlistModel(Base):
+    """Repertório: músicas em ordem para um ensaio ou show (ADR 0029)."""
+
+    __tablename__ = "setlists"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # Único sem caixa e sem espaços em volta (o service confere).
+    name: Mapped[str] = mapped_column(String(MAX_SETLIST_NAME))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class SetlistItemModel(Base):
+    """Música num repertório, na ordem do show. Excluir a música a tira dos repertórios."""
+
+    __tablename__ = "setlist_items"
+
+    setlist_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("setlists.id", ondelete="CASCADE"), primary_key=True
+    )
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    # 0, 1, 2… na ordem do show. Pode ter buracos depois de excluir uma música; a ordem vale.
+    position: Mapped[int]

@@ -17,9 +17,11 @@ from app.db.models import (
     SectionModel,
     SessionEventModel,
     SessionModel,
+    SetlistItemModel,
+    SetlistModel,
 )
 from app.domain.enums import ACTIVE_JOB_STATES, SessionSort, SessionState
-from app.domain.errors import ConflictError, session_not_found
+from app.domain.errors import ConflictError, session_not_found, setlist_not_found
 from app.domain.text import normalize_artist, search_tokens
 from app.schemas.sessions import SessionCreate, SessionPatch, SessionSourceReplace
 from app.services.events import EventPublisher
@@ -54,16 +56,36 @@ class SessionService:
         *,
         q: str | None = None,
         artist: str | None = None,
+        setlist: uuid.UUID | None = None,
         states: list[SessionState] | None = None,
         sort: SessionSort = SessionSort.NEWEST,
         limit: int = 30,
         offset: int = 0,
-    ) -> tuple[list[SessionModel], int, dict[SessionState, int]]:
+    ) -> tuple[list[SessionModel], int, dict[SessionState, int], dict[uuid.UUID, int] | None]:
+        """Uma página de sessões, o total filtrado, as contagens por estado (sem o filtro de
+        estado) e, num repertório, o nº de cada uma na ordem do show (1, 2, 3…)."""
         search = [SessionModel.search_key.contains(t) for t in search_tokens(q).split()]
         # Artista pela forma normalizada, a mesma do autocomplete ("Queen Official" = "queen").
         # Um nome que vira chave vazia ("VEVO") acha as sessões com chave vazia, não todas.
         if artist and artist.strip():
             search.append(SessionModel.artist_key == normalize_artist(artist))
+        show_order: dict[uuid.UUID, int] | None = None
+        if setlist is not None:
+            if self.db.get(SetlistModel, setlist) is None:
+                raise setlist_not_found()
+            ordered = self.db.scalars(
+                select(SetlistItemModel.session_id)
+                .where(SetlistItemModel.setlist_id == setlist)
+                .order_by(SetlistItemModel.position)
+            ).all()
+            show_order = {session_id: n for n, session_id in enumerate(ordered, start=1)}
+            search.append(
+                SessionModel.id.in_(
+                    select(SetlistItemModel.session_id).where(
+                        SetlistItemModel.setlist_id == setlist
+                    )
+                )
+            )
         filters = [*search, SessionModel.state.in_(states)] if states else search
 
         count_rows = self.db.execute(
@@ -73,14 +95,21 @@ class SessionService:
         counts.update({state: n for state, n in count_rows})
 
         total = self.db.scalar(select(func.count()).select_from(SessionModel).where(*filters))
+        query = select(SessionModel).where(*filters)
+        if sort == SessionSort.SHOW and setlist is not None:
+            query = query.join(
+                SetlistItemModel,
+                (SetlistItemModel.session_id == SessionModel.id)
+                & (SetlistItemModel.setlist_id == setlist),
+            ).order_by(SetlistItemModel.position)
+        else:
+            query = query.order_by(*_order_by(sort))
         items = self.db.scalars(
-            select(SessionModel)
-            .where(*filters)
-            .order_by(*_order_by(sort), SessionModel.created_at.desc(), SessionModel.id)
+            query.order_by(SessionModel.created_at.desc(), SessionModel.id)
             .limit(limit)
             .offset(offset)
         ).all()
-        return list(items), total or 0, counts
+        return list(items), total or 0, counts, show_order
 
     # --- escrita -----------------------------------------------------------
 
@@ -268,7 +297,8 @@ def _refresh_keys(session: SessionModel) -> None:
 
 def _order_by(sort: SessionSort) -> list[ColumnElement[Any]]:
     match sort:
-        case SessionSort.NEWEST:
+        # Ordem do show fora de um repertório: a de sempre.
+        case SessionSort.NEWEST | SessionSort.SHOW:
             return [SessionModel.created_at.desc()]
         case SessionSort.OLDEST:
             return [SessionModel.created_at.asc()]

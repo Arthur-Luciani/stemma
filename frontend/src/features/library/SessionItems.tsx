@@ -34,10 +34,17 @@ export function SessionRow({
   playing = false,
   open,
   onArtist,
-}: ItemProps & { playing?: boolean; onArtist?: (artist: string) => void }) {
+  showOrder,
+}: ItemProps & {
+  playing?: boolean;
+  onArtist?: (artist: string) => void;
+  /** Nº na ordem do show, dentro de um repertório (#77); `undefined` fora dele (sem coluna). */
+  showOrder?: number | null;
+}) {
   const doorLink = useDoorLink(session);
   return (
     <tr className={cx(styles.row, cascadeItem)} style={cascadeStyle(index)} data-door-row>
+      {showOrder !== undefined && <td className={styles.order}>{showOrder ?? ''}</td>}
       <td className={styles.coverCell}>
         <SessionCover session={session} size={44} />
       </td>
@@ -45,7 +52,7 @@ export function SessionRow({
         <Link to={sessionPath(session.id)} viewTransition className={styles.songLink} {...doorLink}>
           <span className={styles.songTitle}>{session.title}</span>
         </Link>
-        {onArtist ? (
+        {onArtist && session.artist ? (
           <button
             type="button"
             className={styles.artistButton}

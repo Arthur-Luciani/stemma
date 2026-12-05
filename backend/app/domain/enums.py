@@ -87,6 +87,8 @@ class SessionSort(StrEnum):
     ARTIST = "artist"
     LONGEST = "longest"
     SHORTEST = "shortest"
+    # Ordem do show: só dentro de um repertório (ADR 0029); fora dele, vale a de "newest".
+    SHOW = "show"
 
 
 class UpdateState(StrEnum):

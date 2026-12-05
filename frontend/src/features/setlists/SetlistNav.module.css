@@ -1,0 +1,119 @@
+/* Repertórios na Biblioteca (#77, painel Impresso): gaveta do celular e barra lateral do PC. */
+
+/* Gaveta: a opção com o lápis ao lado. */
+.optionRow {
+  display: flex;
+  align-items: stretch;
+}
+
+.optionRow > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit {
+  flex: none;
+  width: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.edit:focus-visible,
+.link:focus-visible,
+.new:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* Barra lateral do PC. */
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 10px;
+  border: var(--divider) solid transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.all {
+  border-color: var(--ink);
+}
+
+.active {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+
+.linkName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  font-weight: 700;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.new {
+  height: 36px;
+  padding: 0 10px;
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* A lista rola entre a busca e a barrinha (que fica no pé da barra lateral). */
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 0 calc(var(--player-offset, 0px) + var(--space-5));
+  list-style: none;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .link:not(.active):hover {
+    background: var(--paper);
+  }
+}

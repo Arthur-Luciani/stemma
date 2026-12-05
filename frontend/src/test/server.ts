@@ -16,6 +16,7 @@ export const server = setupServer(
   http.get('*/api/presets', () => HttpResponse.json({ items: makeDefaultPresets() })),
   http.get('*/api/sessions/:id/sections', () => HttpResponse.json({ items: [] })),
   http.get('*/api/artists', () => HttpResponse.json([])),
+  http.get('*/api/setlists', () => HttpResponse.json({ items: [], library_total: 0 })),
   http.get('*/api/system/update', () => HttpResponse.json(makeSystemUpdate())),
   http.get('*/api/system/disk', () => HttpResponse.json(makeDiskUsage())),
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),

@@ -114,6 +114,13 @@
   border-bottom: var(--divider) solid var(--ink);
 }
 
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .sheetHeading {
   margin: 0;
   font-size: 22px;
@@ -166,31 +173,6 @@
   border-right: var(--stroke) solid var(--ink);
 }
 
-.allSongs {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--touch-min);
-  padding: 0 10px;
-  background: var(--ink);
-  color: var(--on-ink);
-  border: var(--divider) solid var(--ink);
-  font-size: 14px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.allSongs:focus-visible {
-  outline: var(--stroke) solid var(--offset);
-  outline-offset: 2px;
-}
-
-.allCount {
-  font-weight: 700;
-  opacity: 0.8;
-  font-variant-numeric: tabular-nums;
-}
-
 /* O respiro do pé fica aqui (a casca zera o dela): a tabela rola acima do dock. */
 .main {
   min-width: 0;
@@ -209,6 +191,10 @@
 .desktopHead .title {
   font-size: 38px;
   line-height: 1;
+}
+
+.editSetlist {
+  margin-left: auto;
 }
 
 .desktopHead .count {
@@ -253,4 +239,14 @@
   .createdCol {
     display: none;
   }
+}
+
+.table th.orderCol {
+  width: 36px;
+  padding-left: 4px;
+  padding-right: 0;
+}
+
+.table th.orderCol abbr {
+  text-decoration: none;
 }

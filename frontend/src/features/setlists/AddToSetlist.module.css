@@ -1,0 +1,21 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+/* PC: a lista rola dentro do diálogo. */
+.scroll {
+  max-height: min(420px, 60dvh);
+  overflow-y: auto;
+}

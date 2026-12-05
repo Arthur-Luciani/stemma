@@ -176,7 +176,7 @@ describe('Mixer', () => {
     });
   });
 
-  it('desktop: atalhos tocam, mutam, solam e A/B marcam no trecho ativo', async () => {
+  it('desktop: atalhos tocam, mutam, solam, criam o trecho com A/B e ajustam o loop', async () => {
     const refrao = makeSection({ name: 'Refrão', start_s: 0, end_s: 30 });
     const { session, sectionCalls } = fakeBackend({}, [refrao]);
     await openDesktop(`/sessions/${session.id}`);
@@ -196,18 +196,35 @@ describe('Mixer', () => {
       'true',
     );
 
-    // Sem trecho ativo, A e B não fazem nada.
+    // Sem trecho em loop, A grava o começo de um trecho novo e B pede o nome (nada é salvo).
+    const seek = (seconds: number) => {
+      act(() => {
+        player.getSnapshot().engine?.seek(seconds);
+      });
+    };
+    seek(10);
     await userEvent.keyboard('a');
+    expect(screen.getByRole('button', { name: /^Cancelar/ })).toBeInTheDocument();
+    seek(25);
+    await userEvent.keyboard('b');
+    const named = await screen.findByRole('dialog', { name: 'Nome do trecho' });
+    expect(within(named).getByRole('textbox', { name: 'Nome' })).toHaveValue('Trecho 1');
+    // Dentro do diálogo, as teclas são dele: Esc é o Voltar; fora, Esc cancela o rascunho.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByText('Rascunho descartado. Nada foi salvo.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Novo trecho' })).toBeInTheDocument();
     expect(sectionCalls).toEqual([]);
 
-    // Ativar o trecho na coluna liga o loop; o A vai para o cursor (→ → é ±5 s).
+    // Ligar o trecho na coluna liga o loop (sem chip no transporte); o A vai para o cursor.
     await userEvent.click(await screen.findByRole('button', { name: /^Refrão, 0:00–0:30\./ }));
     expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 0, b: 30 });
-    expect(screen.getByText('Loop · Refrão · 0:00–0:30')).toBeInTheDocument();
-    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
-    for (const el of audio.media) el.currentTime = 10;
+    expect(screen.queryByText(/Loop · Refrão/)).not.toBeInTheDocument();
+    seek(10);
     await userEvent.keyboard('a');
-    expect(screen.getByText('A marcado no cursor, em 0:10,0.')).toBeInTheDocument();
     await waitFor(() => {
       expect(sectionCalls.at(-1)).toEqual({
         method: 'PATCH',
@@ -217,9 +234,10 @@ describe('Mixer', () => {
     });
     expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 30 });
 
-    // O × do chip desliga o loop.
-    await userEvent.click(screen.getByRole('button', { name: 'Desligar loop' }));
-    expect(player.getSnapshot().engine?.getLoop()).toBeNull();
+    // ⇧→ anda 0,1 s e pausa.
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    expect(player.getSnapshot().engine?.getPosition()).toBeCloseTo(10.1, 5);
+    expect(audio.media.every((el) => el.paused)).toBe(true);
 
     // P passa para a próxima das 3 teclas (do Personalizado, a 1ª: Original).
     await userEvent.keyboard('p');
@@ -227,16 +245,17 @@ describe('Mixer', () => {
     await userEvent.keyboard('p');
     expect(screen.getByRole('radio', { name: 'Sem voz' })).toHaveAttribute('aria-checked', 'true');
 
-    // L religa o último trecho (o cursor está fora dele) e desliga de novo; T liga o seguinte.
-    for (const el of audio.media) el.currentTime = 100;
+    // L desliga; com o cursor fora, religa o último trecho e desliga de novo; T liga o seguinte.
+    await userEvent.keyboard('l');
+    expect(player.getSnapshot().engine?.getLoop()).toBeNull();
+    seek(100);
     await userEvent.keyboard('l');
     expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 30 });
     await userEvent.keyboard('l');
     expect(player.getSnapshot().engine?.getLoop()).toBeNull();
     await userEvent.keyboard('t');
     expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 30 });
-    expect(screen.getByText('Loop · Refrão · 0:10–0:30')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Desligar loop' }));
+    await userEvent.keyboard('l');
 
     // Setas num slider mexem nele, não no tempo.
     const fader = screen.getByRole('slider', { name: 'Volume de Baixo' });
@@ -494,15 +513,19 @@ describe('Mixer', () => {
       const rows = within(screen.getByRole('list', { name: 'Trechos da música' })).getAllByRole(
         'button',
       );
-      expect(rows.map((r) => r.textContent)).toEqual([
-        '1Intro0:00–0:41Tocar',
-        '2Tema0:41–2:10Tocar',
-      ]);
-      expect(screen.getByText(/Sem trecho, a música toca inteira/)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Marcar A no cursor' })).not.toBeInTheDocument();
+      // O trecho sob o cursor ganha "· agora".
+      await waitFor(() => {
+        expect(rows.map((r) => r.textContent)).toEqual([
+          '1Intro0:00–0:41',
+          '2Tema0:41–2:10 · agora',
+        ]);
+      });
+      expect(screen.getByRole('heading', { name: 'Música inteira' })).toBeInTheDocument();
+      expect(screen.getByText('sem loop')).toBeInTheDocument();
+      expect(screen.getByText(/Toque num trecho para ouvi-lo em loop/)).toBeInTheDocument();
     });
 
-    it('tocar num trecho liga o loop; Marcar aqui e ±0,1 ajustam e salvam; o loop segue ao voltar', async () => {
+    it('tocar num trecho liga o loop; Começo aqui, Fim aqui e ±0,1 ajustam e salvam; o loop segue ao voltar', async () => {
       const intro = makeSection({ name: 'Intro', start_s: 0, end_s: 41 });
       const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
       const { session, sectionCalls } = fakeBackend({}, [intro, tema]);
@@ -512,57 +535,56 @@ describe('Mixer', () => {
       const row = await screen.findByRole('button', { name: /^Tema, 0:41–2:10\./ });
       await userEvent.click(row);
       expect(row).toHaveAttribute('aria-pressed', 'true');
+      expect(row).toHaveTextContent('0:41–2:10 · loop');
       expect(engine()?.getLoop()).toEqual({ a: 41, b: 130 });
       expect(engine()?.getPosition()).toBeCloseTo(41, 1);
       expect(screen.getByText('Tocando "Tema" em loop.')).toBeInTheDocument();
+      expect(screen.getByText('em loop · 89 s')).toBeInTheDocument();
 
-      // Marcar aqui: A vai para o cursor (arredondado a 0,1 s).
+      // Começo aqui: a ponta vai para o cursor (arredondada a 0,1 s).
       setTime(50.04);
-      await userEvent.click(screen.getByRole('button', { name: 'Marcar A no cursor' }));
-      expect(screen.getByText('A marcado no cursor, em 0:50,0.')).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Gravar o começo de Tema no cursor' }),
+      );
       expect(engine()?.getLoop()).toEqual({ a: 50, b: 130 });
 
-      // ±0,1 no B: três toques viram um PATCH só, com o valor final.
-      await userEvent.click(screen.getByRole('button', { name: 'Avançar B 0,1 segundo' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Recuar B 0,1 segundo' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Recuar B 0,1 segundo' }));
-      expect(screen.getByText('2:09,9')).toBeInTheDocument();
-      expect(engine()?.getLoop()).toEqual({ a: 50, b: 129.9 });
+      // −0,1 move só o cursor e pausa; Fim aqui grava. Os ajustes viram um PATCH só.
+      setTime(120);
+      act(() => {
+        engine()?.play();
+      });
+      const minus = screen.getByRole('button', { name: /^Recuar o cursor 0,1 segundo/ });
+      await userEvent.click(minus);
+      await userEvent.click(minus);
+      expect(engine()?.getPosition()).toBeCloseTo(119.8, 5);
+      expect(engine()?.state).toBe('paused');
+      expect(engine()?.getLoop()).toEqual({ a: 50, b: 130 });
+      await userEvent.click(screen.getByRole('button', { name: 'Gravar o fim de Tema no cursor' }));
+      expect(engine()?.getLoop()).toEqual({ a: 50, b: 119.8 });
       await waitFor(() => {
         expect(sectionCalls).toEqual([
-          { method: 'PATCH', id: tema.id, body: { start_s: 50, end_s: 129.9 } },
+          { method: 'PATCH', id: tema.id, body: { start_s: 50, end_s: 119.8 } },
         ]);
       });
 
-      // A depois do B é recusado, sem salvar.
-      setTime(129.8);
-      await userEvent.click(screen.getByRole('button', { name: 'Marcar A no cursor' }));
-      expect(screen.getByText('O A precisa ficar antes do B (2:09,9).')).toBeInTheDocument();
-      expect(engine()?.getLoop()).toEqual({ a: 50, b: 129.9 });
+      // O começo depois do fim leva o trecho inteiro, com a mesma duração.
+      setTime(125);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Gravar o começo de Tema no cursor' }),
+      );
+      expect(engine()?.getLoop()).toEqual({ a: 125, b: 194.8 });
+      expect(
+        screen.getByText(
+          'O começo passou do fim: o trecho foi junto, com 69,8 s. Agora grave o fim.',
+        ),
+      ).toBeInTheDocument();
 
-      // Tocar no mapa fora de todo trecho termina o loop.
-      const map = screen.getByRole('button', { name: 'Mapa da música: toque para ir a um trecho' });
-      vi.spyOn(map, 'getBoundingClientRect').mockReturnValue({
-        left: 0,
-        top: 0,
-        right: 221,
-        bottom: 44,
-        width: 221,
-        height: 44,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
-      });
-      fireEvent.click(map, { clientX: 200, detail: 1 });
-      expect(engine()?.getLoop()).toBeNull();
-      expect(engine()?.getPosition()).toBeCloseTo(200, 0);
-      await userEvent.click(screen.getByRole('button', { name: /^Tema, 0:50–2:09\./ }));
-      expect(engine()?.getLoop()).toEqual({ a: 50, b: 129.9 });
+      // Tocar na onda move só o cursor: o trecho selecionado não muda.
+      setTime(10);
+      expect(engine()?.getLoop()).toEqual({ a: 125, b: 194.8 });
 
       // Tocar no ativo desliga o loop; ligado de novo, ele continua ao voltar ao mixer (ADR 0027).
-      await userEvent.click(
-        screen.getByRole('button', { name: /^Tema, 0:50–2:09, tocando em loop/ }),
-      );
+      await userEvent.click(screen.getByRole('button', { name: /^Tema, 2:05–3:14, em loop/ }));
       expect(engine()?.getLoop()).toBeNull();
       await userEvent.click(screen.getByRole('button', { name: /^Intro, 0:00–0:41\./ }));
       expect(engine()?.getLoop()).toEqual({ a: 0, b: 41 });
@@ -571,36 +593,91 @@ describe('Mixer', () => {
         expect(router.state.location.search).toBe('');
       });
       expect(engine()?.getLoop()).toEqual({ a: 0, b: 41 });
-      expect(
-        await screen.findByRole('button', { name: 'Ir para Tema, em 0:50' }),
-      ).toBeInTheDocument();
     });
 
-    it('cria no cursor, renomeia e exclui um trecho', async () => {
+    it('cria no cursor com Começo aqui e Fim aqui, com nome; renomeia e exclui', async () => {
       const { session, sectionCalls, getSections } = fakeBackend();
-      await openSections(session.id);
+      const { router } = await openSections(session.id);
       const engine = () => player.getSnapshot().engine;
       expect(await screen.findByText(/Nenhum trecho ainda/)).toBeInTheDocument();
 
-      setTime(200);
+      // Novo trecho não grava nada; sem começo, o Fim aqui só avisa.
+      setTime(150);
       await userEvent.click(screen.getByRole('button', { name: 'Novo trecho' }));
-      await waitFor(() => {
-        expect(sectionCalls).toEqual([
-          { method: 'POST', body: { name: 'Trecho 1', start_s: 200, end_s: 210 } },
-        ]);
-      });
-      const created = getSections()[0];
-      expect(
-        await screen.findByRole('button', { name: /^Trecho 1, 3:20–3:30, tocando em loop/ }),
-      ).toHaveAttribute('aria-pressed', 'true');
-      expect(engine()?.getLoop()).toEqual({ a: 200, b: 210 });
+      expect(screen.getByRole('heading', { name: 'Novo trecho' })).toBeInTheDocument();
+      expect(screen.getByText('sem começo ainda')).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Fim aqui: grave o começo primeiro' }),
+      );
+      expect(screen.getByText(/Grave o começo primeiro/)).toBeInTheDocument();
 
-      // Renomear pelo lápis.
-      await userEvent.click(screen.getByRole('button', { name: 'Renomear ou excluir Trecho 1' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Trecho' });
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Gravar o começo de um trecho novo no cursor' }),
+      );
+      const end = () =>
+        screen.getByRole('button', { name: 'Gravar o fim do trecho novo no cursor e dar o nome' });
+      // Menos de 0,5 s: só avisa.
+      setTime(150.3);
+      await userEvent.click(end());
+      expect(screen.getByText('O trecho precisa ter pelo menos 0,5 s.')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      // Fim aqui pausa e pede o nome, já com "Trecho 1"; Voltar mantém o rascunho.
+      setTime(177);
+      act(() => {
+        engine()?.play();
+      });
+      await userEvent.click(end());
+      let dialog = await screen.findByRole('dialog', { name: 'Nome do trecho' });
+      expect(engine()?.state).toBe('paused');
+      expect(router.state.location.search).toBe('?view=trechos&trecho=novo');
+      expect(within(dialog).getByText('2:30,0 – 2:57,0 · 27 s')).toBeInTheDocument();
+      expect(within(dialog).getByRole('textbox', { name: 'Nome' })).toHaveValue('Trecho 1');
+      expect(
+        within(dialog).queryByRole('button', { name: 'Excluir trecho' }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Voltar' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(screen.getByText(/Ainda não foi salvo/)).toBeInTheDocument();
+      expect(sectionCalls).toEqual([]);
+
+      // Salvar trecho cria com o nome digitado, sem ligar o loop.
+      await userEvent.click(end());
+      dialog = await screen.findByRole('dialog', { name: 'Nome do trecho' });
       const name = within(dialog).getByRole('textbox', { name: 'Nome' });
       await userEvent.clear(name);
-      await userEvent.type(name, 'Solo de piano');
+      await userEvent.type(name, 'Refrão final');
+      expect(within(dialog).getByText('12 de 40')).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar trecho' }));
+      await waitFor(() => {
+        expect(sectionCalls).toEqual([
+          { method: 'POST', body: { name: 'Refrão final', start_s: 150, end_s: 177 } },
+        ]);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=trechos');
+      const created = getSections()[0];
+      const row = await screen.findByRole('button', { name: /^Refrão final, 2:30–2:57\./ });
+      expect(row).toHaveAttribute('aria-pressed', 'false');
+      expect(engine()?.getLoop()).toBeNull();
+      expect(
+        screen.getByText('"Refrão final" criado. Toque nele para ouvir em loop.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Novo trecho' })).toBeInTheDocument();
+
+      // Renomear pelo lápis (só com o trecho em loop).
+      await userEvent.click(row);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Renomear ou excluir Refrão final' }),
+      );
+      dialog = await screen.findByRole('dialog', { name: 'Editar trecho' });
+      const field = within(dialog).getByRole('textbox', { name: 'Nome' });
+      await userEvent.clear(field);
+      await userEvent.type(field, 'Solo de piano');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
       expect(screen.getByRole('heading', { name: 'Solo de piano' })).toBeInTheDocument();
       await waitFor(() => {
@@ -615,7 +692,7 @@ describe('Mixer', () => {
       await userEvent.click(
         screen.getByRole('button', { name: 'Renomear ou excluir Solo de piano' }),
       );
-      const again = await screen.findByRole('dialog', { name: 'Trecho' });
+      const again = await screen.findByRole('dialog', { name: 'Editar trecho' });
       await userEvent.click(within(again).getByRole('button', { name: 'Excluir trecho' }));
       await userEvent.click(within(again).getByRole('button', { name: 'Excluir' }));
       await waitFor(() => {
@@ -624,12 +701,35 @@ describe('Mixer', () => {
       expect(getSections()).toEqual([]);
       expect(engine()?.getLoop()).toBeNull();
       expect(screen.getByText(/Nenhum trecho ainda/)).toBeInTheDocument();
+    });
 
-      // Depois de excluir, o nome padrão volta ao menor número livre.
+    it('Cancelar descarta o rascunho e volta ao loop de antes; sair dos Trechos também', async () => {
+      const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
+      const { session, sectionCalls } = fakeBackend({}, [tema]);
+      const { router } = await openSections(session.id);
+      const engine = () => player.getSnapshot().engine;
+
+      await userEvent.click(await screen.findByRole('button', { name: /^Tema, 0:41–2:10\./ }));
       await userEvent.click(screen.getByRole('button', { name: 'Novo trecho' }));
+      expect(engine()?.getLoop()).toBeNull();
+      expect(screen.getByText('Loop desligado enquanto você cria o trecho.')).toBeInTheDocument();
+      setTime(150);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Gravar o começo de um trecho novo no cursor' }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.getByText('Rascunho descartado. Nada foi salvo.')).toBeInTheDocument();
+      expect(engine()?.getLoop()).toEqual({ a: 41, b: 130 });
+
+      // Sair no meio do rascunho: o mesmo, e o loop segue no mixer.
+      await userEvent.click(screen.getByRole('button', { name: 'Novo trecho' }));
+      expect(engine()?.getLoop()).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar para o mixer' }));
       await waitFor(() => {
-        expect(sectionCalls.at(-1)).toMatchObject({ method: 'POST', body: { name: 'Trecho 1' } });
+        expect(router.state.location.search).toBe('');
       });
+      expect(engine()?.getLoop()).toEqual({ a: 41, b: 130 });
+      expect(sectionCalls).toEqual([]);
     });
 
     it('o back do Android fecha o diálogo do trecho sem sair dos Trechos (#109)', async () => {
@@ -639,7 +739,7 @@ describe('Mixer', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: /^Solo, 0:10–0:20/ }));
       await userEvent.click(screen.getByRole('button', { name: 'Renomear ou excluir Solo' }));
-      expect(await screen.findByRole('dialog', { name: 'Trecho' })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'Editar trecho' })).toBeInTheDocument();
       expect(router.state.location.search).toBe('?view=trechos&trecho=1');
 
       act(() => {
@@ -652,6 +752,28 @@ describe('Mixer', () => {
       expect(router.state.location.search).toBe('?view=trechos');
       // O loop continua.
       expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 20 });
+
+      // No nome do trecho novo, o back é o Voltar: o rascunho fica, nada é salvo.
+      await userEvent.click(screen.getByRole('button', { name: 'Novo trecho' }));
+      setTime(30);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Gravar o começo de um trecho novo no cursor' }),
+      );
+      setTime(40);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Gravar o fim do trecho novo no cursor e dar o nome' }),
+      );
+      expect(await screen.findByRole('dialog', { name: 'Nome do trecho' })).toBeInTheDocument();
+      act(() => {
+        void router.navigate(-1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=trechos');
+      expect(screen.getByText(/Ainda não foi salvo/)).toBeInTheDocument();
+      // O fim e a duração voltam a seguir o cursor.
+      expect(await screen.findByText('não salvo · 10 s')).toBeInTheDocument();
     });
 
     it('com cache velho, o editor mostra o que o servidor tem (#107)', async () => {
@@ -694,11 +816,12 @@ describe('Mixer', () => {
           apiError(422, 'section_out_of_range', 'O trecho passa do fim da música.'),
         ),
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Avançar B 0,1 segundo' }));
-      expect(screen.getByText('2:10,1')).toBeInTheDocument();
+      setTime(135);
+      await userEvent.click(screen.getByRole('button', { name: 'Gravar o fim de Tema no cursor' }));
+      expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 41, b: 135 });
       expect(await screen.findByText('O trecho passa do fim da música.')).toBeInTheDocument();
       await waitFor(() => {
-        expect(screen.getByText('2:10,0')).toBeInTheDocument();
+        expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 41, b: 130 });
       });
     });
   });

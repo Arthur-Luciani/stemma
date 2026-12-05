@@ -5,6 +5,19 @@
   position: relative;
 }
 
+.labelRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.aside {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .label {
   font-size: var(--text-label-size);
   font-weight: var(--text-label-weight);

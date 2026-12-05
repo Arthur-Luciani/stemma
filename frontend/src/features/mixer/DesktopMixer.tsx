@@ -1,15 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
 import { useUrlParam } from '../../app/useUrlParam';
+import { lockToLoop } from '../../audio/mixLogic';
 import { STEMS, stemColorVar } from '../../audio/stems';
 import { formatDuration, formatShortDate } from '../../lib/format';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
-import { Icon } from '../../ui/Icon';
 import { LedWave } from '../../ui/LedWave';
 import { LED_PAD } from '../../ui/waveGrid';
 import { SessionCover } from '../session/SessionCover';
@@ -25,7 +25,7 @@ import { PanControl } from './PanControl';
 import { PresetKeys } from './PresetKeys';
 import { mixingPresets } from './presets';
 import { PresetsPanel } from './PresetsPanel';
-import { formatSectionRange, formatSectionTime } from './sections';
+import { formatSectionTime } from './sections';
 import { SectionsPanel } from './SectionsPanel';
 import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
@@ -69,19 +69,25 @@ export function DesktopMixer({
   };
 
   const [panel] = useUrlParam(PANEL_PARAM);
-  const { active } = editor;
+  const { active, draft } = editor;
+  const loop = active ? { a: active.start_s, b: active.end_s } : null;
+  // O que acende nas faixas: o loop, ou o rascunho do começo até o cursor (ADR 0027).
+  const lit = loop ?? (draft ? { a: draft.start, b: draft.end ?? draft.start } : null);
+  const position = useCallback(() => engine?.getPosition() ?? 0, [engine]);
+  const following = draft !== null && draft.end === null;
   const timeline = useRef<HTMLDivElement>(null);
   const { handlers } = useTimelineGesture({
     duration,
     // O tempo vai da borda do primeiro LED à do último, como o cursor.
     inset: LED_PAD,
-    onSeek: (seconds) => engine?.seek(seconds),
+    // Com loop, o cursor fica preso nele: clicar fora vai à ponta mais perto (ADR 0027).
+    onSeek: (seconds) => engine?.seek(lockToLoop(seconds, loop).position),
     // Enquanto arrasta, o playhead segue o mouse (CSS var na própria linha do tempo).
-    onScrub: (seconds) => {
+    onScrub: (raw) => {
       const el = timeline.current;
       if (!el) return;
-      if (seconds === null || !(duration > 0)) el.style.removeProperty('--progress');
-      else el.style.setProperty('--progress', String(seconds / duration));
+      if (raw === null || !(duration > 0)) el.style.removeProperty('--progress');
+      else el.style.setProperty('--progress', String(lockToLoop(raw, loop).position / duration));
     },
   });
 
@@ -92,7 +98,6 @@ export function DesktopMixer({
     [vocals, drums, bass, other],
   );
   const brightness = waveBrightness(state.stems);
-  const loop = active ? { a: active.start_s, b: active.end_s } : null;
 
   const custom = preset === null;
   const anySolo = STEMS.some((stem) => state.stems[stem].solo);
@@ -161,22 +166,6 @@ export function DesktopMixer({
           <span className={styles.total}> / {formatSectionTime(duration)}</span>
         </div>
         <span className={styles.spacer} />
-        {active && (
-          <span className={styles.loopChip}>
-            <span className={styles.loopText}>
-              {strings.sections.chip(active.name, formatSectionRange(active))}
-            </span>
-            <button
-              type="button"
-              className={styles.loopOff}
-              aria-label={strings.sections.loopOff}
-              title={strings.sections.loopOff}
-              onClick={editor.deactivate}
-            >
-              <Icon name="close" size={20} />
-            </button>
-          </span>
-        )}
         <MetricsBadge metrics={session.metrics} className={styles.metrics} />
         <ExportPopover
           session={session}
@@ -264,14 +253,15 @@ export function DesktopMixer({
                       <span className={styles.value}>{formatPan(control.pan)}</span>
                     </div>
                   </div>
-                  {/* A onda em LED do stem: M, S e volume mudam o brilho; o loop clareia o fundo. */}
+                  {/* A onda em LED do stem: M, S e volume mudam o brilho; fora do loop, apaga. */}
                   <LedWave
                     mode="lane"
                     stem={stem}
                     className={styles.wave}
                     peaks={waves}
                     brightness={brightness}
-                    loop={loop}
+                    loop={lit}
+                    litTo={following ? position : null}
                     duration={duration}
                   />
                 </section>
@@ -298,7 +288,7 @@ export function DesktopMixer({
             className={styles.sections}
           />
         ) : (
-          <SectionsPanel editor={editor} className={styles.sections} />
+          <SectionsPanel editor={editor} engine={engine} className={styles.sections} />
         )}
       </div>
     </div>

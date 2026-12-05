@@ -176,12 +176,16 @@ describe('Celular deitado', () => {
     const row = await screen.findByRole('button', { name: /^Tema, 0:41–2:10\./ });
     await userEvent.click(row);
     expect(engine.getLoop()).toEqual({ a: 41, b: 130 });
-    expect(screen.getByRole('status')).toHaveTextContent('Loop · 0:41–2:10');
-    expect(screen.getByRole('button', { name: 'Marcar A no cursor' })).toBeInTheDocument();
+    expect(screen.getByText('em loop · 89 s')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Gravar o começo de Tema no cursor' }),
+    ).toBeInTheDocument();
+    // Sem chip: o loop aparece na lista, no trecho e na onda.
+    expect(screen.queryByText(/Loop · /)).not.toBeInTheDocument();
     setLoop.mockClear();
 
     rotate(false);
-    expect(screen.getByRole('button', { name: /^Tema, 0:41–2:10, tocando/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^Tema, 0:41–2:10, em loop/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

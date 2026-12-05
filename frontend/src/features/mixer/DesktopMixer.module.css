@@ -149,47 +149,6 @@
   flex: 1;
 }
 
-.loopChip {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  height: var(--touch-min);
-  max-width: 360px;
-  padding: 0 0 0 var(--space-3);
-  box-sizing: border-box;
-  background: color-mix(in srgb, var(--offset) 14%, transparent);
-  border: var(--divider) solid var(--offset);
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.loopText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.loopOff {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.loopOff:focus-visible {
-  outline: var(--stroke) solid var(--offset);
-  outline-offset: 2px;
-}
-
 .metrics {
   flex: none;
 }

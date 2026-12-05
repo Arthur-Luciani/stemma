@@ -92,6 +92,36 @@ export function usePlayhead(
   }, [engine, container, time, format, holdTime]);
 }
 
+/**
+ * Um texto que segue a posição do engine (o fim do rascunho, a duração dele), por rAF fora do
+ * React: só escreve no `ref` quando o texto muda. Sem `format`, não faz nada.
+ */
+export function useLiveText(
+  engine: AudioEngine | null,
+  ref: RefObject<HTMLElement | null>,
+  format: ((position: number) => string) | null,
+): void {
+  useEffect(() => {
+    if (!engine || !format) return;
+    let frame = 0;
+    let last: string | null = null;
+    let lastEl: HTMLElement | null = null;
+    const tick = () => {
+      const text = format(engine.getPosition());
+      if (text !== last || ref.current !== lastEl) {
+        last = text;
+        lastEl = ref.current;
+        if (ref.current) ref.current.textContent = text;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [engine, ref, format]);
+}
+
 /** Peaks dos 4 stems (arquivos imutáveis enquanto a sessão não for reprocessada). */
 export function usePeaks(sessionId: string | null): Partial<Record<Stem, StemPeaks>> {
   const results = useQueries({

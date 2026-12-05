@@ -43,9 +43,14 @@ export const NEW_PRESET = 'novo';
 export const CURRENT_MIX_PRESET = 'atual';
 /** `?view=mixagem`: a Mixagem no celular em pé (antes `?view=ajustar`, o 1e). */
 export const MIXING_VIEW = 'mixagem';
-/** `?trecho=1`: o diálogo de editar (renomear, excluir) o trecho ativo. */
+/**
+ * `?trecho=1`: o diálogo de editar (renomear, excluir) o trecho em loop; `?trecho=novo`: o nome
+ * do trecho novo, depois do Fim aqui (#138). Na URL, o back do Android fecha (#109).
+ */
 export const SECTION_EDIT_PARAM = 'trecho';
-/** `?view=trechos`: a tela de Trechos no celular (o loop só existe nela, ADR 0022). */
+export const SECTION_EDIT = '1';
+export const SECTION_CREATE = 'novo';
+/** `?view=trechos`: a tela de Trechos no celular (o loop segue nas outras, ADR 0027). */
 export const SECTIONS_VIEW = 'trechos';
 
 /** Nome do stem em PT-BR. */

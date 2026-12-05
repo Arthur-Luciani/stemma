@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
@@ -27,7 +27,11 @@ import {
   EDIT_PARAM,
   EXPORT_PARAM,
   MIXING_VIEW,
+  PANEL_PARAM,
+  PRESETS_PANEL,
   PRESETS_VIEW,
+  SECTION_CREATE,
+  SECTION_EDIT_PARAM,
   SECTIONS_VIEW,
   type MixerViewProps,
 } from './views';
@@ -61,6 +65,18 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   // Um editor só para a música inteira: trocar de view ou girar não desmonta, e o loop segue
   // até sair da tela da música (ADR 0027).
   const sections = useSectionEditor(session.id, engine, duration);
+  const [panel] = useUrlParam(PANEL_PARAM);
+  const [, setSectionParam] = useUrlParam(SECTION_EDIT_PARAM);
+  // O rascunho e a dica são da tela de Trechos (no PC, da coluna): sair dela os descarta, e um
+  // Novo trecho sem fim volta ao loop de antes. O loop continua.
+  const sectionsShown = isDesktop ? panel !== PRESETS_PANEL : view === SECTIONS_VIEW;
+  const leaveSections = useRef(sections.leave);
+  useEffect(() => {
+    leaveSections.current = sections.leave;
+  }, [sections.leave]);
+  useEffect(() => {
+    if (!sectionsShown) leaveSections.current();
+  }, [sectionsShown]);
 
   const onShortcut = useCallback(
     (action: ShortcutAction) => {
@@ -75,11 +91,18 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         case 'solo':
           dispatch({ type: action.type, stem: action.stem });
           break;
-        case 'markA':
-          sections.mark('a');
+        // A, B, ⇧←→ e Esc são da coluna Trechos (com os presets abertos, não fazem nada).
+        case 'markStart':
+          if (sectionsShown) sections.markStart();
           break;
-        case 'markB':
-          sections.mark('b');
+        case 'markEnd':
+          if (sectionsShown && sections.markEnd()) setSectionParam(SECTION_CREATE);
+          break;
+        case 'fine':
+          sections.step(action.delta);
+          break;
+        case 'cancel':
+          sections.cancel();
           break;
         case 'nextSection':
           sections.next();
@@ -94,7 +117,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         }
       }
     },
-    [engine, dispatch, presets, preset, sections],
+    [engine, dispatch, presets, preset, sections, sectionsShown, setSectionParam],
   );
   useMixerShortcuts(isDesktop && state !== null, onShortcut);
 

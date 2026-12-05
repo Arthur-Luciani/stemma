@@ -15,14 +15,14 @@ import { useIsLandscape, useMediaQuery } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
 import { useAllPresets } from './allPresets';
 import { AllPresets, AllPresetsKey } from './AllPresetsSheet';
-import { usePlayhead } from './hooks';
+import { useNudge, usePlayhead } from './hooks';
 import { JumpGrid, JumpList } from './JumpGrid';
 import l from './Landscape.module.css';
 import { MixLanes } from './MixLane';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
 import { usePresetsNav } from './presetsNav';
-import { useSections } from './sections';
+import { formatSectionRange } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
 import { VisorWave } from './VisorWave';
@@ -41,10 +41,10 @@ const LOW_QUERY = '(max-height: 779px)';
 const ACTIONS_PARAM = 'acoes';
 
 /**
- * Mixer simples (A), a tela do mixer no celular: visor com moldura (capa, tempo e a onda sem
- * loop), 3 presets à vista, "Ir para" os trechos e o transporte grande. Feito para ficar na
- * mesinha. "Mixagem" abre o ajuste fino; "Trechos e loop", a tela de Trechos. Aqui não há loop:
- * ele só existe nos Trechos (ADR 0022).
+ * Mixer simples (A), a tela do mixer no celular: visor com moldura (capa, tempo e a onda), 3
+ * presets à vista, "Ir para" os trechos e o transporte grande. Feito para ficar na mesinha.
+ * "Mixagem" abre o ajuste fino; "Trechos e loop", a tela de Trechos. O loop ligado lá segue aqui
+ * (ADR 0027): a onda acende só nele, o cursor fica preso e o "Ir para" leva o loop junto.
  *
  * Em pé, a **Mixagem** (`?view=mixagem`, R19, ADR 0026) é esta mesma tela com uma parte trocada
  * em 360 ms: o relógio encolhe para o lado do título, o visor fica mais baixo, as teclas baixam
@@ -61,6 +61,7 @@ export function SimpleMixer({
   peaks,
   mixer,
   duration,
+  sections: editor,
   onOpenMixing,
   onOpenSections,
   onSavePreset,
@@ -90,12 +91,24 @@ export function SimpleMixer({
   const swap = useSwapUrlParam();
   const nav = usePresetsNav();
   const all = useAllPresets();
-  const sections = useSections(session.id);
+  const sections = editor.sections ?? [];
+  const { active } = editor;
+  // O loop segue pelas telas da música (ADR 0027): a onda acende só nele e o cursor fica preso;
+  // tocar fora dá um tranco na saída (o Ir para em loop; na Mixagem, o Desligar).
+  const loop = active ? { a: active.start_s, b: active.end_s } : null;
+  const [nudging, nudge] = useNudge();
 
   const applyPreset = (p: (typeof presets)[number]) => {
     dispatch({ type: 'preset', preset: p });
   };
   const jump = (seconds: number) => engine?.seek(seconds);
+  const jumps = {
+    sections,
+    engine,
+    loopId: active?.id ?? null,
+    nudging,
+    onPick: editor.pick,
+  };
   const toExport = () => {
     swap(ACTIONS_PARAM, EXPORT_PARAM, '1');
   };
@@ -128,6 +141,9 @@ export function SimpleMixer({
       stems={state.stems}
       duration={duration}
       rows={landscape ? undefined : low ? 6 : 8}
+      lit={loop}
+      lock={loop}
+      onOutside={nudge}
       onSeek={jump}
       onScrub={(seconds) => {
         scrubbing.current = seconds !== null;
@@ -225,9 +241,13 @@ export function SimpleMixer({
             />
             <div className={l.sideHead}>
               <h2 className={l.label}>{strings.mixer.simple.jumpTo}</h2>
-              <span className={l.dim}>{strings.mixer.simple.jumpCount(sections.length)}</span>
+              <span className={l.dim}>
+                {active
+                  ? strings.sections.jumpCarries
+                  : strings.mixer.simple.jumpCount(sections.length)}
+              </span>
             </div>
-            <JumpList className={l.jumps} sections={sections} engine={engine} onJump={jump} />
+            <JumpList className={l.jumps} {...jumps} />
           </div>
         </div>
         {sheets}
@@ -304,6 +324,29 @@ export function SimpleMixer({
             <span className={styles.total}>{formatShortClock(duration)}</span>
           </div>
           {wave}
+          {/* Na Mixagem não há lista de trechos: o visor mostra o loop e o Desligar (R20). */}
+          {active && (
+            <div
+              className={styles.loopLine}
+              aria-hidden={!mixing || undefined}
+              {...inertProps(!mixing)}
+            >
+              <span className={styles.loopText}>
+                <span className={styles.loopLabel}>{strings.sections.inLoop}</span>
+                <span className={styles.loopName}>
+                  {strings.sections.loopLine(active.name, formatSectionRange(active))}
+                </span>
+              </span>
+              <button
+                type="button"
+                className={cx(styles.link, styles.loopOff, nudging && styles.nudge)}
+                aria-label={strings.sections.loopOffLabel(active.name)}
+                onClick={editor.deactivate}
+              >
+                {strings.sections.loopOff}
+              </button>
+            </div>
+          )}
         </Frame>
       </div>
 
@@ -356,12 +399,15 @@ export function SimpleMixer({
           {...inertProps(mixing)}
         >
           <div className={styles.sectionHead}>
-            <h2 className={styles.label}>{strings.mixer.simple.jumpTo}</h2>
+            <div className={styles.labelRow}>
+              <h2 className={styles.label}>{strings.mixer.simple.jumpTo}</h2>
+              {active && <span className={styles.note}>{strings.sections.jumpCarries}</span>}
+            </div>
             <button type="button" className={styles.link} onClick={onOpenSections}>
               {strings.mixer.simple.sectionsLink}
             </button>
           </div>
-          <JumpGrid className={styles.block} sections={sections} engine={engine} onJump={jump} />
+          <JumpGrid className={styles.block} {...jumps} />
         </div>
         <div className={styles.stems} aria-hidden={!mixing || undefined} {...inertProps(!mixing)}>
           <MixLanes dense stems={state.stems} dispatch={dispatch} />

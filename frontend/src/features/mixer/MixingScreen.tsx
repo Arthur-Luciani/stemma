@@ -12,6 +12,7 @@ import { MixStrips } from './MixLane';
 import styles from './MixingScreen.module.css';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
+import { formatSectionRange } from './sections';
 import { Transport } from './Transport';
 import { formatShortClock, type MixerViewProps } from './views';
 
@@ -25,10 +26,11 @@ import { formatShortClock, type MixerViewProps } from './views';
 export function MixingScreen({
   engine,
   mixer,
+  sections: editor,
   onSavePreset,
   onBack,
   origin,
-}: Pick<MixerViewProps, 'engine' | 'mixer' | 'onSavePreset'> & {
+}: Pick<MixerViewProps, 'engine' | 'mixer' | 'sections' | 'onSavePreset'> & {
   onBack: () => void;
   /** Preset de onde veio o Personalizado (a tecla tracejada), lembrado no `MixerScreen`. */
   origin: MixPreset | null;
@@ -97,6 +99,25 @@ export function MixingScreen({
           {strings.mixer.preset.saveAs}
         </button>
         <div className={l.spacer} />
+        {/* Sem lista de trechos aqui: o loop e o Desligar, acima do tempo (ADR 0027). */}
+        {editor.active && (
+          <div className={styles.loopLine}>
+            <span className={styles.loopText}>
+              <span className={styles.loopLabel}>{strings.sections.inLoop}</span>
+              <span className={styles.loopName}>
+                {strings.sections.loopLine(editor.active.name, formatSectionRange(editor.active))}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={styles.loopOff}
+              aria-label={strings.sections.loopOffLabel(editor.active.name)}
+              onClick={editor.deactivate}
+            >
+              {strings.sections.loopOff}
+            </button>
+          </div>
+        )}
         <div className={styles.sideBottom}>
           <span className={cx(l.clock, styles.sideClock)} aria-label={strings.mixer.time}>
             {clock}

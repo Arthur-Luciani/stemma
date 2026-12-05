@@ -41,6 +41,13 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     expect(mediaBlock(read('MixLane.module.css'), 779)).toContain('--lane-h: 82px');
   });
 
+  it('com loop, a linha "Em loop" abre só na Mixagem e o visor cresce 40 px (44 − 4)', () => {
+    expect(simple).toMatch(/\.loopLine\s*\{[^}]*height:\s*0;[^}]*margin-top:\s*-10px/);
+    expect(simple).toMatch(
+      /\[data-view='mixagem'\] \.loopLine\s*\{[^}]*height:\s*var\(--touch-min\);[^}]*margin-top:\s*-4px/,
+    );
+  });
+
   it('abaixo de 700 px: só a lista dos stems rola, por dentro', () => {
     expect(simple).toMatch(/\[data-view='mixagem'\] \.stems\s*\{[^}]*overflow-y:\s*auto/);
   });

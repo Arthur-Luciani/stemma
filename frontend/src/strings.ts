@@ -510,6 +510,8 @@ export const strings = {
       jumpEmpty: 'Os trechos que você marcar aparecem aqui',
       now: 'agora',
       jumpLabel: (name: string, time: string) => `Ir para ${name}, em ${time}`,
+      jumpLoopTo: (name: string, time: string) => `Levar o loop para ${name}, em ${time}`,
+      jumpLoopOff: (name: string, time: string) => `Desligar o loop de ${name}, em ${time}`,
       jumpCount: (n: number) => (n === 1 ? '1 trecho' : `${String(n)} trechos`),
       more: 'Mais ações',
       wave: 'Forma de onda da música: arraste para mover o cursor',

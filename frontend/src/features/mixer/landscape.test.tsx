@@ -164,7 +164,7 @@ describe('Celular deitado', () => {
     expect(router.state.location.search).toBe('');
   });
 
-  it('Trechos: girar no meio do loop mantém o trecho ativo; o loop segue ao voltar', async () => {
+  it('Trechos: girar no meio do loop mantém o trecho ativo; o loop segue no mixer e na Mixagem', async () => {
     const session = fakeBackend(SECTIONS());
     const { router } = await open(`/sessions/${session.id}?view=trechos`, () =>
       screen.findByRole('heading', { name: 'Trechos' }),
@@ -199,6 +199,25 @@ describe('Celular deitado', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Voltar para o mixer' }));
     expect(router.state.location.search).toBe('');
     expect(engine.getLoop()).toEqual({ a: 41, b: 130 });
+
+    // Deitado, o Ir para em lista também leva o loop junto.
+    const list = await screen.findByRole('list', { name: 'Ir para' });
+    expect(screen.getByText('o loop vai junto')).toBeInTheDocument();
+    expect(
+      within(list).getByRole('button', { name: 'Desligar o loop de Tema, em 0:41' }),
+    ).toHaveTextContent('0:41–2:10 · loop');
+    await userEvent.click(
+      within(list).getByRole('button', { name: 'Levar o loop para Solo de piano, em 2:40' }),
+    );
+    expect(engine.getLoop()).toEqual({ a: 160, b: 190 });
+
+    // Na Mixagem deitada (sem onda), a linha do loop fica acima do tempo, com o Desligar.
+    await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
+    expect(await screen.findByRole('heading', { name: 'Mixagem' })).toBeInTheDocument();
+    expect(screen.getByText('Solo de piano · 2:40–3:10')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Desligar o loop de Solo de piano' }));
+    expect(engine.getLoop()).toBeNull();
+    expect(screen.queryByText('Em loop')).not.toBeInTheDocument();
   });
 
   it('Mixagem: faders verticais, pan em painel, M e S, e Salvar como preset', async () => {

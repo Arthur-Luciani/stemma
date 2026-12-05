@@ -234,6 +234,25 @@ describe('Mixer', () => {
     });
     expect(player.getSnapshot().engine?.getLoop()).toEqual({ a: 10, b: 30 });
 
+    // Nas faixas, o cursor fica preso no loop: clicar fora vai à ponta mais perto.
+    const timeline = document.querySelector<HTMLElement>('[class*="timeline"]');
+    if (!timeline) throw new Error('sem linha do tempo');
+    vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 229,
+      bottom: 400,
+      width: 229,
+      height: 400,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    fireEvent.pointerDown(timeline, { clientX: 200, pointerId: 1, button: 0 });
+    fireEvent.pointerUp(timeline, { clientX: 200, pointerId: 1 });
+    expect(player.getSnapshot().engine?.getPosition()).toBeCloseTo(29.9, 5);
+    seek(10);
+
     // ⇧→ anda 0,1 s e pausa.
     await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
     expect(player.getSnapshot().engine?.getPosition()).toBeCloseTo(10.1, 5);
@@ -774,6 +793,86 @@ describe('Mixer', () => {
       expect(screen.getByText(/Ainda não foi salvo/)).toBeInTheDocument();
       // O fim e a duração voltam a seguir o cursor.
       expect(await screen.findByText('não salvo · 10 s')).toBeInTheDocument();
+    });
+
+    it('o loop segue no mixer A e na Mixagem: a onda prende o cursor, o Ir para leva o loop e sair da música desliga (#139)', async () => {
+      const intro = makeSection({ name: 'Intro', start_s: 0, end_s: 41 });
+      const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
+      const { session } = fakeBackend({}, [intro, tema]);
+      const { router } = await openSections(session.id);
+      const engine = () => player.getSnapshot().engine;
+
+      await userEvent.click(await screen.findByRole('button', { name: /^Tema, 0:41–2:10\./ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar para o mixer' }));
+      const looping = await screen.findByRole('button', {
+        name: 'Desligar o loop de Tema, em 0:41',
+      });
+      expect(looping).toHaveAttribute('aria-pressed', 'true');
+      expect(looping).toHaveTextContent('0:41–2:10 · loop');
+      expect(screen.getByText('o loop vai junto')).toBeInTheDocument();
+      expect(engine()?.getLoop()).toEqual({ a: 41, b: 130 });
+
+      // A onda prende o cursor no loop: fora dele, vai à ponta mais perto e a saída dá o tranco.
+      const wave = screen.getByRole('group', {
+        name: 'Forma de onda da música: arraste para mover o cursor',
+      });
+      vi.spyOn(wave, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 52,
+        width: 200,
+        height: 52,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      const tap = (fraction: number) => {
+        const clientX = 4 + fraction * 192;
+        fireEvent.pointerDown(wave, { clientX, pointerId: 1, button: 0 });
+        fireEvent.pointerUp(wave, { clientX, pointerId: 1 });
+      };
+      tap(0.9);
+      expect(engine()?.getPosition()).toBeCloseTo(129.9, 5);
+      expect(looping.className).toMatch(/nudge/);
+      tap(0.1);
+      expect(engine()?.getPosition()).toBeCloseTo(41, 5);
+      tap(0.3);
+      expect(engine()?.getPosition()).toBeCloseTo(66.3, 1);
+
+      // Com loop, o Ir para leva o loop junto; tocar no que está em loop desliga.
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Levar o loop para Intro, em 0:00' }),
+      );
+      expect(engine()?.getLoop()).toEqual({ a: 0, b: 41 });
+      expect(engine()?.getPosition()).toBeCloseTo(0, 5);
+
+      // Na Mixagem, o visor mostra o loop e o Desligar (que dá o tranco ao tocar fora).
+      await userEvent.click(screen.getByRole('button', { name: 'Mixagem' }));
+      expect(router.state.location.search).toBe('?view=mixagem');
+      expect(screen.getByText('Intro · 0:00–0:41')).toBeInTheDocument();
+      const off = screen.getByRole('button', { name: 'Desligar o loop de Intro' });
+      tap(0.5);
+      expect(engine()?.getPosition()).toBeCloseTo(40.9, 5);
+      expect(off.className).toMatch(/nudge/);
+      await userEvent.click(off);
+      expect(engine()?.getLoop()).toBeNull();
+      expect(screen.queryByText('Em loop')).not.toBeInTheDocument();
+
+      // Sem loop, o Ir para só pula; religado, sair para a Biblioteca desliga o loop.
+      await act(async () => {
+        await router.navigate(-1);
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Ir para Tema, em 0:41' }));
+      expect(engine()?.getLoop()).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Trechos e loop' }));
+      await userEvent.click(await screen.findByRole('button', { name: /^Intro, 0:00–0:41\./ }));
+      expect(engine()?.getLoop()).toEqual({ a: 0, b: 41 });
+      await act(async () => {
+        await router.navigate('/');
+      });
+      await screen.findByRole('heading', { name: 'Biblioteca' });
+      expect(engine()?.getLoop()).toBeNull();
     });
 
     it('com cache velho, o editor mostra o que o servidor tem (#107)', async () => {

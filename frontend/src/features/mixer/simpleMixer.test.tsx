@@ -141,8 +141,9 @@ describe('Ir para', () => {
       <JumpGrid
         sections={sections}
         engine={engine as unknown as AudioEngine}
-        onJump={(seconds) => {
-          engine.seek(seconds);
+        loopId={null}
+        onPick={(id) => {
+          engine.seek(sections.find((x) => x.id === id)?.start_s ?? 0);
         }}
       />,
     );
@@ -158,8 +159,9 @@ describe('Ir para', () => {
       <JumpGrid
         sections={sections}
         engine={engine as unknown as AudioEngine}
-        onJump={(seconds) => {
-          engine.seek(seconds);
+        loopId={null}
+        onPick={(id) => {
+          engine.seek(sections.find((x) => x.id === id)?.start_s ?? 0);
         }}
       />,
     );
@@ -179,7 +181,7 @@ describe('Ir para', () => {
   });
 
   it('sem trechos, mostra onde eles vão aparecer', () => {
-    inRouter(<JumpGrid sections={[]} engine={null} onJump={vi.fn()} />);
+    inRouter(<JumpGrid sections={[]} engine={null} loopId={null} onPick={vi.fn()} />);
     expect(screen.getByText('Os trechos que você marcar aparecem aqui')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -187,9 +189,14 @@ describe('Ir para', () => {
   it('com mais de 4, mostra os 3 primeiros e "Todos · N" com a lista inteira', async () => {
     const more = [...sections, makeSection({ name: 'Final', start_s: 500, end_s: 560 })];
     const engine = fakeEngine(510);
-    const onJump = vi.fn();
+    const onPick = vi.fn();
     inRouter(
-      <JumpGrid sections={more} engine={engine as unknown as AudioEngine} onJump={onJump} />,
+      <JumpGrid
+        sections={more}
+        engine={engine as unknown as AudioEngine}
+        loopId={null}
+        onPick={onPick}
+      />,
     );
 
     expect(screen.getAllByRole('button', { name: /^Ir para / })).toHaveLength(3);
@@ -209,9 +216,46 @@ describe('Ir para', () => {
       );
     });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Ir para Final, em 8:20' }));
-    expect(onJump).toHaveBeenCalledWith(500);
+    expect(onPick).toHaveBeenCalledWith(more[4]?.id);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+
+  it('com loop, a tecla em loop fica em tinta e desliga; as outras levam o loop (ADR 0027)', async () => {
+    const engine = fakeEngine(50);
+    const onPick = vi.fn();
+    const { rerender } = inRouter(
+      <JumpGrid
+        sections={sections}
+        engine={engine as unknown as AudioEngine}
+        loopId={sections[1]?.id ?? null}
+        onPick={onPick}
+      />,
+    );
+    const looping = screen.getByRole('button', { name: 'Desligar o loop de Tema, em 0:41' });
+    expect(looping).toHaveAttribute('aria-pressed', 'true');
+    expect(looping).toHaveTextContent('0:41–2:10 · loop');
+    expect(looping).not.toHaveAttribute('aria-current');
+    const other = screen.getByRole('button', { name: 'Levar o loop para Intro, em 0:00' });
+    expect(other).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(other);
+    expect(onPick).toHaveBeenCalledWith(sections[0]?.id);
+
+    // Tocou fora do loop na onda: a tecla em loop dá o tranco.
+    rerender(
+      <MemoryRouter>
+        <JumpGrid
+          sections={sections}
+          engine={engine as unknown as AudioEngine}
+          loopId={sections[1]?.id ?? null}
+          nudging
+          onPick={onPick}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: /^Desligar o loop de Tema/ }).className).toMatch(
+      /nudge/,
+    );
   });
 });

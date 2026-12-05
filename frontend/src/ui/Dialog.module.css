@@ -7,7 +7,7 @@
 /* No alto (o nome do trecho, #138): o teclado do celular abre embaixo sem cobrir o campo. */
 .top {
   align-items: flex-start;
-  padding-top: min(112px, 6dvh);
+  padding-top: min(112px, 12dvh);
 }
 
 .panel {

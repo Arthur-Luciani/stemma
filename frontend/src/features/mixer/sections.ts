@@ -20,8 +20,6 @@ export const MAX_SECTION_NAME = 40;
 
 export type Edge = 'a' | 'b';
 
-const NONE: Section[] = [];
-
 export const roundTenth = (seconds: number): number => Math.round(seconds * 10) / 10;
 
 /** Pela ordem do tempo (empate: o criado primeiro). É a numeração do "Ir para". */
@@ -167,11 +165,6 @@ export function useSectionsQuery(
     queryFn: async ({ signal }) => sortSections(await listSections(sessionId, signal)),
     refetchOnMount,
   });
-}
-
-/** Trechos da música pela ordem do tempo. Vazio até chegarem. */
-export function useSections(sessionId: string): Section[] {
-  return useSectionsQuery(sessionId).data ?? NONE;
 }
 
 /**

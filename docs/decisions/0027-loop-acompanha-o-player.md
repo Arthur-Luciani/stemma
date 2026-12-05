@@ -1,58 +1,61 @@
-# 0027: O loop acompanha o player e o trecho nasce marcando
+# 0027: O loop acompanha o player e o trecho nasce no cursor
 
-- **Status:** aceita (2026-12-02); implementação nas issues [#138](https://github.com/Arthur-Luciani/stemma/issues/138) e [#139](https://github.com/Arthur-Luciani/stemma/issues/139).
-- Issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124), item 7 (jornada de criação de trechos e loops). Desenho: página "Trechos · marcar e loop" do painel Impresso (claro e escuro, interativa): Trechos em pé e deitado, mixer A em pé e deitado, Mixagem e a coluna do PC. **Aguardando validação do usuário**: é pré-requisito das duas issues (ver "Em aberto").
-- Muda a [0022](0022-trechos-e-loop.md) (o loop só existe na tela de Trechos; "Ir para" sem loop). Complementa a [0017](0017-player-global.md) (o player é dono do engine) e segue a [0003](0003-banco-como-verdade-e-fila.md) e a [0012](0012-audio-engine-sincronia.md) (o loop roda no `AudioEngine`). Não mexe na [0026-o-som-e-led](0026-o-som-e-led.md).
+- **Status:** aceita (2026-12-02); desenho validado em 2026-12-05; implementada nas issues [#138](https://github.com/Arthur-Luciani/stemma/issues/138) e [#139](https://github.com/Arthur-Luciani/stemma/issues/139).
+- Issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124), item 7 (jornada de criação de trechos e loops). Desenho: página "Trechos · marcar e loop" do painel Impresso, quadros R20 (Trechos em pé e deitado, mixer A em pé e deitado, Mixagem e o PC, claro e escuro). Os quadros são a fonte da verdade.
+- Muda a [0022](0022-trechos-e-loop.md) (o loop só existia na tela de Trechos; "Ir para" sem loop) e a [0026](0026-o-som-e-led.md) (a onda apaga fora do loop; o visor sem marcas). Complementa a [0017](0017-player-global.md) (o player é dono do engine) e segue a [0003](0003-banco-como-verdade-e-fila.md) e a [0012](0012-audio-engine-sincronia.md) (o loop roda no `AudioEngine`).
 
 ## Contexto
 
-O item 7 da #124 pediu uma revisão da jornada de criar trechos e ligar o loop. Conferido no app (build do Vite, API com pipeline falso, stems sintéticos, 390×844, 844×390 e 1440×900), a jornada de hoje tem estes problemas:
+O item 7 da #124 pediu uma revisão da jornada de criar trechos e ligar o loop. Conferido no app (build do Vite, API com pipeline falso, stems sintéticos, 390×844, 844×390 e 1440×900), a jornada antiga tinha estes problemas:
 
-- **O trecho nasce com 10 s e já em loop.** Com o loop ligado o cursor não sai de [A, B): `shouldWrapLoop` roda a cada 25 ms e leva de volta ao A. Estender o B tocando é impossível, e a dica "Leve o cursor ao fim e marque o B" ensina o que não funciona. O "Marcar B" nessa situação ora recusa (PC), ora grava o ponto em que o loop devolveu o cursor (celular: um trecho de 1,1 s, sem aviso).
-- **O loop morre ao sair da tela de Trechos** (0022), então não dá para ouvir o loop no mixer simples ou na Mixagem, e fora do PC o loop quase não está à vista.
-- **O "Ir para" pula sem loop**, o que, com o loop ligado, o puxaria de volta ao trecho antigo.
-- Um bug à parte deixa o "Novo trecho" desabilitado no celular ([#137](https://github.com/Arthur-Luciani/stemma/issues/137)); não é decisão de arquitetura.
+- **O trecho nascia com 10 s e já em loop.** Com o loop ligado o cursor não saía de [A, B): `shouldWrapLoop` rodava a cada 25 ms e levava de volta ao A. Estender o B tocando era impossível, e a dica "Leve o cursor ao fim e marque o B" ensinava o que não funcionava.
+- **O loop morria ao sair da tela de Trechos** (0022): não dava para ouvir o loop no mixer simples ou na Mixagem.
+- **O "Ir para" pulava sem loop**, o que, com o loop ligado, o puxaria de volta ao trecho antigo.
 
-Decisões do usuário (2026-12-02): atrito em **tudo**; marcar tocando **substitui** o "Novo trecho de 10 s" e não liga o loop sozinho; **não** se cria trecho arrastando na onda, em nenhuma variação; o loop **continua ao sair da tela de Trechos**; o "Ir para" leva o loop; o indicador com jeito de sair fica nos Trechos e no mixer A; o nome automático **continua "Trecho N"**.
+Decisões do usuário (2026-12-02): atrito em **tudo**; marcar no cursor **substitui** o "Novo trecho de 10 s" e não liga o loop sozinho; **não** se cria trecho arrastando na onda; o loop **continua ao sair da tela de Trechos**; o "Ir para" leva o loop. O desenho R20, validado em 2026-12-05, fechou o resto (abaixo).
 
 ## Decisão
 
-### O trecho nasce marcando, sem loop
-- O botão de criar tem dois tempos: **Marcar começo** (grava o A no ponto atual) → **Marcar fim** (grava o B). O trecho só nasce no segundo toque, com o nome "Trecho N" (menor N livre, como hoje), A e B arredondados a 0,1 s. **Não liga o loop.**
-- Entre os dois toques há um **rascunho que existe só na tela** (`useSectionEditor`): nada vai para o banco (segue a 0003: o servidor só tem trechos completos). O A fica fixo na onda e no mapa, o B acompanha o cursor, sem faixa de loop. Cancelar e sair da tela descartam.
-- As regras da 0022 valem no segundo toque: B pelo menos 0,5 s depois do A e no máximo 1 s além da duração. Fora delas, aviso e o rascunho continua; fim antes do começo recomeça pelo ponto atual.
-- No PC, sem trecho ativo e sem rascunho, as teclas **A** e **B** marcam o começo e o fim; com trecho ativo continuam ajustando as pontas.
-- Ajustar as pontas (Marcar aqui e ±0,1) fica como na 0022.
-- O nome continua "Trecho N". Como a lista numera pela ordem do tempo e o nome pela ordem de criação, "Trecho 3" pode ser a linha 1: conhecido e aceito.
-- **Arrastar na onda continua só movendo o cursor** (0022 mantida; sem gesto de criar, em nenhuma variação).
+### O trecho nasce no cursor, com nome, sem loop
+- **Novo trecho** (link) não grava nada: guarda o loop de antes, **desliga o loop** (com ele ligado o cursor não sai do trecho, o problema de que a ADR parte) e vira **Cancelar** (Esc no PC), que descarta o rascunho e volta ao loop de antes.
+- **Começo aqui** grava o começo do rascunho no cursor (pode ser regravado). **Fim aqui** pausa a música e abre o diálogo **"Nome do trecho"**, já com "Trecho N" (menor N livre) e o intervalo ("2:41,5 – 3:22,7 · 41,2 s"): **Voltar** mantém o rascunho (o back do Android faz o mesmo), **Salvar trecho** cria o trecho (`POST`). O trecho criado **não liga o loop**: entra na lista e pisca uma vez (com menos movimento, um contorno fixo).
+- O rascunho **existe só na tela** (`useSectionEditor`): nada vai para o banco (segue a 0003). Sair da tela de Trechos (no PC, trocar a coluna pelos presets) o descarta, como o Cancelar. Tocar numa linha com o rascunho aberto o descarta e liga o loop nela.
+- Fim antes do começo + 0,5 s só avisa; sem começo, o Fim aqui fica tracejado e só avisa. A próxima ponta a gravar fica em laranja.
+- **Com um trecho em loop**, Começo aqui e Fim aqui gravam a ponta no cursor em **qualquer lugar** da música. Passar da outra ponta leva o **trecho inteiro**, com a mesma duração (0:00–0:30 → começo em 0:15 → fim em 2:30 dá 0:15–2:30). O lápis ao lado do nome abre o mesmo diálogo em modo edição (Cancelar / Salvar, e Excluir trecho, que confirma na linha).
+- **−0,1/+0,1** (o transporte dos Trechos; uma linha na coluna do PC; ⇧← ⇧→) move o cursor e **pausa**. Segurar repete depois de 0,4 s e acelera: 0,1 s; 0,5 s depois de 1,3 s; 1 s depois de 2,6 s; 2 s depois de 4 s. Pelo teclado, um passo por toque.
+- Nos Trechos o cursor é **livre** (inclusive no apagado da onda), e o trecho selecionado **nunca muda sozinho**.
+- No PC, **A** e **B** são Começo aqui e Fim aqui, com ou sem trecho em loop. Nada dispara com um diálogo aberto ou digitando.
+- **Arrastar na onda continua só movendo o cursor** (sem gesto de criar).
 
-### O loop é estado do player
-- O trecho ativo deixa de ser estado da tela. Ele passa a viver no `Player` (`frontend/src/audio/player.ts`, dono do único `AudioEngine`, 0017) e é liberado junto com o engine: ao fechar o player ou abrir outra música. O `useSectionEditor` lê e escreve ali em vez de `useState`, e **desmontar a tela não chama mais `engine.setLoop(null)`**. Entrar em Trechos mostra o que já está ligado.
-- O loop **não é salvo no banco** e **não sobrevive a recarregar a página** (como na 0022). O trecho ativo segue as pontas se forem ajustadas e **desliga ao ser excluído**, onde quer que seja.
-- **Fronteira** *(proposta, em aberto até o desenho)*: o loop segue nas telas do mixer da música (Trechos, mixer A, Mixagem e os painéis do PC) e **termina ao sair da tela da música para a Biblioteca**, além de fechar o player e abrir outra música. Motivo: a barrinha e a Biblioteca não têm indicador, e fora da música a regra "o mixer simples toca a música inteira" continua valendo.
-  - Descartada: continuar também na barrinha e na Biblioteca. Pede indicador e saída nas duas e deixa a música repetindo longe de qualquer controle de trecho.
-  - Descartada: terminar ao voltar dos Trechos ao mixer A. É a 0022, o que o usuário recusou.
+### O loop vive no editor da tela da música
+- O trecho em loop é o ativo do `useSectionEditor`, que sobe para o `MixerScreen` (montado uma vez por música, `key={session.id}`) e é passado às views (Trechos, mixer A, Mixagem, `MixingScreen`, `DesktopMixer`). Trocar de view ou girar não o desmonta; o `engine.setLoop` segue o ativo, e **desmontar é a fronteira**.
+- **Fronteira:** o loop segue nas telas da música (Trechos, mixer A, Mixagem e o PC) e **termina ao sair da música** (para a Biblioteca, ou ao abrir outra música), e ao fechar o player (o loop vai junto com o engine). A barrinha e a Biblioteca não têm indicador, e fora da música a música toca inteira.
+- O loop **não é salvo no banco** e **não sobrevive a recarregar a página**. O ativo segue as pontas ajustadas e **desliga ao ser excluído**.
+- Opção descartada: guardar o loop no `Player` (`player.ts`), com o editor lendo dali. Daria duas verdades (o ativo no player, a lista no editor), o "Ir para" teria de reimplementar ligar o loop fora do editor, excluir ou ajustar um trecho exigiria sincronizar o player, e a fronteira pediria um cleanup no `MixerScreen` de qualquer jeito.
+
+### O engine: play a partir do cursor
+- O loop só volta ao A ao **cruzar o B por dentro** (`shouldWrapLoop(anterior, posição, loop)`: anterior < B ≤ posição). O engine guarda a última posição vista (no tick, no seek e no play). Tocar depois do B segue a música (e, dando a volta, entra no trecho e fica nele); antes do A, toca até entrar. O fim da música com loop volta ao A.
+
+### O cursor fica no loop fora dos Trechos
+- No mixer A, na Mixagem e nas faixas do PC, com loop, tocar ou arrastar na onda fica **preso em [A, B − 0,1]**: fora, o cursor vai à ponta mais perto (`lockToLoop`). No celular, o toque fora dá um **tranco na saída** (o "Ir para" em loop no mixer A; o Desligar na Mixagem); com menos movimento, um contorno. O −5/+5 não trava: com o play a partir do cursor, a música volta ao trecho sozinha.
 
 ### "Ir para" leva o loop
-- No mixer A (em pé e deitado), com loop ligado, tocar num trecho do "Ir para" pula para ele e **liga o loop nele**; tocar no trecho que já está em loop o desliga. **Sem loop**, o "Ir para" continua pulando sem ligar nada (0022).
+- Sem loop, o "Ir para" só pula. Com loop, tocar num trecho **leva o loop** para ele; tocar no que está em loop **desliga**. O em loop fica em tinta ("0:41–2:10 · loop") e o cabeçalho diz "o loop vai junto".
 
-### Indicador com jeito de sair
-- Chip "Loop · Trecho · 0:30–0:55 **×**" nos **Trechos (em pé e deitado)** e no **mixer A (em pé e deitado)**, no estilo do chip do PC (`DesktopMixer.tsx`), que continua como está. O × desliga o loop. A tag "Loop" da linha deixa de ser o único sinal.
-- A Mixagem passa a ter o loop ligado, mas o indicador dela **não foi pedido**: ver "Em aberto".
+### O loop à vista
+- **Sem chip** em lugar nenhum: o loop aparece na onda (o resto apaga), na lista dos Trechos e no "Ir para" (em tinta).
+- Só a **Mixagem**, que não tem lista de trechos, mostra a linha **"Em loop · Refrão · 1:07–1:34"** com o link **Desligar**: em pé, no visor (que cresce 40 px só com loop; os stems rolam por dentro); deitada, acima do tempo e do transporte.
+- O PC perde o chip do transporte.
+
+### A onda em LED apaga fora do loop
+- Com loop (ou rascunho, do começo até o cursor), as colunas fora apagam até o fantasma, com a mesma transição do brilho (~150 ms; direta com menos movimento). Sem loop, a onda inteira, sem marcas. O `VisorWave` perde as marcas e a régua; sai o token `--led-loop`.
 
 ## O que muda nas outras ADRs
-- **0022:** "O loop é o trecho ativo, e só existe na tela de Trechos", "desmontar a tela desliga o loop", "ao entrar, nenhum trecho está ativo", o "Ir para" "sem loop" e a consequência "o loop não sobrevive a sair da tela, de propósito" **não valem mais**. A 0022 ganha nota "Mudado na ADR 0027" nesses pontos. Seguem valendo: a tabela e a API, as regras de A e B (0,5 s; +1 s; 50 trechos; ordem do tempo), o arredondamento a 0,1 s, o debounce e a persistência, o loop fora do banco e o arrastar na onda.
-- **0017:** o player continua dono do engine e passa a guardar também o trecho ativo (o loop). O `AudioContext` segue sendo fechado só ao fechar a barrinha ou trocar de música.
-- **0013** (estado do mixer): sem mudança; o mix continua sem loop.
+- **0022:** "o loop só existe na tela de Trechos", "desmontar a tela desliga o loop", "ao entrar, nenhum trecho está ativo", o "Ir para" "sem loop", o "Novo trecho" de 10 s, Marcar aqui A/B com ±0,1 nas pontas e a consequência "o loop não sobrevive a sair da tela" **não valem mais** (notas "Mudado na ADR 0027" lá). Seguem valendo: a tabela e a API, as regras de A e B (0,5 s; 50 trechos; ordem do tempo), o arredondamento a 0,1 s, o debounce e a persistência, o loop fora do banco e o arrastar na onda.
+- **0026:** o loop apaga a onda fora dele em vez de clarear o fundo; o `VisorWave` fica sem marcas nem régua.
+- **0017:** sem mudança: o player continua dono do engine, e o loop vai embora com ele.
 
 ## Consequências
-- O ensaio com loop fica possível no mixer simples e na Mixagem (mixar ouvindo o loop), mas o loop agora **pode ficar ligado fora da tela de Trechos**: sem indicador visível, é o tipo de coisa que parece defeito. Por isso o chip é parte da decisão, e a Mixagem não pode ficar de fora sem decisão (ver abaixo).
-- Marcar tocando elimina a causa do "cursor preso no loop" ao criar. O ajuste de um trecho **ativo** continua sem poder estender o B tocando (o cursor não sai do loop): para isso valem ±0,1, pausar e Marcar aqui. Uma opção de repetir ao segurar o ±0,1 fica fora desta decisão e só vira issue se o uso pedir.
-- O marcador do rascunho na onda precisa nascer pensando no canvas em LED da [#129](https://github.com/Arthur-Luciani/stemma/issues/129) (ADR 0026, PR 4): a prop entra no `MixWaveform` agora e é portada lá.
-- O `useSectionEditor` deixa de ser dono do loop: os testes passam a cobrir o player (o ativo some junto com o engine) e o hook (excluir desliga).
-
-## Em aberto
-Pré-requisitos das issues #138 e #139 (sem eles elas não estão prontas):
-1. **Validar o desenho no painel Impresso** (página "Trechos · marcar e loop", já publicado em claro e escuro): o botão em dois tempos e o rascunho nos Trechos em pé e deitado e na coluna do PC; o chip do loop nos Trechos e no mixer A, em pé e deitado, e o "Ir para" com o trecho em loop marcado. O desenho propõe duas regras que esta ADR não decidiu: **Marcar começo desliga o loop ligado** (com o loop ligado o cursor não sai do trecho, o problema de que a ADR parte) e **tocar numa linha com rascunho aberto descarta o rascunho** e liga o loop nela.
-2. **Mixagem:** o loop segue até lá. Recomendação: chip pequeno no cabeçalho; a alternativa é aceitar o loop sem indicador ali.
-3. **Fronteira:** confirmar "termina ao sair da tela da música para a Biblioteca".
+- O ensaio com loop fica possível no mixer simples e na Mixagem (mixar ouvindo o loop). Como o loop pode ficar ligado fora dos Trechos, ele está sempre à vista: a onda apagada, a tecla em tinta do "Ir para" e, na Mixagem, a linha com o Desligar; tocar fora dá o tranco na saída.
+- Criar não briga mais com o loop (o Novo trecho o desliga), e ajustar um trecho em loop não depende de o cursor sair dele: Começo aqui e Fim aqui gravam em qualquer lugar.
+- Os testes cobrem o engine (`shouldWrapLoop`, play depois do B, fim com loop), as regras puras (`moveEdge`, `draftRange`, `lockToLoop`), o hold do ±0,1 e as telas (criar, cancelar, voltar, renomear, excluir; o loop seguindo pelas views e terminando ao sair da música).

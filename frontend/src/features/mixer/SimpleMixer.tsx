@@ -44,7 +44,8 @@ const ACTIONS_PARAM = 'acoes';
  * Mixer simples (A), a tela do mixer no celular: visor com moldura (capa, tempo e a onda), 3
  * presets à vista, "Ir para" os trechos e o transporte grande. Feito para ficar na mesinha.
  * "Mixagem" abre o ajuste fino; "Trechos e loop", a tela de Trechos. O loop ligado lá segue aqui
- * (ADR 0027): a onda acende só nele, o cursor fica preso e o "Ir para" leva o loop junto.
+ * (ADR 0027): a onda acende só nele, o cursor fica preso e o "Ir para" segue o ciclo de três
+ * toques (#160).
  *
  * Em pé, a **Mixagem** (`?view=mixagem`, R19, ADR 0026) é esta mesma tela com uma parte trocada
  * em 360 ms: o relógio encolhe para o lado do título, o visor fica mais baixo, as teclas baixam
@@ -109,7 +110,8 @@ export function SimpleMixer({
     engine,
     loopId: active?.id ?? null,
     nudging,
-    onPick: editor.pick,
+    // A dica é dos Trechos: o toque aqui não a muda (senão ela apareceria velha lá).
+    onPick: (id: string) => editor.tap(id, { hint: false }),
   };
   const toExport = () => {
     swap(ACTIONS_PARAM, EXPORT_PARAM, '1');
@@ -243,11 +245,7 @@ export function SimpleMixer({
             />
             <div className={l.sideHead}>
               <h2 className={l.label}>{strings.mixer.simple.jumpTo}</h2>
-              <span className={l.dim}>
-                {active
-                  ? strings.sections.jumpCarries
-                  : strings.mixer.simple.jumpCount(sections.length)}
-              </span>
+              <span className={l.dim}>{strings.mixer.simple.jumpCount(sections.length)}</span>
             </div>
             <JumpList className={l.jumps} {...jumps} />
           </div>
@@ -403,7 +401,6 @@ export function SimpleMixer({
           <div className={styles.sectionHead}>
             <div className={styles.labelRow}>
               <h2 className={styles.label}>{strings.mixer.simple.jumpTo}</h2>
-              {active && <span className={styles.note}>{strings.sections.jumpCarries}</span>}
             </div>
             <button type="button" className={styles.link} onClick={onOpenSections}>
               {strings.mixer.simple.sectionsLink}

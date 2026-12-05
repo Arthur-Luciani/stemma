@@ -2,6 +2,7 @@
 
 - **Status:** aceita (2026-12-02); desenho validado em 2026-12-05; implementada nas issues [#138](https://github.com/Arthur-Luciani/stemma/issues/138) e [#139](https://github.com/Arthur-Luciani/stemma/issues/139).
 - Issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124), item 7 (jornada de criação de trechos e loops). Desenho: página "Trechos · marcar e loop" do painel Impresso, quadros R20 (Trechos em pé e deitado, mixer A em pé e deitado, Mixagem e o PC, claro e escuro). Os quadros são a fonte da verdade.
+- **Mudada em parte pela [0028](0028-ciclo-de-tres-toques.md)** (2026-12-05, #160): o toque num trecho segue um ciclo de três toques (vai ao começo, liga o loop, desliga) no "Ir para", nos Trechos e no PC.
 - Muda a [0022](0022-trechos-e-loop.md) (o loop só existia na tela de Trechos; "Ir para" sem loop) e a [0026](0026-o-som-e-led.md) (a onda apaga fora do loop; o visor sem marcas). Complementa a [0017](0017-player-global.md) (o player é dono do engine) e segue a [0003](0003-banco-como-verdade-e-fila.md) e a [0012](0012-audio-engine-sincronia.md) (o loop roda no `AudioEngine`).
 
 ## Contexto
@@ -40,6 +41,7 @@ Decisões do usuário (2026-12-02): atrito em **tudo**; marcar no cursor **subst
 - No mixer A, na Mixagem e nas faixas do PC, com loop, tocar ou arrastar na onda fica **preso em [A, B − 0,1]**: fora, o cursor vai à ponta mais perto (`lockToLoop`). No celular, o toque fora dá um **tranco na saída** (o "Ir para" em loop no mixer A; o Desligar na Mixagem); com menos movimento, um contorno. O −5/+5 não trava: com o play a partir do cursor, a música volta ao trecho sozinha.
 
 ### "Ir para" leva o loop
+- *Mudado na [ADR 0028](0028-ciclo-de-tres-toques.md) (#160): tocar num trecho segue o ciclo de três toques em todas as telas (vai ao começo, liga o loop, desliga); tocar em outro trecho com loop desliga o loop e vai ao começo dele, e o "o loop vai junto" sai. Na lista dos Trechos, o 1º toque também deixa de ligar o loop.*
 - Sem loop, o "Ir para" só pula. Com loop, tocar num trecho **leva o loop** para ele; tocar no que está em loop **desliga**. O em loop fica em tinta ("0:41–2:10 · loop") e o cabeçalho diz "o loop vai junto".
 
 ### O loop à vista

@@ -29,14 +29,51 @@ export function sortSections(sections: readonly Section[]): Section[] {
   );
 }
 
-/** Índice do trecho em que `position` está, ou -1. */
-export function sectionAt(sections: readonly Section[], position: number): number {
-  return sections.findIndex((s) => position >= s.start_s && position < s.end_s);
+const contains = (section: Section, position: number): boolean =>
+  position >= section.start_s && position < section.end_s;
+
+/** Índices de todos os trechos em que `position` está (podem se sobrepor), em ordem. */
+export function sectionsAt(sections: readonly Section[], position: number): number[] {
+  const found: number[] = [];
+  sections.forEach((s, i) => {
+    if (contains(s, position)) found.push(i);
+  });
+  return found;
 }
 
 /**
- * Tecla T do PC (#116): o trecho seguinte ao ativo; sem ativo, o 1º que começa depois do cursor.
- * No fim, volta ao 1º. `-1` sem trechos. A lista vem ordenada (`sortSections`).
+ * O trecho do cursor, ou -1. Com trechos sobrepostos, o que começa mais tarde (o mais interno,
+ * o que acabou de receber o pulo). A lista vem ordenada (`sortSections`).
+ */
+export function sectionAt(sections: readonly Section[], position: number): number {
+  for (let i = sections.length - 1; i >= 0; i -= 1) {
+    const section = sections[i];
+    if (section && contains(section, position)) return i;
+  }
+  return -1;
+}
+
+/** O que o toque num trecho faz (#160): o mesmo ciclo em todas as telas. */
+export type TapAction = 'off' | 'loop' | 'go';
+
+/**
+ * O ciclo de três toques (#160, ADR 0028), pelo estado de agora: no trecho em loop, desliga; com
+ * o cursor dentro dele, liga o loop (sem pular); senão, vai para o começo (e o loop de outro
+ * trecho desliga).
+ */
+export function tapAction(
+  section: Pick<Section, 'id' | 'start_s' | 'end_s'>,
+  activeId: string | null,
+  position: number,
+): TapAction {
+  if (section.id === activeId) return 'off';
+  if (position >= section.start_s && position < section.end_s) return 'loop';
+  return 'go';
+}
+
+/**
+ * Tecla T do PC (#116, #160): o trecho seguinte ao ativo; sem ativo, o 1º que começa depois do
+ * cursor. No fim, volta ao 1º. `-1` sem trechos. A lista vem ordenada (`sortSections`).
  */
 export function nextSectionIndex(
   sections: readonly Section[],
@@ -51,8 +88,8 @@ export function nextSectionIndex(
 }
 
 /**
- * Tecla L do PC sem loop (#116): o trecho sob o cursor (sem pular) ou, fora de todos, o último
- * que tocou em loop. `null` quando não há o que ligar.
+ * Tecla L do PC sem loop (#116, #160): o trecho sob o cursor (o mais interno, sem pular) ou, fora
+ * de todos, o último que tocou em loop. `null` quando não há o que ligar.
  */
 export function loopTarget(
   sections: readonly Section[],
@@ -167,25 +204,28 @@ export function useSectionsQuery(
   });
 }
 
+const NONE: readonly number[] = [];
+
 /**
- * Trecho atual a partir do engine, por rAF fora do React: o estado só muda quando o índice
- * muda, então não re-renderiza a 60 fps.
+ * Os trechos sob o cursor (índices; vários quando se sobrepõem), a partir do engine, por rAF fora
+ * do React: o estado só muda quando o conjunto muda, então não re-renderiza a 60 fps.
  */
-export function useCurrentSection(
+export function useSectionsHere(
   engine: AudioEngine | null,
   sections: readonly Section[],
-): number {
-  const [current, setCurrent] = useState(-1);
+): readonly number[] {
+  const [here, setHere] = useState<readonly number[]>(NONE);
   const active = engine !== null && sections.length > 0;
   useEffect(() => {
     if (!engine || sections.length === 0) return;
     let frame = 0;
-    let last: number | null = null;
+    let last: string | null = null;
     const tick = () => {
-      const index = sectionAt(sections, engine.getPosition());
-      if (index !== last) {
-        last = index;
-        setCurrent(index);
+      const found = sectionsAt(sections, engine.getPosition());
+      const key = found.join(',');
+      if (key !== last) {
+        last = key;
+        setHere(found.length > 0 ? found : NONE);
       }
       frame = requestAnimationFrame(tick);
     };
@@ -194,5 +234,5 @@ export function useCurrentSection(
       cancelAnimationFrame(frame);
     };
   }, [engine, sections]);
-  return active ? current : -1;
+  return active ? here : NONE;
 }

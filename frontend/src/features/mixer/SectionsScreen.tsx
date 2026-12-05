@@ -26,9 +26,9 @@ import { formatShortClock, type MixerViewProps } from './views';
 /**
  * Trechos (`?view=trechos`), no celular (R20, #138): o visor compacto com a onda da música
  * inteira (acesa só no trecho em loop, ou no rascunho do começo até o cursor), o trecho, a lista
- * (tocar = loop, cada linha com a própria onda), Começo aqui / Fim aqui e o transporte fino
- * (−0,1/+0,1 que pausam e aceleram ao segurar). O cursor é livre aqui: tocar na onda move só ele,
- * e o trecho selecionado nunca muda sozinho.
+ * (o ciclo de três toques da #160, cada linha com a própria onda), Começo aqui / Fim aqui e o
+ * transporte fino (−0,1/+0,1 que pausam e aceleram ao segurar). O cursor é livre aqui: tocar na
+ * onda move só ele, e o trecho selecionado nunca muda sozinho.
  *
  * O editor (e o loop) é da tela da música (`MixerScreen`): sair daqui (‹ ou o back do Android)
  * mantém o loop; só o rascunho é descartado (ADR 0027). Em pé e deitado é o mesmo componente.

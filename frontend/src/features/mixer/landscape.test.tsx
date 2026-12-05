@@ -94,12 +94,10 @@ describe('Celular deitado', () => {
       within(list).getByRole('button', { name: 'Ir para Solo de piano, em 2:40' }),
     );
     expect(player.getSnapshot().engine?.getPosition()).toBeCloseTo(160, 1);
-    await waitFor(() => {
-      expect(
-        within(list).getByRole('button', { name: 'Ir para Solo de piano, em 2:40' }),
-      ).toHaveAttribute('aria-current', 'true');
-    });
-    // Ir para não liga loop.
+    // O 1º toque não liga o loop: o trecho fica destacado e o próximo toque liga (#160).
+    expect(
+      await within(list).findByRole('button', { name: 'Ouvir Solo de piano em loop, em 2:40' }),
+    ).toHaveAttribute('aria-current', 'true');
     expect(player.getSnapshot().engine?.getLoop()).toBeNull();
 
     // Todos · N abre o painel lateral (a mesma gaveta de em pé), e o back fecha.
@@ -173,7 +171,8 @@ describe('Celular deitado', () => {
     if (!engine) throw new Error('sem engine');
     const setLoop = vi.spyOn(engine, 'setLoop');
 
-    const row = await screen.findByRole('button', { name: /^Tema, 0:41–2:10\./ });
+    const row = await screen.findByRole('button', { name: /^Tema, 0:41–2:10[.,]/ });
+    await userEvent.click(row);
     await userEvent.click(row);
     expect(engine.getLoop()).toEqual({ a: 41, b: 130 });
     expect(screen.getByText('em loop · 89 s')).toBeInTheDocument();
@@ -200,14 +199,18 @@ describe('Celular deitado', () => {
     expect(router.state.location.search).toBe('');
     expect(engine.getLoop()).toEqual({ a: 41, b: 130 });
 
-    // Deitado, o Ir para em lista também leva o loop junto.
+    // Deitado, o Ir para em lista segue o mesmo ciclo (#160).
     const list = await screen.findByRole('list', { name: 'Ir para' });
-    expect(screen.getByText('o loop vai junto')).toBeInTheDocument();
+    expect(screen.queryByText('o loop vai junto')).not.toBeInTheDocument();
     expect(
       within(list).getByRole('button', { name: 'Desligar o loop de Tema, em 0:41' }),
     ).toHaveTextContent('0:41–2:10 · loop');
     await userEvent.click(
-      within(list).getByRole('button', { name: 'Levar o loop para Solo de piano, em 2:40' }),
+      within(list).getByRole('button', { name: 'Ir para Solo de piano, em 2:40' }),
+    );
+    expect(engine.getLoop()).toBeNull();
+    await userEvent.click(
+      await within(list).findByRole('button', { name: 'Ouvir Solo de piano em loop, em 2:40' }),
     );
     expect(engine.getLoop()).toEqual({ a: 160, b: 190 });
 

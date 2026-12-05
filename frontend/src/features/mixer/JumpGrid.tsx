@@ -5,7 +5,7 @@ import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';
 import styles from './JumpGrid.module.css';
-import { formatSectionRange, useCurrentSection } from './sections';
+import { formatSectionRange, useSectionsHere, type TapAction } from './sections';
 import { formatShortClock } from './views';
 
 /** Teclas da grade 2×2. Com mais trechos, as 3 primeiras + "Todos · N". */
@@ -16,12 +16,12 @@ const ALL_PARAM = 'ir';
 interface JumpGridProps {
   sections: readonly Section[];
   engine: AudioEngine | null;
-  /** O trecho em loop (ADR 0027): a tecla dele fica em tinta, e as outras levam o loop. */
+  /** O trecho em loop (ADR 0027): a tecla dele fica em tinta. */
   loopId: string | null;
   /** Tocou fora do loop na onda: a tecla em loop (a saída) dá um tranco. */
   nudging?: boolean;
-  /** Sem loop, pula para o começo; com loop, leva o loop; no que está em loop, desliga. */
-  onPick: (id: string) => void;
+  /** O ciclo de três toques (#160): vai para o começo, liga o loop, desliga. Devolve o que fez. */
+  onPick: (id: string) => TapAction | null;
   className?: string;
 }
 
@@ -36,25 +36,23 @@ export function JumpPlaceholder({ className }: { className?: string }) {
 
 interface KeyState {
   index: number;
-  /** O trecho sob o cursor (sem ser o do loop). */
+  /** O cursor está neste trecho (sem ser o do loop): o próximo toque liga o loop. */
   here: boolean;
   /** Este é o trecho em loop. */
   looping: boolean;
-  /** Há um trecho em loop (este ou outro). */
-  loopOn: boolean;
   nudging: boolean;
 }
 
-/** Rótulo, classe e tempo de um trecho do "Ir para", com ou sem loop. */
-function keyParts(section: Section, { here, looping, loopOn, nudging }: KeyState) {
+/** Rótulo (o que o toque faz), classe e tempo de um trecho do "Ir para". */
+function keyParts(section: Section, { here, looping, nudging }: KeyState) {
   const time = formatShortClock(section.start_s);
   return {
     label: looping
       ? strings.mixer.simple.jumpLoopOff(section.name, time)
-      : loopOn
-        ? strings.mixer.simple.jumpLoopTo(section.name, time)
+      : here
+        ? strings.mixer.simple.jumpLoopOn(section.name, time)
         : strings.mixer.simple.jumpLabel(section.name, time),
-    pressed: loopOn ? looping : undefined,
+    pressed: looping,
     className: cx(here && styles.here, looping && styles.on, looping && nudging && styles.nudge),
     time: looping
       ? `${formatSectionRange(section)} · ${strings.sections.rowLoop}`
@@ -65,10 +63,10 @@ function keyParts(section: Section, { here, looping, loopOn, nudging }: KeyState
 }
 
 /**
- * "Ir para" do mixer simples (A): os trechos em grade 2×2, pela ordem do tempo. Sem loop, tocar
- * pula para o começo; com loop, o loop vai junto (e tocar no que está em loop desliga, ADR 0027).
- * O trecho atual fica destacado; o em loop, em tinta. Com mais de 4, a 4ª tecla abre a lista
- * inteira. Sem trechos, o lugar tracejado ensina onde eles vão.
+ * "Ir para" do mixer simples (A): os trechos em grade 2×2, pela ordem do tempo. Tocar segue o
+ * ciclo de três toques (#160, ADR 0028): vai para o começo, liga o loop, desliga. Todo trecho sob
+ * o cursor fica destacado (vários, se se sobrepõem); o em loop, em tinta. Com mais de 4, a 4ª
+ * tecla abre a lista inteira. Sem trechos, o lugar tracejado ensina onde eles vão.
  */
 export function JumpGrid({
   sections,
@@ -78,16 +76,15 @@ export function JumpGrid({
   onPick,
   className,
 }: JumpGridProps) {
-  const current = useCurrentSection(engine, sections);
+  const current = useSectionsHere(engine, sections);
   const [, openAll] = useUrlParam(ALL_PARAM);
 
   if (sections.length === 0) return <JumpPlaceholder className={className} />;
 
   const overflow = sections.length > GRID_KEYS;
   const shown = overflow ? sections.slice(0, GRID_KEYS - 1) : sections;
-  const loopOn = loopId !== null;
   // O trecho em loop escondido no "Todos": a tecla dele faz as vezes (em tinta, com o tranco).
-  const hiddenLoop = overflow && loopOn && !shown.some((s) => s.id === loopId);
+  const hiddenLoop = overflow && loopId !== null && !shown.some((s) => s.id === loopId);
 
   return (
     <>
@@ -96,9 +93,8 @@ export function JumpGrid({
           const looping = section.id === loopId;
           const parts = keyParts(section, {
             index,
-            here: !looping && index === current,
+            here: !looping && current.includes(index),
             looping,
-            loopOn,
             nudging,
           });
           return (
@@ -107,7 +103,7 @@ export function JumpGrid({
               type="button"
               aria-label={parts.label}
               aria-pressed={parts.pressed}
-              aria-current={index === current && !looping ? 'true' : undefined}
+              aria-current={current.includes(index) && !looping ? 'true' : undefined}
               className={cx(styles.jump, parts.className)}
               onClick={() => {
                 onPick(section.id);
@@ -129,7 +125,7 @@ export function JumpGrid({
             className={cx(
               styles.jump,
               styles.all,
-              !hiddenLoop && current >= GRID_KEYS - 1 && styles.here,
+              !hiddenLoop && current.some((i) => i >= GRID_KEYS - 1) && styles.here,
               hiddenLoop && styles.on,
               hiddenLoop && nudging && styles.nudge,
             )}
@@ -158,12 +154,11 @@ function JumpAllSheet({
   onPick,
 }: {
   sections: readonly Section[];
-  current: number;
+  current: readonly number[];
   loopId: string | null;
-  onPick: (id: string) => void;
+  onPick: (id: string) => TapAction | null;
 }) {
   const [all, , closeAll] = useUrlParam(ALL_PARAM);
-  const loopOn = loopId !== null;
   return (
     <BottomSheet
       open={all !== null && sections.length > 0}
@@ -176,9 +171,8 @@ function JumpAllSheet({
           const looping = section.id === loopId;
           const parts = keyParts(section, {
             index,
-            here: !looping && index === current,
+            here: !looping && current.includes(index),
             looping,
-            loopOn,
             nudging: false,
           });
           return (
@@ -187,11 +181,11 @@ function JumpAllSheet({
               type="button"
               aria-label={parts.label}
               aria-pressed={parts.pressed}
-              aria-current={index === current && !looping ? 'true' : undefined}
+              aria-current={current.includes(index) && !looping ? 'true' : undefined}
               className={cx(styles.jump, styles.sheetKey, parts.className)}
               onClick={() => {
-                onPick(section.id);
-                closeAll();
+                // Ir para o começo deixa a lista aberta, para o 2º toque ligar o loop ali mesmo.
+                if (onPick(section.id) !== 'go') closeAll();
               }}
             >
               <span className={styles.num} aria-hidden="true">
@@ -221,9 +215,8 @@ export function JumpList({
   onPick,
   className,
 }: JumpGridProps) {
-  const current = useCurrentSection(engine, sections);
+  const current = useSectionsHere(engine, sections);
   if (sections.length === 0) return <JumpPlaceholder className={cx(styles.listEmpty, className)} />;
-  const loopOn = loopId !== null;
   return (
     <>
       <ul className={cx(styles.list, className)} aria-label={strings.sections.jumpAllTitle}>
@@ -231,9 +224,8 @@ export function JumpList({
           const looping = section.id === loopId;
           const parts = keyParts(section, {
             index,
-            here: !looping && index === current,
+            here: !looping && current.includes(index),
             looping,
-            loopOn,
             nudging,
           });
           return (
@@ -242,7 +234,7 @@ export function JumpList({
                 type="button"
                 aria-label={parts.label}
                 aria-pressed={parts.pressed}
-                aria-current={index === current && !looping ? 'true' : undefined}
+                aria-current={current.includes(index) && !looping ? 'true' : undefined}
                 className={cx(styles.row, parts.className)}
                 onClick={() => {
                   onPick(section.id);

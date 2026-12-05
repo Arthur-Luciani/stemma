@@ -17,7 +17,7 @@ import {
   formatSectionTime,
   formatSeconds,
   MAX_SECTION_NAME,
-  useCurrentSection,
+  useSectionsHere,
 } from './sections';
 import type { SectionEditor } from './useSectionEditor';
 import { useSectionDialogs } from './sectionDialogs';
@@ -37,9 +37,10 @@ interface SectionListProps {
 }
 
 /**
- * Lista dos trechos (R20): tocar num trecho liga o loop dele; no que está em loop, desliga.
- * No celular, cada linha tem a própria onda em LED (só o pedaço do trecho) e o trecho sob o
- * cursor ganha "· agora". O recém-criado pisca uma vez.
+ * Lista dos trechos (R20): tocar segue o ciclo de três toques (#160): vai para o começo, liga o
+ * loop, desliga. Todo trecho sob o cursor (vários, se se sobrepõem) ganha "· agora", também no PC.
+ * No celular, cada linha tem a própria onda em LED (só o pedaço do trecho). O recém-criado pisca
+ * uma vez.
  */
 export function SectionList({
   editor,
@@ -52,7 +53,7 @@ export function SectionList({
   const { sections, active, freshId, creating } = editor;
   const list = useMemo(() => sections ?? [], [sections]);
   const phone = variant !== 'pc';
-  const current = useCurrentSection(phone ? engine : null, list);
+  const current = useSectionsHere(engine, list);
   const { vocals, drums, bass, other } = peaks;
   const map = useMemo(
     () => stemPeaksMap({ vocals, drums, bass, other }),
@@ -66,7 +67,9 @@ export function SectionList({
     <ul className={cx(styles.list, styles[variant], className)} aria-label={strings.sections.list}>
       {list.map((section, index) => {
         const on = section.id === active?.id;
-        const here = phone && !on && !creating && index === current;
+        const inside = !on && current.includes(index);
+        // Criando, o "· agora" some (a atenção é do rascunho), mas o rótulo diz o que o toque faz.
+        const here = inside && !creating;
         const range = formatSectionRange(section);
         const tag = on ? strings.sections.rowLoop : here ? strings.sections.rowHere : null;
         return (
@@ -80,9 +83,13 @@ export function SectionList({
                 !on && section.id === freshId && styles.fresh,
               )}
               aria-pressed={on}
-              aria-label={strings.sections.rowLabel(section.name, range, on)}
+              aria-label={strings.sections.rowLabel(
+                section.name,
+                range,
+                on ? 'on' : inside ? 'here' : 'away',
+              )}
               onClick={() => {
-                editor.toggle(section.id);
+                editor.tap(section.id);
               }}
             >
               <span className={styles.num} aria-hidden="true">

@@ -97,6 +97,41 @@ def test_nome_vazio_ou_com_mais_de_24_letras(client: TestClient) -> None:
     assert patch.status_code == 422
 
 
+def test_nome_so_de_espacos_422_e_nao_grava(client: TestClient) -> None:
+    before = _items(client)
+
+    created = client.post("/api/presets", json={"name": "   ", "stems": _stems()})
+
+    assert created.status_code == 422
+    assert created.json()["error"]["code"] == "validation_error"
+    assert "não pode ficar vazio" in created.json()["error"]["message"]
+    assert _items(client) == before
+
+    preset = client.post("/api/presets", json={"name": "Meu mix", "stems": _stems()}).json()
+    patched = client.patch(f"/api/presets/{preset['id']}", json={"name": "   "})
+
+    assert patched.status_code == 422
+    assert "não pode ficar vazio" in patched.json()["error"]["message"]
+    assert _by_name(client, "Meu mix")["id"] == preset["id"]
+
+
+def test_nome_de_24_letras_com_espacos_em_volta_vale_sem_eles(client: TestClient) -> None:
+    created = client.post("/api/presets", json={"name": "  " + "x" * 24 + "  ", "stems": _stems()})
+
+    assert created.status_code == 201
+    assert created.json()["name"] == "x" * 24
+
+    other = client.post("/api/presets", json={"name": "Outro", "stems": _stems()}).json()
+    patched = client.patch(f"/api/presets/{other['id']}", json={"name": "  " + "y" * 24 + "  "})
+
+    assert patched.status_code == 200
+    assert patched.json()["name"] == "y" * 24
+    assert "y" * 24 in _names(client)
+
+    too_long = client.post("/api/presets", json={"name": " " + "z" * 25 + " ", "stems": _stems()})
+    assert too_long.status_code == 422
+
+
 def test_edita_nome_e_mix_com_solo(client: TestClient) -> None:
     preset = _by_name(client, "Sem baixo")
 

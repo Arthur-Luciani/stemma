@@ -69,22 +69,30 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 - [x] #68 movimento + ADR 0024 (tokens e guarda; porta em camada própria com pular; View Transitions no roteador; gavetas e barrinha com saída; afundar, tinta, cascata, luz e tracejados) — PR #120
 - [x] `docs/design/README.md` descreve o Impresso; o aviso de "design implementado hoje" sai — PR #121
 - [x] bandeja (`installer/tray`, segue o tema do Windows) e QR do instalador (`installer/qr.py`) no Impresso — PR #121
-- [ ] ensaio no celular (Android, em pé e deitado) e no PC, claro e escuro (decidido em 2026-12-02: feito com a release instalada)
-- [ ] PR de release mergeado
-- [ ] release instalada no PC e `app.cli covers` rodado nas músicas antigas (#80) — o `covers` rodou e saiu na #81 (ADR 0025)
+- [x] ensaio no celular e no PC com a release instalada: a v1.11.0 foi usada no PC (tela de notebook) e no celular, e os achados viraram a #124 (ver Handoff)
+- [x] PR de release mergeado: #89, v1.11.0, em 2026-12-01
+- [x] release instalada no PC e `app.cli covers` rodado nas músicas antigas (#80); depois o comando saiu do app, na #81 (ADR 0025)
 
 ## Critério de pronto
 A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as telas no celular (em pé e deitado) e no PC, nos dois temas. Nenhuma tela fica no visual antigo, o contraste AA foi conferido e o CI está verde.
 
 ## Handoff
-**Status:** 🟡 UI inteira mergeada (2026-12-02); falta o merge do PR de release (#89, v1.11.0), a instalação no PC e o ensaio. O usuário decidiu ensaiar com a release instalada, e não antes: um problema achado no ensaio vira correção numa release seguinte. Este Handoff é completado num PR `docs:` depois da release.
+**Status:** ✅ concluída. A UI inteira foi mergeada e lançada na **v1.11.0** (PR #89, 2026-12-01), instalada no PC e atualizada pelo app. O ensaio foi feito com a release instalada, como o usuário decidiu, e os achados viraram correções nas releases seguintes.
 
 ### Feito
 - Todas as telas no Impresso, no celular (em pé e deitado) e no PC, nos dois temas: #69, #67, #80, #74, #73, #75, #76, #92, #82, #83, #84, #85 (#114, #115, #116) e #68 (checklist acima, com os PRs).
 - ADRs novas: 0020 (navegação), 0021 (capa em LED), 0022 (trechos e loop), 0023 (presets na Mixagem e solo), 0024 (movimento).
 - Fechamento (PR #121): o design README sem o aviso de "F7 em andamento", com as telas do celular descritas no Impresso e os Desvios antigos marcados; a bandeja segue o tema dos aplicativos do Windows (claro ou escuro), em papel e tinta, com cantos retos; o QR do instalador com `--qr-dark`/`--qr-light`.
 
-### Ações do usuário (fora do repo)
+### Depois da release (fechado em 2026-12-05)
+- O ensaio da v1.11.0 (PC e celular) virou a ideia #124. Dela saíram:
+  - as correções e melhorias #129, #131, #134 e #135;
+  - a capa do álbum e a prévia de 30 s, que estavam fora do escopo da F7 (#81 e #79), nas releases 1.12 e 1.13;
+  - a decisão da ADR 0027 (loop e trechos), com as issues #137 (feita), #138 e #139.
+- O celular deitado ficou ruim no uso e ganhou um redesenho próprio: #136.
+- **A regra de segurar o release terminou com a v1.11.0.** Da 1.12 à 1.16, cada mudança saiu na sua própria release, como antes da F7 (nota na ADR 0007).
+
+### Ações do usuário (fora do repo) — feitas
 1. Mergear o PR de release (#89) e atualizar o PC pelo app (ou pelo `Stemma-Setup-v1.11.0.exe`).
 2. Rodar uma vez o `covers` (antes com `--dry-run`), como administrador e pelo venv da versão (`docs/operacao.md`, "Comandos da CLI em produção"), para as músicas antigas ganharem a capa em LED. Sem ela, essas músicas ficam com o ícone do app (papel + 4 barras) na Biblioteca, na barrinha e no mixer, e abrem sem a porta; nada quebra.
 3. Ensaio no Android (em pé e deitado) e no PC, claro e escuro. Do movimento (#68), o que só dá para ver no aparelho: a porta fluida (o desfoque na GPU), sem estalo nem atraso entre os stems com música tocando nas transições, o back do Android voltando do mixer para a barrinha, e "Remover animações" ligado (sem porta, só fades). Da bandeja: o menu e a janela "Abrir no celular" no tema claro e no escuro do Windows.

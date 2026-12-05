@@ -313,22 +313,150 @@ describe('Biblioteca', () => {
     expect(await screen.findByText('Do It')).toBeInTheDocument();
   });
 
-  it('carrega a próxima página com "Carregar mais"', async () => {
-    const page1 = Array.from({ length: 30 }, (_, i) =>
-      makeSession({ code: `ST-${String(100 + i)}`, title: `Música ${String(i)}` }),
+  describe('filtros compactos e páginas (#78)', () => {
+    const many = Array.from({ length: 16 }, (_, i) =>
+      makeSession({ code: `ST-${String(300 + i)}`, title: `Canção ${String(i + 1)}` }),
     );
-    const last = makeSession({ code: 'ST-999', title: 'A última' });
-    server.use(
-      http.get('*/api/sessions', ({ request }) => {
-        const offset = Number(new URL(request.url).searchParams.get('offset'));
-        const list = sessionList([...page1, last]);
-        return HttpResponse.json({ ...list, items: offset === 0 ? page1 : [last] });
-      }),
-    );
-    renderApp('/');
-    await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
-    expect(await screen.findByText('A última')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+
+    function pagedReturns(seen: URL[] = []) {
+      server.use(
+        http.get('*/api/sessions', ({ request }) => {
+          const url = new URL(request.url);
+          seen.push(url);
+          const offset = Number(url.searchParams.get('offset'));
+          const limit = Number(url.searchParams.get('limit'));
+          return HttpResponse.json({
+            ...sessionList(many),
+            items: many.slice(offset, offset + limit),
+          });
+        }),
+      );
+    }
+
+    it('celular: 7 por página com paginação; a página vai para a URL', async () => {
+      const seen: URL[] = [];
+      pagedReturns(seen);
+      const { router } = renderApp('/');
+      expect(await screen.findByText('Canção 7')).toBeInTheDocument();
+      expect(screen.queryByText('Canção 8')).not.toBeInTheDocument();
+      expect(seen.at(-1)?.searchParams.get('limit')).toBe('7');
+      expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+      const pages = screen.getByRole('navigation', { name: 'Páginas' });
+      await userEvent.click(within(pages).getByRole('button', { name: 'Página 3' }));
+      expect(await screen.findByText('Canção 15')).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?p=3');
+      expect(seen.at(-1)?.searchParams.get('offset')).toBe('14');
+    });
+
+    it('celular: uma linha de filtros; Estado abre a gaveta com as contagens e o back fecha', async () => {
+      const seen: string[][] = [];
+      libraryReturns((url) => seen.push(url.searchParams.getAll('state')));
+      const { router } = renderApp('/?q=a');
+      await screen.findByText('Do It');
+      const bar = screen.getByRole('group', { name: 'Filtros' });
+      expect(
+        within(bar)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual([
+        expect.stringContaining('Artista'),
+        expect.stringContaining('Estado'),
+        expect.stringContaining('Mais recentes'),
+      ]);
+
+      await userEvent.click(within(bar).getByRole('button', { name: /Estado/ }));
+      let sheet = screen.getByRole('dialog', { name: 'Estado' });
+      expect(router.state.location.search).toBe('?q=a&filtro=estado');
+      expect(within(sheet).getByRole('button', { name: 'Todas · 5' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      // O back do Android fecha a gaveta sem mexer no filtro.
+      await act(() => router.navigate(-1));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await userEvent.click(within(bar).getByRole('button', { name: /Estado/ }));
+      sheet = screen.getByRole('dialog', { name: 'Estado' });
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Em andamento · 2' }));
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?q=a&f=active');
+      });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(seen.at(-1)).toEqual(['queued', 'downloading', 'separating']);
+      });
+      expect(within(bar).getByRole('button', { name: /Em andamento/ })).toBeInTheDocument();
+    });
+
+    it('celular: Artista busca no servidor e filtra; a ordenação também tem gaveta', async () => {
+      const seen: URL[] = [];
+      const artistQueries: (string | null)[] = [];
+      libraryReturns((url) => seen.push(url));
+      server.use(
+        http.get('*/api/artists', ({ request }) => {
+          const q = new URL(request.url).searchParams.get('q');
+          artistQueries.push(q);
+          const all = [
+            { name: 'Rush', sessions: 3 },
+            { name: 'Nelly Furtado', sessions: 1 },
+          ];
+          return HttpResponse.json(all.filter((a) => !q || a.name.toLowerCase().includes(q)));
+        }),
+      );
+      const { router } = renderApp('/');
+      await screen.findByText('Do It');
+      const bar = screen.getByRole('group', { name: 'Filtros' });
+
+      await userEvent.click(within(bar).getByRole('button', { name: /Artista/ }));
+      const sheet = screen.getByRole('dialog', { name: 'Artista' });
+      expect(await within(sheet).findByRole('button', { name: 'Rush · 3' })).toBeInTheDocument();
+      await userEvent.type(within(sheet).getByRole('searchbox', { name: 'Buscar artista' }), 'nel');
+      await waitFor(() => {
+        expect(within(sheet).queryByRole('button', { name: 'Rush · 3' })).not.toBeInTheDocument();
+      });
+      expect(artistQueries.at(-1)).toBe('nel');
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Nelly Furtado · 1' }));
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?artist=Nelly+Furtado');
+      });
+      await waitFor(() => {
+        expect(seen.at(-1)?.searchParams.get('artist')).toBe('Nelly Furtado');
+      });
+      expect(within(bar).getByRole('button', { name: /Nelly Furtado/ })).toBeInTheDocument();
+
+      await userEvent.click(within(bar).getByRole('button', { name: /Mais recentes/ }));
+      const sorts = screen.getByRole('dialog', { name: 'Ordenar por' });
+      await userEvent.click(within(sorts).getByRole('button', { name: 'Título' }));
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?artist=Nelly+Furtado&sort=title');
+      });
+    });
+
+    it('PC: Artista ▾ abre o popover e filtra; clicar no artista da linha filtra por ele', async () => {
+      const seen: URL[] = [];
+      libraryReturns((url) => seen.push(url));
+      server.use(
+        http.get('*/api/artists', () => HttpResponse.json([{ name: 'Rush', sessions: 1 }])),
+      );
+      const { router } = renderApp('/', { desktop: true });
+      const table = await screen.findByRole('table');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Artista' }));
+      const popover = screen.getByRole('dialog', { name: 'Artista' });
+      expect(within(popover).getByRole('searchbox', { name: 'Buscar artista' })).toHaveFocus();
+      await userEvent.click(await within(popover).findByRole('button', { name: 'Rush · 1' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(router.state.location.search).toBe('?artist=Rush');
+      expect(screen.getByRole('button', { name: 'Rush' })).toHaveAttribute('aria-haspopup');
+
+      await act(() => router.navigate('/'));
+      const row = withText(within(table).getAllByRole('row').slice(1), 'ST-042');
+      await userEvent.click(within(row).getByRole('button', { name: 'Filtrar por Nelly Furtado' }));
+      expect(router.state.location.search).toBe('?artist=Nelly+Furtado');
+      await waitFor(() => {
+        expect(seen.at(-1)?.searchParams.get('artist')).toBe('Nelly Furtado');
+      });
+    });
   });
 
   describe('PC (#114)', () => {
@@ -439,11 +567,10 @@ describe('Biblioteca', () => {
       vi.restoreAllMocks();
     });
 
-    it('celular continua sem barra lateral nem paginação', async () => {
+    it('celular continua sem barra lateral', async () => {
       libraryReturns();
       renderApp('/');
       expect(await screen.findByText('Do It')).toBeInTheDocument();
-      expect(screen.queryByRole('navigation', { name: 'Páginas' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Todas as músicas/ })).not.toBeInTheDocument();
     });
   });

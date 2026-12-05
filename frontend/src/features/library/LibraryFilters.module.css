@@ -1,0 +1,192 @@
+/* Filtros compactos da Biblioteca (#78, painel Impresso). */
+
+/* Celular: uma linha só, rolando de lado se não couber. */
+.bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 2px var(--space-4);
+}
+
+.bar::-webkit-scrollbar {
+  display: none;
+}
+
+.chip,
+.trigger {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  height: var(--touch-min);
+  padding: 0 8px 0 10px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.trigger {
+  height: 48px;
+  padding: 0 10px 0 14px;
+}
+
+.chipActive {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.chipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip:focus-visible,
+.trigger:focus-visible,
+.option:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.chip:active,
+.trigger:active,
+.option:active {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}
+
+/* Opções das gavetas: 52px, caixa de marcar, nome e contagem. */
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.optionSelected {
+  background: var(--paper);
+}
+
+.check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+}
+
+.checkOn {
+  background: var(--ink);
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionCount {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.artists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  color: var(--ink);
+}
+
+.search:focus-within {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 0;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--muted);
+}
+
+.none {
+  margin: var(--space-3) 0;
+  color: var(--muted);
+}
+
+/* PC: popover de 340px ancorado no Artista ▾. */
+.wrap {
+  position: relative;
+  flex: none;
+}
+
+.popover {
+  position: absolute;
+  z-index: var(--z-nav);
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  max-height: min(480px, 70dvh);
+  box-sizing: border-box;
+  padding: 12px;
+  background: var(--bg);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: var(--offset-shift) var(--offset-shift) 0 var(--ink);
+}
+
+.popover .artists {
+  flex: 1;
+}
+
+.popover .options {
+  overflow-y: auto;
+}

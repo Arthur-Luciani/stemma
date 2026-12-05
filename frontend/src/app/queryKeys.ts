@@ -5,11 +5,12 @@ export const queryKeys = {
   sessions: ['sessions'] as const,
   sessionLists: ['sessions', 'list'] as const,
   sessionList: (params: SessionListParams) => ['sessions', 'list', params] as const,
-  sessionLibrary: (params: Omit<SessionListParams, 'offset' | 'limit'>) =>
-    ['sessions', 'list', 'library', params] as const,
-  /** Biblioteca do PC: uma página numerada (#114). */
-  sessionLibraryPage: (params: Omit<SessionListParams, 'offset' | 'limit'>, page: number) =>
-    ['sessions', 'list', 'library-page', params, page] as const,
+  /** Biblioteca: uma página numerada (#114 no PC, #78 no celular). */
+  sessionLibraryPage: (
+    params: Omit<SessionListParams, 'offset' | 'limit'>,
+    page: number,
+    pageSize: number,
+  ) => ['sessions', 'list', 'library-page', params, page, pageSize] as const,
   session: (id: string) => ['sessions', 'detail', id] as const,
   peaks: (id: string, stem: Stem) => ['sessions', 'peaks', id, stem] as const,
   /** Peaks do áudio baixado (ADR 0026): só durante o processamento. */
@@ -31,4 +32,6 @@ export const queryKeys = {
   diskUsage: ['system', 'disk'] as const,
   search: (q: string) => ['search', q] as const,
   artists: (q: string) => ['artists', q] as const,
+  /** Artista ▾ da Biblioteca (#78): mais opções que o autocomplete do Adicionar. */
+  artistOptions: (q: string) => ['artists', 'options', q] as const,
 };

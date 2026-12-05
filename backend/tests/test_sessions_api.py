@@ -223,6 +223,43 @@ def test_contagens_respeitam_a_busca(client: TestClient) -> None:
     assert body["counts"]["draft"] == 1
 
 
+def test_lista_filtra_por_artista_normalizado(client: TestClient, db: Session) -> None:
+    a = create_session(client, artist="Queen", title="A")
+    b = create_session(client, artist="Queen Official", title="B")
+    create_session(client, artist="Queens of the Stone Age", title="C")
+    _set_state(db, a["id"], SessionState.READY)
+
+    body = client.get("/api/sessions", params={"artist": "queen", "sort": "title"}).json()
+
+    assert [s["id"] for s in body["items"]] == [a["id"], b["id"]]
+    assert body["total"] == 2
+    # As contagens por estado respeitam o artista (as do filtro Estado).
+    assert body["counts"]["ready"] == 1
+    assert body["counts"]["draft"] == 1
+
+
+def test_artista_combina_com_busca_e_estado(client: TestClient, db: Session) -> None:
+    a = create_session(client, artist="Genesis", title="Mama")
+    create_session(client, artist="Genesis", title="Home by the Sea")
+    create_session(client, artist="Yes", title="Mama Yes")
+    _set_state(db, a["id"], SessionState.READY)
+
+    body = client.get(
+        "/api/sessions", params={"artist": "Genesis", "q": "mama", "state": "ready"}
+    ).json()
+
+    assert [s["id"] for s in body["items"]] == [a["id"]]
+    assert body["counts"]["ready"] == 1
+    assert body["counts"]["draft"] == 0
+
+
+def test_artista_vazio_nao_filtra(client: TestClient) -> None:
+    create_session(client, artist="Queen", title="A")
+    create_session(client, artist="Oasis", title="B")
+
+    assert client.get("/api/sessions", params={"artist": "  "}).json()["total"] == 2
+
+
 def test_estado_invalido_422(client: TestClient) -> None:
     response = client.get("/api/sessions", params={"state": "pronto"})
 

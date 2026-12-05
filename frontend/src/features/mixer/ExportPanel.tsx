@@ -217,7 +217,11 @@ export function ExportPopover({ session, mixer, open, onOpen, onClose }: ExportP
       if (event.target instanceof Node && !wrapper.current?.contains(event.target)) onClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      // O Esc é só do popover: não chega aos atalhos do mixer (que cancelariam um rascunho).
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);

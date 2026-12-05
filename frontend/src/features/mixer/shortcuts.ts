@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { Stem } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { STEMS } from '../../audio/stems';
+import { NUDGE_S } from './sections';
 
 /** Passo do −5 s / +5 s. */
 export const SKIP_S = 5;
@@ -17,8 +18,10 @@ export type ShortcutAction =
   | { type: 'skip'; delta: number }
   | { type: 'mute'; stem: Stem }
   | { type: 'solo'; stem: Stem }
-  | { type: 'markA' }
-  | { type: 'markB' }
+  | { type: 'markStart' }
+  | { type: 'markEnd' }
+  | { type: 'fine'; delta: number }
+  | { type: 'cancel' }
   | { type: 'nextPreset' }
   | { type: 'nextSection' }
   | { type: 'loop' };
@@ -26,8 +29,9 @@ export type ShortcutAction =
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 
 /**
- * Atalhos do desktop: Espaço play · ← → 5 s · 1–4 mute · ⇧1–4 solo · A/B marcam o loop · P próximo
- * preset · T próximo trecho · L liga/desliga o loop (#116).
+ * Atalhos do desktop: Espaço play · ← → 5 s · ⇧← ⇧→ 0,1 s (pausa) · 1–4 mute · ⇧1–4 solo ·
+ * A começo aqui · B fim aqui · Esc cancela o trecho novo · P próximo preset · T próximo trecho ·
+ * L liga/desliga o loop (#116, ADR 0027).
  * Usa `code` nos dígitos e letras: com Shift, `key` vira `!` (e muda com o layout do teclado).
  */
 export function keyToAction(event: KeyLike): ShortcutAction | null {
@@ -35,13 +39,16 @@ export function keyToAction(event: KeyLike): ShortcutAction | null {
   if (event.code === 'Space') return { type: 'toggle' };
   if (event.key === 'ArrowLeft' && !event.shiftKey) return { type: 'skip', delta: -SKIP_S };
   if (event.key === 'ArrowRight' && !event.shiftKey) return { type: 'skip', delta: SKIP_S };
+  if (event.key === 'ArrowLeft') return { type: 'fine', delta: -NUDGE_S };
+  if (event.key === 'ArrowRight') return { type: 'fine', delta: NUDGE_S };
+  if (event.key === 'Escape') return { type: 'cancel' };
   const digit = /^(?:Digit|Numpad)([1-4])$/.exec(event.code)?.[1];
   if (digit) {
     const stem = STEMS[Number(digit) - 1];
     if (stem) return { type: event.shiftKey ? 'solo' : 'mute', stem };
   }
-  if (event.code === 'KeyA') return { type: 'markA' };
-  if (event.code === 'KeyB') return { type: 'markB' };
+  if (event.code === 'KeyA') return { type: 'markStart' };
+  if (event.code === 'KeyB') return { type: 'markEnd' };
   if (event.code === 'KeyP') return { type: 'nextPreset' };
   if (event.code === 'KeyT') return { type: 'nextSection' };
   if (event.code === 'KeyL') return { type: 'loop' };
@@ -90,8 +97,8 @@ export function useMixerShortcuts(
       if (!action) return;
       // Espaço num botão (M, S, preset, Exportar) aciona o botão, como no resto da web.
       if (action.type === 'toggle' && isPressable(event.target)) return;
-      // Segurar a tecla só repete o ±5 s.
-      if (event.repeat && action.type !== 'skip') return;
+      // Segurar a tecla só repete o ±5 s e o ±0,1 s.
+      if (event.repeat && action.type !== 'skip' && action.type !== 'fine') return;
       event.preventDefault();
       handler.current(action);
     };

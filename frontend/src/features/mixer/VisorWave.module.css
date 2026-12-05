@@ -1,6 +1,6 @@
 /*
- * A onda do visor em LED (R18-Mixer, ADR 0026): as marcas dos trechos acima, o cursor contínuo
- * por cima dos LEDs com a alça embaixo e a régua fina do tocado. O tempo ocupa a área dos LEDs
+ * A onda do visor em LED (R18-Mixer, ADR 0026 e 0027): o cursor contínuo por cima dos LEDs com a
+ * alça embaixo, sem outras marcas (o loop apaga o resto da onda). O tempo ocupa a área dos LEDs
  * (`--inset` = a margem do painel, `LED_PAD`), igual ao gesto.
  */
 .visorWave {
@@ -10,7 +10,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding-top: 10px;
+  /* Espaço para o cursor passar dos LEDs (6px) e para a alça embaixo (18px). */
+  padding: 6px 0 18px;
   touch-action: none;
   cursor: ew-resize;
   user-select: none;
@@ -34,18 +35,6 @@
 .wave {
   outline: var(--stroke) solid var(--ink);
   outline-offset: -1px;
-}
-
-/* Começo de cada trecho: um traço de tinta logo acima da onda. */
-.mark {
-  position: absolute;
-  top: -9px;
-  left: calc(var(--inset) + var(--at, 0) * (100% - 2 * var(--inset)));
-  width: var(--divider);
-  height: 7px;
-  margin-left: calc(var(--divider) / -2);
-  background: var(--ink);
-  pointer-events: none;
 }
 
 /* O cursor: uma linha contínua por cima dos LEDs (não anda de coluna em coluna). */
@@ -73,23 +62,4 @@
   background: var(--offset);
   border: var(--cursor-outline) solid var(--ink);
   pointer-events: none;
-}
-
-/* O já tocado: a régua fina embaixo (o brilho da onda é a mixagem, não o tempo). */
-.ruler {
-  position: relative;
-  flex: none;
-  display: block;
-  height: 4px;
-  margin: 22px var(--inset) 0;
-  overflow: hidden;
-  background: var(--faint);
-}
-
-.played {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  transform: scaleX(var(--progress, 0));
-  transform-origin: left;
 }

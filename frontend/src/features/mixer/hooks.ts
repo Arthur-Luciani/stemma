@@ -1,5 +1,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 
 import { getPeaks, listExports } from '../../api/endpoints';
 import type { Stem, StemPeaks } from '../../api/types';
@@ -90,6 +97,63 @@ export function usePlayhead(
       cancelAnimationFrame(frame);
     };
   }, [engine, container, time, format, holdTime]);
+}
+
+/**
+ * Um texto que segue a posição do engine (o fim do rascunho, a duração dele), por rAF fora do
+ * React: só escreve no `ref` quando o texto muda. Sem `format`, não faz nada.
+ */
+export function useLiveText(
+  engine: AudioEngine | null,
+  ref: RefObject<HTMLElement | null>,
+  format: ((position: number) => string) | null,
+): void {
+  useEffect(() => {
+    if (!engine || !format) return;
+    let frame = 0;
+    let last: string | null = null;
+    let lastEl: HTMLElement | null = null;
+    const tick = () => {
+      const text = format(engine.getPosition());
+      if (text !== last || ref.current !== lastEl) {
+        last = text;
+        lastEl = ref.current;
+        if (ref.current) ref.current.textContent = text;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [engine, ref, format]);
+}
+
+/** Quanto dura o tranco da saída do loop (`--dur-nudge`, com uma folga). */
+export const NUDGE_MS = 340;
+
+/**
+ * O tranco da saída do loop (ADR 0027): tocar fora do loop na onda liga `nudging` por
+ * `NUDGE_MS`, e quem é a saída (o Ir para em loop, o Desligar) anima com ele.
+ */
+export function useNudge(): [boolean, () => void] {
+  const [nudging, setNudging] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nudge = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    setNudging(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setNudging(false);
+    }, NUDGE_MS);
+  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return [nudging, nudge];
 }
 
 /** Peaks dos 4 stems (arquivos imutáveis enquanto a sessão não for reprocessada). */

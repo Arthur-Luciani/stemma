@@ -9,22 +9,16 @@ import { formatShortClock } from './views';
 
 /**
  * Trechos da música (ADR 0022): nome, A e B, guardados no servidor. O loop não é salvo: é o
- * trecho ativo na tela de Trechos (no PC, na coluna Trechos do mixer).
+ * trecho ativo do editor da tela da música (ADR 0027).
  */
 
 /** Trecho mais curto que isso (s) não vale (igual ao backend). */
 export const MIN_SECTION_S = 0.5;
-/** Tamanho do trecho novo, a partir do cursor. */
-export const NEW_SECTION_S = 10;
 /** Passo do −0,1 / +0,1. */
 export const NUDGE_S = 0.1;
 export const MAX_SECTION_NAME = 40;
 
 export type Edge = 'a' | 'b';
-
-export const EDGE_LABEL: Record<Edge, string> = { a: 'A', b: 'B' };
-
-const NONE: Section[] = [];
 
 export const roundTenth = (seconds: number): number => Math.round(seconds * 10) / 10;
 
@@ -72,12 +66,22 @@ export function loopTarget(
 }
 
 export type EdgeResult =
-  | { ok: true; start_s: number; end_s: number; value: number }
-  | { ok: false; reason: 'aBeforeB' | 'bAfterA' | 'end' };
+  | { ok: true; start_s: number; end_s: number; value: number; moved: boolean }
+  | { ok: false; reason: 'short' };
+
+/** O fim da música em décimos (sem passar dela); sem duração, sem limite. */
+const songEnd = (duration: number): number =>
+  duration > 0 ? Math.floor(duration * 10 + 1e-6) / 10 : Infinity;
+
+/** O cursor arredondado a 0,1 s, dentro da música. */
+const atCursor = (seconds: number, duration: number): number =>
+  Math.min(roundTenth(Math.max(seconds, 0)), songEnd(duration));
 
 /**
- * Leva a ponta `edge` para `seconds` (arredondado a 0,1 s, dentro da música). Recusa A depois
- * do B (ou B antes do A) com menos de `MIN_SECTION_S` entre eles.
+ * Começo aqui / Fim aqui de um trecho que já existe (ADR 0027): a ponta vai para o cursor
+ * (arredondado a 0,1 s), em qualquer lugar da música. Se o começo passar do fim (ou o fim ficar
+ * antes do começo), o trecho inteiro vai junto, com a mesma duração (`moved`); depois grava-se a
+ * outra ponta. Recusa só um trecho com menos de `MIN_SECTION_S` (no fim ou no começo da música).
  */
 export function moveEdge(
   section: Pick<Section, 'start_s' | 'end_s'>,
@@ -85,25 +89,60 @@ export function moveEdge(
   seconds: number,
   duration: number,
 ): EdgeResult {
-  const end = duration > 0 ? duration : Infinity;
-  if (edge === 'b' && seconds > end + 1e-6) return { ok: false, reason: 'end' };
-  let value = roundTenth(Math.min(Math.max(seconds, 0), end));
-  // Arredondar para cima não pode passar do fim.
-  if (value > end) value = Math.floor(end * 10) / 10;
+  const end = songEnd(duration);
+  const value = atCursor(seconds, duration);
+  const length = roundTenth(section.end_s - section.start_s);
+  let start = section.start_s;
+  let stop = section.end_s;
+  let moved = false;
   if (edge === 'a') {
-    if (value > section.end_s - MIN_SECTION_S + 1e-6) return { ok: false, reason: 'aBeforeB' };
-    return { ok: true, start_s: value, end_s: section.end_s, value };
+    start = value;
+    if (value > section.end_s - MIN_SECTION_S + 1e-6) {
+      stop = roundTenth(Math.min(end, value + length));
+      moved = true;
+    }
+  } else {
+    stop = value;
+    if (value < section.start_s + MIN_SECTION_S - 1e-6) {
+      start = roundTenth(Math.max(0, value - length));
+      moved = true;
+    }
   }
-  if (value < section.start_s + MIN_SECTION_S - 1e-6) return { ok: false, reason: 'bAfterA' };
-  return { ok: true, start_s: section.start_s, end_s: value, value };
+  if (stop - start < MIN_SECTION_S - 1e-6) return { ok: false, reason: 'short' };
+  return { ok: true, start_s: start, end_s: stop, value, moved };
 }
 
-/** A e B do trecho novo: `NEW_SECTION_S` a partir do cursor, sem passar do fim. */
-export function newSectionRange(position: number, duration: number) {
-  const end = duration > 0 ? Math.floor(duration * 10) / 10 : Infinity;
-  const start = roundTenth(Math.min(Math.max(position, 0), Math.max(0, end - NEW_SECTION_S)));
-  return { start_s: start, end_s: roundTenth(Math.min(start + NEW_SECTION_S, end)) };
+/** O começo do rascunho no cursor; `null` perto demais do fim para caber um trecho. */
+export function draftStart(position: number, duration: number): number | null {
+  const start = atCursor(position, duration);
+  return start > songEnd(duration) - MIN_SECTION_S + 1e-6 ? null : start;
 }
+
+export type DraftResult =
+  { ok: true; start_s: number; end_s: number } | { ok: false; reason: 'before' | 'short' };
+
+/**
+ * Fim aqui de um trecho novo (ADR 0027): o fim é o cursor arredondado a 0,1 s, sem passar do fim
+ * da música. Fim antes do começo ou a menos de `MIN_SECTION_S` só avisa: nada muda sozinho.
+ */
+export function draftRange(start: number, cursor: number, duration: number): DraftResult {
+  const end = atCursor(cursor, duration);
+  if (end < start) return { ok: false, reason: 'before' };
+  if (end - start < MIN_SECTION_S - 1e-6) return { ok: false, reason: 'short' };
+  return { ok: true, start_s: start, end_s: end };
+}
+
+/** O menor N sem um "Trecho N" na lista (excluir o 1 não repete o 2). */
+export function nextSectionNumber(names: readonly string[], format: (n: number) => string): number {
+  const taken = new Set(names);
+  let n = 1;
+  while (taken.has(format(n))) n += 1;
+  return n;
+}
+
+/** Duração com décimos e vírgula: `27.04` → `27 s`, `1.5` → `1,5 s`. */
+export const formatSeconds = (seconds: number): string =>
+  `${String(roundTenth(Math.max(0, seconds))).replace('.', ',')} s`;
 
 /** Tempo das pontas, com décimos e vírgula: `241.2` → `4:01,2`. */
 export function formatSectionTime(seconds: number): string {
@@ -126,11 +165,6 @@ export function useSectionsQuery(
     queryFn: async ({ signal }) => sortSections(await listSections(sessionId, signal)),
     refetchOnMount,
   });
-}
-
-/** Trechos da música pela ordem do tempo. Vazio até chegarem. */
-export function useSections(sessionId: string): Section[] {
-  return useSectionsQuery(sessionId).data ?? NONE;
 }
 
 /**

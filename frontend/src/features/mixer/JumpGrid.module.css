@@ -45,6 +45,41 @@
   background-size: 100% 100%;
 }
 
+/* Em loop: a tecla em tinta (e o número em laranja). */
+.on {
+  --fill: var(--ink);
+  background-size: 100% 100%;
+  color: var(--on-ink);
+}
+
+/* Tocou fora do loop na onda: a saída dá um tranco (com menos movimento, um contorno). */
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  35% {
+    transform: translateY(-4px);
+  }
+
+  70% {
+    transform: translateY(1px);
+  }
+}
+
+.nudge {
+  animation: nudge var(--dur-nudge) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge {
+    animation: none;
+    outline: var(--stroke) solid var(--offset);
+    outline-offset: 2px;
+  }
+}
+
 .num {
   display: flex;
   align-items: center;
@@ -58,7 +93,8 @@
   font-weight: 900;
 }
 
-.here .num {
+.here .num,
+.on .num {
   border: none;
   background: var(--offset);
   color: var(--on-offset);
@@ -85,6 +121,10 @@
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.on .time {
+  color: var(--on-ink);
 }
 
 /* Sem trechos: o lugar da grade tracejado ("ainda não"). */

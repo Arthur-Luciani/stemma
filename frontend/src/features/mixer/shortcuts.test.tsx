@@ -24,8 +24,18 @@ describe('keyToAction', () => {
       type: 'solo',
       stem: 'drums',
     });
-    expect(keyToAction(key('KeyA', 'a'))).toEqual({ type: 'markA' });
-    expect(keyToAction(key('KeyB', 'B', { shiftKey: true }))).toEqual({ type: 'markB' });
+    expect(keyToAction(key('KeyA', 'a'))).toEqual({ type: 'markStart' });
+    expect(keyToAction(key('KeyB', 'B', { shiftKey: true }))).toEqual({ type: 'markEnd' });
+    // ⇧← ⇧→: o cursor anda 0,1 s (e pausa); Esc cancela o trecho novo (ADR 0027).
+    expect(keyToAction(key('ArrowLeft', 'ArrowLeft', { shiftKey: true }))).toEqual({
+      type: 'fine',
+      delta: -0.1,
+    });
+    expect(keyToAction(key('ArrowRight', 'ArrowRight', { shiftKey: true }))).toEqual({
+      type: 'fine',
+      delta: 0.1,
+    });
+    expect(keyToAction(key('Escape', 'Escape'))).toEqual({ type: 'cancel' });
     expect(keyToAction(key('KeyP', 'p'))).toEqual({ type: 'nextPreset' });
     expect(keyToAction(key('KeyT', 't'))).toEqual({ type: 'nextSection' });
     expect(keyToAction(key('KeyL', 'l'))).toEqual({ type: 'loop' });
@@ -97,8 +107,19 @@ describe('useMixerShortcuts', () => {
     fireEvent.keyDown(getByLabelText('fader'), { code: 'Space', key: ' ' });
     expect(onAction).toHaveBeenLastCalledWith({ type: 'toggle' });
 
+    // Segurar ⇧← repete o 0,1 s; o Esc de um diálogo aberto é do diálogo.
+    fireEvent.keyDown(document.body, {
+      code: 'ArrowLeft',
+      key: 'ArrowLeft',
+      shiftKey: true,
+      repeat: true,
+    });
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'fine', delta: -0.1 });
+    fireEvent.keyDown(getByText('no diálogo'), { code: 'Escape', key: 'Escape' });
+    expect(onAction).toHaveBeenCalledTimes(5);
+
     rerender(<Harness onAction={onAction} enabled={false} />);
     fireEvent.keyDown(document.body, { code: 'Space', key: ' ' });
-    expect(onAction).toHaveBeenCalledTimes(4);
+    expect(onAction).toHaveBeenCalledTimes(5);
   });
 });

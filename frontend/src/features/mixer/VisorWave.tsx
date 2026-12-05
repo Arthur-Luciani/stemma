@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 
 import type { Stem, StemPeaks } from '../../api/types';
+import { lockToLoop, type Loop } from '../../audio/mixLogic';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { LedWave } from '../../ui/LedWave';
@@ -13,9 +14,19 @@ import { stemPeaksMap, waveBrightness } from './waveBrightness';
 interface VisorWaveProps {
   peaks: Partial<Record<Stem, StemPeaks>>;
   stems: StemsMix;
-  /** Começo de cada trecho (s): as marcas acima da onda. */
-  marks?: readonly number[];
   duration: number;
+  /** O trecho que vai tocar (o loop, ou o começo do rascunho): o resto da onda apaga. */
+  lit?: Loop | null;
+  /** Rascunho: o aceso vai do começo (`lit.a`) até esta posição (o cursor). */
+  litTo?: (() => number) | null;
+  /**
+   * Trava do cursor (ADR 0027): com o loop, tocar ou arrastar fica dentro dele; fora, o cursor
+   * vai à ponta mais perto e `onOutside` avisa (a saída pulsa). Os Trechos não travam.
+   */
+  lock?: Loop | null;
+  onOutside?: () => void;
+  /** Rótulo da onda para o leitor de tela. */
+  label?: string;
   /** Linhas de LED; sem elas, a onda preenche a altura que sobra (deitado). */
   rows?: number;
   onSeek: (seconds: number) => void;
@@ -25,17 +36,21 @@ interface VisorWaveProps {
 }
 
 /**
- * A onda do visor do mixer simples e da Mixagem (`R18-Mixer`, ADR 0026): a pilha dos 4 stems em
- * LED, com o brilho seguindo a mixagem ao vivo (a forma nunca muda). Por cima, o cursor contínuo
- * com a alça embaixo; acima, as marcas dos trechos; embaixo, a régua fina do tocado. Tudo segue
- * `--progress` (o `usePlayhead`), sem re-render. Tocar faz seek; arrastar move só o cursor e o
- * seek acontece ao soltar. O tempo vai da borda do primeiro LED à do último, como o cursor.
+ * A onda do visor do mixer simples, da Mixagem e dos Trechos (`R18-Mixer`, ADR 0026 e 0027): a
+ * pilha dos 4 stems em LED, com o brilho seguindo a mixagem ao vivo (a forma nunca muda) e, com
+ * loop, acesa só no trecho. Por cima, o cursor contínuo com a alça embaixo; sem outras marcas.
+ * Tudo segue `--progress` (o `usePlayhead`), sem re-render. Tocar faz seek; arrastar move só o
+ * cursor e o seek acontece ao soltar. O tempo vai da borda do primeiro LED à do último.
  */
 export function VisorWave({
   peaks,
   stems,
-  marks,
   duration,
+  lit = null,
+  litTo = null,
+  lock = null,
+  onOutside,
+  label = strings.mixer.simple.wave,
   rows,
   onSeek,
   onScrub,
@@ -50,10 +65,15 @@ export function VisorWave({
   );
   const { handlers } = useTimelineGesture({
     duration,
-    onSeek,
+    onSeek: (seconds) => {
+      const locked = lockToLoop(seconds, lock);
+      if (locked.outside) onOutside?.();
+      onSeek(locked.position);
+    },
     inset: LED_PAD,
     // Enquanto arrasta, o cursor segue o dedo (CSS var no próprio elemento, sem re-render).
-    onScrub: (seconds) => {
+    onScrub: (raw) => {
+      const seconds = raw === null ? null : lockToLoop(raw, lock).position;
       const el = root.current;
       if (el) {
         if (seconds === null || !(duration > 0)) el.style.removeProperty('--progress');
@@ -68,7 +88,7 @@ export function VisorWave({
       ref={root}
       className={cx(styles.visorWave, rows === undefined && styles.fill, className)}
       role="group"
-      aria-label={strings.mixer.simple.wave}
+      aria-label={label}
       data-visor-wave
       {...handlers}
     >
@@ -78,23 +98,14 @@ export function VisorWave({
           className={styles.wave}
           peaks={map}
           brightness={waveBrightness(stems)}
+          loop={lit}
+          litTo={litTo}
+          duration={duration}
           rows={rows}
         />
-        {duration > 0 &&
-          marks?.map((at) => (
-            <span
-              key={at}
-              className={styles.mark}
-              style={{ '--at': String(Math.min(1, Math.max(0, at / duration))) } as never}
-              aria-hidden="true"
-            />
-          ))}
         <span className={styles.cursor} aria-hidden="true" />
         <span className={styles.grip} aria-hidden="true" />
       </div>
-      <span className={styles.ruler} aria-hidden="true">
-        <span className={styles.played} />
-      </span>
     </div>
   );
 }

@@ -47,7 +47,6 @@
   /* Fita e ondas em LED (ADR 0026): também "hardware", iguais nos dois temas (por isso só aqui,
      e não os `--stem-*`, que mudam com o tema). `LedWave` lê estes tokens no canvas. */
   --led-off: #22201b;
-  --led-loop: #38342c;
   --led-lit: #ece2cc;
   --led-white: #fffaee;
   --led-vocals: #6cb8f0;
@@ -168,6 +167,10 @@
   --dur-scan: 2400ms;
   --dur-spin: 800ms;
   --dur-pulse: 1400ms;
+  /* O trecho recém-criado pisca uma vez na lista (#138). */
+  --dur-fresh: 1600ms;
+  /* Tocar fora do loop: a saída dá um tranco (#139). */
+  --dur-nudge: 320ms;
   --dur-progress: 300ms;
   /* Prévia baixando (#79): 3×3 LEDs acendendo espalhados, um a cada `--led-step`. */
   --dur-leds: 2200ms;

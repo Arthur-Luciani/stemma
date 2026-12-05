@@ -4,6 +4,12 @@
   padding: var(--space-4);
 }
 
+/* No alto (o nome do trecho, #138): o teclado do celular abre embaixo sem cobrir o campo. */
+.top {
+  align-items: flex-start;
+  padding-top: min(112px, 12dvh);
+}
+
 .panel {
   width: min(420px, 100%);
   max-height: calc(100dvh - 2 * var(--space-4));
@@ -14,6 +20,12 @@
   gap: var(--space-3);
 }
 
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .title {
   margin: 0;
   font-size: var(--text-title-size);
@@ -21,6 +33,14 @@
   font-style: italic;
   font-stretch: var(--wide);
   color: var(--ink);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .body {

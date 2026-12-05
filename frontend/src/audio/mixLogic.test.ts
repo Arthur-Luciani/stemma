@@ -1,6 +1,7 @@
 import {
   DEFAULT_RESYNC,
   effectiveGains,
+  lockToLoop,
   normalizeLoop,
   resyncAction,
   shouldWrapLoop,
@@ -43,9 +44,37 @@ describe('loop', () => {
 
   it('volta para A ao chegar no B', () => {
     const loop = { a: 1, b: 2 };
-    expect(shouldWrapLoop(1.99, loop)).toBe(false);
-    expect(shouldWrapLoop(2, loop)).toBe(true);
-    expect(shouldWrapLoop(5, null)).toBe(false);
+    expect(shouldWrapLoop(1.9, 1.99, loop)).toBe(false);
+    expect(shouldWrapLoop(1.99, 2, loop)).toBe(true);
+    expect(shouldWrapLoop(4.9, 5, null)).toBe(false);
+  });
+
+  it('vindo de antes do A, também volta ao cruzar o B', () => {
+    expect(shouldWrapLoop(0.5, 2.01, { a: 1, b: 2 })).toBe(true);
+  });
+
+  it('começando depois do B, segue tocando (play a partir do cursor)', () => {
+    const loop = { a: 1, b: 2 };
+    expect(shouldWrapLoop(3, 3.025, loop)).toBe(false);
+    expect(shouldWrapLoop(2, 2.025, loop)).toBe(false);
+  });
+});
+
+describe('lockToLoop', () => {
+  const loop = { a: 10, b: 20 };
+  it('dentro do trecho, fica onde está', () => {
+    expect(lockToLoop(12.34, loop)).toEqual({ position: 12.34, outside: false });
+    expect(lockToLoop(10, loop)).toEqual({ position: 10, outside: false });
+  });
+  it('antes do A, vai para o A', () => {
+    expect(lockToLoop(3, loop)).toEqual({ position: 10, outside: true });
+  });
+  it('depois do B (ou no B), vai para B − 0,1', () => {
+    expect(lockToLoop(20, loop)).toEqual({ position: 19.9, outside: true });
+    expect(lockToLoop(55, loop)).toEqual({ position: 19.9, outside: true });
+  });
+  it('sem loop, nada muda', () => {
+    expect(lockToLoop(55, null)).toEqual({ position: 55, outside: false });
   });
 });
 

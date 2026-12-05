@@ -181,28 +181,65 @@ export function waveColumns(shape: WaveShape, cols: number, rows: number): WaveC
   });
 }
 
-// --- Loop --------------------------------------------------------------------------------
+// --- Loop e rascunho ----------------------------------------------------------------------
 
 export interface LedLoop {
   a: number;
   b: number;
 }
 
-/** Colunas dentro do trecho do loop (o fundo delas é clareado). */
-export function loopColumns(
-  loop: LedLoop | null | undefined,
+/**
+ * Quanto cada coluna está acesa (1) ou apagada até o fantasma (0) pelo tempo (ADR 0027): com um
+ * trecho (o loop, ou o rascunho do começo até o cursor), só as colunas dele ficam acesas, o resto
+ * não vai tocar. Sem trecho (ou sem duração), tudo aceso.
+ */
+export function litColumns(
+  lit: LedLoop | null | undefined,
   duration: number,
   cols: number,
-): boolean[] {
-  const inside = new Array<boolean>(Math.max(0, cols)).fill(false);
-  if (!loop || !(duration > 0)) return inside;
-  const a = loop.a / duration;
-  const b = loop.b / duration;
-  for (let c = 0; c < cols; c++) {
-    const x = (c + 0.5) / cols;
-    inside[c] = x >= a && x <= b;
+): number[] {
+  const n = Math.max(0, cols);
+  if (!lit || !(duration > 0) || !(lit.b >= lit.a)) return new Array<number>(n).fill(1);
+  const a = lit.a / duration;
+  const b = lit.b / duration;
+  return Array.from({ length: n }, (_, c) => {
+    const x = (c + 0.5) / n;
+    return x >= a && x <= b ? 1 : 0;
+  });
+}
+
+/** Um passo da transição de apagar/acender colunas, `t` de 0 a 1. */
+export function stepLit(from: readonly number[], to: readonly number[], t: number): number[] {
+  if (from.length !== to.length) return [...to];
+  const f = clamp01(t);
+  return to.map((v, c) => (from[c] ?? v) + (v - (from[c] ?? v)) * f);
+}
+
+export const sameLit = (a: readonly number[], b: readonly number[]): boolean =>
+  a.length === b.length && a.every((v, c) => v === b[c]);
+
+/**
+ * Só o pedaço [a, b] (s) da música: a mini onda de cada trecho na lista. Corta os peaks de cada
+ * stem na mesma proporção; sem janela ou sem duração, os peaks como vieram.
+ */
+export function windowPeaks(
+  peaks: StemPeaksMap | null | undefined,
+  window: LedLoop | null | undefined,
+  duration: number,
+): StemPeaksMap | null {
+  if (!peaks) return null;
+  if (!window || !(duration > 0)) return peaks;
+  const from = Math.max(0, Math.min(1, window.a / duration));
+  const to = Math.max(from, Math.min(1, window.b / duration));
+  const out: StemPeaksMap = {};
+  for (const stem of STEMS) {
+    const values = peaks[stem];
+    if (!values?.length) continue;
+    const start = Math.floor(from * values.length);
+    const end = Math.max(start + 1, Math.ceil(to * values.length));
+    out[stem] = values.slice(start, Math.min(values.length, end));
   }
-  return inside;
+  return out;
 }
 
 // --- Brilho e cor ------------------------------------------------------------------------
@@ -232,7 +269,6 @@ export function stepGains(from: Gains, to: Gains, t: number): Gains {
 export interface LedPalette {
   back: Rgb;
   off: Rgb;
-  loop: Rgb;
   lit: Rgb;
   white: Rgb;
   stems: Record<Stem, Rgb>;
@@ -255,11 +291,16 @@ export function stemShade(stem: Stem, gain: number, palette: LedPalette): Rgb {
   return mix(color, palette.white, Math.min(0.5, (gain - 1) * 0.8));
 }
 
-/** Cor de um LED: aceso (cor do stem no brilho atual, ou o neutro) ou apagado (com o loop). */
-export function cellColor(cell: WaveCell, inLoop: boolean, gains: Gains, palette: LedPalette): Rgb {
-  if (cell === null) return inLoop ? palette.loop : palette.off;
-  if (cell === 'lit') return palette.lit;
-  return stemShade(cell, gains[cell], palette);
+/**
+ * Cor de um LED: apagado, ou aceso (cor do stem no brilho atual, ou o neutro). `lit` é o quanto a
+ * coluna está acesa pelo tempo (`litColumns`): em 0, fora do loop, o LED fica no fantasma, como
+ * um stem mudo (a regra da ADR 0026 aplicada ao tempo).
+ */
+export function cellColor(cell: WaveCell, lit: number, gains: Gains, palette: LedPalette): Rgb {
+  if (cell === null) return palette.off;
+  const f = clamp01(lit);
+  if (cell === 'lit') return mix(mix(palette.off, palette.lit, 0.14), palette.lit, f);
+  return stemShade(cell, gains[cell] * f, palette);
 }
 
 export const rgbString = ([r, g, b]: Rgb): string =>
@@ -281,7 +322,6 @@ export function parseColor(value: string): Rgb | null {
 export const PALETTE_TOKENS = {
   back: '--led-back',
   off: '--led-off',
-  loop: '--led-loop',
   lit: '--led-lit',
   white: '--led-white',
   vocals: '--led-vocals',
@@ -297,7 +337,6 @@ export function readPalette(style: Pick<CSSStyleDeclaration, 'getPropertyValue'>
   return {
     back: read(PALETTE_TOKENS.back),
     off: read(PALETTE_TOKENS.off),
-    loop: read(PALETTE_TOKENS.loop),
     lit: read(PALETTE_TOKENS.lit),
     white: read(PALETTE_TOKENS.white),
     stems: {

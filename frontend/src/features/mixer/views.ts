@@ -3,8 +3,8 @@ import type { AudioEngine } from '../../audio/AudioEngine';
 import { formatDuration } from '../../lib/format';
 import { strings } from '../../strings';
 import type { MixerState } from './mixState';
-import type { Edge } from './sections';
 import type { Mixer } from './useMixer';
+import type { SectionEditor } from './useSectionEditor';
 
 /** O que toda tela do mixer (desktop, mixer A, Mixagem, Trechos) recebe. */
 export interface MixerViewProps {
@@ -12,6 +12,8 @@ export interface MixerViewProps {
   engine: AudioEngine | null;
   peaks: Partial<Record<Stem, StemPeaks>>;
   mixer: Mixer & { state: MixerState };
+  /** Os trechos e o loop da música: um editor só, da tela da música (ADR 0027). */
+  sections: SectionEditor;
   duration: number;
   exportOpen: boolean;
   onOpenExport: () => void;
@@ -20,16 +22,6 @@ export interface MixerViewProps {
   /** Abrem o editor de preset com o mix atual ("Salvar preset") e o gerenciador. */
   onSavePreset: () => void;
   onManagePresets: () => void;
-}
-
-/**
- * Teclas A, B, T e L do PC: o mixer que tem a coluna Trechos registra aqui o "Marcar aqui", o
- * próximo trecho e o liga/desliga do loop.
- */
-export interface SectionKeys {
-  mark: (edge: Edge) => void;
-  next: () => void;
-  toggleLoop: () => void;
 }
 
 /** Parâmetros da URL que abrem o export e a edição (o ⋯ do mixer simples troca para eles). */
@@ -51,9 +43,14 @@ export const NEW_PRESET = 'novo';
 export const CURRENT_MIX_PRESET = 'atual';
 /** `?view=mixagem`: a Mixagem no celular em pé (antes `?view=ajustar`, o 1e). */
 export const MIXING_VIEW = 'mixagem';
-/** `?trecho=1`: o diálogo de editar (renomear, excluir) o trecho ativo. */
+/**
+ * `?trecho=1`: o diálogo de editar (renomear, excluir) o trecho em loop; `?trecho=novo`: o nome
+ * do trecho novo, depois do Fim aqui (#138). Na URL, o back do Android fecha (#109).
+ */
 export const SECTION_EDIT_PARAM = 'trecho';
-/** `?view=trechos`: a tela de Trechos no celular (o loop só existe nela, ADR 0022). */
+export const SECTION_EDIT = '1';
+export const SECTION_CREATE = 'novo';
+/** `?view=trechos`: a tela de Trechos no celular (o loop segue nas outras, ADR 0027). */
 export const SECTIONS_VIEW = 'trechos';
 
 /** Nome do stem em PT-BR. */

@@ -8,28 +8,28 @@ import { useErrorToast } from '../../app/useErrorToast';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { strings } from '../../strings';
 import {
-  EDGE_LABEL,
+  draftRange,
+  draftStart,
+  formatSeconds,
   formatSectionTime,
   loopTarget,
   moveEdge,
   nextSectionIndex,
-  newSectionRange,
-  sectionAt,
+  nextSectionNumber,
   sortSections,
   useSectionsQuery,
   type Edge,
 } from './sections';
 
-/** O menor N sem um "Trecho N" na lista (excluir o 1 não repete o 2). */
-function nextNumber(list: readonly Section[]): number {
-  const taken = new Set(list.map((s) => s.name));
-  let n = 1;
-  while (taken.has(strings.sections.newName(n))) n += 1;
-  return n;
-}
-
-/** Ajustes de A e B (±0,1 em sequência) viram um PATCH só. */
+/** Ajustes de A e B (Começo aqui / Fim aqui em sequência) viram um PATCH só. */
 export const SECTION_SAVE_DEBOUNCE_MS = 400;
+
+/** O trecho novo antes de existir: só na tela, nada vai ao servidor (ADR 0027). */
+export interface Draft {
+  start: number;
+  /** O fim gravado pelo Fim aqui, enquanto o diálogo do nome está aberto. */
+  end: number | null;
+}
 
 export interface SectionEditor {
   /** `null` até a lista chegar. */
@@ -37,32 +37,53 @@ export interface SectionEditor {
   loadError: unknown;
   /** O trecho ativo é o loop. Nenhum: a música toca inteira. */
   active: Section | null;
+  /** O aviso da última ação (vazio quando não há o que dizer). */
   hint: string;
+  /** Novo trecho tocado: o rascunho está aberto (com ou sem começo gravado). */
   creating: boolean;
-  /** Liga o loop do trecho (e pula para o A); no ativo, desliga. */
+  draft: Draft | null;
+  /** Salvando o trecho novo. */
+  saving: boolean;
+  /** O recém-criado (pisca uma vez na lista). */
+  freshId: string | null;
+  /** Lista: liga o loop do trecho (e pula para o A); no ativo, desliga. Criando, descarta. */
   toggle: (id: string) => void;
   /** Desliga o loop (nenhum trecho ativo). */
   deactivate: () => void;
+  /** Ir para do mixer A: sem loop só pula; com loop, leva o loop; no que está em loop, desliga. */
+  pick: (id: string) => void;
   /** Tecla T (PC): o loop passa para o trecho seguinte (`nextSectionIndex`). */
   next: () => void;
   /** Tecla L (PC): desliga o loop; sem loop, liga o do cursor ou o último (`loopTarget`). */
   toggleLoop: () => void;
-  /** Mapa da música: pula para `seconds` e ativa o trecho que estiver ali. */
-  jumpTo: (seconds: number) => void;
-  /** Marcar aqui: a ponta vai para o cursor. */
-  mark: (edge: Edge) => void;
-  /** ±0,1. */
-  nudge: (edge: Edge, delta: number) => void;
-  create: () => void;
+  /** Novo trecho: desliga o loop (guardando o de antes) e abre o rascunho. Não grava nada. */
+  newSection: () => void;
+  /** Cancelar (e Esc): descarta o rascunho e volta ao loop de antes. */
+  cancel: () => void;
+  /** Saiu da tela de Trechos: como o Cancelar, mas sem aviso (e a dica some). O loop fica. */
+  leave: () => void;
+  /** Começo aqui: no trecho em loop, a ponta vai ao cursor; senão, o começo do rascunho. */
+  markStart: () => void;
+  /** Fim aqui: no trecho em loop, a ponta vai ao cursor; no rascunho, `true` = pedir o nome. */
+  markEnd: () => boolean;
+  /** Voltar do diálogo do nome: o rascunho continua, sem o fim. */
+  keepDraft: () => void;
+  /** Salvar trecho: cria com o nome e as pontas do rascunho. Não liga o loop. */
+  create: (name: string) => void;
+  /** O nome sugerido ("Trecho N", o menor N livre). */
+  suggestedName: () => string;
+  /** −0,1/+0,1: pausa e move o cursor (livre). `false` no começo ou no fim da música. */
+  step: (delta: number) => boolean;
   rename: (id: string, name: string) => void;
   remove: (id: string) => void;
 }
 
 /**
- * Edição dos trechos de **uma** música e o loop dela (ADR 0022). Como no `useMixer`, a tela é a
- * verdade enquanto está aberta: cada mudança vai na hora para a lista (e para o cache do
- * TanStack Query, que o "Ir para" lê) e é salva logo depois. O loop só existe enquanto o hook
- * está montado: sair da tela desliga o loop no engine.
+ * Os trechos de **uma** música e o loop dela (ADR 0022, ADR 0027). Montado pela tela da música
+ * (`MixerScreen`), não pelas views: trocar de view ou girar não o desmonta, e o loop segue até
+ * sair da música (desmontar desliga o loop no engine). Como no `useMixer`, o editor é a verdade
+ * enquanto está montado: cada mudança vai na hora para a lista (e para o cache do TanStack Query)
+ * e é salva logo depois. O rascunho de um trecho novo existe só aqui.
  */
 export function useSectionEditor(
   sessionId: string,
@@ -81,8 +102,15 @@ export function useSectionEditor(
   const [activeId, setActiveId] = useState<string | null>(null);
   /** O último trecho que tocou em loop: a tecla L o religa. */
   const lastIdRef = useRef<string | null>(null);
-  const [hint, setHint] = useState<string>(strings.sections.hintIdle);
+  const [hint, setHint] = useState('');
+  /** Novo trecho tocado: o rascunho está aberto (com ou sem começo). */
   const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  /** O loop de antes do Novo trecho: Cancelar volta a ele. */
+  const prevIdRef = useRef<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  /** O recém-criado pisca uma vez na lista. */
+  const [freshId, setFreshId] = useState<string | null>(null);
   /** PATCHs esperando o debounce, por trecho. */
   const pendingRef = useRef(new Map<string, SectionUpdate>());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,7 +195,7 @@ export function useSectionEditor(
 
   const active = sections?.find((s) => s.id === activeId) ?? null;
 
-  // O loop do engine segue o trecho ativo; desmontar (sair da tela) desliga.
+  // O loop do engine segue o trecho ativo; desmontar (sair da música) desliga.
   const loopA = active?.start_s;
   const loopB = active?.end_s;
   useEffect(() => {
@@ -178,16 +206,21 @@ export function useSectionEditor(
     };
   }, [engine, loopA, loopB]);
 
+  const position = useCallback(() => engine?.getPosition() ?? 0, [engine]);
+
+  /** Fecha o rascunho (sem gravar nada). */
+  const closeDraft = useCallback(() => {
+    setCreating(false);
+    setDraft(null);
+    prevIdRef.current = null;
+  }, []);
+
   const activate = useCallback(
     (section: Section | null, { seek = true }: { seek?: boolean } = {}) => {
       setActiveId(section?.id ?? null);
+      setFreshId(null);
       if (section) lastIdRef.current = section.id;
-      if (!section) {
-        setHint(strings.sections.hintIdle);
-        return;
-      }
-      if (seek) engine?.seek(section.start_s);
-      setHint(strings.sections.hintPlaying(section.name));
+      if (section && seek) engine?.seek(section.start_s);
     },
     [engine],
   );
@@ -195,116 +228,228 @@ export function useSectionEditor(
   const toggle = useCallback(
     (id: string) => {
       const section = listRef.current?.find((s) => s.id === id) ?? null;
-      activate(id === activeId ? null : section);
+      if (creating) {
+        // Tocar num trecho com o rascunho aberto descarta o rascunho e liga o loop nele.
+        const drafting = draft !== null;
+        closeDraft();
+        activate(section);
+        setHint(
+          section
+            ? (drafting ? strings.sections.hintDiscarded + ' ' : '') +
+                strings.sections.hintPlaying(section.name)
+            : '',
+        );
+        return;
+      }
+      const off = id === activeId;
+      activate(off ? null : section);
+      setHint(off || !section ? '' : strings.sections.hintPlaying(section.name));
     },
-    [activate, activeId],
+    [activate, activeId, closeDraft, creating, draft],
   );
 
   const deactivate = useCallback(() => {
     activate(null);
+    setHint('');
   }, [activate]);
 
-  const next = useCallback(() => {
-    const list = listRef.current ?? [];
-    const target = list[nextSectionIndex(list, activeId, engine?.getPosition() ?? 0)];
-    if (target) activate(target);
-  }, [engine, activate, activeId]);
-
-  const toggleLoop = useCallback(() => {
-    if (activeId !== null) {
-      activate(null);
-      return;
-    }
-    const list = listRef.current ?? [];
-    const target = loopTarget(list, engine?.getPosition() ?? 0, lastIdRef.current);
-    if (target) activate(target.section, { seek: target.seek });
-  }, [engine, activate, activeId]);
-
-  const jumpTo = useCallback(
-    (seconds: number) => {
-      engine?.seek(seconds);
-      const list = listRef.current ?? [];
-      const hit = list[sectionAt(list, seconds)];
-      // Fora de todo trecho, o loop termina: a música toca inteira a partir dali.
-      if (!hit) {
-        if (activeId !== null) activate(null);
-      } else if (hit.id !== activeId) activate(hit, { seek: false });
+  const pick = useCallback(
+    (id: string) => {
+      const section = listRef.current?.find((s) => s.id === id);
+      if (!section) return;
+      if (activeId === null) engine?.seek(section.start_s);
+      else activate(id === activeId ? null : section);
     },
     [engine, activate, activeId],
   );
 
+  const next = useCallback(() => {
+    const list = listRef.current ?? [];
+    const target = list[nextSectionIndex(list, activeId, position())];
+    if (!target) return;
+    closeDraft();
+    activate(target);
+    setHint(strings.sections.hintPlaying(target.name));
+  }, [position, activate, activeId, closeDraft]);
+
+  const toggleLoop = useCallback(() => {
+    if (activeId !== null) {
+      deactivate();
+      return;
+    }
+    const list = listRef.current ?? [];
+    const target = loopTarget(list, position(), lastIdRef.current);
+    if (!target) return;
+    closeDraft();
+    activate(target.section, { seek: target.seek });
+    setHint(strings.sections.hintPlaying(target.section.name));
+  }, [position, activate, deactivate, activeId, closeDraft]);
+
+  const newSection = useCallback(() => {
+    if (creating) return;
+    prevIdRef.current = activeId;
+    setCreating(true);
+    setDraft(null);
+    setFreshId(null);
+    setActiveId(null);
+    setHint(activeId !== null ? strings.sections.hintLoopPaused : '');
+  }, [creating, activeId]);
+
+  const cancel = useCallback(() => {
+    if (!creating) return;
+    const drafting = draft !== null;
+    const prev = listRef.current?.find((s) => s.id === prevIdRef.current) ?? null;
+    closeDraft();
+    // Volta ao loop de antes, sem pular: a música segue de onde está.
+    activate(prev, { seek: false });
+    setHint(
+      drafting ? strings.sections.hintDiscarded + ' ' + strings.sections.hintNothingSaved : '',
+    );
+  }, [creating, draft, activate, closeDraft]);
+
+  const leave = useCallback(() => {
+    if (creating) {
+      const prev = listRef.current?.find((s) => s.id === prevIdRef.current) ?? null;
+      closeDraft();
+      activate(prev, { seek: false });
+    }
+    setFreshId(null);
+    setHint('');
+  }, [creating, activate, closeDraft]);
+
   const setEdge = useCallback(
-    (edge: Edge, seconds: number, marked: boolean) => {
+    (edge: Edge) => {
       const list = listRef.current;
       const section = list?.find((s) => s.id === activeId);
       if (!list || !section) return;
-      const result = moveEdge(section, edge, seconds, duration);
-      const label = EDGE_LABEL[edge];
+      const result = moveEdge(section, edge, position(), duration);
       if (!result.ok) {
-        setHint(
-          result.reason === 'aBeforeB'
-            ? strings.sections.hintABeforeB(formatSectionTime(section.end_s))
-            : result.reason === 'bAfterA'
-              ? strings.sections.hintBAfterA(formatSectionTime(section.start_s))
-              : strings.sections.hintEnd,
-        );
+        setHint(strings.sections.hintShort);
         return;
       }
-      const time = formatSectionTime(result.value);
+      const length = formatSeconds(result.end_s - result.start_s);
       setHint(
-        marked ? strings.sections.hintMarked(label, time) : strings.sections.hintMoved(label, time),
+        result.moved
+          ? edge === 'a'
+            ? strings.sections.hintStartPushed(length)
+            : strings.sections.hintEndPushed(length)
+          : '',
       );
       const changed = { start_s: result.start_s, end_s: result.end_s };
       if (changed.start_s === section.start_s && changed.end_s === section.end_s) return;
       publish(list.map((s) => (s.id === section.id ? { ...s, ...changed } : s)));
       schedule(section.id, changed);
     },
-    [activeId, duration, publish, schedule],
+    [activeId, duration, position, publish, schedule],
   );
 
-  const mark = useCallback(
-    (edge: Edge) => {
-      setEdge(edge, engine?.getPosition() ?? 0, true);
-    },
-    [engine, setEdge],
-  );
-
-  const nudge = useCallback(
-    (edge: Edge, delta: number) => {
-      const section = listRef.current?.find((s) => s.id === activeId);
-      if (!section) return;
-      setEdge(edge, (edge === 'a' ? section.start_s : section.end_s) + delta, false);
-    },
-    [activeId, setEdge],
-  );
-
-  const create = useCallback(() => {
-    if (creating) return;
-    const list = listRef.current ?? [];
-    const range = newSectionRange(engine?.getPosition() ?? 0, duration);
-    const body = { name: strings.sections.newName(nextNumber(list)), ...range };
+  const markStart = useCallback(() => {
+    // Sem a lista (carregando ou com erro), criar apagaria os trechos da tela.
+    if (listRef.current === null) return;
+    if (activeId !== null) {
+      setEdge('a');
+      return;
+    }
+    const start = draftStart(position(), duration);
+    if (start === null) {
+      setHint(strings.sections.hintNearEnd);
+      return;
+    }
+    if (!creating) prevIdRef.current = null;
+    setHint(draft ? strings.sections.hintStartAgain(formatSectionTime(start)) : '');
     setCreating(true);
-    // Na fila: um ajuste salvo antes não chega depois da criação.
-    flush();
-    void enqueue(async () => {
-      try {
-        const created = await createSection(sessionId, body);
-        publish([...(listRef.current ?? []), created]);
-        setActiveId(created.id);
-        setHint(strings.sections.hintCreated);
-      } finally {
-        setCreating(false);
-      }
-    });
-  }, [creating, engine, duration, flush, enqueue, sessionId, publish]);
+    setFreshId(null);
+    setDraft({ start, end: null });
+  }, [activeId, creating, draft, duration, position, setEdge]);
+
+  const markEnd = useCallback(() => {
+    if (listRef.current === null) return false;
+    if (activeId !== null) {
+      setEdge('b');
+      return false;
+    }
+    if (!draft) {
+      setHint(strings.sections.hintStartFirst);
+      return false;
+    }
+    const range = draftRange(draft.start, position(), duration);
+    if (!range.ok) {
+      setHint(
+        range.reason === 'before'
+          ? strings.sections.hintEndBeforeStart(formatSectionTime(draft.start))
+          : strings.sections.hintShort,
+      );
+      return false;
+    }
+    // O nome é digitado com a música parada; o rascunho guarda o fim até Salvar ou Voltar.
+    engine?.pause();
+    setHint('');
+    setDraft({ start: draft.start, end: range.end_s });
+    return true;
+  }, [activeId, draft, duration, engine, position, setEdge]);
+
+  const keepDraft = useCallback(() => {
+    if (!draft || draft.end === null) return;
+    setDraft({ start: draft.start, end: null });
+    setHint(strings.sections.hintNotSaved);
+  }, [draft]);
+
+  const suggestedName = useCallback(
+    () =>
+      strings.sections.newName(
+        nextSectionNumber(
+          (listRef.current ?? []).map((s) => s.name),
+          strings.sections.newName,
+        ),
+      ),
+    [],
+  );
+
+  const create = useCallback(
+    (name: string) => {
+      const clean = name.trim();
+      if (saving || !draft || draft.end === null || !clean || listRef.current === null) return;
+      const body = { name: clean, start_s: draft.start, end_s: draft.end };
+      setSaving(true);
+      // Na fila: um ajuste salvo antes não chega depois da criação.
+      flush();
+      void enqueue(async () => {
+        try {
+          const created = await createSection(sessionId, body);
+          publish([...(listRef.current ?? []), created]);
+          closeDraft();
+          // Não liga o loop: o trecho entra na lista e a música segue.
+          setFreshId(created.id);
+          setHint(strings.sections.hintCreated(created.name));
+        } finally {
+          setSaving(false);
+        }
+      });
+    },
+    [saving, draft, flush, enqueue, sessionId, publish, closeDraft],
+  );
+
+  const step = useCallback(
+    (delta: number) => {
+      if (!engine) return false;
+      engine.pause();
+      const target = Math.round((engine.getPosition() + delta) * 10) / 10;
+      engine.seek(target);
+      const end = engine.duration || duration;
+      return target > 0 && (!(end > 0) || target < end);
+    },
+    [engine, duration],
+  );
 
   const rename = useCallback(
     (id: string, name: string) => {
       const list = listRef.current;
       const clean = name.trim();
       if (!list || !clean) return;
+      const before = list.find((s) => s.id === id)?.name;
       publish(list.map((s) => (s.id === id ? { ...s, name: clean } : s)));
       schedule(id, { name: clean }, { now: true });
+      if (before !== clean) setHint(strings.sections.hintRenamed(clean));
     },
     [publish, schedule],
   );
@@ -313,9 +458,11 @@ export function useSectionEditor(
     (id: string) => {
       const list = listRef.current;
       if (!list) return;
+      const name = list.find((s) => s.id === id)?.name;
       pendingRef.current.delete(id);
       publish(list.filter((s) => s.id !== id));
       if (id === activeId) activate(null);
+      if (name !== undefined) setHint(strings.sections.hintRemoved(name));
       void enqueue(() => deleteSection(sessionId, id));
     },
     [publish, activeId, activate, enqueue, sessionId],
@@ -327,14 +474,23 @@ export function useSectionEditor(
     active,
     hint,
     creating,
+    draft,
+    saving,
+    freshId,
     toggle,
     deactivate,
+    pick,
     next,
     toggleLoop,
-    jumpTo,
-    mark,
-    nudge,
+    newSection,
+    cancel,
+    leave,
+    markStart,
+    markEnd,
+    keepDraft,
     create,
+    suggestedName,
+    step,
     rename,
     remove,
   };

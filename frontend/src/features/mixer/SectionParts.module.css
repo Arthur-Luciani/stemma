@@ -1,10 +1,127 @@
-/* Peças da tela de Trechos (celular) e da coluna Trechos do PC. */
+/* Peças dos Trechos (R20, #138): a lista com a mini onda, o trecho, Começo/Fim aqui, o
+   transporte fino e o diálogo do nome. Celular em pé (`phone`), deitado (`slim`) e a coluna do
+   PC (`pc`). */
+
+/* --- Cabeçalho da lista ---------------------------------------------------------------- */
+
+.listHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 32px;
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.slim.listHead {
+  height: 30px;
+}
+
+.pc.listHead {
+  height: auto;
+  border-bottom: none;
+}
+
+.listTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.listLabel,
+.count {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc .count {
+  font-size: 12px;
+}
+
+.pcTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+/* Novo trecho / Cancelar: link sublinhado de 44px. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--touch-min);
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.slim .link {
+  font-size: 14px;
+}
+
+.pc .link {
+  height: 32px;
+  margin-right: -6px;
+  padding: 0 6px;
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+
+.link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.link:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 18px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border: var(--divider) solid currentColor;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 16px;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* --- Lista ------------------------------------------------------------------------------ */
 
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: var(--stroke) solid var(--ink);
+}
+
+.pc.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .row {
@@ -12,34 +129,31 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 60px;
-  padding: var(--space-2) var(--space-1);
+  min-height: 56px;
+  padding: 6px var(--space-2);
   box-sizing: border-box;
   border: none;
   border-bottom: var(--divider) solid var(--ink);
-  background-color: transparent;
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-ui);
   text-align: left;
   cursor: pointer;
-  --fill: var(--paper);
-  /* A tinta entra da esquerda no ativo (#68): o fundo é uma faixa de 0 a 100%. */
-  background-image: linear-gradient(var(--fill), var(--fill));
-  background-repeat: no-repeat;
-  background-position: left;
-  background-size: 0% 100%;
   transition:
-    background-size var(--dur-fill) var(--ease-out),
-    color var(--dur-fill) var(--ease-out),
-    box-shadow var(--dur-dim) var(--ease-out);
+    background-color var(--dur-fill) var(--ease-out),
+    color var(--dur-fill) var(--ease-out);
+}
+
+.pc .row {
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: var(--stroke) solid var(--ink);
 }
 
 .row:active {
   box-shadow: inset 0 0 0 999px var(--press-shade);
-}
-
-.pc .row {
-  min-height: 52px;
 }
 
 .row:focus-visible {
@@ -47,8 +161,34 @@
   outline-offset: -3px;
 }
 
+/* Em loop: a linha em tinta. */
 .on {
-  background-size: 100% 100%;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* O recém-criado pisca uma vez (com menos movimento, o contorno fica). */
+@keyframes fresh {
+  from {
+    outline-color: var(--offset);
+  }
+
+  to {
+    outline-color: transparent;
+  }
+}
+
+.fresh {
+  outline: var(--stroke) solid transparent;
+  outline-offset: -3px;
+  animation: fresh var(--dur-fresh) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+    outline-color: var(--offset);
+  }
 }
 
 .num {
@@ -56,18 +196,27 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   box-sizing: border-box;
   border: var(--stroke) solid var(--ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
 }
 
-.on .num {
+.pc .num {
+  width: 22px;
+  height: 22px;
+  border-width: var(--divider);
+  font-size: 12px;
+}
+
+/* Em loop (e, no celular, o trecho sob o cursor): o número em laranja. */
+.on .num,
+.here .num {
   border: none;
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--offset);
+  color: var(--on-offset);
 }
 
 .text {
@@ -78,186 +227,388 @@
   min-width: 0;
 }
 
+.pc .text {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-body-size);
+  font-size: 16px;
   font-weight: var(--text-strong-weight);
+}
+
+.slim .name,
+.pc .name {
+  font-size: 15px;
 }
 
 .range {
   font-size: var(--text-label-size);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+
+.pc .range {
+  flex: none;
+  font-size: 12px;
+}
+
+.on .range {
+  color: var(--on-ink);
+}
+
+/* A mini onda do trecho: 14 colunas × 3 linhas de LED de 4px. */
+.mini {
+  flex: none;
+  width: 77px;
+}
+
+.empty {
+  margin: var(--space-3) 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.pc.empty {
+  font-size: var(--text-label-size);
+}
+
+/* --- O trecho -------------------------------------------------------------------------- */
+
+.summary {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pc.summary {
+  gap: 4px;
+  padding-top: var(--space-2);
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.summaryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 28px;
+}
+
+.summaryName {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sectionName {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-title-size);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 108%;
+  line-height: 1.1;
+}
+
+.pc .sectionName {
+  font-size: 17px;
+}
+
+.pencil {
+  flex: none;
+  margin: -8px 0;
+}
+
+.note {
+  flex: none;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.tag {
-  flex: none;
+.pc .note {
+  font-size: 12px;
+}
+
+.edges {
+  display: flex;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc .edges {
+  gap: 14px;
+}
+
+.edge {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.edgeLabel {
   font-size: var(--text-label-size);
   font-weight: var(--text-label-weight);
   color: var(--muted);
 }
 
-.tagOn {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 var(--space-2);
-  background: var(--offset);
-  color: var(--on-offset);
-  font-weight: var(--text-strong-weight);
-}
-
-/* A e B: −0,1 · Marcar aqui · +0,1. */
-.edges {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.edge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.edgeValue {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.edgeKey {
-  font-size: 18px;
-  font-weight: 900;
-  font-style: italic;
+.pc .edgeLabel {
+  font-size: 12px;
 }
 
 .edgeTime {
   font-size: 17px;
-  font-weight: var(--text-strong-weight);
-  font-variant-numeric: tabular-nums;
+  font-weight: 900;
 }
 
-.nudge,
-.here {
-  flex: none;
-  height: var(--touch-min);
-  box-sizing: border-box;
-  border: var(--stroke) solid var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: var(--text-strong-weight);
-  cursor: pointer;
+.edgeTime[data-empty] {
+  color: var(--muted);
 }
 
-.nudge {
-  width: 50px;
-  background: var(--bg);
+/* O fim do rascunho segue o cursor; antes do começo, o traço. */
+.liveEnd:empty::before {
+  content: '—';
+  color: var(--muted);
+}
+
+.guide {
+  margin: 0;
+  font-size: var(--text-label-size);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.hint {
+  margin: 0;
+  min-height: 18px;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  line-height: 1.35;
   color: var(--ink);
 }
 
-.here {
-  padding: 0 var(--space-2);
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: var(--text-label-size);
+/* --- Começo aqui / Fim aqui ----------------------------------------------------------- */
+
+.edgeButtons {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
 }
 
-.nudge:focus-visible,
-.here:focus-visible {
+.pc.edgeButtons {
+  gap: 6px;
+}
+
+.edgeButton {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-press-out) var(--ease-out);
+}
+
+.slim .edgeButton {
+  height: 52px;
+}
+
+.pc .edgeButton {
+  gap: 5px;
+  height: 44px;
+  font-size: 13px;
+}
+
+.edgeButton:active {
+  transform: translate(4px, 4px);
+  transition-duration: var(--dur-press-in);
+}
+
+.edgeButton:focus-visible {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
-/* Mapa da música: faixas dos trechos e o cursor. */
-.map {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 44px;
-  padding: 0;
-  box-sizing: border-box;
+.plain {
   border: var(--stroke) solid var(--ink);
   background: var(--paper);
+  color: var(--ink);
+}
+
+/* A próxima ponta a gravar. */
+.next {
+  border: var(--stroke) solid var(--ink);
+  background: var(--offset);
+  color: var(--on-offset);
+}
+
+/* Fim aqui sem começo: tracejado (tocar só avisa). */
+.off {
+  border: var(--stroke) dashed var(--ink);
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Os colchetes ⌈ e ⌉ do começo e do fim, desenhados com bordas. */
+.bracket {
+  flex: none;
+  width: 9px;
+  height: 16px;
+  border: var(--stroke) solid currentColor;
+}
+
+.bracketStart {
+  border-right: none;
+}
+
+.bracketEnd {
+  border-left: none;
+}
+
+/* --- Transporte fino ------------------------------------------------------------------- */
+
+.transport {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.pc.transport {
+  gap: 6px;
+}
+
+.fine,
+.play {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: var(--font-ui);
   cursor: pointer;
 }
 
-.map:focus-visible {
+.fine {
+  gap: 6px;
+  width: 84px;
+  height: 64px;
+  border: var(--stroke) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  /* Segurar não seleciona texto nem abre o menu do toque longo. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--dur-press-out) var(--ease-out);
+}
+
+.fine:active {
+  transform: translate(4px, 4px);
+  transition-duration: var(--dur-press-in);
+}
+
+.holding {
+  background: var(--offset);
+  color: var(--on-offset);
+}
+
+.play {
+  flex: 1;
+  height: 64px;
+  border: none;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.play .playIcon {
+  font-size: 40px;
+}
+
+.slim .fine {
+  width: 60px;
+  height: 44px;
+  font-size: 16px;
+}
+
+.slim .play {
+  flex: none;
+  width: 72px;
+  height: 44px;
+}
+
+.slim .play .playIcon {
+  font-size: 28px;
+}
+
+.pc .fine {
+  flex: 1;
+  width: auto;
+  height: 36px;
+  font-size: 14px;
+}
+
+.fine:focus-visible,
+.play:focus-visible {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
 
-.segment {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  box-sizing: border-box;
-  border-inline: var(--divider) solid var(--ink);
-  background: var(--faint);
+.edgeButton:disabled,
+.fine:disabled,
+.play:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
-.segmentOn {
-  background: var(--halftone), var(--offset);
+/* --- Diálogo do nome ------------------------------------------------------------------- */
+
+.save {
+  flex: 1;
 }
 
-.mapHead {
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  left: calc(var(--progress, 0) * 100%);
-  width: 3px;
-  margin-left: -1px;
-  background: var(--ink);
-  pointer-events: none;
+.remove {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--space-2));
+  color: var(--bad);
 }
 
 .confirm {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  min-height: var(--touch-min);
 }
 
 .confirmText {
   flex: 1;
-  min-width: 140px;
+  min-width: 0;
+  font-size: 15px;
   font-weight: var(--text-strong-weight);
-}
-
-.remove {
-  align-self: flex-start;
-  color: var(--bad-text);
-}
-
-/* Régua deitada (#84): os números dos trechos no começo de cada um, na largura da onda. */
-.ruler {
-  position: relative;
-  flex: none;
-  height: 18px;
-}
-
-.rulerMark {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 16px;
-  padding: 0 2px;
-  box-sizing: border-box;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 11px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-
-.rulerOn {
-  background: var(--offset);
-  color: var(--on-offset);
+  color: var(--bad);
 }

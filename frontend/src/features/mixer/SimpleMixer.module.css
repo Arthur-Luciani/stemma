@@ -273,6 +273,86 @@
   outline-offset: 2px;
 }
 
+/* "o loop vai junto", ao lado do "Ir para" com loop ligado. */
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+/* A linha do loop no visor: fechada no mixer A, aberta na Mixagem (o visor cresce 40 px). */
+.loopLine {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 0;
+  margin-top: -10px;
+  overflow: hidden;
+  border-top: 0 solid var(--ink);
+  opacity: 0;
+  transition:
+    height var(--swap),
+    margin-top var(--swap),
+    opacity var(--swap);
+}
+
+.loopText {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.loopLabel {
+  flex: none;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.loopName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tocou fora do loop na onda: o Desligar (a saída) dá um tranco. */
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  35% {
+    transform: translateY(-4px);
+  }
+
+  70% {
+    transform: translateY(1px);
+  }
+}
+
+.nudge {
+  animation: nudge var(--dur-nudge) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge {
+    animation: none;
+    outline: var(--stroke) solid var(--offset);
+    outline-offset: 2px;
+  }
+}
+
 .block {
   flex: none;
   margin: var(--space-1) var(--space-4) 0;
@@ -369,6 +449,13 @@
 
 [data-view='mixagem'] .total {
   opacity: 0;
+}
+
+[data-view='mixagem'] .loopLine {
+  height: var(--touch-min);
+  margin-top: -4px;
+  border-top-width: var(--divider);
+  opacity: 1;
 }
 
 [data-view='mixagem'] .aside {

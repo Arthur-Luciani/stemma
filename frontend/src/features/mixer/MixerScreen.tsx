@@ -1,4 +1,4 @@
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
@@ -20,16 +20,20 @@ import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
+import { useSectionEditor } from './useSectionEditor';
 import {
   CURRENT_MIX_PRESET,
   COVER_PARAM,
   EDIT_PARAM,
   EXPORT_PARAM,
   MIXING_VIEW,
+  PANEL_PARAM,
+  PRESETS_PANEL,
   PRESETS_VIEW,
+  SECTION_CREATE,
+  SECTION_EDIT_PARAM,
   SECTIONS_VIEW,
   type MixerViewProps,
-  type SectionKeys,
 } from './views';
 
 /**
@@ -57,8 +61,22 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   const mixer = useMixer(session.id, engine);
   const { state, dispatch, presets, preset } = mixer;
   const origin = usePresetOrigin(preset);
-  // A e B marcam no trecho ativo da coluna Trechos (PC), que registra o "Marcar aqui" aqui.
-  const sectionKeys = useRef<SectionKeys | null>(null);
+  const duration = engine?.duration || session.duration_s || 0;
+  // Um editor só para a música inteira: trocar de view ou girar não desmonta, e o loop segue
+  // até sair da tela da música (ADR 0027).
+  const sections = useSectionEditor(session.id, engine, duration);
+  const [panel] = useUrlParam(PANEL_PARAM);
+  const [, setSectionParam] = useUrlParam(SECTION_EDIT_PARAM);
+  // O rascunho e a dica são da tela de Trechos (no PC, da coluna): sair dela os descarta, e um
+  // Novo trecho sem fim volta ao loop de antes. O loop continua.
+  const sectionsShown = isDesktop ? panel !== PRESETS_PANEL : view === SECTIONS_VIEW;
+  const leaveSections = useRef(sections.leave);
+  useEffect(() => {
+    leaveSections.current = sections.leave;
+  }, [sections.leave]);
+  useEffect(() => {
+    if (!sectionsShown) leaveSections.current();
+  }, [sectionsShown]);
 
   const onShortcut = useCallback(
     (action: ShortcutAction) => {
@@ -73,17 +91,24 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         case 'solo':
           dispatch({ type: action.type, stem: action.stem });
           break;
-        case 'markA':
-          sectionKeys.current?.mark('a');
+        // A, B, ⇧←→ e Esc são da coluna Trechos (com os presets abertos, não fazem nada).
+        case 'markStart':
+          if (sectionsShown) sections.markStart();
           break;
-        case 'markB':
-          sectionKeys.current?.mark('b');
+        case 'markEnd':
+          if (sectionsShown && sections.markEnd()) setSectionParam(SECTION_CREATE);
+          break;
+        case 'fine':
+          if (sectionsShown) sections.step(action.delta);
+          break;
+        case 'cancel':
+          if (sectionsShown) sections.cancel();
           break;
         case 'nextSection':
-          sectionKeys.current?.next();
+          sections.next();
           break;
         case 'loop':
-          sectionKeys.current?.toggleLoop();
+          sections.toggleLoop();
           break;
         case 'nextPreset': {
           const next = nextPinnedPreset(presets, preset);
@@ -92,7 +117,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         }
       }
     },
-    [engine, dispatch, presets, preset],
+    [engine, dispatch, presets, preset, sections, sectionsShown, setSectionParam],
   );
   useMixerShortcuts(isDesktop && state !== null, onShortcut);
 
@@ -117,7 +142,8 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
     engine,
     peaks,
     mixer: { ...mixer, state },
-    duration: engine?.duration || session.duration_s || 0,
+    sections,
+    duration,
     exportOpen: exportParam !== null,
     onOpenExport: () => {
       openExport('1');
@@ -140,7 +166,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   return (
     <>
       {isDesktop ? (
-        <DesktopMixer {...props} sectionKeysRef={sectionKeys} />
+        <DesktopMixer {...props} />
       ) : view === SECTIONS_VIEW ? (
         <SectionsScreen {...props} onBack={clearView} />
       ) : view === PRESETS_VIEW ? (

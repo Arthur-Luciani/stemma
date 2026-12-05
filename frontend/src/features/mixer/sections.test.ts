@@ -1,11 +1,14 @@
 import { makeSection } from '../../test/fixtures';
 import {
+  draftRange,
+  draftStart,
   formatSectionRange,
   formatSectionTime,
+  formatSeconds,
   loopTarget,
   moveEdge,
   nextSectionIndex,
-  newSectionRange,
+  nextSectionNumber,
   sectionAt,
   sortSections,
 } from './sections';
@@ -13,34 +16,73 @@ import {
 describe('trechos: regras puras', () => {
   const tema = { start_s: 41, end_s: 130 };
 
-  it('moveEdge arredonda a 0,1 s e mantém A antes do B (mínimo de 0,5 s)', () => {
+  it('moveEdge leva a ponta ao cursor, arredondada a 0,1 s, em qualquer lugar', () => {
     expect(moveEdge(tema, 'a', 50.04, 221)).toEqual({
       ok: true,
       start_s: 50,
       end_s: 130,
       value: 50,
+      moved: false,
     });
-    expect(moveEdge(tema, 'b', 129.96, 221)).toEqual({
-      ok: true,
-      start_s: 41,
-      end_s: 130,
-      value: 130,
-    });
+    expect(moveEdge(tema, 'b', 129.96, 221)).toMatchObject({ ok: true, start_s: 41, end_s: 130 });
+    expect(moveEdge(tema, 'b', 200, 221)).toMatchObject({ ok: true, end_s: 200, moved: false });
     expect(moveEdge(tema, 'a', 129.5, 221)).toMatchObject({ ok: true, start_s: 129.5 });
-    expect(moveEdge(tema, 'a', 129.6, 221)).toEqual({ ok: false, reason: 'aBeforeB' });
-    expect(moveEdge(tema, 'b', 41.4, 221)).toEqual({ ok: false, reason: 'bAfterA' });
     expect(moveEdge(tema, 'a', -3, 221)).toMatchObject({ ok: true, start_s: 0 });
   });
 
-  it('moveEdge não deixa o B passar do fim (nem arredondando)', () => {
-    expect(moveEdge(tema, 'b', 221.2, 221)).toEqual({ ok: false, reason: 'end' });
-    expect(moveEdge(tema, 'b', 221.06, 221.06)).toMatchObject({ ok: true, end_s: 221 });
+  it('moveEdge: o começo depois do fim (ou o fim antes do começo) leva o trecho inteiro', () => {
+    expect(moveEdge(tema, 'a', 150, 221)).toEqual({
+      ok: true,
+      start_s: 150,
+      end_s: 221,
+      value: 150,
+      moved: true,
+    });
+    expect(moveEdge(tema, 'a', 129.6, 300)).toMatchObject({ start_s: 129.6, end_s: 218.6 });
+    expect(moveEdge(tema, 'b', 30, 221)).toMatchObject({ ok: true, start_s: 0, end_s: 30 });
+    expect(moveEdge({ start_s: 100, end_s: 110 }, 'b', 60, 221)).toMatchObject({
+      start_s: 50,
+      end_s: 60,
+      moved: true,
+    });
   });
 
-  it('newSectionRange: 10 s a partir do cursor, sem passar do fim', () => {
-    expect(newSectionRange(200.04, 221)).toEqual({ start_s: 200, end_s: 210 });
-    expect(newSectionRange(218, 221)).toEqual({ start_s: 211, end_s: 221 });
-    expect(newSectionRange(3, 6)).toEqual({ start_s: 0, end_s: 6 });
+  it('moveEdge: 0:00–0:30 → começo em 0:15 → fim em 2:30', () => {
+    const first = moveEdge({ start_s: 0, end_s: 30 }, 'a', 15, 268);
+    expect(first).toMatchObject({ ok: true, start_s: 15, end_s: 30 });
+    if (!first.ok) return;
+    expect(moveEdge(first, 'b', 150, 268)).toMatchObject({ ok: true, start_s: 15, end_s: 150 });
+  });
+
+  it('moveEdge não passa do fim e recusa um trecho com menos de 0,5 s', () => {
+    expect(moveEdge(tema, 'b', 221.2, 221)).toMatchObject({ ok: true, end_s: 221 });
+    expect(moveEdge(tema, 'b', 221.06, 221.06)).toMatchObject({ ok: true, end_s: 221 });
+    expect(moveEdge(tema, 'a', 220.8, 221)).toEqual({ ok: false, reason: 'short' });
+  });
+
+  it('draftStart grava o começo no cursor, se ainda couber um trecho', () => {
+    expect(draftStart(30.04, 268)).toBe(30);
+    expect(draftStart(-1, 268)).toBe(0);
+    expect(draftStart(267.6, 268)).toBeNull();
+  });
+
+  it('draftRange: arredonda, mínimo de 0,5 s, não passa do fim, fim antes do começo', () => {
+    expect(draftRange(30, 55.04, 268)).toEqual({ ok: true, start_s: 30, end_s: 55 });
+    expect(draftRange(30, 30.4, 268)).toEqual({ ok: false, reason: 'short' });
+    expect(draftRange(30, 30.46, 268)).toEqual({ ok: true, start_s: 30, end_s: 30.5 });
+    expect(draftRange(260, 999, 268.07)).toEqual({ ok: true, start_s: 260, end_s: 268 });
+    expect(draftRange(30, 12, 268)).toEqual({ ok: false, reason: 'before' });
+  });
+
+  it('o nome novo é o menor "Trecho N" livre', () => {
+    const name = (n: number) => `Trecho ${String(n)}`;
+    expect(nextSectionNumber(['Trecho 1', 'Trecho 3', 'Refrão'], name)).toBe(2);
+    expect(nextSectionNumber([], name)).toBe(1);
+  });
+
+  it('formatSeconds: duração em segundos com vírgula', () => {
+    expect(formatSeconds(27)).toBe('27 s');
+    expect(formatSeconds(1.54)).toBe('1,5 s');
   });
 
   it('ordena pelo tempo (empate: o criado primeiro) e acha o trecho da posição', () => {

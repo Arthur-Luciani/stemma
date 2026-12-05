@@ -24,7 +24,8 @@ interface ItemProps {
 
 /**
  * Linha da tabela do PC (#114, painel): capa · Música (título e artista) · Código · Estado ·
- * Duração · Criada · ação principal + ⋯. A música da barrinha aparece como "Tocando".
+ * Duração · Criada · ação principal + ⋯. A música da barrinha aparece como "Tocando". Clicar no
+ * artista filtra por ele (#78).
  */
 export function SessionRow({
   session,
@@ -32,7 +33,8 @@ export function SessionRow({
   index = 0,
   playing = false,
   open,
-}: ItemProps & { playing?: boolean }) {
+  onArtist,
+}: ItemProps & { playing?: boolean; onArtist?: (artist: string) => void }) {
   const doorLink = useDoorLink(session);
   return (
     <tr className={cx(styles.row, cascadeItem)} style={cascadeStyle(index)} data-door-row>
@@ -42,8 +44,21 @@ export function SessionRow({
       <td className={styles.song}>
         <Link to={sessionPath(session.id)} viewTransition className={styles.songLink} {...doorLink}>
           <span className={styles.songTitle}>{session.title}</span>
-          <span className={styles.songArtist}>{session.artist}</span>
         </Link>
+        {onArtist ? (
+          <button
+            type="button"
+            className={styles.artistButton}
+            aria-label={strings.library.filterByArtist(session.artist)}
+            onClick={() => {
+              onArtist(session.artist);
+            }}
+          >
+            {session.artist}
+          </button>
+        ) : (
+          <span className={styles.songArtist}>{session.artist}</span>
+        )}
       </td>
       <td className={styles.code}>{session.code}</td>
       <td className={styles.state}>

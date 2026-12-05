@@ -2109,6 +2109,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
+                artist?: string | null;
                 state?: components["schemas"]["SessionState"][] | null;
                 sort?: components["schemas"]["SessionSort"];
                 limit?: number;

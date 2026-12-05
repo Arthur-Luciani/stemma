@@ -100,5 +100,5 @@ class SessionOut(BaseModel):
 class SessionListOut(BaseModel):
     items: list[SessionOut]
     total: int
-    # Contagem por estado com o filtro de busca aplicado (sem o filtro de estado).
+    # Contagem por estado com a busca e o artista aplicados (sem o filtro de estado).
     counts: dict[SessionState, int]

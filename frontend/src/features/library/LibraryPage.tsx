@@ -26,14 +26,16 @@ import {
   DESKTOP_PAGE_SIZE,
   FILTERS,
   filterCount,
+  MOBILE_PAGE_SIZE,
   parseFilter,
   parsePage,
   parseSort,
   SORTS,
-  useLibrary,
   useLibraryPage,
   type LibraryFilter,
 } from './hooks';
+import { ArtistOptions, ArtistPopover, FilterChip, FilterOption } from './LibraryFilters';
+import filterStyles from './LibraryFilters.module.css';
 import { useAddLinkState } from './background';
 import styles from './LibraryPage.module.css';
 import { Pagination } from './Pagination';
@@ -71,34 +73,14 @@ function ActionsSheet({
   );
 }
 
-/** Rola até o fim → carrega a próxima página (o botão fica de reserva). */
-function useInfiniteSentinel(onVisible: () => void, enabled: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const callback = useRef(onVisible);
-  useEffect(() => {
-    callback.current = onVisible;
-  });
-  useEffect(() => {
-    const node = ref.current;
-    if (!enabled || !node || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) callback.current();
-      },
-      { rootMargin: '400px' },
-    );
-    observer.observe(node);
-    return () => {
-      observer.disconnect();
-    };
-  }, [enabled]);
-  return ref;
-}
+/** Gaveta de filtro aberta no celular (`?filtro=`), para o back do Android fechar. */
+const FILTER_SHEETS = ['artista', 'estado', 'ordem'] as const;
+type FilterSheet = (typeof FILTER_SHEETS)[number];
 
 /**
- * Biblioteca: busca, filtros por estado com contagem, ordenação, tabela/cards, ações. No PC
- * (#114), a barra lateral com a barrinha no pé e a tabela em páginas de 8 (`?p=`); no celular,
- * a lista com rolagem infinita.
+ * Biblioteca: busca, filtros (artista e estado, com contagem), ordenação, tabela/cards, ações. No
+ * PC (#114), a barra lateral com a barrinha no pé e a tabela em páginas de 8; no celular (#78), os
+ * filtros compactos com gavetas e a lista em páginas de 7. A página fica na URL (`?p=`).
  */
 export function LibraryPage({ background }: { background?: string } = {}) {
   const isDesktop = useIsDesktop();
@@ -115,12 +97,13 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   }, [readOnly, background, urlParams]);
   const addState = useAddLinkState();
   const q = params.get('q') ?? '';
+  const artist = params.get('artist') ?? '';
   const filter = parseFilter(params.get('f'));
   const sort = parseSort(params.get('sort'));
   const page = parsePage(params.get('p'));
   // A lista entra em cascata ao abrir, paginar e filtrar; um refetch, um evento do /ws ou a
   // busca enquanto se digita não mudam a `key` e não animam de novo (#68).
-  const listKey = `${params.get('f') ?? ''}|${sort}|${String(page)}`;
+  const listKey = `${artist}|${params.get('f') ?? ''}|${sort}|${String(page)}`;
 
   const [draft, setDraft] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);
@@ -187,19 +170,16 @@ export function LibraryPage({ background }: { background?: string } = {}) {
     };
   }, [isDesktop, readOnly]);
 
-  const library = useLibrary({ q, filter, sort, enabled: !isDesktop });
-  const paged = useLibraryPage({ q, filter, sort, page, enabled: isDesktop });
-  const query = isDesktop ? paged : library;
-  const pages = library.data?.pages;
-  const infinite = useMemo(() => pages?.flatMap((p) => p.items) ?? [], [pages]);
-  const sessions = isDesktop ? (paged.data?.items ?? []) : infinite;
-  const counts = isDesktop ? paged.data?.counts : pages?.[0]?.counts;
+  const pageSize = isDesktop ? DESKTOP_PAGE_SIZE : MOBILE_PAGE_SIZE;
+  const query = useLibraryPage({ q, artist, filter, sort, page, pageSize });
+  const sessions = query.data?.items ?? [];
+  const counts = query.data?.counts;
   const total = filterCount('all', counts);
-  const filteredTotal = paged.data?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(filteredTotal / DESKTOP_PAGE_SIZE));
+  const filteredTotal = query.data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(filteredTotal / pageSize));
 
   // Página além do fim (excluiu a última música dela, link velho): cai para a última.
-  const settled = isDesktop && paged.data !== undefined && !paged.isPlaceholderData;
+  const settled = query.data !== undefined && !query.isPlaceholderData;
   useEffect(() => {
     if (readOnly || !settled || page <= pageCount) return;
     setParams(
@@ -234,27 +214,30 @@ export function LibraryPage({ background }: { background?: string } = {}) {
     setAct(`${kind}:${session.id}`);
   };
 
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = library;
-  const sentinel = useInfiniteSentinel(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, hasNextPage);
+  // Gavetas dos filtros do celular (#78). Escolher fecha a gaveta (o back, se ela empilhou) e só
+  // depois aplica o filtro, senão as duas navegações brigam pela URL.
+  const [sheetParam, setSheet, clearSheet] = useUrlParam('filtro');
+  const sheet =
+    isDesktop || readOnly || !FILTER_SHEETS.includes(sheetParam as FilterSheet)
+      ? null
+      : (sheetParam as FilterSheet);
+  const pendingFilter = useRef<Record<string, string | null> | null>(null);
+  useEffect(() => {
+    if (sheetParam !== null || pendingFilter.current === null) return;
+    const changes = pendingFilter.current;
+    pendingFilter.current = null;
+    update(changes);
+  });
+  const pickFilter = (changes: Record<string, string | null>) => {
+    pendingFilter.current = changes;
+    clearSheet();
+  };
 
   const filterOptions = FILTERS.map((value) => ({
     value,
-    label:
-      isDesktop && counts
-        ? strings.library.filterWithCount(
-            strings.library.filters[value],
-            filterCount(value, counts),
-          )
-        : isDesktop
-          ? strings.library.filters[value]
-          : value === 'active'
-            ? strings.library.filterCount(
-                strings.library.filters.active,
-                filterCount('active', counts),
-              )
-            : strings.library.filters[value],
+    label: counts
+      ? strings.library.filterWithCount(strings.library.filters[value], filterCount(value, counts))
+      : strings.library.filters[value],
   }));
 
   const sortItems = SORTS.map((value) => ({
@@ -281,7 +264,7 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         }
       />
     );
-  } else if (sessions.length === 0 && total === 0 && !q) {
+  } else if (sessions.length === 0 && total === 0 && !q && !artist) {
     body = (
       <EmptyState
         icon="bars"
@@ -345,6 +328,9 @@ export function LibraryPage({ background }: { background?: string } = {}) {
               position={positions.get(session.id)}
               playing={session.id === playing}
               open={open}
+              onArtist={(name) => {
+                update({ artist: name });
+              }}
             />
           ))}
         </tbody>
@@ -420,6 +406,19 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       className={styles.sort}
     />
   );
+  const paginate = (next: number) => {
+    update({ p: next > 1 ? String(next) : null }, false);
+    // Celular: a página nova começa do topo da lista (no PC a tabela cabe na tela).
+    if (!isDesktop) window.scrollTo({ top: 0 });
+  };
+  const pagination = query.data && filteredTotal > 0 && (
+    <Pagination
+      page={Math.min(page, pageCount)}
+      pageSize={pageSize}
+      total={filteredTotal}
+      onChange={paginate}
+    />
+  );
   const overlays = (
     <>
       {actSession && actKind === 'menu' && (
@@ -446,7 +445,7 @@ export function LibraryPage({ background }: { background?: string } = {}) {
           <Link
             to="/"
             className={styles.allSongs}
-            aria-current={!q && filter === 'all' ? 'page' : undefined}
+            aria-current={!q && !artist && filter === 'all' ? 'page' : undefined}
           >
             <span>{strings.library.allSongs}</span>
             {counts && <span className={styles.allCount}>{total}</span>}
@@ -459,20 +458,17 @@ export function LibraryPage({ background }: { background?: string } = {}) {
           </div>
           <div className={styles.searchRow}>
             {searchField}
+            <ArtistPopover
+              selected={artist}
+              onPick={(name) => {
+                update({ artist: name });
+              }}
+            />
             {sortMenu}
           </div>
           {filters}
           {body}
-          {paged.data && filteredTotal > 0 && (
-            <Pagination
-              page={Math.min(page, pageCount)}
-              pageSize={DESKTOP_PAGE_SIZE}
-              total={filteredTotal}
-              onChange={(next) => {
-                update({ p: next > 1 ? String(next) : null }, false);
-              }}
-            />
-          )}
+          {pagination}
           {overlays}
         </div>
       </div>
@@ -491,21 +487,90 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         </span>
         {searchField}
       </div>
-      <div className={styles.toolbar}>
-        {filters}
-        {sortMenu}
+      <div className={filterStyles.bar} role="group" aria-label={strings.library.filterBar}>
+        <FilterChip
+          label={artist || strings.library.artist}
+          active={!!artist}
+          onClick={() => {
+            setSheet('artista');
+          }}
+        />
+        <FilterChip
+          label={filter === 'all' ? strings.library.state : strings.library.filters[filter]}
+          active={filter !== 'all'}
+          onClick={() => {
+            setSheet('estado');
+          }}
+        />
+        <FilterChip
+          label={strings.library.sorts[sort]}
+          onClick={() => {
+            setSheet('ordem');
+          }}
+        />
       </div>
       {body}
-      {hasNextPage && (
-        <div ref={sentinel} className={styles.more}>
-          <Button
-            variant="ghost"
-            disabled={isFetchingNextPage}
-            onClick={() => void fetchNextPage()}
-          >
-            {strings.common.loadMore}
-          </Button>
-        </div>
+      {pagination}
+      {sheet && (
+        <BottomSheet
+          open
+          tall={sheet === 'artista'}
+          onClose={clearSheet}
+          label={
+            sheet === 'artista'
+              ? strings.library.artist
+              : sheet === 'estado'
+                ? strings.library.state
+                : strings.library.sortTitle
+          }
+        >
+          {sheet === 'artista' && (
+            <>
+              <h2 className={styles.sheetHeading}>{strings.library.artist}</h2>
+              <ArtistOptions
+                selected={artist}
+                onPick={(name) => {
+                  pickFilter({ artist: name || null });
+                }}
+              />
+            </>
+          )}
+          {sheet === 'estado' && (
+            <>
+              <h2 className={styles.sheetHeading}>{strings.library.state}</h2>
+              <div className={filterStyles.options}>
+                {FILTERS.map((value) => (
+                  <FilterOption
+                    key={value}
+                    label={strings.library.filters[value]}
+                    count={counts ? filterCount(value, counts) : undefined}
+                    selected={value === filter}
+                    onSelect={() => {
+                      pickFilter({ f: value === 'all' ? null : value });
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+          {sheet === 'ordem' && (
+            <>
+              <h2 className={styles.sheetHeading}>{strings.library.sortTitle}</h2>
+              <div className={filterStyles.options}>
+                {SORTS.map((value) => (
+                  <FilterOption
+                    key={value}
+                    label={strings.library.sorts[value]}
+                    selected={value === sort}
+                    onSelect={() => {
+                      pickFilter({ sort: value === 'newest' ? null : value });
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </BottomSheet>
       )}
       {overlays}
     </div>

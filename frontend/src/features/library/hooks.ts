@@ -1,13 +1,16 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { listSessions } from '../../api/endpoints';
+import { listSessions, searchArtists } from '../../api/endpoints';
 import type { SessionCounts, SessionSort, SessionState } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { ACTIVE_STATES } from '../../lib/session';
 
-export const PAGE_SIZE = 30;
 /** Biblioteca do PC: 8 por página, numerada (#114, painel). Cabe em 900px sem rolar. */
 export const DESKTOP_PAGE_SIZE = 8;
+/** Celular: 7 por página (#78, painel), no lugar da rolagem infinita. */
+export const MOBILE_PAGE_SIZE = 7;
+/** Artistas na gaveta/popover (#78): os mais usados; a busca acha o resto. */
+export const ARTIST_OPTIONS_LIMIT = 50;
 
 export const FILTERS = ['all', 'ready', 'active', 'draft', 'failed'] as const;
 export type LibraryFilter = (typeof FILTERS)[number];
@@ -43,63 +46,66 @@ export function parseSort(value: string | null): SessionSort {
   return (SORTS as readonly string[]).includes(value ?? '') ? (value as SessionSort) : 'newest';
 }
 
-export function useLibrary({
-  q,
-  filter,
-  sort,
-  enabled = true,
-}: {
-  q: string;
-  filter: LibraryFilter;
-  sort: SessionSort;
-  enabled?: boolean;
-}) {
-  const params = { q: q || undefined, state: filterStates[filter], sort };
-  return useInfiniteQuery({
-    queryKey: queryKeys.sessionLibrary(params),
-    queryFn: ({ pageParam, signal }) =>
-      listSessions({ ...params, limit: PAGE_SIZE, offset: pageParam }, signal),
-    initialPageParam: 0,
-    enabled,
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
-      return loaded < last.total ? loaded : undefined;
-    },
-    // Trocar filtro/busca mantém a lista anterior na tela até chegar a nova.
-    placeholderData: keepPreviousData,
-  });
-}
-
 /** Página da URL (`?p=`, a partir de 1); qualquer outra coisa é a 1ª. */
 export function parsePage(value: string | null): number {
   const page = Number(value);
   return Number.isInteger(page) && page >= 1 ? page : 1;
 }
 
-/** Biblioteca do PC: uma página de `DESKTOP_PAGE_SIZE` (#114). O celular segue com a rolagem. */
+/** Uma página da Biblioteca (`pageSize` por página: 8 no PC, 7 no celular). */
 export function useLibraryPage({
   q,
+  artist,
   filter,
   sort,
   page,
-  enabled,
+  pageSize,
+  enabled = true,
 }: {
   q: string;
+  artist: string;
   filter: LibraryFilter;
   sort: SessionSort;
   page: number;
-  enabled: boolean;
+  pageSize: number;
+  enabled?: boolean;
 }) {
-  const params = { q: q || undefined, state: filterStates[filter], sort };
+  const params = {
+    q: q || undefined,
+    artist: artist || undefined,
+    state: filterStates[filter],
+    sort,
+  };
   return useQuery({
-    queryKey: queryKeys.sessionLibraryPage(params, page),
+    queryKey: queryKeys.sessionLibraryPage(params, page, pageSize),
     queryFn: ({ signal }) =>
-      listSessions(
-        { ...params, limit: DESKTOP_PAGE_SIZE, offset: (page - 1) * DESKTOP_PAGE_SIZE },
-        signal,
-      ),
+      listSessions({ ...params, limit: pageSize, offset: (page - 1) * pageSize }, signal),
     enabled,
     // Trocar de página, filtro ou busca mantém a anterior na tela até chegar a nova.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Chave do artista para marcar o escolhido, como a do servidor (`normalize_artist`): sem acento,
+ * caixa, pontuação nem "official/vevo". O servidor agrupa "Queen Official" em "Queen".
+ */
+export function artistKey(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\b(official|vevo)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Artistas da gaveta/popover Artista ▾ (#78), com a contagem; `q` busca no servidor. */
+export function useArtistOptions(q: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.artistOptions(q),
+    queryFn: ({ signal }) => searchArtists(q, signal, ARTIST_OPTIONS_LIMIT),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

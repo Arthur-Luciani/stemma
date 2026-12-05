@@ -128,8 +128,8 @@ export async function search(q: string, signal?: AbortSignal): Promise<SearchRes
   return data.items;
 }
 
-export function searchArtists(q: string, signal?: AbortSignal): Promise<Artist[]> {
-  return call(() => apiClient.GET('/api/artists', { params: { query: { q, limit: 6 } }, signal }));
+export function searchArtists(q: string, signal?: AbortSignal, limit = 6): Promise<Artist[]> {
+  return call(() => apiClient.GET('/api/artists', { params: { query: { q, limit } }, signal }));
 }
 
 /** URL do MP3 do stem, para o `<audio>` do AudioEngine (o navegador faz os Range requests). */

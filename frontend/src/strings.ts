@@ -99,7 +99,6 @@ export const strings = {
     save: 'Salvar',
     more: 'Mais ações',
     reload: 'Recarregar',
-    loadMore: 'Carregar mais',
   },
   states: {
     draft: 'Rascunho',
@@ -230,6 +229,15 @@ export const strings = {
     searchIn: (n: number) => `Buscar em ${plural(n, 'sessão', 'sessões')} ou colar link`,
     searchYouTube: (q: string) => `Buscar “${q}” no YouTube`,
     filtersLabel: 'Filtrar por estado',
+    /** Filtros compactos (#78): Artista ▾, Estado ▾ e a ordenação, cada um com a sua gaveta. */
+    filterBar: 'Filtros',
+    artist: 'Artista',
+    state: 'Estado',
+    sortTitle: 'Ordenar por',
+    allArtists: 'Todos os artistas',
+    searchArtist: 'Buscar artista',
+    noArtist: (q: string) => `Nenhum artista com “${q}”.`,
+    filterByArtist: (artist: string) => `Filtrar por ${artist}`,
     filters: {
       all: 'Todas',
       ready: 'Prontas',
@@ -237,8 +245,7 @@ export const strings = {
       draft: 'Rascunhos',
       failed: 'Falhou',
     },
-    filterCount: (label: string, n: number) => (n > 0 ? `${label} · ${String(n)}` : label),
-    /** PC (#114): todos os estados com a contagem, até o zero. */
+    /** Todos os estados (e os artistas, #78) com a contagem, até o zero. */
     filterWithCount: (label: string, n: number) => `${label} · ${String(n)}`,
     allSongs: 'Todas as músicas',
     sidebar: 'Biblioteca',

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.18.0](https://github.com/Arthur-Luciani/stemma/compare/v1.17.0...v1.18.0) (2026-12-05)
+
+
+### Features
+
+* filtros compactos (artista, estado) e paginação na Biblioteca ([#163](https://github.com/Arthur-Luciani/stemma/issues/163)) ([904fe99](https://github.com/Arthur-Luciani/stemma/commit/904fe99a5ab692a9de5810cc4746a42a25ddfbf1))
+* tocar num trecho vai ao começo, liga o loop e desliga, em todas as telas ([#161](https://github.com/Arthur-Luciani/stemma/issues/161)) ([226ddb5](https://github.com/Arthur-Luciani/stemma/commit/226ddb5d059c5b4e8db4cb645c0c94e74c638bb0)), closes [#160](https://github.com/Arthur-Luciani/stemma/issues/160)
+
 ## [1.17.0](https://github.com/Arthur-Luciani/stemma/compare/v1.16.0...v1.17.0) (2026-12-05)
 
 

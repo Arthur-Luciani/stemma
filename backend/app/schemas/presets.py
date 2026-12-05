@@ -1,13 +1,16 @@
 import uuid
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.domain.enums import Stem
 from app.domain.presets import MAX_PRESET_NAME, MIXING_SLOTS
 
 # O limite vale ao criar ou editar; nomes antigos maiores só saem do banco (ADR 0023).
-PresetName = Annotated[str, Field(min_length=1, max_length=MAX_PRESET_NAME)]
+# Os espaços saem antes de conferir o tamanho: "   " é vazio e 24 letras com espaços em volta cabem.
+PresetName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PRESET_NAME)
+]
 
 
 class PresetStem(BaseModel):

@@ -44,7 +44,7 @@ class PresetService:
         return [PresetOut.model_validate(_out(row)) for row in rows]
 
     def create(self, data: PresetCreate) -> PresetOut:
-        name = data.name.strip()
+        name = data.name
         self._ensure_name_free(name)
         last = self.db.scalar(select(func.max(MixPresetModel.position)))
         row = MixPresetModel(
@@ -63,9 +63,8 @@ class PresetService:
         if row.mixing_slot == ORIGINAL_SLOT:
             raise _original_fixed()
         if data.name is not None:
-            name = data.name.strip()
-            self._ensure_name_free(name, except_id=preset_id)
-            row.name = name
+            self._ensure_name_free(data.name, except_id=preset_id)
+            row.name = data.name
         if data.stems is not None:
             row.stems = _stems_json(data.stems)
         self.db.commit()

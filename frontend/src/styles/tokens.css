@@ -47,7 +47,6 @@
   /* Fita e ondas em LED (ADR 0026): também "hardware", iguais nos dois temas (por isso só aqui,
      e não os `--stem-*`, que mudam com o tema). `LedWave` lê estes tokens no canvas. */
   --led-off: #22201b;
-  --led-loop: #38342c;
   --led-lit: #ece2cc;
   --led-white: #fffaee;
   --led-vocals: #6cb8f0;

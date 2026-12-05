@@ -7,7 +7,6 @@ import { PALETTE_TOKENS, rgbString, stemShade, type LedPalette } from './waveGri
 const PALETTE: LedPalette = {
   back: [13, 12, 10],
   off: [34, 32, 27],
-  loop: [56, 52, 44],
   lit: [236, 226, 204],
   white: [255, 250, 238],
   stems: {
@@ -18,7 +17,6 @@ const PALETTE: LedPalette = {
   },
 };
 const OFF = rgbString(PALETTE.off);
-const LOOP = rgbString(PALETTE.loop);
 const VOCALS = (gain: number) => rgbString(stemShade('vocals', gain, PALETTE));
 
 /** Tamanho que o jsdom não tem: 100×60 px de CSS → 13 colunas × 7 linhas de LED de 6 px. */
@@ -28,7 +26,6 @@ const ROWS = 7;
 const tokens: Record<string, string> = {
   [PALETTE_TOKENS.back]: '#0d0c0a',
   [PALETTE_TOKENS.off]: '#22201b',
-  [PALETTE_TOKENS.loop]: '#38342c',
   [PALETTE_TOKENS.lit]: '#ece2cc',
   [PALETTE_TOKENS.white]: '#fffaee',
   [PALETTE_TOKENS.vocals]: '#6cb8f0',
@@ -62,8 +59,8 @@ function fakeCanvas() {
   return {
     frames,
     last: () => frames[frames.length - 1] ?? [],
-    /** Cores diferentes do apagado e do fundo do loop no último quadro. */
-    colors: () => new Set(frames[frames.length - 1]?.filter((c) => c !== OFF && c !== LOOP)),
+    /** Cores diferentes do apagado no último quadro. */
+    colors: () => new Set(frames[frames.length - 1]?.filter((c) => c !== OFF)),
     count: (color: string) => frames[frames.length - 1]?.filter((c) => c === color).length ?? 0,
   };
 }
@@ -239,12 +236,68 @@ describe('LedWave', () => {
     expect(canvas.frames).toHaveLength(2);
   });
 
-  it('o loop clareia o fundo das colunas do trecho', () => {
+  it('com loop, só as colunas do trecho ficam acesas; o resto apaga até o fantasma', () => {
     const canvas = fakeCanvas();
-    render(<LedWave mode="stack" peaks={null} loop={{ a: 0, b: 5 }} duration={10} />);
-    // Metade das colunas (pelo centro), todas as linhas.
-    expect(canvas.count(LOOP)).toBe(Math.round(COLS / 2) * ROWS);
-    expect(canvas.count(OFF)).toBe(COLS * ROWS - Math.round(COLS / 2) * ROWS);
+    render(<LedWave mode="lane" stem="vocals" peaks={PEAKS} loop={{ a: 0, b: 5 }} duration={10} />);
+    // Metade das colunas (pelo centro) acesas, a outra metade no fantasma; a forma não muda.
+    const half = Math.round(COLS / 2) * ROWS;
+    expect(canvas.count(VOCALS(1))).toBe(half);
+    expect(canvas.count(VOCALS(0))).toBe(COLS * ROWS - half);
+  });
+
+  it('sem loop, tudo aceso', () => {
+    const canvas = fakeCanvas();
+    render(<LedWave mode="lane" stem="vocals" peaks={PEAKS} duration={10} />);
+    expect(canvas.colors()).toEqual(new Set([VOCALS(1)]));
+  });
+
+  it('ligar o loop apaga o resto com a mesma transição do brilho', () => {
+    const canvas = fakeCanvas();
+    const frames = fakeFrames();
+    const { rerender } = render(<LedWave mode="lane" stem="vocals" peaks={PEAKS} duration={10} />);
+    rerender(
+      <LedWave mode="lane" stem="vocals" peaks={PEAKS} duration={10} loop={{ a: 0, b: 5 }} />,
+    );
+    expect(canvas.colors()).toEqual(new Set([VOCALS(1)]));
+    frames.tick(75);
+    expect(canvas.colors().size).toBe(2);
+    frames.tick(75);
+    expect(canvas.colors()).toEqual(new Set([VOCALS(1), VOCALS(0)]));
+    expect(frames.pending()).toBe(0);
+  });
+
+  it('rascunho: o aceso vai do começo até o cursor, e acompanha o cursor', () => {
+    const canvas = fakeCanvas();
+    const frames = fakeFrames();
+    let cursor = 0;
+    render(
+      <LedWave
+        mode="lane"
+        stem="vocals"
+        peaks={PEAKS}
+        duration={10}
+        loop={{ a: 0, b: 0 }}
+        litTo={() => cursor}
+      />,
+    );
+    expect(canvas.count(VOCALS(1))).toBe(0);
+    const drawn = canvas.frames.length;
+    frames.tick(16);
+    expect(canvas.frames).toHaveLength(drawn);
+    cursor = 5;
+    frames.tick(16);
+    expect(canvas.count(VOCALS(1))).toBe(Math.round(COLS / 2) * ROWS);
+  });
+
+  it('janela: desenha só o pedaço da música (a mini onda do trecho)', () => {
+    const canvas = fakeCanvas();
+    const peaks = {
+      vocals: [...Array.from({ length: 32 }, () => 1), ...Array.from({ length: 32 }, () => 0)],
+    };
+    render(
+      <LedWave mode="lane" stem="vocals" peaks={peaks} duration={10} window={{ a: 5, b: 10 }} />,
+    );
+    expect(canvas.colors().size).toBe(0);
   });
 
   describe('transição de brilho', () => {

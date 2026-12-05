@@ -7,14 +7,17 @@ import {
   ledLayout,
   ledRect,
   levelHeight,
-  loopColumns,
+  litColumns,
   normalizeGains,
   parseColor,
   readPalette,
   sameGains,
+  sameLit,
   stemShade,
   stepGains,
+  stepLit,
   waveColumns,
+  windowPeaks,
   type LedPalette,
   type StemPeaksMap,
   type WaveCell,
@@ -23,7 +26,6 @@ import {
 const PALETTE: LedPalette = {
   back: [13, 12, 10],
   off: [34, 32, 27],
-  loop: [56, 52, 44],
   lit: [236, 226, 204],
   white: [255, 250, 238],
   stems: {
@@ -299,8 +301,8 @@ describe('brilho', () => {
 
   it('brilho de LED apagado não existe: apagado é sempre o apagado, e o neutro ignora o brilho', () => {
     const gains = normalizeGains({ vocals: 0, drums: 3 });
-    expect(cellColor(null, false, gains, PALETTE)).toEqual(PALETTE.off);
-    expect(cellColor('lit', false, gains, PALETTE)).toEqual(PALETTE.lit);
+    expect(cellColor(null, 1, gains, PALETTE)).toEqual(PALETTE.off);
+    expect(cellColor('lit', 1, gains, PALETTE)).toEqual(PALETTE.lit);
   });
 
   it('a forma nunca muda com o brilho: os mesmos LEDs acesos com qualquer mixagem', () => {
@@ -312,7 +314,7 @@ describe('brilho', () => {
       shape.map((column) =>
         column.map(
           (kind) =>
-            cellColor(kind, false, normalizeGains(gains), PALETTE).join() !== PALETTE.off.join(),
+            cellColor(kind, 1, normalizeGains(gains), PALETTE).join() !== PALETTE.off.join(),
         ),
       );
     const normal = painted({});
@@ -365,36 +367,37 @@ describe('transição de brilho', () => {
 });
 
 describe('loop', () => {
-  it('marca as colunas dentro do trecho (pelo centro de cada uma)', () => {
+  it('acende só as colunas dentro do trecho (pelo centro de cada uma)', () => {
     // 10 colunas em 100 s; trecho de 20 s a 50 s: centros em 25, 35, 45
-    expect(loopColumns({ a: 20, b: 50 }, 100, 10)).toEqual([
-      false,
-      false,
-      true,
-      true,
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect(litColumns({ a: 20, b: 50 }, 100, 10)).toEqual([0, 0, 1, 1, 1, 0, 0, 0, 0, 0]);
   });
 
-  it('sem loop, sem duração ou loop inválido, nenhuma coluna', () => {
-    expect(loopColumns(null, 100, 4)).toEqual([false, false, false, false]);
-    expect(loopColumns({ a: 0, b: 50 }, 0, 4)).toEqual([false, false, false, false]);
-    expect(loopColumns({ a: 50, b: 20 }, 100, 4)).toEqual([false, false, false, false]);
+  it('sem loop, sem duração ou trecho inválido, tudo aceso', () => {
+    expect(litColumns(null, 100, 4)).toEqual([1, 1, 1, 1]);
+    expect(litColumns({ a: 0, b: 50 }, 0, 4)).toEqual([1, 1, 1, 1]);
+    expect(litColumns({ a: 50, b: 20 }, 100, 4)).toEqual([1, 1, 1, 1]);
   });
 
-  it('o fundo do trecho é mais claro que o apagado; um LED aceso não muda de cor por estar no loop', () => {
-    const gains = normalizeGains();
-    expect(cellColor(null, true, gains, PALETTE)).toEqual(PALETTE.loop);
-    expect(cellColor(null, false, gains, PALETTE)).toEqual(PALETTE.off);
-    expect(cellColor('drums', true, gains, PALETTE)).toEqual(
-      cellColor('drums', false, gains, PALETTE),
-    );
-    expect(PALETTE.loop[0]).toBeGreaterThan(PALETTE.off[0]);
+  it('fora do loop, o LED aceso vira o fantasma (como um stem mudo); o apagado não muda', () => {
+    const gains = normalizeGains({ drums: 1.4 });
+    expect(cellColor('drums', 0, gains, PALETTE)).toEqual(stemShade('drums', 0, PALETTE));
+    expect(cellColor('drums', 1, gains, PALETTE)).toEqual(stemShade('drums', 1.4, PALETTE));
+    expect(cellColor(null, 0, gains, PALETTE)).toEqual(PALETTE.off);
+    expect(cellColor('lit', 0, gains, PALETTE)).not.toEqual(PALETTE.lit);
+    expect(cellColor('lit', 0, gains, PALETTE)).not.toEqual(PALETTE.off);
+  });
+
+  it('a transição apaga e acende aos poucos', () => {
+    expect(stepLit([1, 1], [0, 1], 0.5)).toEqual([0.5, 1]);
+    expect(stepLit([1], [0, 1], 0.5)).toEqual([0, 1]);
+    expect(sameLit([1, 0], [1, 0])).toBe(true);
+  });
+
+  it('janela: só o pedaço da música, em cada stem', () => {
+    const peaks = { vocals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], drums: [] };
+    expect(windowPeaks(peaks, { a: 20, b: 50 }, 100)).toEqual({ vocals: [2, 3, 4] });
+    expect(windowPeaks(peaks, null, 100)).toBe(peaks);
+    expect(windowPeaks(null, { a: 0, b: 1 }, 100)).toBeNull();
   });
 });
 

@@ -68,7 +68,6 @@ describe('tokens', () => {
     const hardware = [
       '--led-back',
       '--led-off',
-      '--led-loop',
       '--led-lit',
       '--led-white',
       '--led-vocals',

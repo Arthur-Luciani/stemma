@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 
 import type { MixPreset } from '../../api/types';
 
@@ -91,7 +91,6 @@ export function SimpleMixer({
   const nav = usePresetsNav();
   const all = useAllPresets();
   const sections = useSections(session.id);
-  const marks = useMemo(() => sections.map((s) => s.start_s), [sections]);
 
   const applyPreset = (p: (typeof presets)[number]) => {
     dispatch({ type: 'preset', preset: p });
@@ -127,7 +126,6 @@ export function SimpleMixer({
       className={landscape ? l.wave : styles.wave}
       peaks={peaks}
       stems={state.stems}
-      marks={marks}
       duration={duration}
       rows={landscape ? undefined : low ? 6 : 8}
       onSeek={jump}

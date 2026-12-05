@@ -67,7 +67,6 @@ describe('brilho da onda = o que se ouve (ADR 0026)', () => {
         ({
           '--led-back': '#0d0c0a',
           '--led-off': '#22201b',
-          '--led-loop': '#38342c',
           '--led-lit': '#ece2cc',
           '--led-white': '#fffaee',
           '--led-vocals': '#6cb8f0',
@@ -78,7 +77,7 @@ describe('brilho da onda = o que se ouve (ADR 0026)', () => {
     });
     const colors = (name: string) => {
       const gains = normalizeGains(waveBrightness(preset(name).stems));
-      return shape.map((column) => column.map((cell) => cellColor(cell, false, gains, palette)));
+      return shape.map((column) => column.map((cell) => cellColor(cell, 1, gains, palette)));
     };
     const original = colors('Original');
     const noDrums = colors('Sem bateria');
@@ -92,12 +91,11 @@ describe('brilho da onda = o que se ouve (ADR 0026)', () => {
     expect(shape.flat().some((cell) => cell === 'drums')).toBe(true);
   });
 
-  it('o loop clareia só o fundo das colunas do trecho, não os LEDs acesos', () => {
+  it('fora do loop, cada stem apaga até o fantasma, como um stem mudo (ADR 0027)', () => {
     const palette = readPalette({ getPropertyValue: () => '#808080' });
     const gains = normalizeGains({});
-    expect(cellColor(null, true, gains, palette)).toBe(palette.loop);
-    expect(cellColor('bass', true, gains, palette)).toEqual(
-      cellColor('bass', false, gains, palette),
-    );
+    const muted = normalizeGains({ bass: 0 });
+    expect(cellColor('bass', 0, gains, palette)).toEqual(cellColor('bass', 1, muted, palette));
+    expect(cellColor(null, 0, gains, palette)).toEqual(cellColor(null, 1, gains, palette));
   });
 });

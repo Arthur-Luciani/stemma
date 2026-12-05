@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.17.0](https://github.com/Arthur-Luciani/stemma/compare/v1.16.0...v1.17.0) (2026-12-05)
+
+
+### Features
+
+* trecho criado no cursor e o loop que acompanha o player ([#158](https://github.com/Arthur-Luciani/stemma/issues/158)) ([881b02a](https://github.com/Arthur-Luciani/stemma/commit/881b02a416aa23839de6b859345983b3bad102b3))
+
+
+### Bug Fixes
+
+* pan, mudo e solo da faixa da Mixagem com o mesmo tamanho, na ordem certa e com respiro ([#150](https://github.com/Arthur-Luciani/stemma/issues/150)) ([cc354c2](https://github.com/Arthur-Luciani/stemma/commit/cc354c2a7d807410411a5f1c9fcb32dee162fcf6))
+* recusa nome de preset só com espaços e confere o limite no nome já limpo ([#156](https://github.com/Arthur-Luciani/stemma/issues/156)) ([cd143cb](https://github.com/Arthur-Luciani/stemma/commit/cd143cb324d5c20fb6e20c99f6797b205dda0971))
+
 ## [1.16.0](https://github.com/Arthur-Luciani/stemma/compare/v1.15.0...v1.16.0) (2026-12-03)
 
 

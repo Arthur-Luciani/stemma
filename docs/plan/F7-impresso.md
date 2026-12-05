@@ -96,4 +96,4 @@ A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as te
 - A bandeja (`installer/tray/StemmaTray.cs`) só compila no Windows (C# 5, `csc` do .NET Framework, pelo `installer/build.ps1`); o CI confere no job `installer`.
 
 ### Pendências descobertas
-- Achados do `/code-review` da #68 em código já mergeado (presets do PC, trechos, troca de vídeo, nome de preset só com espaços): ficaram fora da fase; viram issue se o usuário quiser.
+- Achados do `/code-review` da #68 em código já mergeado (presets do PC, trechos, troca de vídeo, nome de preset só com espaços): ficaram fora da fase; viram issue se o usuário quiser. O nome de preset só com espaços virou a issue #155 e foi corrigido no PR #156 (mergeado); o schema agora tira os espaços antes de conferir o tamanho.

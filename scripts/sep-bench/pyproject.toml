@@ -1,0 +1,24 @@
+# Ambiente próprio da comparação de separadores (issue #40). Não faz parte do app:
+# roda fora do serviço, com um torch novo, sem mexer no Stemma instalado.
+[project]
+name = "stemma-sep-bench"
+version = "0"
+requires-python = "==3.12.*"
+dependencies = [
+    "audio-separator[cpu]==0.49.1", # o extra só escolhe o onnxruntime; a GPU vem do torch abaixo
+    "audioread",                    # o audio-separator importa, mas não declara
+    "torch>=2.6",
+    "yt-dlp[default]",
+]
+
+[tool.uv]
+package = false
+
+# No Windows o torch do PyPI é só CPU: puxa o build CUDA 12.6 (roda na GTX 1650, Turing).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

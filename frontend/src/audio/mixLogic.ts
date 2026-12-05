@@ -43,9 +43,31 @@ export function normalizeLoop(
   return hi - lo >= minLength ? { a: lo, b: hi } : null;
 }
 
-/** Hora de voltar para A: a posição chegou ao B (ou passou dele). */
-export function shouldWrapLoop(position: number, loop: Loop | null): boolean {
-  return loop !== null && position >= loop.b;
+/**
+ * Hora de voltar para A: a música cruzou o B vindo de dentro (ou de antes do A), entre a posição
+ * vista antes (`previous`) e a de agora. Com o cursor já depois do B (play a partir dali, ADR
+ * 0027), a música segue até dar a volta e entrar no trecho.
+ */
+export function shouldWrapLoop(previous: number, position: number, loop: Loop | null): boolean {
+  return loop !== null && previous < loop.b && position >= loop.b;
+}
+
+/** Passo do cursor preso no loop: a última posição dentro é `b − LOOP_LOCK_STEP`. */
+export const LOOP_LOCK_STEP = 0.1;
+
+/**
+ * Trava do cursor com o loop ligado (ADR 0027): dentro de [A, B) fica onde está; antes do A vai
+ * para o A, depois do B para B − 0,1 (a ponta mais perto). `outside` diz que o toque caiu fora.
+ * Sem loop, nada muda.
+ */
+export function lockToLoop(
+  position: number,
+  loop: Loop | null,
+): { position: number; outside: boolean } {
+  if (!loop || (position >= loop.a && position < loop.b)) return { position, outside: false };
+  if (position < loop.a) return { position: loop.a, outside: true };
+  const last = Math.round((loop.b - LOOP_LOCK_STEP) * 10) / 10;
+  return { position: Math.max(loop.a, last), outside: true };
 }
 
 export interface ResyncConfig {

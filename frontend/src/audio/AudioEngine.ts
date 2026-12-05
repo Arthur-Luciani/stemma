@@ -109,6 +109,8 @@ export class AudioEngine {
   private _state: PlaybackState = 'idle';
   private _duration = 0;
   private loop: Loop | null = null;
+  /** A última posição vista (tick, seek, play): o loop só volta ao A ao cruzar o B a partir dela. */
+  private lastPosition = 0;
   private ticker: ReturnType<typeof setInterval> | null = null;
   private lastResync = 0;
   private lastTimeupdate = 0;
@@ -186,6 +188,7 @@ export class AudioEngine {
     this.pauseElements();
     this.clock.stop();
     this.clock.seek(0);
+    this.lastPosition = 0;
     this._duration = duration;
     this._stats = { ...this._stats, rateCorrections: 0, seekCorrections: 0, stalls: 0 };
     this.setState('loading');
@@ -232,6 +235,7 @@ export class AudioEngine {
     void this.ctx.resume();
     let position = this.clock.position;
     if (this._duration && position >= this._duration - 0.05) position = this.loop?.a ?? 0;
+    this.lastPosition = position;
     this.alignTo(position, 0.01);
     this.clock.start(position);
     this.setState('playing');
@@ -257,6 +261,7 @@ export class AudioEngine {
     if (this.disposed) return;
     const max = this._duration || Infinity;
     const position = Math.min(Math.max(seconds, 0), max);
+    this.lastPosition = position;
     this.clock.seek(position);
     this.alignTo(position, 0);
     this.emit('timeupdate', position);
@@ -532,12 +537,18 @@ export class AudioEngine {
   private tick(): void {
     if (this._state !== 'playing') return;
     const position = this.clock.position;
-    if (shouldWrapLoop(position, this.loop) && this.loop) {
+    const previous = this.lastPosition;
+    this.lastPosition = position;
+    if (shouldWrapLoop(previous, position, this.loop) && this.loop) {
       this.seek(this.loop.a);
       return;
     }
     if (this._duration && position >= this._duration) {
-      this.finish();
+      // Com o loop ligado e o cursor depois do B, o fim da música dá a volta e entra no trecho.
+      if (this.loop) {
+        this.seek(this.loop.a);
+        this.playElements();
+      } else this.finish();
       return;
     }
     const now = performance.now();

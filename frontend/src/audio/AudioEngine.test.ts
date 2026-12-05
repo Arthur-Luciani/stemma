@@ -120,6 +120,46 @@ describe('AudioEngine', () => {
     expect(media.every((m) => Math.abs(m.currentTime - 10) < 1e-9)).toBe(true);
   });
 
+  it('play com o cursor depois do B toca a partir dele (não volta ao A)', async () => {
+    vi.useFakeTimers();
+    const { engine, advance } = await setup();
+    engine.setLoop(10, 12);
+    engine.seek(30);
+    engine.play();
+    advance(0.2);
+    vi.advanceTimersByTime(30);
+    expect(engine.getPosition()).toBeCloseTo(30.2);
+  });
+
+  it('antes do A, toca até entrar no trecho e então fica nele', async () => {
+    vi.useFakeTimers();
+    const { engine, advance } = await setup();
+    engine.setLoop(10, 12);
+    engine.seek(9.9);
+    engine.play();
+    advance(0.2);
+    vi.advanceTimersByTime(30);
+    expect(engine.getPosition()).toBeCloseTo(10.1);
+    advance(1.95);
+    vi.advanceTimersByTime(30);
+    expect(engine.getPosition()).toBeCloseTo(10);
+  });
+
+  it('com o loop ligado e o cursor depois do B, o fim da música volta ao A', async () => {
+    vi.useFakeTimers();
+    const { engine, advance } = await setup(100);
+    const ended = vi.fn();
+    engine.on('ended', ended);
+    engine.setLoop(10, 12);
+    engine.seek(99.9);
+    engine.play();
+    advance(0.2);
+    vi.advanceTimersByTime(30);
+    expect(ended).not.toHaveBeenCalled();
+    expect(engine.state).toBe('playing');
+    expect(engine.getPosition()).toBeCloseTo(10);
+  });
+
   it('para todos quando um stem trava e retoma alinhado no mais atrasado', async () => {
     const { engine, media, el } = await setup();
     engine.play();

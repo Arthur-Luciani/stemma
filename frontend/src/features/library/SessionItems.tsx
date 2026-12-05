@@ -52,7 +52,7 @@ export function SessionRow({
         <Link to={sessionPath(session.id)} viewTransition className={styles.songLink} {...doorLink}>
           <span className={styles.songTitle}>{session.title}</span>
         </Link>
-        {onArtist ? (
+        {onArtist && session.artist ? (
           <button
             type="button"
             className={styles.artistButton}

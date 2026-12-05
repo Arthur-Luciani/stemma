@@ -4,6 +4,7 @@ import logging
 import uuid
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.engine import TEXT_COLLATION
@@ -139,7 +140,12 @@ class SetlistService:
                 )
             )
             setlist.updated_at = utcnow()
-            self.db.commit()
+            try:
+                self.db.commit()
+            except IntegrityError:
+                # Outro pedido pôs a mesma música entre a checagem e o commit: já está lá.
+                self.db.rollback()
+                setlist = self._get_row(setlist_id)
         return self._out(setlist)
 
     def remove_session(self, setlist_id: uuid.UUID, session_id: uuid.UUID) -> SetlistOut:

@@ -34,12 +34,8 @@ export function AddToSetlist({
   ) : (
     <div className={filterStyles.options}>
       {items.map((setlist) => {
-        // Enquanto o toque nesta linha não volta, mostra o que foi pedido.
-        const pending =
-          toggle.isPending && toggle.variables.setlistId === setlist.id
-            ? toggle.variables.inSetlist
-            : undefined;
-        const checked = pending ?? setlist.contains === true;
+        // O toque já marca no cache (useToggleSetlist): a lista mostra o que foi pedido.
+        const checked = setlist.contains === true;
         return (
           <FilterOption
             key={setlist.id}

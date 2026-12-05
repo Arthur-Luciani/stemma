@@ -49,7 +49,11 @@ export function SetlistEditor(props: EditorProps) {
 
   // Uma moldura só, do carregando ao formulário: o painel não remonta (nem repete a entrada).
   let content;
-  if ((setlistId !== null && detail.isPending) || seed.isLoading) {
+  // `isFetchedAfterMount`: o formulário só nasce da versão buscada agora (refetchOnMount), não
+  // de um cache velho; depois disso, um refetch em segundo plano não o desmonta.
+  const loading =
+    (setlistId !== null && !detail.isError && !detail.isFetchedAfterMount) || seed.isLoading;
+  if (loading) {
     content = (
       <div className={styles.body}>
         <SkeletonList rows={5} thumb label={strings.app.loading} />
@@ -337,13 +341,15 @@ function OrderList({
   onMove: (from: number, to: number) => void;
   onRemove: (session: Session) => void;
 }) {
-  const drag = useRef<{ id: string; y: number } | null>(null);
+  // `index`: onde a linha arrastada está agora. Só o arrasto muda a ordem enquanto ele dura, então
+  // o próprio arrasto sabe a posição, mesmo com dois `pointermove` antes do próximo render.
+  const drag = useRef<{ index: number; y: number } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
 
   if (items.length === 0) return <p className={styles.empty}>{strings.setlists.empty}</p>;
 
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>, id: string) => {
-    drag.current = { id, y: event.clientY };
+  const onPointerDown = (event: PointerEvent<HTMLButtonElement>, id: string, index: number) => {
+    drag.current = { index, y: event.clientY };
     setDragging(id);
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -354,15 +360,14 @@ function OrderList({
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     const current = drag.current;
     if (!current) return;
-    // Os handlers são refeitos a cada render: `items` aqui já é a ordem depois do último passo.
-    const from = items.findIndex((s) => s.id === current.id);
-    if (from < 0) return;
+    const from = current.index;
     const dy = event.clientY - current.y;
     const steps = Math.trunc(dy / ROW_HEIGHT + (dy > 0 ? 0.5 : -0.5));
     if (steps === 0) return;
     const to = Math.max(0, Math.min(items.length - 1, from + steps));
     if (to === from) return;
     onMove(from, to);
+    current.index = to;
     current.y += (to - from) * ROW_HEIGHT;
   };
   const onPointerUp = () => {
@@ -430,7 +435,7 @@ function OrderList({
             className={cx(styles.iconButton, styles.grip)}
             aria-label={strings.setlists.drag(session.title, index + 1)}
             onPointerDown={(event) => {
-              onPointerDown(event, session.id);
+              onPointerDown(event, session.id, index);
             }}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}

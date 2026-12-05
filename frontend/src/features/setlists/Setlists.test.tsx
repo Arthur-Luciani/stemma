@@ -200,6 +200,62 @@ describe('Repertórios (#77)', () => {
     ]);
   });
 
+  it('reabrir o editor busca de novo: o que entrou pelo ⋯ não se perde no Salvar', async () => {
+    const { calls } = fakeBackend([saturday()]);
+    const { router } = renderApp('/?editar=rep-sab');
+    let editor = await screen.findByRole('dialog', { name: 'Editar repertório' });
+    await within(editor).findByDisplayValue('Show de sábado');
+    await act(() => router.navigate(-1));
+    await act(() => router.navigate('/'));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Do It' }));
+    const menu = screen.getByRole('dialog', { name: 'Do It' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'Adicionar a repertório' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Repertórios de “Do It”' });
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Show de sábado · 2' }));
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+
+    await act(() => router.navigate('/?editar=rep-sab'));
+    editor = await screen.findByRole('dialog', { name: 'Editar repertório' });
+    expect(await within(editor).findByText('3 músicas · na ordem do show')).toBeInTheDocument();
+    await userEvent.click(within(editor).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => {
+      expect(calls.at(-1)?.body).toEqual({
+        name: 'Show de sábado',
+        session_ids: [everlong.id, sawyer.id, doIt.id],
+      });
+    });
+  });
+
+  it('arrastar rápido (dois passos antes do render) leva a linha certa', async () => {
+    fakeBackend([
+      { id: 'rep-sab', name: 'Show de sábado', ids: [sawyer.id, everlong.id, doIt.id] },
+    ]);
+    renderApp('/?editar=rep-sab');
+    const editor = await screen.findByRole('dialog', { name: 'Editar repertório' });
+    await within(editor).findByDisplayValue('Show de sábado');
+    const grip = within(editor).getByRole('button', { name: /Arrastar Tom Sawyer/ });
+    act(() => {
+      fireEvent.pointerDown(grip, { clientY: 100, pointerId: 1 });
+    });
+    // Duas linhas para baixo em dois eventos, sem render no meio.
+    act(() => {
+      fireEvent.pointerMove(grip, { clientY: 160, pointerId: 1 });
+      fireEvent.pointerMove(grip, { clientY: 216, pointerId: 1 });
+      fireEvent.pointerUp(grip, { pointerId: 1 });
+    });
+    const titles = within(editor)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(titles).toEqual([
+      expect.stringContaining('Everlong'),
+      expect.stringContaining('Do It'),
+      expect.stringContaining('Tom Sawyer'),
+    ]);
+  });
+
   it('o back do Android fecha o "Adicionar músicas" antes do editor', async () => {
     fakeBackend([saturday()]);
     const { router } = renderApp('/?editar=rep-sab');

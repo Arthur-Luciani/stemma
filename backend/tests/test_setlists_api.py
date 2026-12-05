@@ -181,6 +181,26 @@ def test_adicionar_vai_para_o_fim_e_e_idempotente(client: TestClient) -> None:
     assert [s["title"] for s in detail["sessions"]] == ["A", "B"]
 
 
+def test_adicionar_ao_mesmo_tempo_nao_da_500(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dois toques que se cruzam: o 2º passa pela checagem, mas o commit esbarra na chave."""
+    a = create_session(client, title="A")
+    created = _setlist(client, "Show", [a["id"]])
+    real_get = Session.get
+
+    def not_there_yet(self: Session, entity: object, ident: object, **kw: object) -> object:
+        if entity is SetlistItemModel:
+            return None
+        return real_get(self, entity, ident, **kw)  # type: ignore[arg-type,call-overload]
+
+    monkeypatch.setattr(Session, "get", not_there_yet)
+    response = client.put(f"/api/setlists/{created['id']}/sessions/{a['id']}")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["count"] == 1
+
+
 def test_tirar_e_idempotente(client: TestClient) -> None:
     a = create_session(client)
     created = _setlist(client, "Show", [a["id"]])

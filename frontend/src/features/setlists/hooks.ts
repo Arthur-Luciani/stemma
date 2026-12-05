@@ -16,7 +16,7 @@ import {
   saveSetlist,
   setSessionInSetlist,
 } from '../../api/endpoints';
-import type { Setlist, SetlistSave } from '../../api/types';
+import type { Setlist, SetlistList, SetlistSave } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
 import { useDebounced } from '../add/hooks';
@@ -43,6 +43,9 @@ export function useSetlist(id: string | null) {
     queryKey: queryKeys.setlist(id ?? ''),
     queryFn: ({ signal }) => getSetlist(id ?? '', signal),
     enabled: id !== null,
+    // O editor salva a lista inteira: começa sempre da versão do servidor, nunca de um cache
+    // velho (o "Adicionar a repertório" pode ter mudado o repertório desde a última abertura).
+    refetchOnMount: 'always',
   });
 }
 
@@ -101,6 +104,7 @@ export function useToggleSetlist() {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
   return useMutation({
+    mutationKey: TOGGLE_KEY,
     mutationFn: ({
       setlistId,
       sessionId,
@@ -110,9 +114,34 @@ export function useToggleSetlist() {
       sessionId: string;
       inSetlist: boolean;
     }) => setSessionInSetlist(setlistId, sessionId, inSetlist),
-    onSuccess: () => {
-      invalidateSetlists(queryClient);
+    // Marca na hora (cada linha por si, mesmo com outra ainda indo) e acerta com o servidor depois.
+    onMutate: async ({ setlistId, sessionId, inSetlist }) => {
+      const lists = { queryKey: [...queryKeys.setlists, 'list'] };
+      await queryClient.cancelQueries(lists);
+      // Estava nele? Diz a lista desta música (é dela que vem o toque).
+      const mine = queryClient.getQueryData<SetlistList>(queryKeys.setlistList('', sessionId));
+      const was = mine?.items.find((s) => s.id === setlistId)?.contains === true;
+      const delta = inSetlist === was ? 0 : inSetlist ? 1 : -1;
+      for (const [key, data] of queryClient.getQueriesData<SetlistList>(lists)) {
+        if (!data) continue;
+        // A chave é ['setlists', 'list', q, sessionId]: `contains` só muda nas listas desta música.
+        const ofThisSession = key[3] === sessionId;
+        queryClient.setQueryData<SetlistList>(key, {
+          ...data,
+          items: data.items.map((s) =>
+            s.id === setlistId
+              ? { ...s, count: s.count + delta, ...(ofThisSession && { contains: inSetlist }) }
+              : s,
+          ),
+        });
+      }
+    },
+    onSettled: () => {
+      // Com outro toque ainda indo, o refetch traria a lista sem ele: espera o último.
+      if (queryClient.isMutating({ mutationKey: TOGGLE_KEY }) <= 1) invalidateSetlists(queryClient);
     },
     onError,
   });
 }
+
+const TOGGLE_KEY = ['setlists', 'toggle'];

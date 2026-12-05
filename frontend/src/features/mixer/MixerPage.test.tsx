@@ -283,6 +283,35 @@ describe('Mixer', () => {
     expect(fader).toHaveAttribute('aria-valuenow', '99');
   });
 
+  it('desktop: o Esc do Exportar não cancela o rascunho; com os presets, A, B e ⇧→ não fazem nada', async () => {
+    const { session, sectionCalls } = fakeBackend();
+    await openDesktop(`/sessions/${session.id}`);
+    await screen.findByRole('button', { name: 'Novo trecho' });
+    const seek = (seconds: number) => {
+      act(() => {
+        player.getSnapshot().engine?.seek(seconds);
+      });
+    };
+    seek(10);
+    await userEvent.keyboard('a');
+    expect(screen.getByRole('button', { name: /^Cancelar/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    expect(screen.getByRole('dialog', { name: 'Exportar mixagem' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Exportar mixagem' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cancelar/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /^Todos · \d+$/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
+    await screen.findByRole('complementary', { name: 'Presets' });
+    seek(20);
+    await userEvent.keyboard('ab{Shift>}{ArrowRight}{/Shift}');
+    expect(player.getSnapshot().engine?.getPosition()).toBeCloseTo(20, 5);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(sectionCalls).toEqual([]);
+  });
+
   it('recarregar a página traz o mix salvo', async () => {
     const { session } = fakeBackend();
     const first = await openDesktop(`/sessions/${session.id}`);

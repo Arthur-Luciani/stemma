@@ -99,10 +99,10 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
           if (sectionsShown && sections.markEnd()) setSectionParam(SECTION_CREATE);
           break;
         case 'fine':
-          sections.step(action.delta);
+          if (sectionsShown) sections.step(action.delta);
           break;
         case 'cancel':
-          sections.cancel();
+          if (sectionsShown) sections.cancel();
           break;
         case 'nextSection':
           sections.next();

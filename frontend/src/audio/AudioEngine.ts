@@ -3,6 +3,7 @@ import { MasterClock } from './clock';
 import {
   DEFAULT_RESYNC,
   effectiveGains,
+  LOOP_LOCK_STEP,
   normalizeLoop,
   resyncAction,
   shouldWrapLoop,
@@ -284,9 +285,17 @@ export class AudioEngine {
     return { ...this.channel(stem).control };
   }
 
-  /** Loop A–B; `null` em qualquer ponto (ou um intervalo inválido) desliga. */
+  /**
+   * Loop A–B; `null` em qualquer ponto (ou um intervalo inválido) desliga. Um B gravado no cursor
+   * é arredondado a 0,1 s e pode cair logo atrás dele: conta como cruzar o B, e o loop volta ao A
+   * no próximo tick em vez de seguir até o fim da música.
+   */
   setLoop(a: number | null, b: number | null): Loop | null {
     this.loop = normalizeLoop(a, b, this._duration || Infinity);
+    const loop = this.loop;
+    if (loop && this.lastPosition >= loop.b && this.lastPosition < loop.b + LOOP_LOCK_STEP) {
+      this.lastPosition = loop.b - LOOP_LOCK_STEP;
+    }
     return this.loop;
   }
 

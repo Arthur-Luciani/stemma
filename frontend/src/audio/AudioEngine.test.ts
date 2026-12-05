@@ -131,6 +131,20 @@ describe('AudioEngine', () => {
     expect(engine.getPosition()).toBeCloseTo(30.2);
   });
 
+  it('o B gravado logo atrás do cursor (arredondado) volta ao A no próximo tick', async () => {
+    vi.useFakeTimers();
+    const { engine, advance } = await setup();
+    engine.setLoop(10, 30);
+    engine.seek(40);
+    engine.play();
+    advance(0.04);
+    vi.advanceTimersByTime(30);
+    engine.setLoop(10, 40);
+    advance(0.05);
+    vi.advanceTimersByTime(30);
+    expect(engine.getPosition()).toBeCloseTo(10);
+  });
+
   it('antes do A, toca até entrar no trecho e então fica nele', async () => {
     vi.useFakeTimers();
     const { engine, advance } = await setup();

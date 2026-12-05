@@ -344,6 +344,8 @@ export function useSectionEditor(
   );
 
   const markStart = useCallback(() => {
+    // Sem a lista (carregando ou com erro), criar apagaria os trechos da tela.
+    if (listRef.current === null) return;
     if (activeId !== null) {
       setEdge('a');
       return;
@@ -361,6 +363,7 @@ export function useSectionEditor(
   }, [activeId, creating, draft, duration, position, setEdge]);
 
   const markEnd = useCallback(() => {
+    if (listRef.current === null) return false;
     if (activeId !== null) {
       setEdge('b');
       return false;
@@ -405,7 +408,7 @@ export function useSectionEditor(
   const create = useCallback(
     (name: string) => {
       const clean = name.trim();
-      if (saving || !draft || draft.end === null || !clean) return;
+      if (saving || !draft || draft.end === null || !clean || listRef.current === null) return;
       const body = { name: clean, start_s: draft.start, end_s: draft.end };
       setSaving(true);
       // Na fila: um ajuste salvo antes não chega depois da criação.

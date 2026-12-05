@@ -286,12 +286,15 @@ export function EdgeButtons({
   const drafting = draft !== null;
   const endOff = !active && !drafting;
   const pc = variant === 'pc';
+  // Até a lista chegar, nada a marcar (como o Novo trecho).
+  const loading = editor.sections === null;
   return (
     <div className={cx(styles.edgeButtons, styles[variant], className)}>
       <button
         type="button"
         className={cx(styles.edgeButton, active || drafting ? styles.plain : styles.next)}
         aria-label={strings.sections.startLabel(name, drafting)}
+        disabled={loading}
         onClick={editor.markStart}
       >
         {!pc && <span className={cx(styles.bracket, styles.bracketStart)} aria-hidden="true" />}
@@ -310,6 +313,7 @@ export function EdgeButtons({
         )}
         aria-label={strings.sections.endLabel(name, drafting)}
         aria-disabled={endOff || undefined}
+        disabled={loading}
         onClick={() => {
           if (editor.markEnd()) onName();
         }}

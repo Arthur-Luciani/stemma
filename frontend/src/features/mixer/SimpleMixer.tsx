@@ -22,7 +22,7 @@ import { MixLanes } from './MixLane';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
 import { usePresetsNav } from './presetsNav';
-import { formatSectionRange } from './sections';
+import { formatSectionRange, useSectionsQuery } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
 import { VisorWave } from './VisorWave';
@@ -91,7 +91,9 @@ export function SimpleMixer({
   const swap = useSwapUrlParam();
   const nav = usePresetsNav();
   const all = useAllPresets();
-  const sections = editor.sections ?? [];
+  // Até o editor carregar a lista (busca nova ao abrir), o Ir para mostra a do cache.
+  const cached = useSectionsQuery(session.id, { refetchOnMount: false }).data;
+  const sections = editor.sections ?? cached ?? [];
   const { active } = editor;
   // O loop segue pelas telas da música (ADR 0027): a onda acende só nele e o cursor fica preso;
   // tocar fora dá um tranco na saída (o Ir para em loop; na Mixagem, o Desligar).

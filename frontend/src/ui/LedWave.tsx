@@ -70,7 +70,7 @@ interface LedWaveProps {
  * passa props: o canvas redesenha quando mudam o tamanho, os peaks, o loop ou o brilho; a
  * transição do brilho e do apagar fora do loop (~150 ms) é um `requestAnimationFrame` curto fora
  * do React, que para ao chegar (com menos movimento, a troca é direta, ADR 0024). A forma nunca depende do brilho. O
- * cursor não é daqui: quem usa o desenha por cima, como no `MixWaveform`.
+ * cursor não é daqui: quem usa o desenha por cima, como no `VisorWave` e nas faixas do PC.
  *
  * O canvas fica fora do fluxo (absoluto dentro do `<span>`): o tamanho vem do CSS, nunca do
  * buffer do canvas, então desenhar não muda a medida. `peaks` e `energy` são comparados por

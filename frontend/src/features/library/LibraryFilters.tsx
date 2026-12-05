@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
-import { useArtistOptions } from './hooks';
+import { useDebounced } from '../add/hooks';
+import { artistKey, useArtistOptions } from './hooks';
 import styles from './LibraryFilters.module.css';
 
 /**
@@ -72,10 +73,10 @@ export function ArtistOptions({
   onPick: (artist: string) => void;
 }) {
   const [q, setQ] = useState('');
-  const query = q.trim();
+  const query = useDebounced(q.trim(), 250);
   const artists = useArtistOptions(query, true);
   const items = artists.data ?? [];
-  const key = selected.trim().toLowerCase();
+  const key = artistKey(selected);
   return (
     <div className={styles.artists}>
       <label className={styles.search}>
@@ -106,7 +107,7 @@ export function ArtistOptions({
             key={artist.name}
             label={artist.name}
             count={artist.sessions}
-            selected={artist.name.toLowerCase() === key}
+            selected={artistKey(artist.name) === key}
             onSelect={() => {
               onPick(artist.name);
             }}

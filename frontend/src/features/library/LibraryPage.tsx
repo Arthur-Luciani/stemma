@@ -74,7 +74,8 @@ function ActionsSheet({
 }
 
 /** Gaveta de filtro aberta no celular (`?filtro=`), para o back do Android fechar. */
-type FilterSheet = 'artista' | 'estado' | 'ordem';
+const FILTER_SHEETS = ['artista', 'estado', 'ordem'] as const;
+type FilterSheet = (typeof FILTER_SHEETS)[number];
 
 /**
  * Biblioteca: busca, filtros (artista e estado, com contagem), ordenação, tabela/cards, ações. No
@@ -216,7 +217,10 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   // Gavetas dos filtros do celular (#78). Escolher fecha a gaveta (o back, se ela empilhou) e só
   // depois aplica o filtro, senão as duas navegações brigam pela URL.
   const [sheetParam, setSheet, clearSheet] = useUrlParam('filtro');
-  const sheet = isDesktop || readOnly ? null : (sheetParam as FilterSheet | null);
+  const sheet =
+    isDesktop || readOnly || !FILTER_SHEETS.includes(sheetParam as FilterSheet)
+      ? null
+      : (sheetParam as FilterSheet);
   const pendingFilter = useRef<Record<string, string | null> | null>(null);
   useEffect(() => {
     if (sheetParam !== null || pendingFilter.current === null) return;

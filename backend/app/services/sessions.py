@@ -61,8 +61,9 @@ class SessionService:
     ) -> tuple[list[SessionModel], int, dict[SessionState, int]]:
         search = [SessionModel.search_key.contains(t) for t in search_tokens(q).split()]
         # Artista pela forma normalizada, a mesma do autocomplete ("Queen Official" = "queen").
-        if artist_key := normalize_artist(artist):
-            search.append(SessionModel.artist_key == artist_key)
+        # Um nome que vira chave vazia ("VEVO") acha as sessões com chave vazia, não todas.
+        if artist and artist.strip():
+            search.append(SessionModel.artist_key == normalize_artist(artist))
         filters = [*search, SessionModel.state.in_(states)] if states else search
 
         count_rows = self.db.execute(

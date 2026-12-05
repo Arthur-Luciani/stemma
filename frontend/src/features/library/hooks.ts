@@ -86,6 +86,20 @@ export function useLibraryPage({
   });
 }
 
+/**
+ * Chave do artista para marcar o escolhido, como a do servidor (`normalize_artist`): sem acento,
+ * caixa, pontuação nem "official/vevo". O servidor agrupa "Queen Official" em "Queen".
+ */
+export function artistKey(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\b(official|vevo)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
 /** Artistas da gaveta/popover Artista ▾ (#78), com a contagem; `q` busca no servidor. */
 export function useArtistOptions(q: string, enabled: boolean) {
   return useQuery({

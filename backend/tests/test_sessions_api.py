@@ -253,6 +253,15 @@ def test_artista_combina_com_busca_e_estado(client: TestClient, db: Session) -> 
     assert body["counts"]["draft"] == 0
 
 
+def test_artista_com_chave_vazia_nao_lista_tudo(client: TestClient) -> None:
+    vevo = create_session(client, artist="VEVO", title="A")
+    create_session(client, artist="Oasis", title="B")
+
+    body = client.get("/api/sessions", params={"artist": "VEVO"}).json()
+
+    assert [s["id"] for s in body["items"]] == [vevo["id"]]
+
+
 def test_artista_vazio_nao_filtra(client: TestClient) -> None:
     create_session(client, artist="Queen", title="A")
     create_session(client, artist="Oasis", title="B")

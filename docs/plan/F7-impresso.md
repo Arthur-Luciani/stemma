@@ -45,7 +45,7 @@ Cada item é uma sessão própria, com o prompt "Sessão a partir de uma issue" 
 9. **Fechamento**: ensaio no celular e no PC, checagem do design README, cores da bandeja (`installer/tray`) e do QR do instalador (`installer/qr.py`) no Impresso (pendência da #69), Handoff e merge do PR de release. Depois de instalar a release no PC, rodar uma vez `uv run python -m app.cli covers` para dar a capa em LED às músicas antigas (#80; ver `docs/operacao.md`).
 
 ## Fora do escopo (releases seguintes)
-- ~~#77 Repertórios~~ — feita depois da F7, PR #PRNUM (mergeado; [ADR 0029](../decisions/0029-repertorios.md))
+- ~~#77 Repertórios~~ — feita depois da F7, PR #164 (mergeado; [ADR 0029](../decisions/0029-repertorios.md))
 - ~~#78 Filtros compactos com paginação no servidor. Nesta fase a Biblioteca ganha o visual novo com os filtros que já existem.~~ — feita depois da F7, PR #163 (mergeado)
 - ~~#79 Prévia de 30 s e etiqueta do tipo de vídeo~~ — feita depois da F7, PR #126 (mergeado; [ADR 0026](../decisions/0026-previa-de-30s.md))
 - #81 Capa do álbum, capa gerada e "Trocar capa"

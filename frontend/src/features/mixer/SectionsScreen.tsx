@@ -13,7 +13,6 @@ import { SectionDialog, SectionEdges, SectionList, SectionMap, SectionRuler } fr
 import { formatSectionRange, formatSectionTime } from './sections';
 import styles from './SectionsScreen.module.css';
 import { Transport } from './Transport';
-import { useSectionEditor } from './useSectionEditor';
 import { SECTION_EDIT_PARAM, type MixerViewProps } from './views';
 
 /**
@@ -31,8 +30,9 @@ export function SectionsScreen({
   peaks,
   mixer,
   duration,
+  sections: editor,
   onBack,
-}: Pick<MixerViewProps, 'session' | 'engine' | 'peaks' | 'mixer' | 'duration'> & {
+}: Pick<MixerViewProps, 'session' | 'engine' | 'peaks' | 'mixer' | 'duration' | 'sections'> & {
   onBack: () => void;
 }) {
   const landscape = useIsLandscape();
@@ -42,7 +42,6 @@ export function SectionsScreen({
   usePlayhead(engine, root, time, formatSectionTime, scrubbing);
   const playback = usePlaybackState(engine);
   const playing = playback === 'playing' || playback === 'buffering';
-  const editor = useSectionEditor(session.id, engine, duration);
   const { sections, active } = editor;
   const marks = useMemo(() => (sections ?? []).map((s) => s.start_s), [sections]);
   // O diálogo de editar o trecho fica na URL: o back do Android o fecha (#109).

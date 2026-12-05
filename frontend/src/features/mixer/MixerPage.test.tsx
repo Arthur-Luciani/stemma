@@ -502,7 +502,7 @@ describe('Mixer', () => {
       expect(screen.queryByRole('button', { name: 'Marcar A no cursor' })).not.toBeInTheDocument();
     });
 
-    it('tocar num trecho liga o loop; Marcar aqui e ±0,1 ajustam e salvam; sair desliga', async () => {
+    it('tocar num trecho liga o loop; Marcar aqui e ±0,1 ajustam e salvam; o loop segue ao voltar', async () => {
       const intro = makeSection({ name: 'Intro', start_s: 0, end_s: 41 });
       const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });
       const { session, sectionCalls } = fakeBackend({}, [intro, tema]);
@@ -559,7 +559,7 @@ describe('Mixer', () => {
       await userEvent.click(screen.getByRole('button', { name: /^Tema, 0:50–2:09\./ }));
       expect(engine()?.getLoop()).toEqual({ a: 50, b: 129.9 });
 
-      // Tocar no ativo desliga o loop; ligar de novo e sair (back) também desliga.
+      // Tocar no ativo desliga o loop; ligado de novo, ele continua ao voltar ao mixer (ADR 0027).
       await userEvent.click(
         screen.getByRole('button', { name: /^Tema, 0:50–2:09, tocando em loop/ }),
       );
@@ -570,7 +570,7 @@ describe('Mixer', () => {
       await waitFor(() => {
         expect(router.state.location.search).toBe('');
       });
-      expect(engine()?.getLoop()).toBeNull();
+      expect(engine()?.getLoop()).toEqual({ a: 0, b: 41 });
       expect(
         await screen.findByRole('button', { name: 'Ir para Tema, em 0:50' }),
       ).toBeInTheDocument();

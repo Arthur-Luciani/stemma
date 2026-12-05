@@ -164,7 +164,7 @@ describe('Celular deitado', () => {
     expect(router.state.location.search).toBe('');
   });
 
-  it('Trechos: girar no meio do loop mantém o trecho ativo; sair desliga', async () => {
+  it('Trechos: girar no meio do loop mantém o trecho ativo; o loop segue ao voltar', async () => {
     const session = fakeBackend(SECTIONS());
     const { router } = await open(`/sessions/${session.id}?view=trechos`, () =>
       screen.findByRole('heading', { name: 'Trechos' }),
@@ -194,7 +194,7 @@ describe('Celular deitado', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Voltar para o mixer' }));
     expect(router.state.location.search).toBe('');
-    expect(engine.getLoop()).toBeNull();
+    expect(engine.getLoop()).toEqual({ a: 41, b: 130 });
   });
 
   it('Mixagem: faders verticais, pan em painel, M e S, e Salvar como preset', async () => {

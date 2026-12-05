@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
@@ -30,14 +30,7 @@ import { SectionsPanel } from './SectionsPanel';
 import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
 import { Transport } from './Transport';
-import { useSectionEditor } from './useSectionEditor';
-import {
-  PANEL_PARAM,
-  PRESETS_PANEL,
-  stemLabel,
-  type MixerViewProps,
-  type SectionKeys,
-} from './views';
+import { PANEL_PARAM, PRESETS_PANEL, stemLabel, type MixerViewProps } from './views';
 import { stemPeaksMap, waveBrightness } from './waveBrightness';
 
 /**
@@ -59,8 +52,8 @@ export function DesktopMixer({
   onEdit,
   onSavePreset,
   onManagePresets,
-  sectionKeysRef,
-}: MixerViewProps & { sectionKeysRef: { current: SectionKeys | null } }) {
+  sections: editor,
+}: MixerViewProps) {
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   usePlayhead(engine, root, time, formatSectionTime);
@@ -76,7 +69,6 @@ export function DesktopMixer({
   };
 
   const [panel] = useUrlParam(PANEL_PARAM);
-  const editor = useSectionEditor(session.id, engine, duration);
   const { active } = editor;
   const timeline = useRef<HTMLDivElement>(null);
   const { handlers } = useTimelineGesture({
@@ -92,14 +84,6 @@ export function DesktopMixer({
       else el.style.setProperty('--progress', String(seconds / duration));
     },
   });
-
-  const { mark, next, toggleLoop } = editor;
-  useEffect(() => {
-    sectionKeysRef.current = { mark, next, toggleLoop };
-    return () => {
-      sectionKeysRef.current = null;
-    };
-  }, [sectionKeysRef, mark, next, toggleLoop]);
 
   // Mesma referência entre renders: o canvas só refaz a forma quando os peaks chegam.
   const { vocals, drums, bass, other } = peaks;

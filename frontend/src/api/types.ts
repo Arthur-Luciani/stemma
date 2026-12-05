@@ -38,6 +38,10 @@ export type CoverOption = Schemas['CoverOptionOut'];
 export type CoverOptions = Schemas['CoverOptionsOut'];
 export type CoverChoice = Schemas['CoverChoice'];
 export type CoverSource = Schemas['CoverSource'];
+export type Setlist = Schemas['SetlistOut'];
+export type SetlistList = Schemas['SetlistListOut'];
+export type SetlistDetail = Schemas['SetlistDetailOut'];
+export type SetlistSave = Schemas['SetlistSave'];
 
 /** `GET /peaks/{stem}.json` (o OpenAPI não tipa: é um arquivo servido como está). */
 export interface StemPeaks {
@@ -52,10 +56,16 @@ export interface SessionList {
   items: Session[];
   total: number;
   counts: SessionCounts;
+  /** Num repertório (`setlist`): o nº de cada sessão na ordem do show, por id (#77). */
+  show_order?: Record<string, number> | null;
 }
 
 export interface SessionListParams {
   q?: string;
+  /** Artista pela forma normalizada (#78). */
+  artist?: string;
+  /** Só as sessões deste repertório (#77). */
+  setlist?: string;
   state?: SessionState[];
   sort?: SessionSort;
   limit?: number;

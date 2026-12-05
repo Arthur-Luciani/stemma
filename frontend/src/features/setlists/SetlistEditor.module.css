@@ -1,0 +1,328 @@
+/*
+ * Editor de repertório (#77, painel Impresso): tela cheia no celular; no PC, painel de 560px que
+ * entra pela direita sobre a Biblioteca, com borda esquerda de 3px.
+ */
+.layer {
+  align-items: stretch;
+}
+
+.layerDesktop {
+  justify-content: flex-end;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 0;
+}
+
+.full {
+  width: 100%;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+}
+
+.side {
+  width: 560px;
+  max-width: 100%;
+  height: 100dvh;
+  border-left: var(--stroke) solid var(--ink);
+  animation: slide-in var(--dur-sheet-in) var(--ease-out);
+}
+
+[data-state='closing'] .side {
+  animation: slide-out var(--dur-sheet-out) var(--ease-in) both;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: 0 var(--space-4);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.side .head {
+  justify-content: space-between;
+  padding: 0 var(--space-4) 0 var(--space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: var(--text-display-tracking);
+}
+
+.close {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.side .body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.nameField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nameLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.nameCount {
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nameInput {
+  height: 48px;
+  padding: 0 12px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 800;
+  outline: none;
+}
+
+.nameInput:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 0;
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+
+.listLabel {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.total {
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--muted);
+  border-top: var(--stroke) solid var(--ink);
+}
+
+/* Ordem do show: linhas de 56px (o arrasto conta com essa altura). */
+.order {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  box-sizing: border-box;
+  border-bottom: var(--divider) solid var(--ink);
+}
+
+.dragging {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 var(--stroke) var(--offset);
+}
+
+.n {
+  flex: none;
+  width: 24px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.song {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.songTitle,
+.songArtist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.songTitle {
+  font-size: 15px;
+  font-weight: 800;
+  font-style: italic;
+}
+
+.songArtist {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.iconButton {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconButton:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.grip {
+  touch-action: none;
+  cursor: grab;
+}
+
+.close:focus-visible,
+.iconButton:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -2px;
+}
+
+.iconButton:active:not(:disabled) {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}
+
+.pickerInline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.pickerTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.side .foot {
+  padding: var(--space-3) var(--space-5);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.delete {
+  color: var(--bad-text);
+}
+
+.confirm {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.confirmText {
+  flex: 1 1 200px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Celular: o "Adicionar músicas" sobe por cima do editor (fica na URL, o back fecha). */
+.pickerSheet {
+  position: absolute;
+  inset: 60px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 10px var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: var(--stroke) solid var(--ink);
+  /* O cabeçalho do editor fica atrás, escurecido como atrás das outras gavetas. */
+  box-shadow: 0 -60px 0 var(--scrim);
+  animation: rise var(--dur-sheet-in) var(--ease-out);
+}
+
+.handle {
+  flex: none;
+  width: 44px;
+  height: 5px;
+  align-self: center;
+  background: var(--ink);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}

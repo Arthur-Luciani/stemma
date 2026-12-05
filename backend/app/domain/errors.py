@@ -30,5 +30,9 @@ def session_not_found() -> NotFoundError:
     return NotFoundError("session_not_found", "Sessão não encontrada.")
 
 
+def setlist_not_found() -> NotFoundError:
+    return NotFoundError("setlist_not_found", "Repertório não encontrado.")
+
+
 def job_not_found() -> NotFoundError:
     return NotFoundError("job_not_found", "Job não encontrado.")

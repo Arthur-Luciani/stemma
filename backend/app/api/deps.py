@@ -24,6 +24,7 @@ from app.services.previews import PreviewService
 from app.services.search import SearchService
 from app.services.sections import SectionService
 from app.services.sessions import SessionService
+from app.services.setlists import SetlistService
 from app.services.system_update import SystemUpdateService
 from app.services.ytdlp_update import YtDlpUpdateService
 from app.storage import Storage
@@ -83,6 +84,10 @@ def get_section_service(
 
 def get_preset_service(db: DbSession) -> PresetService:
     return PresetService(db)
+
+
+def get_setlist_service(db: DbSession) -> SetlistService:
+    return SetlistService(db)
 
 
 def get_job_service(
@@ -179,6 +184,7 @@ SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 MixServiceDep = Annotated[MixService, Depends(get_mix_service)]
 PresetServiceDep = Annotated[PresetService, Depends(get_preset_service)]
+SetlistServiceDep = Annotated[SetlistService, Depends(get_setlist_service)]
 SectionServiceDep = Annotated[SectionService, Depends(get_section_service)]
 JobServiceDep = Annotated[JobService, Depends(get_job_service)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]

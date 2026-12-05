@@ -34,4 +34,8 @@ export const queryKeys = {
   artists: (q: string) => ['artists', q] as const,
   /** Artista ▾ da Biblioteca (#78): mais opções que o autocomplete do Adicionar. */
   artistOptions: (q: string) => ['artists', 'options', q] as const,
+  /** Repertórios (#77): a lista (com busca e com `contains` de uma música) e o detalhe. */
+  setlists: ['setlists'] as const,
+  setlistList: (q: string, sessionId?: string) => ['setlists', 'list', q, sessionId] as const,
+  setlist: (id: string) => ['setlists', 'detail', id] as const,
 };

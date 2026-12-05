@@ -36,6 +36,7 @@ function libraryReturns(spy?: (url: URL) => void) {
       const items = states.length ? all.filter((s) => states.includes(s.state)) : all;
       return HttpResponse.json({ ...sessionList(items), counts: sessionList(all).counts });
     }),
+    http.get('*/api/setlists', () => HttpResponse.json({ items: [], library_total: all.length })),
     http.get('*/api/jobs', () =>
       HttpResponse.json({
         items: [
@@ -359,6 +360,7 @@ describe('Biblioteca', () => {
           .getAllByRole('button')
           .map((b) => b.textContent),
       ).toEqual([
+        expect.stringContaining('Repertório'),
         expect.stringContaining('Artista'),
         expect.stringContaining('Estado'),
         expect.stringContaining('Mais recentes'),

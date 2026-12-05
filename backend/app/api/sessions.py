@@ -23,16 +23,20 @@ def list_sessions(
     service: SessionServiceDep,
     q: Annotated[str | None, Query(max_length=200)] = None,
     artist: Annotated[str | None, Query(max_length=200)] = None,
+    setlist: uuid.UUID | None = None,
     state: Annotated[list[SessionState] | None, Query()] = None,
     sort: SessionSort = SessionSort.NEWEST,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> SessionListOut:
-    items, total, counts = service.list(
-        q=q, artist=artist, states=state, sort=sort, limit=limit, offset=offset
+    items, total, counts, show_order = service.list(
+        q=q, artist=artist, setlist=setlist, states=state, sort=sort, limit=limit, offset=offset
     )
     return SessionListOut(
-        items=[SessionOut.model_validate(s) for s in items], total=total, counts=counts
+        items=[SessionOut.model_validate(s) for s in items],
+        total=total,
+        counts=counts,
+        show_order=show_order,
     )
 
 

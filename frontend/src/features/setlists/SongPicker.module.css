@@ -1,0 +1,112 @@
+/* "Adicionar músicas" (#77, painel): busca, Todas | Já no repertório e caixas de marcar. */
+.picker {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tabs {
+  display: flex;
+}
+
+.tab {
+  height: 40px;
+  padding: 0 12px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tab + .tab {
+  margin-left: calc(-1 * var(--stroke));
+}
+
+.tabOn {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Celular: a lista rola dentro da folha; no PC, dentro do painel. */
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border-top: var(--divider) solid var(--ink);
+}
+
+.desktop .list {
+  flex: none;
+  overflow: visible;
+}
+
+.song {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px;
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.song[aria-pressed='true'] {
+  background: var(--paper);
+}
+
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.title,
+.artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.artist {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.more {
+  align-self: center;
+  margin: var(--space-2) 0;
+}
+
+.tab:focus-visible,
+.song:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -2px;
+}
+
+.song:active,
+.tab:active {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}

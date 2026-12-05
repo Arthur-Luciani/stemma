@@ -23,6 +23,10 @@ import type {
   SessionListParams,
   SessionPatch,
   SessionSourceReplace,
+  Setlist,
+  SetlistDetail,
+  SetlistList,
+  SetlistSave,
   Stem,
   StemPeaks,
   DiskUsage,
@@ -348,4 +352,52 @@ export function getYtDlp(signal?: AbortSignal): Promise<YtDlpStatus> {
 /** Dispara a atualização do yt-dlp (responde na hora; o servidor sai do ar por ~30 s). */
 export function startYtDlpUpdate(): Promise<UpdateRun> {
   return call(() => apiClient.POST('/api/system/ytdlp'));
+}
+
+// --- Repertórios (#77, ADR 0029) ------------------------------------------------------------
+
+/** Repertórios com a contagem; com `sessionId`, `contains` diz em quais a música está. */
+export function listSetlists(
+  params: { q?: string; sessionId?: string } = {},
+  signal?: AbortSignal,
+): Promise<SetlistList> {
+  const query = { q: params.q || undefined, session_id: params.sessionId };
+  return call(() => apiClient.GET('/api/setlists', { params: { query }, signal }));
+}
+
+export function getSetlist(id: string, signal?: AbortSignal): Promise<SetlistDetail> {
+  return call(() =>
+    apiClient.GET('/api/setlists/{setlist_id}', { params: { path: { setlist_id: id } }, signal }),
+  );
+}
+
+export function createSetlist(body: SetlistSave): Promise<Setlist> {
+  return call(() => apiClient.POST('/api/setlists', { body }));
+}
+
+/** Salva nome e músicas de uma vez, na ordem do show. */
+export function saveSetlist(id: string, body: SetlistSave): Promise<Setlist> {
+  return call(() =>
+    apiClient.PUT('/api/setlists/{setlist_id}', { params: { path: { setlist_id: id } }, body }),
+  );
+}
+
+export async function deleteSetlist(id: string): Promise<void> {
+  await call(() =>
+    apiClient.DELETE('/api/setlists/{setlist_id}', { params: { path: { setlist_id: id } } }),
+  );
+}
+
+/** Põe (`inSetlist`) ou tira a música do repertório. */
+export function setSessionInSetlist(
+  setlistId: string,
+  sessionId: string,
+  inSetlist: boolean,
+): Promise<Setlist> {
+  const params = { params: { path: { setlist_id: setlistId, session_id: sessionId } } };
+  return call(() =>
+    inSetlist
+      ? apiClient.PUT('/api/setlists/{setlist_id}/sessions/{session_id}', params)
+      : apiClient.DELETE('/api/setlists/{setlist_id}/sessions/{session_id}', params),
+  );
 }

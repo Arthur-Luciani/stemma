@@ -70,6 +70,8 @@ export function createLiveEventHandler(
         queryClient.setQueryData<Job[]>(queryKeys.jobs, (jobs) =>
           jobs?.filter((job) => job.session_id !== event.data.id),
         );
+        // A música sai dos repertórios em cascata: contagens e a ordem do show mudam.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.setlists });
         invalidateLists();
         break;
       case 'job.updated':

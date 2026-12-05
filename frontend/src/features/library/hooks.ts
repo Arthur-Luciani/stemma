@@ -42,8 +42,20 @@ export function parseFilter(value: string | null): LibraryFilter {
   return (FILTERS as readonly string[]).includes(value ?? '') ? (value as LibraryFilter) : 'all';
 }
 
-export function parseSort(value: string | null): SessionSort {
-  return (SORTS as readonly string[]).includes(value ?? '') ? (value as SessionSort) : 'newest';
+/** Ordenações oferecidas: num repertório (#77), a "Ordem do show" vem primeiro e é a padrão. */
+export function sortOptions(inSetlist: boolean): readonly SessionSort[] {
+  return inSetlist ? ['show', ...SORTS] : SORTS;
+}
+
+/** A ordenação padrão (a que não vai para a URL). */
+export function defaultSort(inSetlist: boolean): SessionSort {
+  return inSetlist ? 'show' : 'newest';
+}
+
+export function parseSort(value: string | null, inSetlist = false): SessionSort {
+  return (sortOptions(inSetlist) as readonly string[]).includes(value ?? '')
+    ? (value as SessionSort)
+    : defaultSort(inSetlist);
 }
 
 /** Página da URL (`?p=`, a partir de 1); qualquer outra coisa é a 1ª. */
@@ -56,6 +68,7 @@ export function parsePage(value: string | null): number {
 export function useLibraryPage({
   q,
   artist,
+  setlist,
   filter,
   sort,
   page,
@@ -64,6 +77,7 @@ export function useLibraryPage({
 }: {
   q: string;
   artist: string;
+  setlist: string;
   filter: LibraryFilter;
   sort: SessionSort;
   page: number;
@@ -73,6 +87,7 @@ export function useLibraryPage({
   const params = {
     q: q || undefined,
     artist: artist || undefined,
+    setlist: setlist || undefined,
     state: filterStates[filter],
     sort,
   };

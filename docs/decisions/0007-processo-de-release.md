@@ -34,3 +34,5 @@ A GPU nunca é exercitada no CI → smoke manual pós-update (processar faixa cu
 
 ## Atualização (F7, 2026-11-29)
 Release segurada para mudanças que só fazem sentido inteiras: na F7 (UI Impresso), os PRs entram na `main` normalmente, mas o PR de release do release-please fica aberto até a fase terminar. Isso evita que a atualização pelo app ([ADR 0015](0015-atualizar-pelo-app.md)) entregue um visual misto. A alternativa, uma branch de integração, foi descartada por causa da branch longa e dos conflitos. Custo aceito: um bug urgente no meio da fase não sai sozinho; decide-se com o usuário, caso a caso.
+
+A regra valeu até a **v1.11.0** (2026-12-01), que lançou a UI inteira. Depois dela, as releases voltaram ao ritmo normal (uma por mudança). Segurar o release de novo só numa fase futura que repita o caso, decidido no plano da fase.

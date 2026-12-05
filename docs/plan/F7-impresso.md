@@ -88,7 +88,7 @@ A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as te
 - O ensaio da v1.11.0 (PC e celular) virou a ideia #124. Dela saíram:
   - as correções e melhorias #129, #131, #134 e #135;
   - a capa do álbum e a prévia de 30 s, que estavam fora do escopo da F7 (#81 e #79), nas releases 1.12 e 1.13;
-  - a decisão da ADR 0027 (loop e trechos), com as issues #137 (feita), #138 e #139.
+  - a decisão da ADR 0027 (loop e trechos), com as issues #137, #138 e #139, todas feitas (a #138 e a #139 juntas no PR #158, release 1.17).
 - O celular deitado ficou ruim no uso e ganhou um redesenho próprio: #136.
 - **A regra de segurar o release terminou com a v1.11.0.** Da 1.12 à 1.16, cada mudança saiu na sua própria release, como antes da F7 (nota na ADR 0007).
 

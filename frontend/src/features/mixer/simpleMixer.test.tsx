@@ -144,6 +144,7 @@ describe('Ir para', () => {
         loopId={null}
         onPick={(id) => {
           engine.seek(sections.find((x) => x.id === id)?.start_s ?? 0);
+          return 'go';
         }}
       />,
     );
@@ -162,26 +163,53 @@ describe('Ir para', () => {
         loopId={null}
         onPick={(id) => {
           engine.seek(sections.find((x) => x.id === id)?.start_s ?? 0);
+          return 'go';
         }}
       />,
     );
-    const tema = screen.getByRole('button', { name: 'Ir para Tema, em 0:41' });
-    await waitFor(() => {
-      expect(tema).toHaveAttribute('aria-current', 'true');
-    });
+    // Com o cursor dentro, o próximo toque liga o loop (#160): o rótulo diz isso.
+    const tema = await screen.findByRole('button', { name: 'Ouvir Tema em loop, em 0:41' });
+    expect(tema).toHaveAttribute('aria-current', 'true');
     expect(tema).toHaveTextContent('0:41 · agora');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ir para Solo de bateria, em 7:12' }));
-    await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Ir para Solo de bateria, em 7:12' }),
-      ).toHaveAttribute('aria-current', 'true');
-    });
-    expect(tema).not.toHaveAttribute('aria-current');
+    expect(
+      await screen.findByRole('button', { name: 'Ouvir Solo de bateria em loop, em 7:12' }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Ir para Tema, em 0:41' })).not.toHaveAttribute(
+      'aria-current',
+    );
+  });
+
+  it('trechos sobrepostos: todos os que contêm o cursor ficam destacados (#160)', async () => {
+    const overlapping = [
+      makeSection({ name: 'Verso', start_s: 0, end_s: 60 }),
+      makeSection({ name: 'Ponte', start_s: 30, end_s: 90 }),
+      makeSection({ name: 'Refrão', start_s: 90, end_s: 120 }),
+    ];
+    const engine = fakeEngine(40);
+    inRouter(
+      <JumpGrid
+        sections={overlapping}
+        engine={engine as unknown as AudioEngine}
+        loopId={null}
+        onPick={() => null}
+      />,
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Ouvir Verso em loop, em 0:00' }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Ouvir Ponte em loop, em 0:30' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Ir para Refrão, em 1:30' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('sem trechos, mostra onde eles vão aparecer', () => {
-    inRouter(<JumpGrid sections={[]} engine={null} loopId={null} onPick={vi.fn()} />);
+    inRouter(<JumpGrid sections={[]} engine={null} loopId={null} onPick={() => null} />);
     expect(screen.getByText('Os trechos que você marcar aparecem aqui')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -189,7 +217,10 @@ describe('Ir para', () => {
   it('com mais de 4, mostra os 3 primeiros e "Todos · N" com a lista inteira', async () => {
     const more = [...sections, makeSection({ name: 'Final', start_s: 500, end_s: 560 })];
     const engine = fakeEngine(510);
-    const onPick = vi.fn();
+    // Como o editor: fora do trecho vai para o começo; dentro, liga o loop.
+    const onPick = vi.fn((id: string) =>
+      id === more[4]?.id ? ('loop' as const) : ('go' as const),
+    );
     inRouter(
       <JumpGrid
         sections={more}
@@ -199,30 +230,33 @@ describe('Ir para', () => {
       />,
     );
 
-    expect(screen.getAllByRole('button', { name: /^Ir para / })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /^(Ir para|Ouvir) / })).toHaveLength(3);
     expect(screen.queryByRole('button', { name: 'Ir para Solo de bateria, em 7:12' })).toBeNull();
     const all = screen.getByRole('button', { name: 'Todos os 5 trechos' });
     expect(all).toHaveTextContent('Todos · 5');
 
     await userEvent.click(all);
     const sheet = await screen.findByRole('dialog', { name: 'Ir para' });
-    const keys = within(sheet).getAllByRole('button', { name: /^Ir para / });
+    const keys = within(sheet).getAllByRole('button', { name: /^(Ir para|Ouvir) / });
     expect(keys).toHaveLength(5);
+    // Ir para o começo deixa a lista aberta, para o 2º toque ligar o loop ali mesmo (#160).
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ir para Intro, em 0:00' }));
+    expect(onPick).toHaveBeenCalledWith(more[0]?.id);
+    expect(screen.getByRole('dialog', { name: 'Ir para' })).toBeInTheDocument();
     // A numeração é a da ordem do tempo, igual à da grade; o atual fica marcado.
-    await waitFor(() => {
-      expect(within(sheet).getByRole('button', { name: 'Ir para Final, em 8:20' })).toHaveAttribute(
-        'aria-current',
-        'true',
-      );
+    const final = await within(sheet).findByRole('button', {
+      name: 'Ouvir Final em loop, em 8:20',
     });
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Ir para Final, em 8:20' }));
+    expect(final).toHaveAttribute('aria-current', 'true');
+    // Ligar o loop fecha a lista.
+    await userEvent.click(final);
     expect(onPick).toHaveBeenCalledWith(more[4]?.id);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 
-  it('com loop, a tecla em loop fica em tinta e desliga; as outras levam o loop (ADR 0027)', async () => {
+  it('com loop, a tecla em loop fica em tinta e desliga; as outras só vão para o começo (#160)', async () => {
     const engine = fakeEngine(50);
     const onPick = vi.fn();
     const { rerender } = inRouter(
@@ -237,7 +271,7 @@ describe('Ir para', () => {
     expect(looping).toHaveAttribute('aria-pressed', 'true');
     expect(looping).toHaveTextContent('0:41–2:10 · loop');
     expect(looping).not.toHaveAttribute('aria-current');
-    const other = screen.getByRole('button', { name: 'Levar o loop para Intro, em 0:00' });
+    const other = screen.getByRole('button', { name: 'Ir para Intro, em 0:00' });
     expect(other).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(other);
     expect(onPick).toHaveBeenCalledWith(sections[0]?.id);

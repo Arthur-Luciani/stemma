@@ -15,9 +15,10 @@ import styles from './SectionsPanel.module.css';
 import type { SectionEditor } from './useSectionEditor';
 
 /**
- * Coluna Trechos do mixer do PC (R20-PC, #138): a lista liga o loop; Novo trecho / Cancelar
- * (Esc); o trecho com as pontas; −0,1/+0,1 (⇧← ⇧→) e Começo aqui / Fim aqui (A e B), com ou sem
- * trecho em loop. O editor (e o loop) é do `MixerScreen`, que também liga as teclas.
+ * Coluna Trechos do mixer do PC (R20-PC, #138): a lista segue o ciclo de três toques (#160);
+ * Novo trecho / Cancelar (Esc); o trecho com as pontas; −0,1/+0,1 (⇧← ⇧→) e Começo aqui / Fim
+ * aqui (A e B), com ou sem trecho em loop. O editor (e o loop) é do `MixerScreen`, que também
+ * liga as teclas.
  */
 export function SectionsPanel({
   editor,

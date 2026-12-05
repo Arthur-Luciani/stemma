@@ -2,6 +2,7 @@
 
 - **Status:** aceita (2026-11-30)
 - Issue [#73](https://github.com/Arthur-Luciani/stemma/issues/73), item 4 da [F7](../plan/F7-impresso.md), depois da #74. Desenho: painel Impresso, "Trechos" e "Mixer A" (Telas) e a coluna Trechos do mixer (PC); porquês em [`exploracao-identidade.md`](../design/exploracao-identidade.md), seção "Sessão 2".
+- **Mudada em parte pela [0028](0028-ciclo-de-tres-toques.md)** (2026-12-05, #160): tocar num trecho, no "Ir para" e nos Trechos, segue o ciclo de três toques (vai ao começo, liga o loop, desliga).
 - **Mudada em parte pela [0027](0027-loop-acompanha-o-player.md)** (2026-12-02; implementada na #138 e na #139): o loop continua ao sair da tela de Trechos e só termina ao sair da música; o "Ir para" leva o loop; o trecho nasce no cursor (Começo aqui / Fim aqui), com nome e sem loop. As regras dos trechos e "arrastar na onda move só o cursor" seguem valendo.
 - Muda a seção "Loop A–B" da [0013](0013-estado-do-mixer.md). Segue a [0003](0003-banco-como-verdade-e-fila.md) (banco como verdade), a [0012](0012-audio-engine-sincronia.md) (o loop roda no `AudioEngine`) e a [0017](0017-player-global.md) (o áudio segue fora do mixer).
 
@@ -34,6 +35,7 @@ O painel desenha **trechos com nome**. Na tela de Trechos, tocar num trecho liga
 - Um app antigo, ainda aberto quando o servidor atualiza, manda `loop_a_s`/`loop_b_s` no `PUT /mix` até recarregar. O `MixStateIn` **descarta esses dois campos** em vez de responder 422, para o mix não deixar de ser salvo nesse meio-tempo. Os outros campos desconhecidos continuam proibidos.
 
 ### "Ir para" do mixer simples
+- *Mudado na [ADR 0028](0028-ciclo-de-tres-toques.md) (#160): tocar num trecho vai ao começo; tocar de novo, com o cursor dentro, liga o loop; no que está em loop, desliga. O "Ir para" deixa de ser só pulo.*
 - *Mudado na [ADR 0027](0027-loop-acompanha-o-player.md): com o loop ligado, tocar num trecho leva o loop para ele (no que está em loop, desliga); sem loop, continua sem loop. O em loop fica em tinta.* Grade 2×2 com os trechos. **Com mais de 4**, os 3 primeiros e uma tecla **"Todos · N"**, que abre a lista inteira num sheet (`?ir=todos`). É o mesmo padrão do "Todos · N" dos presets.
 - A onda do mixer simples mostra uma divisão no começo de cada trecho.
 

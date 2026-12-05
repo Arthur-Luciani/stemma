@@ -510,7 +510,7 @@ export const strings = {
       jumpEmpty: 'Os trechos que você marcar aparecem aqui',
       now: 'agora',
       jumpLabel: (name: string, time: string) => `Ir para ${name}, em ${time}`,
-      jumpLoopTo: (name: string, time: string) => `Levar o loop para ${name}, em ${time}`,
+      jumpLoopOn: (name: string, time: string) => `Ouvir ${name} em loop, em ${time}`,
       jumpLoopOff: (name: string, time: string) => `Desligar o loop de ${name}, em ${time}`,
       jumpCount: (n: number) => (n === 1 ? '1 trecho' : `${String(n)} trechos`),
       more: 'Mais ações',
@@ -547,10 +547,12 @@ export const strings = {
     list: 'Trechos da música',
     count: (n: number) => (n === 1 ? '1 trecho' : `${String(n)} trechos`),
     empty: 'Nenhum trecho ainda. Toque em Novo trecho e grave o começo e o fim no cursor.',
-    rowLabel: (name: string, range: string, on: boolean) =>
-      on
+    rowLabel: (name: string, range: string, state: 'on' | 'here' | 'away') =>
+      state === 'on'
         ? `${name}, ${range}, em loop. Toque para desligar o loop.`
-        : `${name}, ${range}. Toque para ouvir em loop.`,
+        : state === 'here'
+          ? `${name}, ${range}, o cursor está nele. Toque para ouvir em loop.`
+          : `${name}, ${range}. Toque para ir para o começo.`,
     rowLoop: 'loop',
     rowHere: 'agora',
     wave: 'Forma de onda da música: arraste para mover o cursor (o trecho selecionado não muda)',
@@ -570,7 +572,7 @@ export const strings = {
     guideActive:
       'Leve o cursor com −0,1 e +0,1 (pausam a música; segure para ir mais rápido) e grave a ponta com Começo aqui ou Fim aqui.',
     guideIdle:
-      'Toque num trecho para ouvi-lo em loop e acertar as pontas, ou crie um com Começo aqui e Fim aqui.',
+      'Toque num trecho para ir até ele e de novo para ouvi-lo em loop e acertar as pontas, ou crie um com Começo aqui e Fim aqui.',
     startHere: 'Começo aqui',
     endHere: 'Fim aqui',
     startLabel: (name: string | null, drafting: boolean) =>
@@ -592,6 +594,7 @@ export const strings = {
     minusLabel: 'Recuar o cursor 0,1 segundo (pausa a música; segure para ir mais rápido)',
     plusLabel: 'Avançar o cursor 0,1 segundo (pausa a música; segure para ir mais rápido)',
     hintPlaying: (name: string) => `Tocando "${name}" em loop.`,
+    hintAt: (name: string) => `No começo de "${name}". Toque de novo para ouvir em loop.`,
     hintDiscarded: 'Rascunho descartado.',
     hintNothingSaved: 'Nada foi salvo.',
     hintLoopPaused: 'Loop desligado enquanto você cria o trecho.',
@@ -606,7 +609,8 @@ export const strings = {
     hintEndPushed: (length: string) =>
       `O fim ficou antes do começo: o trecho foi junto, com ${length}. Agora grave o começo.`,
     hintNotSaved: 'Ainda não foi salvo: grave o fim de novo para dar o nome.',
-    hintCreated: (name: string) => `"${name}" criado. Toque nele para ouvir em loop.`,
+    hintCreated: (name: string) =>
+      `"${name}" criado. Toque nele para ir até lá e de novo para o loop.`,
     hintRenamed: (name: string) => `Agora é "${name}".`,
     hintRemoved: (name: string) => `"${name}" excluído.`,
     edit: (name: string) => `Renomear ou excluir ${name}`,
@@ -631,7 +635,6 @@ export const strings = {
     jumpAll: (n: number) => `Todos · ${String(n)}`,
     jumpAllLabel: (n: number) => `Todos os ${String(n)} trechos`,
     jumpAllTitle: 'Ir para',
-    jumpCarries: 'o loop vai junto',
   },
   exports: {
     open: 'Exportar',

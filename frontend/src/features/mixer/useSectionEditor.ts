@@ -17,8 +17,10 @@ import {
   nextSectionIndex,
   nextSectionNumber,
   sortSections,
+  tapAction,
   useSectionsQuery,
   type Edge,
+  type TapAction,
 } from './sections';
 
 /** Ajustes de A e B (Começo aqui / Fim aqui em sequência) viram um PATCH só. */
@@ -46,13 +48,16 @@ export interface SectionEditor {
   saving: boolean;
   /** O recém-criado (pisca uma vez na lista). */
   freshId: string | null;
-  /** Lista: liga o loop do trecho (e pula para o A); no ativo, desliga. Criando, descarta. */
-  toggle: (id: string) => void;
+  /**
+   * Tocar num trecho, em qualquer tela (#160, `tapAction`): no em loop, desliga; com o cursor
+   * dentro, liga o loop; senão, vai para o começo (sem loop). Criando, descarta o rascunho antes.
+   * `hint: false` (o "Ir para" do mixer A, onde a dica não aparece) não mexe na dica dos Trechos.
+   * Devolve o que fez (`null` sem o trecho).
+   */
+  tap: (id: string, options?: { hint?: boolean }) => TapAction | null;
   /** Desliga o loop (nenhum trecho ativo). */
   deactivate: () => void;
-  /** Ir para do mixer A: sem loop só pula; com loop, leva o loop; no que está em loop, desliga. */
-  pick: (id: string) => void;
-  /** Tecla T (PC): o loop passa para o trecho seguinte (`nextSectionIndex`). */
+  /** Tecla T (PC): vai para o começo do trecho seguinte, sem loop (`nextSectionIndex`). */
   next: () => void;
   /** Tecla L (PC): desliga o loop; sem loop, liga o do cursor ou o último (`loopTarget`). */
   toggleLoop: () => void;
@@ -225,27 +230,37 @@ export function useSectionEditor(
     [engine],
   );
 
-  const toggle = useCallback(
-    (id: string) => {
-      const section = listRef.current?.find((s) => s.id === id) ?? null;
-      if (creating) {
-        // Tocar num trecho com o rascunho aberto descarta o rascunho e liga o loop nele.
-        const drafting = draft !== null;
-        closeDraft();
-        activate(section);
-        setHint(
-          section
-            ? (drafting ? strings.sections.hintDiscarded + ' ' : '') +
-                strings.sections.hintPlaying(section.name)
-            : '',
-        );
-        return;
-      }
-      const off = id === activeId;
-      activate(off ? null : section);
-      setHint(off || !section ? '' : strings.sections.hintPlaying(section.name));
+  /** Vai para o começo do trecho, sem loop (o 1º toque). */
+  const goTo = useCallback(
+    (section: Section) => {
+      activate(null);
+      engine?.seek(section.start_s);
     },
-    [activate, activeId, closeDraft, creating, draft],
+    [activate, engine],
+  );
+
+  const tap = useCallback(
+    (id: string, { hint = true }: { hint?: boolean } = {}) => {
+      const section = listRef.current?.find((s) => s.id === id);
+      if (!section) return null;
+      // Tocar num trecho com o rascunho aberto descarta o rascunho (o loop já estava desligado).
+      const drafting = creating && draft !== null;
+      if (creating) closeDraft();
+      const action = tapAction(section, creating ? null : activeId, position());
+      if (action === 'go') goTo(section);
+      else activate(action === 'loop' ? section : null, { seek: false });
+      if (hint) {
+        const said =
+          action === 'go'
+            ? strings.sections.hintAt(section.name)
+            : action === 'loop'
+              ? strings.sections.hintPlaying(section.name)
+              : '';
+        setHint(drafting ? `${strings.sections.hintDiscarded} ${said}`.trim() : said);
+      }
+      return action;
+    },
+    [activate, activeId, closeDraft, creating, draft, goTo, position],
   );
 
   const deactivate = useCallback(() => {
@@ -253,24 +268,14 @@ export function useSectionEditor(
     setHint('');
   }, [activate]);
 
-  const pick = useCallback(
-    (id: string) => {
-      const section = listRef.current?.find((s) => s.id === id);
-      if (!section) return;
-      if (activeId === null) engine?.seek(section.start_s);
-      else activate(id === activeId ? null : section);
-    },
-    [engine, activate, activeId],
-  );
-
   const next = useCallback(() => {
     const list = listRef.current ?? [];
     const target = list[nextSectionIndex(list, activeId, position())];
     if (!target) return;
     closeDraft();
-    activate(target);
-    setHint(strings.sections.hintPlaying(target.name));
-  }, [position, activate, activeId, closeDraft]);
+    goTo(target);
+    setHint(strings.sections.hintAt(target.name));
+  }, [position, activeId, closeDraft, goTo]);
 
   const toggleLoop = useCallback(() => {
     if (activeId !== null) {
@@ -477,9 +482,8 @@ export function useSectionEditor(
     draft,
     saving,
     freshId,
-    toggle,
+    tap,
     deactivate,
-    pick,
     next,
     toggleLoop,
     newSection,

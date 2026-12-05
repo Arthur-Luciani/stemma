@@ -273,16 +273,6 @@
   outline-offset: 2px;
 }
 
-/* "o loop vai junto", ao lado do "Ir para" com loop ligado. */
-.note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: var(--text-label-weight);
-  color: var(--muted);
-}
-
 /* A linha do loop no visor: fechada no mixer A, aberta na Mixagem (o visor cresce 40 px). */
 .loopLine {
   display: flex;

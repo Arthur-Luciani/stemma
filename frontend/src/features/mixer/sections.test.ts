@@ -10,7 +10,9 @@ import {
   nextSectionIndex,
   nextSectionNumber,
   sectionAt,
+  sectionsAt,
   sortSections,
+  tapAction,
 } from './sections';
 
 describe('trechos: regras puras', () => {
@@ -100,6 +102,35 @@ describe('trechos: regras puras', () => {
     expect(formatSectionTime(0)).toBe('0:00,0');
     expect(formatSectionTime(59.96)).toBe('1:00,0');
     expect(formatSectionRange(tema)).toBe('0:41–2:10');
+  });
+});
+
+describe('o ciclo de três toques (#160)', () => {
+  const verso = makeSection({ id: 'verso', start_s: 0, end_s: 60 });
+  const ponte = makeSection({ id: 'ponte', start_s: 30, end_s: 90 });
+  const refrao = makeSection({ id: 'refrao', start_s: 90, end_s: 120 });
+  const list = sortSections([refrao, ponte, verso]);
+
+  it('fora: vai para o começo; dentro: liga o loop; em loop: desliga', () => {
+    expect(tapAction(refrao, null, 10)).toBe('go');
+    expect(tapAction(refrao, null, 90)).toBe('loop');
+    expect(tapAction(refrao, 'refrao', 100)).toBe('off');
+    // O B fica fora do trecho.
+    expect(tapAction(refrao, null, 120)).toBe('go');
+  });
+
+  it('com loop em outro trecho: fora vai para o começo; sobreposto e dentro, leva o loop', () => {
+    expect(tapAction(refrao, 'verso', 10)).toBe('go');
+    expect(tapAction(ponte, 'verso', 40)).toBe('loop');
+  });
+
+  it('todos os trechos sob o cursor; o do cursor é o que começa mais tarde', () => {
+    expect(sectionsAt(list, 40)).toEqual([0, 1]);
+    expect(sectionsAt(list, 90)).toEqual([2]);
+    expect(sectionsAt(list, 200)).toEqual([]);
+    expect(sectionAt(list, 40)).toBe(1);
+    expect(sectionAt(list, 10)).toBe(0);
+    expect(loopTarget(list, 40, null)).toEqual({ section: ponte, seek: false });
   });
 });
 

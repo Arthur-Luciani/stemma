@@ -33,6 +33,7 @@ import {
   defaultSort,
   parseSort,
   sortOptions,
+  useLibraryInfinite,
   useLibraryPage,
   type LibraryFilter,
 } from './hooks';
@@ -79,14 +80,38 @@ function ActionsSheet({
   );
 }
 
+/** Rolou até perto do fim → carrega a próxima leva (o botão fica de reserva). */
+function useInfiniteSentinel(onVisible: () => void, enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const callback = useRef(onVisible);
+  useEffect(() => {
+    callback.current = onVisible;
+  });
+  useEffect(() => {
+    const node = ref.current;
+    if (!enabled || !node || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) callback.current();
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [enabled]);
+  return ref;
+}
+
 /** Gaveta de filtro aberta no celular (`?filtro=`), para o back do Android fechar. */
 const FILTER_SHEETS = ['repertorio', 'artista', 'estado', 'ordem'] as const;
 type FilterSheet = (typeof FILTER_SHEETS)[number];
 
 /**
  * Biblioteca: busca, filtros (artista e estado, com contagem), ordenação, tabela/cards, ações. No
- * PC (#114), a barra lateral com a barrinha no pé e a tabela em páginas de 8; no celular (#78), os
- * filtros compactos com gavetas e a lista em páginas de 7. A página fica na URL (`?p=`).
+ * PC (#114), a barra lateral com a barrinha no pé e a tabela em páginas de 8 (`?p=`); no celular
+ * (#78), os filtros compactos com gavetas e a lista de 10 em 10, carregando mais ao rolar.
  */
 export function LibraryPage({ background }: { background?: string } = {}) {
   const isDesktop = useIsDesktop();
@@ -108,7 +133,8 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   const rep = params.get('rep') ?? '';
   const filter = parseFilter(params.get('f'));
   const sort = parseSort(params.get('sort'), !!rep);
-  const page = parsePage(params.get('p'));
+  // A página (`?p=`) é só do PC; o celular rola.
+  const page = isDesktop ? parsePage(params.get('p')) : 1;
   // A lista entra em cascata ao abrir, paginar e filtrar; um refetch, um evento do /ws ou a
   // busca enquanto se digita não mudam a `key` e não animam de novo (#68).
   const listKey = `${rep}|${artist}|${params.get('f') ?? ''}|${sort}|${String(page)}`;
@@ -178,21 +204,27 @@ export function LibraryPage({ background }: { background?: string } = {}) {
     };
   }, [isDesktop, readOnly]);
 
-  const pageSize = isDesktop ? DESKTOP_PAGE_SIZE : MOBILE_PAGE_SIZE;
-  const query = useLibraryPage({ q, artist, setlist: rep, filter, sort, page, pageSize });
+  const pageSize = DESKTOP_PAGE_SIZE;
+  const listFilters = { q, artist, setlist: rep, filter, sort };
+  const paged = useLibraryPage({ ...listFilters, page, pageSize, enabled: isDesktop });
+  const infinite = useLibraryInfinite({ ...listFilters, enabled: !isDesktop });
+  const query = isDesktop ? paged : infinite;
+  const loadedPages = infinite.data?.pages;
+  const loaded = useMemo(() => loadedPages?.flatMap((p) => p.items) ?? [], [loadedPages]);
+  const first = isDesktop ? paged.data : loadedPages?.[0];
   const setlists = useSetlists({ enabled: !readOnly || isDesktop });
   const setlistItems = setlists.data?.items;
   const currentSetlist = rep ? setlistItems?.find((s) => s.id === rep) : undefined;
   const libraryTotal = setlists.data?.library_total;
-  const showOrder = query.data?.show_order ?? undefined;
-  const sessions = query.data?.items ?? [];
-  const counts = query.data?.counts;
+  const showOrder = first?.show_order ?? undefined;
+  const sessions = isDesktop ? (paged.data?.items ?? []) : loaded;
+  const counts = first?.counts;
   const total = filterCount('all', counts);
-  const filteredTotal = query.data?.total ?? 0;
+  const filteredTotal = first?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(filteredTotal / pageSize));
 
   // Página além do fim (excluiu a última música dela, link velho): cai para a última.
-  const settled = query.data !== undefined && !query.isPlaceholderData;
+  const settled = isDesktop && paged.data !== undefined && !paged.isPlaceholderData;
   useEffect(() => {
     if (readOnly || !settled || page <= pageCount) return;
     setParams(
@@ -214,6 +246,12 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       ? player.sessionId
       : null;
   const pastEnd = settled && page > pageCount;
+
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = infinite;
+  const canLoadMore = !isDesktop && hasNextPage && !infinite.isPlaceholderData;
+  const sentinel = useInfiniteSentinel(() => {
+    if (canLoadMore && !isFetchingNextPage) void fetchNextPage();
+  }, canLoadMore);
 
   const { data: jobs } = useJobs();
   const positions = useMemo(() => queuePositions(jobs), [jobs]);
@@ -412,7 +450,8 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         {sessions.map((session, index) => (
           <SessionCard
             key={session.id}
-            index={index}
+            // Cada leva nova entra em cascata a partir do começo.
+            index={index % MOBILE_PAGE_SIZE}
             session={session}
             position={positions.get(session.id)}
             open={open}
@@ -476,17 +515,14 @@ export function LibraryPage({ background }: { background?: string } = {}) {
       className={styles.sort}
     />
   );
-  const paginate = (next: number) => {
-    update({ p: next > 1 ? String(next) : null }, false);
-    // Celular: a página nova começa do topo da lista (no PC a tabela cabe na tela).
-    if (!isDesktop) window.scrollTo({ top: 0 });
-  };
-  const pagination = query.data && filteredTotal > 0 && (
+  const pagination = paged.data && filteredTotal > 0 && (
     <Pagination
       page={Math.min(page, pageCount)}
       pageSize={pageSize}
       total={filteredTotal}
-      onChange={paginate}
+      onChange={(next) => {
+        update({ p: next > 1 ? String(next) : null }, false);
+      }}
     />
   );
   const overlays = (
@@ -628,7 +664,17 @@ export function LibraryPage({ background }: { background?: string } = {}) {
         />
       </div>
       {body}
-      {pagination}
+      {canLoadMore && !query.isError && (
+        <div ref={sentinel} className={styles.more}>
+          <Button
+            variant="ghost"
+            disabled={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            {strings.library.loadMore}
+          </Button>
+        </div>
+      )}
       {sheet && (
         <BottomSheet
           open

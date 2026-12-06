@@ -5,7 +5,10 @@ export const queryKeys = {
   sessions: ['sessions'] as const,
   sessionLists: ['sessions', 'list'] as const,
   sessionList: (params: SessionListParams) => ['sessions', 'list', params] as const,
-  /** Biblioteca: uma página numerada (#114 no PC, #78 no celular). */
+  /** Biblioteca do celular: rolagem infinita. */
+  sessionLibrary: (params: Omit<SessionListParams, 'offset' | 'limit'>) =>
+    ['sessions', 'list', 'library', params] as const,
+  /** Biblioteca do PC: uma página numerada (#114). */
   sessionLibraryPage: (
     params: Omit<SessionListParams, 'offset' | 'limit'>,
     page: number,

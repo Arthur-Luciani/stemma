@@ -334,19 +334,23 @@ describe('Biblioteca', () => {
       );
     }
 
-    it('celular: 7 por página com paginação; a página vai para a URL', async () => {
+    it('celular: 10 de cada vez, sem paginação; "Mostrar mais" traz os próximos', async () => {
       const seen: URL[] = [];
       pagedReturns(seen);
       const { router } = renderApp('/');
-      expect(await screen.findByText('Canção 7')).toBeInTheDocument();
-      expect(screen.queryByText('Canção 8')).not.toBeInTheDocument();
-      expect(seen.at(-1)?.searchParams.get('limit')).toBe('7');
-      expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
-      const pages = screen.getByRole('navigation', { name: 'Páginas' });
-      await userEvent.click(within(pages).getByRole('button', { name: 'Página 3' }));
-      expect(await screen.findByText('Canção 15')).toBeInTheDocument();
-      expect(router.state.location.search).toBe('?p=3');
-      expect(seen.at(-1)?.searchParams.get('offset')).toBe('14');
+      expect(await screen.findByText('Canção 10')).toBeInTheDocument();
+      expect(screen.queryByText('Canção 11')).not.toBeInTheDocument();
+      expect(seen.at(-1)?.searchParams.get('limit')).toBe('10');
+      expect(screen.queryByRole('navigation', { name: 'Páginas' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Mostrar mais' }));
+      expect(await screen.findByText('Canção 16')).toBeInTheDocument();
+      expect(screen.getByText('Canção 1')).toBeInTheDocument();
+      expect(seen.at(-1)?.searchParams.get('offset')).toBe('10');
+      // Acabou a lista: sem botão.
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: 'Mostrar mais' })).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('');
     });
 
     it('celular: uma linha de filtros; Estado abre a gaveta com as contagens e o back fecha', async () => {

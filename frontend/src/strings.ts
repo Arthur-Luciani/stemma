@@ -263,6 +263,7 @@ export const strings = {
     filterWithCount: (label: string, n: number) => `${label} · ${String(n)}`,
     allSongs: 'Todas as músicas',
     sidebar: 'Biblioteca',
+    loadMore: 'Mostrar mais',
     pages: 'Páginas',
     prevPage: 'Página anterior',
     nextPage: 'Próxima página',

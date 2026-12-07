@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { listSessions, searchArtists } from '../../api/endpoints';
 import type { SessionCounts, SessionSort, SessionState } from '../../api/types';
@@ -7,8 +7,8 @@ import { ACTIVE_STATES } from '../../lib/session';
 
 /** Biblioteca do PC: 8 por página, numerada (#114, painel). Cabe em 900px sem rolar. */
 export const DESKTOP_PAGE_SIZE = 8;
-/** Celular: 7 por página (#78, painel), no lugar da rolagem infinita. */
-export const MOBILE_PAGE_SIZE = 7;
+/** Celular: 10 de cada vez, com rolagem infinita e "Mostrar mais" de reserva. */
+export const MOBILE_PAGE_SIZE = 10;
 /** Artistas na gaveta/popover (#78): os mais usados; a busca acha o resto. */
 export const ARTIST_OPTIONS_LIMIT = 50;
 
@@ -64,7 +64,7 @@ export function parsePage(value: string | null): number {
   return Number.isInteger(page) && page >= 1 ? page : 1;
 }
 
-/** Uma página da Biblioteca (`pageSize` por página: 8 no PC, 7 no celular). */
+/** Uma página da Biblioteca do PC (`pageSize` por página). */
 export function useLibraryPage({
   q,
   artist,
@@ -97,6 +97,44 @@ export function useLibraryPage({
       listSessions({ ...params, limit: pageSize, offset: (page - 1) * pageSize }, signal),
     enabled,
     // Trocar de página, filtro ou busca mantém a anterior na tela até chegar a nova.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Biblioteca do celular: `MOBILE_PAGE_SIZE` de cada vez, a próxima ao rolar até o fim. */
+export function useLibraryInfinite({
+  q,
+  artist,
+  setlist,
+  filter,
+  sort,
+  enabled = true,
+}: {
+  q: string;
+  artist: string;
+  setlist: string;
+  filter: LibraryFilter;
+  sort: SessionSort;
+  enabled?: boolean;
+}) {
+  const params = {
+    q: q || undefined,
+    artist: artist || undefined,
+    setlist: setlist || undefined,
+    state: filterStates[filter],
+    sort,
+  };
+  return useInfiniteQuery({
+    queryKey: queryKeys.sessionLibrary(params),
+    queryFn: ({ pageParam, signal }) =>
+      listSessions({ ...params, limit: MOBILE_PAGE_SIZE, offset: pageParam }, signal),
+    initialPageParam: 0,
+    enabled,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
+      return last.items.length > 0 && loaded < last.total ? loaded : undefined;
+    },
+    // Trocar filtro ou busca mantém a lista anterior na tela até chegar a nova.
     placeholderData: keepPreviousData,
   });
 }

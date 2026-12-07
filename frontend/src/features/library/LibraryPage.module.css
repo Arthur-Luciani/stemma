@@ -97,6 +97,13 @@
   border-top: var(--stroke) solid var(--ink);
 }
 
+/* Celular: o "Mostrar mais" no fim da lista (e o gatilho da rolagem infinita). */
+.more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) 0;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;

@@ -1,7 +1,9 @@
 """Download e Demucs falsos que geram áudio sintético de verdade (ffmpeg), para testar o
 pipeline real de ponta a ponta sem rede nem GPU."""
 
+import shutil
 import threading
+import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -9,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.db.models import SessionModel
 from app.domain.enums import STEMS, JobKind, JobState
 from app.domain.errors import AppError
 from app.main import create_app
@@ -20,8 +23,8 @@ from app.pipeline.proc import Attachable
 from app.pipeline.queue import JobCancelledError
 from app.pipeline.separate import Separation
 from app.storage import Storage
-from tests.audio_fixtures import FFMPEG, color_png, sine_wav
-from tests.conftest import job_state, process_session
+from tests.audio_fixtures import FFMPEG, color_png, legacy_mp3, sine_wav
+from tests.conftest import job_state, open_db, process_session
 from tests.fakes import wait_until
 
 SECONDS = 2.0
@@ -140,3 +143,28 @@ def ready_session(client: TestClient, **overrides: object) -> dict[str, object]:
     assert job_state(client, job["id"]) is JobState.DONE, client.get("/api/jobs").json()
     body: dict[str, object] = client.get(f"/api/sessions/{job['session_id']}").json()
     return body
+
+
+def make_legacy_mp3(client: TestClient, session_id: object) -> dict[str, str]:
+    """Deixa uma sessão pronta como as de antes da #167: os 4 stems em MP3 320k
+    (`stems/{stem}.mp3`) e o banco apontando para eles. Os peaks continuam os mesmos."""
+    storage: Storage = client.app.state.storage  # type: ignore[attr-defined]
+    sid = uuid.UUID(str(session_id))
+    stems: dict[str, str] = {}
+    for stem in STEMS:
+        rel = Storage.stem_audio(sid, stem.value, "mp3")
+        wav = sine_wav(
+            storage.resolve(Storage.work_dir(sid)) / f"{stem.value}.wav",
+            seconds=SECONDS,
+            freq=_FREQS[stem.value],
+        )
+        legacy_mp3(wav, storage.resolve(rel))
+        storage.resolve(Storage.stem_audio(sid, stem.value, "webm")).unlink()
+        stems[stem.value] = rel
+    shutil.rmtree(storage.resolve(Storage.work_dir(sid)))
+    with open_db(client) as db:
+        row = db.get(SessionModel, sid)
+        assert row is not None
+        row.stems = stems
+        db.commit()
+    return stems

@@ -13,7 +13,7 @@ A F2b plugou o pipeline real (yt-dlp → Demucs → ffmpeg) na fila da F2a. Vár
 sessions/{id}/raw/…                     download em andamento, thumb e peaks da espera (apagado ao fim do job, com sucesso ou não)
 sessions/{id}/source/source.<ext>       áudio original, como veio do yt-dlp (guardado; #153)
 sessions/{id}/work/demucs/…             WAVs do Demucs (apagado ao fim do job)
-sessions/{id}/stems/{stem}.mp3          MP3 320 kbps de cada stem
+sessions/{id}/stems/{stem}.webm         Opus 160 kbps em WebM de cada stem (#167; antes: {stem}.mp3, MP3 320 kbps)
 sessions/{id}/stems/{stem}.peaks.json   waveform
 sessions/{id}/exports/{export_id}.wav|mp3
 ```
@@ -22,7 +22,7 @@ sessions/{id}/exports/{export_id}.wav|mp3
 
 ### Peaks
 - `{"duration_s": float, "peaks": [0–1, …]}`: o pico absoluto por bucket, em mono a 8 kHz, com **1600 pontos** e 3 casas.
-- Gerados do WAV do Demucs (sem o atraso do encoder MP3).
+- Gerados do WAV do Demucs (sem o atraso do encoder MP3 nem o *pre-skip* do Opus).
 - A `duration_s` da sessão passa a ser a medida na decodificação, e não a do YouTube.
 
 ### Métricas
@@ -67,7 +67,7 @@ sessions/{id}/exports/{export_id}.wav|mp3
 - `python -m app.cli cleanup` pode rodar com o app no ar. Só remove o que está parado há mais de `--min-age-minutes` (padrão 60), porque um job que começou depois do retrato do banco estaria mexendo nos arquivos.
 
 ## Consequências
-- O frontend tem contrato estável para tocar (`/stems/{stem}.mp3` com Range, `/peaks/{stem}.json`) e para exportar.
+- O frontend tem contrato estável para tocar (`/stems/{stem}` com Range, `/peaks/{stem}.json`; até a #167 era `/stems/{stem}.mp3`) e para exportar.
 - O export reproduz o mixer desde que a F4a use as mesmas leis de volume e pan.
 - Um reprocessamento que falha deixa a sessão sem stems (`failed`); é preciso processar de novo.
 - O CI instala o ffmpeg via apt; os testes de áudio usam ffmpeg real com sinais sintéticos.
@@ -85,3 +85,20 @@ Até aqui o áudio baixado morava em `raw/` e era apagado no fim do job. Sobrava
 - O **uso de disco** (`GET /api/system/disk`, Sobre) ganha a categoria `sources_bytes` ("Originais").
 - As sessões antigas ficam sem original. Não há download em massa: cada uma ganha o seu no próximo reprocessamento.
 - O `SessionOut` não expõe "tem original" por enquanto: nenhuma tela usa. Entra quando a #167 ou a #55 precisarem.
+
+## Atualização (#167, 2026-12-07): stems em Opus 160 kbps, em WebM
+Cada música ocupava ~37 MB, quase tudo nos 4 stems em MP3 320 kbps. O 320k não trazia qualidade a mais: o YouTube entrega Opus a ~130–160 kbps (ou AAC 128k), e o bitrate alto só servia para a segunda compressão (WAV do Demucs → MP3) perder pouco.
+
+- **Teste de ouvido (feito pelo usuário antes da implementação):** músicas de estilos diferentes, com cada stem ouvido em solo no mixer (onde artefato de compressão aparece mais), comparando o MP3 320k com Opus em bitrates candidatos (128k, 160k, 192k). **Escolha: Opus 160 kbps** (`libopus`, VBR, o padrão).
+- **Direto do WAV do Demucs**, sem passar pelo MP3: uma compressão só. `Ffmpeg.encode_stem` substitui o `to_mp3`. A estimativa é de stems cerca de 2,5 vezes menores (no ruído sintético usado na medição abaixo, o WebM ficou com ~35% do MP3 320k).
+- **Contêiner: WebM** (`stems/{stem}.webm`, `audio/webm`), e não Ogg. Medido no Chromium (4 stems de ruído com VBR diferente, cada um tocando num `<audio>` ao lado do WAV de origem, no mesmo `AudioContext`, com seek para 6 pontos e Range):
+  - **WebM:** 0 ms do WAV ao tocar do começo, 2–3 ms depois de um seek; entre os stems, no máximo 1 ms. O WebM guarda o *pre-skip* (`CodecDelay`), o `SeekPreRoll` e um índice (`Cues`), então um seek é um pedido de Range direto no cluster certo.
+  - **Ogg:** −6,5 ms ao tocar do começo (o tamanho exato do *pre-skip*, 312 amostras a 48 kHz: ao que parece, o Chromium não o tira nesse caso) e 0–2 ms depois de um seek; até 2 ms entre stems. Sem índice: o seek procura a página por bisseção, com vários pedidos de Range.
+  - **MP3 320k (o de antes), para comparar:** até 25 ms depois de um seek (o atraso do LAME nem sempre sai) e até 6 ms entre stems.
+  - Tudo muito abaixo do limiar de 30 ms do re-sync ([ADR 0012](0012-audio-engine-sincronia.md)) e do que se vê nos peaks. Os 4 stems de uma música estão sempre no mesmo formato (reprocessar troca os quatro), então o atraso de decodificador é o mesmo nos 4 `<audio>`. O loop A–B é um seek: herda a mesma precisão.
+  - No ffmpeg (export e testes), os dois contêineres decodificam com o *pre-skip* aplicado: o stem tem a duração do WAV e o ataque cai na mesma amostra.
+- **Navegadores:** Opus em WebM toca no Chrome do Android e no Chrome/Edge do PC, que é onde o Stemma é usado. O Safari só toca Opus em WebM nas versões recentes e **não foi testado**; se o app um dia for usado no iPhone, conferir antes.
+- **Rota neutra quanto ao formato:** `GET /api/sessions/{id}/stems/{stem}` serve o arquivo que o banco aponta, com o `Content-Type` pela extensão (`audio/webm` ou `audio/mpeg`) e Range (206). A URL antiga `/stems/{stem}.mp3` continua respondendo, fora do OpenAPI, só para uma aba aberta com o app anterior a uma atualização; ela pode sair depois.
+- **Músicas antigas continuam em MP3** e convivem com as novas: o caminho de cada stem está no banco, e o player e o export leem o que estiver lá. **Não há conversão em massa**: MP3 → Opus seria uma terceira compressão. O caminho para uma música antiga ficar em Opus é reprocessar (separar de novo a partir do original guardado, #153), uma ação manual que já existe, por música.
+- **Export:** o mixdown decodifica Opus (48 kHz) e MP3 (44,1 kHz) com o ffmpeg, que tira o *pre-skip* e o atraso do LAME; a saída continua a 44,1 kHz. Como o mixer toca os mesmos arquivos, o export continua igual ao que se ouve. Os formatos de export (WAV e MP3 320) não mudam.
+- O **uso de disco** (Sobre, `stems_bytes`) soma a pasta `stems/`: passa a refletir os arquivos menores sem mudança no código.

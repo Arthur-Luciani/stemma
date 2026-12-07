@@ -154,8 +154,9 @@ export async function deletePreview(id: string): Promise<void> {
   );
 }
 
+/** O áudio do stem, sem extensão: Opus em WebM nas músicas novas e MP3 nas antigas (#167). */
 export function stemUrl(id: string, stem: Stem): string {
-  return `/api/sessions/${encodeURIComponent(id)}/stems/${stem}.mp3`;
+  return `/api/sessions/${encodeURIComponent(id)}/stems/${stem}`;
 }
 
 function isStemPeaks(body: unknown): body is StemPeaks {

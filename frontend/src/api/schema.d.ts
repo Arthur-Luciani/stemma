@@ -535,15 +535,19 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sessions/{session_id}/stems/{stem}.mp3": {
+    "/api/sessions/{session_id}/stems/{stem}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Stem Audio */
-        get: operations["stem_audio_api_sessions__session_id__stems__stem__mp3_get"];
+        /**
+         * Stem Audio
+         * @description O áudio do stem, no formato em que foi gerado: Opus em WebM (`audio/webm`) ou, nas
+         *     músicas de antes da #167, MP3 (`audio/mpeg`).
+         */
+        get: operations["stem_audio_api_sessions__session_id__stems__stem__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3396,7 +3400,7 @@ export interface operations {
             };
         };
     };
-    stem_audio_api_sessions__session_id__stems__stem__mp3_get: {
+    stem_audio_api_sessions__session_id__stems__stem__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3415,6 +3419,7 @@ export interface operations {
                 };
                 content: {
                     "audio/mpeg": unknown;
+                    "audio/webm": unknown;
                 };
             };
             /** @description Não encontrado */

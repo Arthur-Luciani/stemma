@@ -60,7 +60,7 @@ describe('/dev/engine', () => {
     await waitFor(() => {
       expect(media).toHaveLength(4);
     });
-    expect(media[0]?.src).toBe(`/api/sessions/${session.id}/stems/vocals.mp3`);
+    expect(media[0]?.src).toBe(`/api/sessions/${session.id}/stems/vocals`);
     for (const el of media) el.loaded(240);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Tocar' }));

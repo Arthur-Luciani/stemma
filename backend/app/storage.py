@@ -79,8 +79,10 @@ class Storage:
         return f"{cls.session_dir(session_id)}/stems"
 
     @classmethod
-    def stem_audio(cls, session_id: uuid.UUID, stem: str) -> str:
-        return f"{cls.stems_dir(session_id)}/{stem}.mp3"
+    def stem_audio(cls, session_id: uuid.UUID, stem: str, ext: str) -> str:
+        """O áudio de um stem; `ext` sem ponto: `webm` (Opus, #167) ou `mp3` (sessões antigas).
+        Quem toca ou exporta lê o caminho do banco, nunca monta a extensão."""
+        return f"{cls.stems_dir(session_id)}/{stem}.{ext}"
 
     @classmethod
     def stem_peaks(cls, session_id: uuid.UUID, stem: str) -> str:

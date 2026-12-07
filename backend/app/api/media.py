@@ -16,15 +16,23 @@ router = APIRouter(prefix="/api/sessions", tags=["media"], responses=ERROR_RESPO
 _CACHE = {"Cache-Control": "no-cache"}
 
 
+# URL antiga, de antes do Opus (#167): só para uma aba aberta com o app anterior. Declarada
+# antes da neutra, senão "vocals.mp3" cairia nela e daria 422 no `Stem`.
+@router.get("/{session_id}/stems/{stem}.mp3", include_in_schema=False)
+def stem_audio_legacy(session_id: uuid.UUID, stem: Stem, service: MediaServiceDep) -> FileResponse:
+    return stem_audio(session_id, stem, service)
+
+
 @router.get(
-    "/{session_id}/stems/{stem}.mp3",
+    "/{session_id}/stems/{stem}",
     response_class=FileResponse,
-    responses={200: {"content": {"audio/mpeg": {}}}},
+    responses={200: {"content": {"audio/webm": {}, "audio/mpeg": {}}}},
 )
 def stem_audio(session_id: uuid.UUID, stem: Stem, service: MediaServiceDep) -> FileResponse:
-    return FileResponse(
-        service.stem_audio(session_id, stem), media_type="audio/mpeg", headers=_CACHE
-    )
+    """O áudio do stem, no formato em que foi gerado: Opus em WebM (`audio/webm`) ou, nas
+    músicas de antes da #167, MP3 (`audio/mpeg`)."""
+    media = service.stem_audio(session_id, stem)
+    return FileResponse(media.path, media_type=media.media_type, headers=_CACHE)
 
 
 # Declarada antes da `{stem}.json`: senão "source" cairia nela e daria 422 no `Stem`.

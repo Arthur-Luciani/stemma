@@ -42,7 +42,7 @@ def layout(client: TestClient, migrated: Settings) -> dict[str, Path]:
         db.commit()
         kept_export = root / str(export.path)
     return {
-        "stem": touch(root / Storage.stem_audio(session_id, "vocals")),
+        "stem": touch(root / Storage.stem_audio(session_id, "vocals", "webm")),
         "kept_export": touch(kept_export),
         "orphan_export": touch(root / Storage.export_file(session_id, uuid.uuid4(), "mp3")),
         "raw": touch(root / Storage.raw_dir(session_id) / "source.webm").parent,

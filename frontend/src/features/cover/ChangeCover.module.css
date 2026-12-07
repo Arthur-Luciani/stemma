@@ -100,7 +100,6 @@
   margin-right: var(--offset-shift);
   margin-bottom: var(--offset-shift);
   box-shadow: var(--frame);
-  animation: pop var(--dur-sheet-in) var(--ease-out) both;
 }
 
 /* Metade do canvas do LedPanel (8px por LED) mais os 2px de folga de cada lado: cada LED com
@@ -115,8 +114,9 @@
 
 /* Reduzido (o canvas tem 8px por LED): suaviza, senão a folga entre LEDs some em umas
    linhas e aparece em outras. */
-.bigPanel canvas {
-  image-rendering: auto;
+/* O logo (sem capa) ocupa o mesmo quadrado do painel. */
+.bigPanel:not(canvas) {
+  aspect-ratio: 1;
 }
 
 .dialog .bigPanel {
@@ -200,6 +200,155 @@
   color: var(--ink);
   font: inherit;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fill) var(--ease-out),
+    border-color var(--dur-fill) var(--ease-out);
+}
+
+/* O LED de cada opção: afunda ao tocar e, escolhido, ganha a moldura deslocada. */
+.led {
+  position: relative;
+  display: block;
+  flex: none;
+  align-self: flex-start;
+  width: fit-content;
+  transition:
+    transform var(--dur-press-out) var(--ease-out),
+    box-shadow var(--dur-press-out) var(--ease-out);
+}
+
+.tile:active .led,
+.square:active .led {
+  transform: translate(
+    calc(var(--offset-shift) * 0.5 * var(--motion)),
+    calc(var(--offset-shift) * 0.5 * var(--motion))
+  );
+  transition-duration: var(--dur-press-in);
+}
+
+.tile[aria-pressed='true'] .led,
+.square[aria-pressed='true'] .led {
+  box-shadow: 4px 4px 0 var(--offset);
+}
+
+/* O sorteio novo ainda chegando: a linha clara varre o LED. */
+.scanning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 30%, var(--scan-light) 50%, transparent 70%) 0 0 / 100%
+    300% no-repeat;
+  mix-blend-mode: screen;
+  opacity: var(--motion);
+  animation: sweep calc(var(--dur-scan) / 3) var(--ease-linear) infinite;
+}
+
+/* Enquanto as opções chegam: painéis apagados (LED + trama), cada um com a sua varredura
+   em degraus de uma linha de LED, defasada. */
+.ghostTile {
+  width: 82px;
+  padding: calc(var(--space-1) + var(--stroke));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ghost {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  overflow: hidden;
+  outline: var(--divider) solid var(--ink);
+  background: var(--led-back);
+}
+
+.ghost::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--led-off);
+  background-image:
+    linear-gradient(to right, var(--led-back) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--led-back) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+.ghost::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  background:
+    linear-gradient(to right, var(--led-back) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(to bottom, var(--led-back) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(var(--led-dim), var(--led-lit));
+  opacity: calc(0.25 + 0.75 * var(--motion));
+  transform: translateY(-12px);
+  animation: ghost-scan var(--dur-scan) var(--ease-led-rows) infinite;
+  animation-delay: calc(var(--ghost, 0) * var(--dur-scan) / -6);
+}
+
+.ghostRow {
+  margin-top: var(--space-4);
+}
+
+.ghostLabel {
+  width: 70%;
+  height: 10px;
+  background: var(--faint);
+}
+
+.searching {
+  color: var(--muted);
+}
+
+/* "Sortear de novo": o dado dá uma volta (duas animações iguais, para recomeçar a cada toque). */
+.spinA > span:first-child {
+  display: inline-block;
+  animation: roll-a calc(var(--dur-mixing) * 1.5) var(--ease-out) both;
+}
+
+.spinB > span:first-child {
+  display: inline-block;
+  animation: roll-b calc(var(--dur-mixing) * 1.5) var(--ease-out) both;
+}
+
+@keyframes roll-a {
+  from {
+    transform: rotate(calc(-360deg * var(--motion)));
+  }
+}
+
+@keyframes roll-b {
+  from {
+    transform: rotate(calc(-360deg * var(--motion)));
+  }
+}
+
+@keyframes ghost-scan {
+  to {
+    transform: translateY(64px);
+  }
+}
+
+@keyframes sweep {
+  from {
+    background-position: 0 100%;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost::after,
+  .scanning::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .tile {
@@ -266,11 +415,6 @@
   cursor: pointer;
 }
 
-.status {
-  margin: var(--space-4) 0 0;
-  color: var(--muted);
-}
-
 .error {
   margin: var(--space-2) 0 0;
   font-size: 13px;
@@ -304,17 +448,4 @@
 .footer .error {
   flex-basis: 100%;
   margin: 0;
-}
-
-@keyframes pop {
-  from {
-    opacity: 0.2;
-    transform: scale(0.97);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .big {
-    animation: none;
-  }
 }

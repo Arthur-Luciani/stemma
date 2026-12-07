@@ -124,6 +124,31 @@ describe('Trocar capa', () => {
     });
   });
 
+  it('enquanto as opções chegam, a prévia já é a capa atual, buscando', async () => {
+    serve(ready);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('*/api/sessions/:id/cover/options', async () => {
+        await gate;
+        return HttpResponse.json(options());
+      }),
+    );
+    renderApp('/');
+
+    const dialog = await openFromLibrary('Invisible Touch');
+
+    expect(within(dialog).getByText('Thumb do vídeo')).toBeInTheDocument();
+    expect(within(dialog).getByText('Buscando outras capas…')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Sem capa')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    release();
+    expect(await within(dialog).findByText('Outras capas do álbum')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Buscando outras capas…')).not.toBeInTheDocument();
+  });
+
   it('a capa principal do disco (id com ":") vai com o ref inteiro', async () => {
     const calls = serve(ready);
     renderApp('/');

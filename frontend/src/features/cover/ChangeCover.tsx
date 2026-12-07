@@ -1,16 +1,17 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { CoverOption, Session } from '../../api/types';
 import { errorMessage } from '../../app/useErrorToast';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { cascadeItem, cascadeStyle } from '../../ui/cascade';
 import { cx } from '../../ui/cx';
 import { LedCover } from '../../ui/LedCover';
-import { LedPanel } from '../../ui/LedPanel';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/toastContext';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import styles from './ChangeCover.module.css';
+import { CoverPreview, type PreviewBusy } from './CoverPreview';
 import {
   useChooseCover,
   useCoverOptions,
@@ -21,6 +22,8 @@ import {
 import { randomSeed } from './seed';
 
 const HISTORY = 20;
+/** Quadradinhos de LED apagados por linha (duas linhas, como álbum e quadros), varrendo. */
+const GHOSTS = 3;
 
 type Selection =
   | { kind: 'current' }
@@ -63,6 +66,8 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
   );
   const [history, setHistory] = useState<number[]>([]);
   const [uploaded, setUploaded] = useState<CoverOption | null>(null);
+  // Cada "Sortear de novo" gira o dado (a paridade troca a animação, para ela recomeçar).
+  const [rolls, setRolls] = useState(0);
 
   const data = options.data;
   const canGenerate = data?.generated_available ?? false;
@@ -72,6 +77,7 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
     setHistory((h) => [...h, seed].slice(-HISTORY));
     setSeed(randomSeed(seed));
     setSelection({ kind: 'generated' });
+    setRolls((n) => n + 1);
   };
   const undo = () => {
     const previous = history.at(-1);
@@ -94,14 +100,27 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
   let preview: Preview;
   switch (selection.kind) {
     case 'auto':
-      preview = data?.auto
+      preview = !data
         ? {
-            icon: data.auto.icon,
-            panel: data.auto.panel,
-            name: strings.cover.autoNames[autoSource ?? ''] ?? data.auto.label,
-            note: strings.cover.autoNotes[autoSource ?? ''] ?? '',
+            // As opções ainda não chegaram: a capa que já está, varrendo.
+            icon: session.cover,
+            panel: currentPanel.data ?? null,
+            name: strings.cover.autoNames[session.cover_source ?? ''] ?? strings.cover.noCover,
+            note: options.isPending ? strings.cover.searching : '',
           }
-        : { icon: null, panel: null, name: strings.cover.noCover, note: strings.cover.noCoverNote };
+        : data.auto
+          ? {
+              icon: data.auto.icon,
+              panel: data.auto.panel,
+              name: strings.cover.autoNames[autoSource ?? ''] ?? data.auto.label,
+              note: strings.cover.autoNotes[autoSource ?? ''] ?? '',
+            }
+          : {
+              icon: null,
+              panel: null,
+              name: strings.cover.noCover,
+              note: strings.cover.noCoverNote,
+            };
       break;
     case 'album':
       preview = {
@@ -140,10 +159,16 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
         icon: session.cover,
         panel: currentPanel.data ?? null,
         name: strings.cover.autoNames[session.cover_source ?? ''] ?? strings.cover.noCover,
-        note: '',
+        note: options.isPending ? strings.cover.searching : '',
       };
       break;
   }
+
+  const rolling =
+    selection.kind === 'generated' &&
+    canGenerate &&
+    (!generated.data || generated.isPlaceholderData);
+  const busy: PreviewBusy = rolling ? 'roll' : options.isPending ? 'search' : null;
 
   const keepAuto = selection.kind === 'auto' && !manual;
   const useDisabled =
@@ -175,18 +200,21 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
     selection.kind === kind &&
     (key === undefined || ('option' in selection && selection.option.key === key));
 
-  const tile = (option: CoverOption, kind: 'album' | 'frame', name: string) => (
+  const tile = (option: CoverOption, kind: 'album' | 'frame', name: string, index: number) => (
     <button
       key={option.key}
       type="button"
-      className={styles.tile}
+      className={cx(styles.tile, cascadeItem)}
+      style={cascadeStyle(index)}
       aria-pressed={isSelected(kind, option.key)}
       aria-label={strings.cover.optionAria(name)}
       onClick={() => {
         setSelection({ kind, option });
       }}
     >
-      <LedCover cover={option.icon} size={64} mode="color" />
+      <span className={styles.led}>
+        <LedCover cover={option.icon} size={64} mode="color" />
+      </span>
       <span className={styles.tileLabel}>{option.label}</span>
     </button>
   );
@@ -194,9 +222,23 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
   let sections: ReactNode;
   if (options.isPending) {
     sections = (
-      <p className={styles.status} role="status">
-        {strings.cover.loading}
-      </p>
+      <section className={styles.section} role="status" aria-busy="true">
+        <h2 className={cx(styles.heading, styles.searching)}>{strings.cover.loading}</h2>
+        {[0, GHOSTS].map((first) => (
+          <div key={first} className={cx(styles.tiles, first > 0 && styles.ghostRow)}>
+            {Array.from({ length: GHOSTS }, (_, i) => (
+              <span
+                key={i}
+                className={cx(styles.ghostTile, cascadeItem)}
+                style={ghostStyle(first + i)}
+              >
+                <span className={styles.ghost} />
+                <span className={styles.ghostLabel} />
+              </span>
+            ))}
+          </div>
+        ))}
+      </section>
     );
   } else if (options.isError) {
     sections = (
@@ -211,7 +253,7 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
           <section className={styles.section}>
             <h2 className={styles.heading}>{strings.cover.album}</h2>
             <div className={styles.tiles}>
-              {data.album.map((o) => tile(o, 'album', strings.cover.albumName(o.label)))}
+              {data.album.map((o, i) => tile(o, 'album', strings.cover.albumName(o.label), i))}
             </div>
           </section>
         )}
@@ -219,7 +261,9 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
           <section className={styles.section}>
             <h2 className={styles.heading}>{strings.cover.frames}</h2>
             <div className={styles.tiles}>
-              {data.frames.map((o) => tile(o, 'frame', strings.cover.frameName(o.label)))}
+              {data.frames.map((o, i) =>
+                tile(o, 'frame', strings.cover.frameName(o.label), data.album.length + i),
+              )}
             </div>
           </section>
         )}
@@ -236,7 +280,13 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
                   setSelection({ kind: 'generated' });
                 }}
               >
-                <LedCover cover={generated.data?.icon ?? null} size={64} mode="color" />
+                {generated.data ? (
+                  <span className={cx(styles.led, rolling && styles.scanning)}>
+                    <LedCover cover={generated.data.icon} size={64} mode="color" />
+                  </span>
+                ) : (
+                  <span className={styles.ghost} />
+                )}
               </button>
               <div className={styles.generate}>
                 <p className={styles.note}>
@@ -252,7 +302,11 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
                     disabled={history.length === 0}
                     onClick={undo}
                   />
-                  <Button icon="casino" onClick={reroll}>
+                  <Button
+                    icon="casino"
+                    className={rolls === 0 ? undefined : rolls % 2 ? styles.spinA : styles.spinB}
+                    onClick={reroll}
+                  >
                     {strings.cover.reroll}
                   </Button>
                 </div>
@@ -352,16 +406,23 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
       </header>
       <div className={styles.body}>
         <div className={styles.preview}>
-          <div className={styles.big} key={`${selection.kind}:${preview.icon ?? ''}`}>
-            {preview.icon ? (
-              <LedPanel panel={preview.panel} cover={preview.icon} className={styles.bigPanel} />
+          <div className={styles.big}>
+            {preview.icon || busy ? (
+              <CoverPreview
+                panel={preview.panel}
+                icon={preview.icon}
+                busy={busy}
+                className={styles.bigPanel}
+              />
             ) : (
               <LedCover cover={null} mode="color" className={styles.bigPanel} />
             )}
           </div>
           <div className={styles.inList}>
             <span className={styles.label}>{strings.cover.inList}</span>
-            <LedCover cover={preview.icon} size={44} mode="color" />
+            <span className={cx(styles.led, busy === 'roll' && styles.scanning)}>
+              <LedCover cover={preview.icon} size={44} mode="color" />
+            </span>
             <span className={styles.name} aria-live="polite">
               {preview.name}
             </span>
@@ -392,4 +453,9 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
       </footer>
     </Modal>
   );
+}
+
+/** A posição do quadradinho na cascata e no atraso da varredura (valores dinâmicos). */
+function ghostStyle(index: number): CSSProperties {
+  return { ...cascadeStyle(index), '--ghost': index } as CSSProperties;
 }

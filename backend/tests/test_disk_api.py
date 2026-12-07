@@ -17,12 +17,16 @@ def test_uso_de_disco_por_categoria(client: TestClient, migrated: Settings) -> N
     stems.mkdir(parents=True)
     (stems / "vocals.mp3").write_bytes(b"x" * 1000)
     (stems / "vocals.peaks.json").write_bytes(b"x" * 24)
+    source = root / "sessions" / str(session_id) / "source"
+    source.mkdir(parents=True)
+    (source / "source.webm").write_bytes(b"x" * 4000)
     make_backups(root, 3)  # 100 bytes cada
     (root / "backups" / "anotacoes.txt").write_bytes(b"x" * 999)  # fora do padrão
 
     body = client.get("/api/system/disk").json()
 
     assert body["stems_bytes"] == 1024
+    assert body["sources_bytes"] == 4000
     assert body["exports_bytes"] == 500
     assert body["backups_bytes"] == 300
     assert (body["exports_keep"], body["backups_keep"]) == (5, 5)
@@ -34,4 +38,9 @@ def test_uso_de_disco_por_categoria(client: TestClient, migrated: Settings) -> N
 def test_uso_de_disco_sem_nada_gravado(client: TestClient) -> None:
     body = client.get("/api/system/disk").json()
 
-    assert (body["stems_bytes"], body["exports_bytes"], body["backups_bytes"]) == (0, 0, 0)
+    assert (
+        body["stems_bytes"],
+        body["sources_bytes"],
+        body["exports_bytes"],
+        body["backups_bytes"],
+    ) == (0, 0, 0, 0)

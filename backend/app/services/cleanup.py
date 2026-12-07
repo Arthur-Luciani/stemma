@@ -2,9 +2,11 @@
 
 Remove o que nenhuma linha do banco referencia: pastas de sessões excluídas, a lixeira,
 sobras de processamento (`raw/`, `work/`) de sessões paradas, stems de sessões que não
-estão prontas e arquivos de export sem registro. Aplica também a retenção: exports prontos
-além dos `exports_keep` mais recentes de cada sessão e backups do banco além dos
-`backups_keep` mais novos (a idade mínima não vale para isso: os mais novos sempre ficam).
+estão prontas e arquivos de export sem registro. O original guardado (`source/`, #153) de uma
+sessão que existe nunca é órfão, em nenhum estado: é dele que se separa de novo. Aplica também
+a retenção: exports prontos além dos `exports_keep` mais recentes de cada sessão e backups do
+banco além dos `backups_keep` mais novos (a idade mínima não vale para isso: os mais novos
+sempre ficam).
 
 A CLI pode rodar com o servidor no ar: o retrato do banco é tirado uma vez, então só sai o
 que está parado há mais de `min_age_s` (um job ou export que começou depois do retrato

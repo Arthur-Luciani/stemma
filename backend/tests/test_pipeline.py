@@ -2,6 +2,7 @@
 
 import base64
 import json
+import shutil
 import time
 import uuid
 from pathlib import Path
@@ -479,3 +480,171 @@ def test_stems_done_zera_ao_reprocessar(pipeline_client: TestClient, fakes: Pipe
     assert _job_out(pipeline_client, job["id"])["stems_done"] == 0
     fakes.separator.hold.set()
     wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+
+# --- original guardado (#153) ---------------------------------------------------------
+
+
+def _reprocess(client: TestClient, session_id: object) -> dict[str, Any]:
+    job: dict[str, Any] = client.post(f"/api/sessions/{session_id}/reprocess").json()
+    wait_until(lambda: job_state(client, job["id"]) not in _ACTIVE, timeout=20)
+    return job
+
+
+_ACTIVE = (JobState.QUEUED, JobState.RUNNING)
+
+
+def _fail_separation(fakes: PipelineFakes, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*args: object, **kwargs: object) -> None:
+        raise AppError("demucs_failed", "A separação falhou.")
+
+    monkeypatch.setattr(fakes.separator, "separate", broken)
+
+
+def test_guarda_o_original_e_o_banco_aponta_para_ele(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+    session_id = uuid.UUID(str(session["id"]))
+    storage = storage_of(pipeline_client)
+
+    rel = session_row(pipeline_client, session_id).source_audio
+    assert rel == f"sessions/{session_id}/source/source.wav"
+    assert rel == Storage.source_audio(session_id, "wav")
+    assert storage.resolve(rel).is_file()
+    # O raw/ continua temporário; o áudio saiu dele para o source/.
+    assert not storage.resolve(Storage.raw_dir(session_id)).exists()
+
+
+def test_reprocessar_com_original_nao_baixa_e_mantem_a_capa(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+    before = session_row(pipeline_client, session["id"])
+    assert before.cover_source is CoverSource.THUMB
+    downloads = len(fakes.downloader.urls)
+
+    job = _reprocess(pipeline_client, session["id"])
+
+    assert job_state(pipeline_client, job["id"]) is JobState.DONE
+    assert len(fakes.downloader.urls) == downloads
+    # O "baixando" que não baixou não entra no ETA dos próximos downloads.
+    durations = job_row(pipeline_client, job["id"]).stage_durations or {}
+    assert "downloading" not in durations
+    assert "separating" in durations
+    after = session_row(pipeline_client, session["id"])
+    assert after.source_audio == before.source_audio
+    assert storage_of(pipeline_client).resolve(str(after.source_audio)).is_file()
+    assert sorted(after.stems or {}) == sorted(s.value for s in STEMS)
+    # Sem download não há thumb: a capa que veio dela fica, e não vira a gerada.
+    assert (after.cover, after.cover_source) == (before.cover, CoverSource.THUMB)
+
+
+def test_reprocessar_sessao_sem_original_baixa_e_guarda(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+    session_id = uuid.UUID(str(session["id"]))
+    storage = storage_of(pipeline_client)
+    # Como uma música de antes da #153: sem original no banco nem no disco.
+    with open_db(pipeline_client) as db:
+        row = db.get(SessionModel, session_id)
+        assert row is not None
+        row.source_audio = None
+        db.commit()
+    shutil.rmtree(storage.resolve(Storage.source_dir(session_id)))
+    downloads = len(fakes.downloader.urls)
+
+    job = _reprocess(pipeline_client, session_id)
+
+    assert job_state(pipeline_client, job["id"]) is JobState.DONE
+    assert len(fakes.downloader.urls) == downloads + 1
+    rel = session_row(pipeline_client, session_id).source_audio
+    assert rel == Storage.source_audio(session_id, "wav")
+    assert storage.resolve(rel).is_file()
+
+
+def test_reprocessar_com_original_sumido_do_disco_baixa_de_novo(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+    storage = storage_of(pipeline_client)
+    rel = str(session_row(pipeline_client, session["id"]).source_audio)
+    storage.resolve(rel).unlink()
+    downloads = len(fakes.downloader.urls)
+
+    job = _reprocess(pipeline_client, session["id"])
+
+    assert job_state(pipeline_client, job["id"]) is JobState.DONE
+    assert len(fakes.downloader.urls) == downloads + 1
+    assert storage.resolve(rel).is_file()
+
+
+def test_falha_na_separacao_mantem_o_original(
+    pipeline_client: TestClient, fakes: PipelineFakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fail_separation(fakes, monkeypatch)
+
+    job = process_session(pipeline_client)
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.FAILED, timeout=20)
+
+    session = session_row(pipeline_client, job["session_id"])
+    assert session.source_audio == Storage.source_audio(session.id, "wav")
+    assert storage_of(pipeline_client).resolve(session.source_audio).is_file()
+    # "Tentar de novo" separa do original, sem baixar.
+    monkeypatch.undo()
+    downloads = len(fakes.downloader.urls)
+    retry = _reprocess(pipeline_client, session.id)
+    assert job_state(pipeline_client, retry["id"]) is JobState.DONE
+    assert len(fakes.downloader.urls) == downloads
+
+
+def test_excluir_a_sessao_apaga_o_original(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+    session_id = uuid.UUID(str(session["id"]))
+    source = storage_of(pipeline_client).resolve(Storage.source_dir(session_id))
+    assert source.is_dir()
+
+    assert pipeline_client.delete(f"/api/sessions/{session_id}").status_code == 204
+
+    assert not source.exists()
+
+
+def test_trocar_o_video_apaga_o_original_do_antigo(
+    pipeline_client: TestClient, fakes: PipelineFakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = ready_session(pipeline_client)
+    session_id = uuid.UUID(str(session["id"]))
+    _fail_separation(fakes, monkeypatch)
+    _reprocess(pipeline_client, session_id)
+    assert session_row(pipeline_client, session_id).state is SessionState.FAILED
+    monkeypatch.undo()
+    storage = storage_of(pipeline_client)
+    old = storage.resolve(Storage.source_audio(session_id, "webm"))
+    old.write_bytes(b"audio do video antigo")
+    new_url = "https://www.youtube.com/watch?v=novo456"
+    downloads = len(fakes.downloader.urls)
+
+    response = pipeline_client.post(
+        f"/api/sessions/{session_id}/source",
+        json={
+            "source_url": new_url,
+            "source_title": "Outro vídeo",
+            "source_channel": None,
+            "thumbnail_url": None,
+            "duration_s": 2.0,
+            "artist": "Queen",
+            "title": "Outra",
+        },
+    )
+    assert response.status_code == 201, response.text
+    wait_until(lambda: job_state(pipeline_client, response.json()["id"]) is JobState.DONE)
+
+    # O vídeo novo foi baixado (não se separou do original do antigo) e o antigo saiu.
+    assert fakes.downloader.urls[downloads:] == [new_url]
+    assert not old.exists()
+    rel = session_row(pipeline_client, session_id).source_audio
+    assert rel == Storage.source_audio(session_id, "wav")
+    assert storage.resolve(rel).is_file()

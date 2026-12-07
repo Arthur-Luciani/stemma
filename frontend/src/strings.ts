@@ -64,6 +64,7 @@ export const strings = {
   },
   disk: {
     stems: 'Stems',
+    sources: 'Originais',
     exports: 'Exportações',
     free: 'Livre',
     retention: (exports: number, backups: number) =>

@@ -10,13 +10,14 @@ A F2b plugou o pipeline real (yt-dlp → Demucs → ffmpeg) na fila da F2a. Vár
 
 ### Arquivos (relativos ao `STORAGE_ROOT`, via `Storage`)
 ```
-sessions/{id}/raw/source.<ext>          download (apagado ao fim do job, com sucesso ou não)
-sessions/{id}/work/demucs/…             WAVs do Demucs (idem)
+sessions/{id}/raw/…                     download em andamento, thumb e peaks da espera (apagado ao fim do job, com sucesso ou não)
+sessions/{id}/source/source.<ext>       áudio original, como veio do yt-dlp (guardado; #153)
+sessions/{id}/work/demucs/…             WAVs do Demucs (apagado ao fim do job)
 sessions/{id}/stems/{stem}.mp3          MP3 320 kbps de cada stem
 sessions/{id}/stems/{stem}.peaks.json   waveform
 sessions/{id}/exports/{export_id}.wav|mp3
 ```
-- Reprocessar apaga `raw/`, `work/` e `stems/` **no início** do job e zera `stems`/`metrics` da sessão. Os exports antigos ficam.
+- Reprocessar apaga `raw/`, `work/` e `stems/` **no início** do job e zera `stems`/`metrics` da sessão. Os exports antigos e o original (`source/`) ficam.
 - Os paths dos stems no banco (`sessions.stems`) são relativos; os peaks são derivados do layout.
 
 ### Peaks
@@ -70,3 +71,17 @@ sessions/{id}/exports/{export_id}.wav|mp3
 - O export reproduz o mixer desde que a F4a use as mesmas leis de volume e pan.
 - Um reprocessamento que falha deixa a sessão sem stems (`failed`); é preciso processar de novo.
 - O CI instala o ffmpeg via apt; os testes de áudio usam ffmpeg real com sinais sintéticos.
+
+## Atualização (#153, 2026-12-07): o original fica guardado
+Até aqui o áudio baixado morava em `raw/` e era apagado no fim do job. Sobrava só o `source_url`, e reprocessar dependia de o vídeo ainda existir e de o yt-dlp funcionar ([ADR 0016](0016-atualizar-yt-dlp.md)). Trocar o modelo de separação (#40), gerar os stems noutro formato (#167) e a biblioteca na nuvem (#55) precisam do original.
+
+- **O original é o arquivo do `bestaudio/best` como veio**, sem recodificar: em geral `source.webm` (Opus) ou `source.m4a` (AAC), cerca de 1 MB por minuto. Quando o vídeo não tem formato só de áudio, o `best` traz um vídeo com som (`.mp4`), que também fica como veio.
+- **Logo depois do download**, o handler move o áudio de `raw/` para `sessions/{id}/source/source.<ext>` e grava o caminho relativo em `sessions.source_audio` (migration 0013). Isso acontece antes de separar, então uma falha ou cancelamento depois do download não perde o original. `raw/` continua temporário (thumb e `source.peaks.json` da espera).
+- Os peaks da espera, a separação e as métricas (`loudnorm`) leem o arquivo de `source/`.
+- **Reprocessar** (inclusive o "Tentar de novo") usa o original quando `source_audio` aponta para um arquivo que existe e não chama o yt-dlp. A etapa "baixando" passa direto para 100%, e a duração dela não é gravada em `stage_durations`, para não puxar para baixo o ETA dos downloads de verdade. Sem original (sessões de antes da #153, ou arquivo sumido), baixa de novo e guarda.
+- Sem download não há thumb. Se a capa atual veio da thumb, ela fica, porque já está no banco e em `cover.auto.json`. Antes, a falta de thumb faria a capa virar a gerada.
+- **Trocar o vídeo** (#82) zera `source_audio` e apaga `source/` **antes** de pôr o job na fila: depois disso, o job novo pode já ter guardado o original dele. Um cancelamento entre mover o arquivo e gravar o banco pode deixar um arquivo sem referência em `source/`. O próximo download limpa a pasta. **Excluir a sessão** apaga a pasta inteira, original junto.
+- O **cleanup** nunca trata `source/` de uma sessão que existe como sobra, em nenhum estado.
+- O **uso de disco** (`GET /api/system/disk`, Sobre) ganha a categoria `sources_bytes` ("Originais").
+- As sessões antigas ficam sem original. Não há download em massa: cada uma ganha o seu no próximo reprocessamento.
+- O `SessionOut` não expõe "tem original" por enquanto: nenhuma tela usa. Entra quando a #167 ou a #55 precisarem.

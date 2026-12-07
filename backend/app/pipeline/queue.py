@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.models import ExportModel, JobModel, SessionModel
 from app.db.types import utcnow
 from app.domain.enums import (
+    CoverSource,
     ExportFormat,
     ExportState,
     JobKind,
@@ -72,6 +73,10 @@ class SessionInfo:
     cover_manual: bool = False
     # Resultado guardado da busca do álbum (`sessions.cover_album`); nulo = nunca buscou.
     cover_album: dict[str, Any] | None = None
+    # Origem da capa atual (ADR 0025); nula sem capa.
+    cover_source: CoverSource | None = None
+    # Áudio original guardado (#153), relativo ao STORAGE_ROOT; nulo = baixar.
+    source_audio: str | None = None
 
 
 @dataclass(frozen=True)
@@ -150,13 +155,16 @@ class JobContext:
 
     # --- etapa e progresso ---------------------------------------------------
 
-    def set_stage(self, stage: SessionState) -> None:
-        """Começa uma etapa (ex.: `SEPARATING`): fecha a duração da anterior e zera o progresso."""
+    def set_stage(self, stage: SessionState, *, record_previous: bool = True) -> None:
+        """Começa uma etapa (ex.: `SEPARATING`): fecha a duração da anterior e zera o progresso.
+
+        `record_previous=False` não grava a duração da anterior, que então não entra no ETA
+        (ex.: o "baixando" que usou o original guardado, #153, e não baixou nada)."""
         self.check_cancelled()
         job = self._db.get(JobModel, self.job_id, populate_existing=True)
         now = utcnow()
         durations = dict(job.stage_durations or {}) if job else {}
-        if job is not None and job.stage is not None:
+        if record_previous and job is not None and job.stage is not None:
             durations[job.stage.value] = _seconds_since(job.stage_started_at, now)
         self._write(
             {
@@ -418,6 +426,8 @@ class JobRunner:
                     stems=dict(session.stems or {}),
                     cover_manual=session.cover_manual,
                     cover_album=session.cover_album,
+                    cover_source=session.cover_source,
+                    source_audio=session.source_audio,
                 ),
                 db=db,
                 bus=self._bus,

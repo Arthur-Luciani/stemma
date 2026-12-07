@@ -154,7 +154,8 @@ class SessionService:
     def replace_source(self, session: SessionModel, data: SessionSourceReplace) -> tuple[str, ...]:
         """Troca o vídeo e a identidade da sessão (#82), sem commit: quem chama põe na fila no
         mesmo commit. O que era do vídeo antigo sai (capa, trechos, mix e exports). Devolve os
-        caminhos relativos a apagar do disco depois do commit."""
+        caminhos relativos a apagar do disco depois do commit. O original guardado (#153) é
+        zerado aqui, e quem chama apaga o arquivo antes de pôr na fila."""
         before = {
             "source_url": session.source_url,
             "artist": session.artist,
@@ -174,6 +175,8 @@ class SessionService:
         session.cover_album = None
         session.stems = None
         session.metrics = None
+        # O original guardado (#153) é do vídeo antigo: o job baixa o novo.
+        session.source_audio = None
         _refresh_keys(session)
         for model in (SectionModel, MixStateModel, ExportModel):
             self.db.execute(delete(model).where(model.session_id == session.id))

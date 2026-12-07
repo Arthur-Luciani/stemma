@@ -264,6 +264,10 @@
             "title": "Free Bytes",
             "type": "integer"
           },
+          "sources_bytes": {
+            "title": "Sources Bytes",
+            "type": "integer"
+          },
           "stems_bytes": {
             "title": "Stems Bytes",
             "type": "integer"
@@ -277,6 +281,7 @@
           "total_bytes",
           "free_bytes",
           "stems_bytes",
+          "sources_bytes",
           "exports_bytes",
           "backups_bytes",
           "exports_keep",

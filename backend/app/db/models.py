@@ -79,6 +79,9 @@ class SessionModel(Base):
     progress: Mapped[float] = mapped_column(default=0.0)
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(Text)
+    # Áudio original guardado (#153), relativo ao STORAGE_ROOT. Nulo antes do download e nas
+    # sessões processadas antes da #153.
+    source_audio: Mapped[str | None] = mapped_column(Text)
     # {stem: path relativo ao STORAGE_ROOT}
     stems: Mapped[dict[str, str] | None] = mapped_column(JSON)
     # {"lufs": float | None, "true_peak_db": float | None}

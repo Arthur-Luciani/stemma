@@ -797,6 +797,8 @@ export interface components {
             exports_keep: number;
             /** Free Bytes */
             free_bytes: number;
+            /** Sources Bytes */
+            sources_bytes: number;
             /** Stems Bytes */
             stems_bytes: number;
             /** Total Bytes */

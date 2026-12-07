@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/Arthur-Luciani/stemma/compare/v1.18.0...v1.19.0) (2026-12-07)
+
+
+### Features
+
+* rolagem infinita de 10 em 10 na Biblioteca do celular ([#165](https://github.com/Arthur-Luciani/stemma/issues/165)) ([669b9b2](https://github.com/Arthur-Luciani/stemma/commit/669b9b20a362611299ecd52831d31d907e7513c6))
+
 ## [1.18.0](https://github.com/Arthur-Luciani/stemma/compare/v1.17.0...v1.18.0) (2026-12-05)
 
 

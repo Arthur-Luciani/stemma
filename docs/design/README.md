@@ -124,7 +124,7 @@ Corte seco (sem mola), mexer como papel, a moldura deslocada como assinatura, qu
 | `--dur-door` / `--dur-skip` | 3 s (PC 2,4 s) / 200 ms | a porta e o pulo dela |
 | `--dur-mixing` | 360 ms | mixer A ↔ Mixagem em pé (#129 PR 4) |
 | `--dur-open-mixer` | 900 ms (PC 1,2 s) | passagem Pronta → mixer (#129 PR 4) |
-| `--dur-scan` | 2,4 s | faixa de luz no ícone da barrinha enquanto toca |
+| `--dur-scan` · `--ease-led-rows` | 2,4 s · `steps(19)` | faixa de luz no ícone da barrinha enquanto toca; no Trocar capa buscando, a varredura dos painéis apagados desce uma linha de LED por vez |
 | `--dur-spin` · `--dur-pulse` · `--dur-progress` · `--dur-toast` | 800 ms · 1,4 s · 300 ms · 180 ms | spinner, esqueleto, barra de progresso, toast |
 
 - **Reduzir movimento**: `--motion` 0 (os deslocamentos multiplicam por ele), durações em `--dur-fade`, toque e tinta em 0, nenhuma porta; as trocas de tela viram fade.
@@ -604,5 +604,13 @@ Feitos na #81 (capa do álbum, capa gerada e Trocar capa, [ADR 0025](../decision
 - **Começa na capa atual**: automática selecionada ("Manter a automática"); escolhida à mão, a atual fica na prévia e o "Usar esta capa" só acende ao escolher outra.
 - **Sortear de novo** começa num nº sorteado (ou no da gerada atual); o ↶ guarda até 20 sorteios.
 - **Gerar sem stems** (música que falhou): a seção mostra "Precisa dos stems: reprocesse a música para gerar."
+
+Trocar capa animado (depois da #81), de propósito, com o vocabulário do acompanhamento ([ADR 0026](../decisions/0026-o-som-e-led.md)):
+
+- **A prévia grande é uma cena de LED 48×48** (`features/cover/CoverPreview.tsx`, quadros em `previewFrames.ts`): ao abrir, a capa **acende** LED a LED; trocar de opção é a troca espalhada (`scatter`) do acompanhamento, em 560 ms, a partir do que está na tela. O `requestAnimationFrame` só roda enquanto algo anima.
+- **Buscando** (as opções demoram: o servidor busca o álbum e baixa as imagens): a prévia já mostra a **capa atual** (não mais "Sem capa"), um pouco apagada, com a linha clara do "procurando a capa" varrendo; ao lado, "Buscando outras capas…". As opções viram **duas linhas de 3 painéis apagados** com a varredura em degraus de uma linha de LED, defasada entre eles, em vez do texto solto.
+- **Sorteando** (a capa gerada nova ainda não chegou): a prévia vira um **dado de LED**, blocos de 3×3 nas cores dos stems trocando a cada 100 ms, e a capa sorteada entra LED a LED quando chega; o ícone "Na lista" e o quadradinho da gerada ganham a faixa de luz, e o dado do botão dá uma volta.
+- **Opções**: entram em cascata quando chegam; o LED afunda ao tocar e o escolhido ganha a moldura deslocada (4px, `--offset`).
+- **Reduzir movimento**: a troca vira fade de 120 ms, sem varredura nem dado (a prévia fica na capa anterior até a nova chegar).
 - **Seção vazia some** (sem álbum achado, vídeo fora do YouTube); "Voltar para a automática" só aparece se houver automática.
 - **Imagem do aparelho**: JPEG, PNG ou WebP até 10 MB, conferida e reduzida no servidor (no painel, reduzida no aparelho); o erro aparece embaixo do botão.

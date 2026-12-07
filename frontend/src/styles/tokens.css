@@ -136,6 +136,8 @@
   --ease-in: cubic-bezier(0.6, 0, 0.8, 0.4);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-linear: linear;
+  /* Varredura em degraus de uma linha de LED (16 linhas + a faixa de 3): o Trocar capa buscando. */
+  --ease-led-rows: steps(19);
   /* Toque: escurecer; afundar sobre a moldura (descendo, voltando). */
   --dur-dim: 40ms;
   --dur-press-in: 50ms;

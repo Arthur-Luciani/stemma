@@ -372,6 +372,7 @@ export const strings = {
     use: 'Usar esta capa',
     sending: 'Enviando a imagem…',
     loading: 'Buscando capas…',
+    searching: 'Buscando outras capas…',
     saved: 'Capa trocada.',
     noCover: 'Sem capa',
     noCoverNote: 'Escolha uma das opções abaixo.',

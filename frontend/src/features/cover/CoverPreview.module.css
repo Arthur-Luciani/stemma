@@ -1,0 +1,16 @@
+/* A prévia grande do Trocar capa: o "hardware" escuro atrás dos LEDs (como o `LedPanel`). */
+.panel {
+  display: block;
+  padding: 2px;
+  aspect-ratio: 1;
+  background: var(--led-back);
+}
+
+/* Reduzido (o canvas tem 8px por LED): suaviza, senão a folga entre LEDs some em umas linhas e
+   aparece em outras. */
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: auto;
+}

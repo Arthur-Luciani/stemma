@@ -81,7 +81,7 @@ class SessionOut(BaseModel):
     progress: float
     error_code: str | None
     error_message: str | None
-    # Só quais stems existem; arquivos em /api/sessions/{id}/stems/{stem}.mp3 e /peaks.
+    # Só quais stems existem; arquivos em /api/sessions/{id}/stems/{stem} e /peaks.
     stems: list[Stem]
     metrics: SessionMetrics | None
     created_at: datetime

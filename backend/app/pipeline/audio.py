@@ -1,4 +1,4 @@
-"""Tudo que usa ffmpeg (ADR 0004): MP3 dos stems, loudness, peaks e mixdown.
+"""Tudo que usa ffmpeg (ADR 0004): áudio dos stems, loudness, peaks e mixdown.
 
 Mixdown (ADR 0010): volume linear `volume/100` e pan com a mesma lei do `StereoPannerNode`
 do Web Audio, para o export soar igual ao mixer do navegador.
@@ -30,7 +30,11 @@ logger = logging.getLogger(__name__)
 # Peaks: sinal decodificado em mono a esta taxa só para o desenho da waveform.
 PEAKS_SAMPLE_RATE = 8000
 PEAKS_POINTS = 1600
-STEM_MP3_BITRATE = "320k"
+# Stems novos (#167, ADR 0010): Opus 160 kbps em WebM, direto do WAV do Demucs. Os de antes
+# continuam em MP3 320k (`.mp3`): o caminho de cada stem está no banco, e o export e o player
+# leem os dois.
+STEM_AUDIO_EXT = "webm"
+STEM_OPUS_BITRATE = "160k"
 EXPORT_MP3_BITRATE = "320k"
 SAMPLE_RATE = 44100
 # Medição de loudness (mesmos alvos da v1; só o `input_*` é usado).
@@ -60,10 +64,24 @@ class Ffmpeg:
 
     # --- operações -----------------------------------------------------------
 
-    def to_mp3(self, src: Path, dst: Path, *, ctx: Attachable | None = None) -> None:
+    def encode_stem(self, src: Path, dst: Path, *, ctx: Attachable | None = None) -> None:
+        """WAV do Demucs → Opus em WebM. O WebM guarda o atraso do codec (`CodecDelay`, o
+        *pre-skip*) e um índice (`Cues`), o que deixa o seek do `<audio>` com Range preciso."""
         dst.parent.mkdir(parents=True, exist_ok=True)
         self._run(
-            ["-i", src, "-vn", "-c:a", "libmp3lame", "-b:a", STEM_MP3_BITRATE, "-y", dst],
+            [
+                "-i",
+                src,
+                "-vn",
+                "-c:a",
+                "libopus",
+                "-b:a",
+                STEM_OPUS_BITRATE,
+                "-f",
+                "webm",
+                "-y",
+                dst,
+            ],
             ctx=ctx,
         )
 

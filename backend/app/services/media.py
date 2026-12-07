@@ -1,6 +1,8 @@
-"""Arquivos de uma sessão servidos ao app: MP3 dos stems, peaks da waveform e o painel da capa."""
+"""Arquivos de uma sessão servidos ao app: áudio dos stems, peaks da waveform e o painel da
+capa."""
 
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 
 from app.domain.enums import Stem
@@ -8,17 +10,29 @@ from app.domain.errors import NotFoundError
 from app.services.sessions import SessionService
 from app.storage import Storage
 
+# Formato de cada stem pela extensão (#167): Opus em WebM nos novos, MP3 nos de antes.
+STEM_MEDIA_TYPES = {".webm": "audio/webm", ".mp3": "audio/mpeg"}
+
+
+@dataclass(frozen=True)
+class MediaFile:
+    path: Path
+    media_type: str
+
 
 class MediaService:
     def __init__(self, sessions: SessionService, storage: Storage) -> None:
         self.sessions = sessions
         self.storage = storage
 
-    def stem_audio(self, session_id: uuid.UUID, stem: Stem) -> Path:
+    def stem_audio(self, session_id: uuid.UUID, stem: Stem) -> MediaFile:
+        """O arquivo que o banco aponta, no formato em que foi gerado (WebM/Opus ou MP3)."""
         rel = self._stems(session_id).get(stem.value)
         if rel is None:
             raise _stem_not_found()
-        return self._existing(rel)
+        path = self._existing(rel)
+        media_type = STEM_MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")
+        return MediaFile(path, media_type)
 
     def stem_peaks(self, session_id: uuid.UUID, stem: Stem) -> Path:
         if stem.value not in self._stems(session_id):

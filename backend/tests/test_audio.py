@@ -14,7 +14,17 @@ from app.pipeline.audio import (
     peaks_from_samples,
 )
 from app.schemas.mix import StemMix
-from tests.audio_fixtures import FFMPEG, channel_peaks, needs_ffmpeg, sine_wav
+from tests.audio_fixtures import (
+    FFMPEG,
+    channel_peaks,
+    legacy_mp3,
+    needs_ffmpeg,
+    onset_s,
+    onset_wav,
+    probe,
+    sample_rate,
+    sine_wav,
+)
 
 LOUDNORM_OUTPUT = """
 [Parsed_loudnorm_0 @ 000001]
@@ -108,14 +118,18 @@ def test_filtro_do_mix() -> None:
 
 
 @needs_ffmpeg
-def test_mp3_peaks_e_loudness(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
+def test_stem_em_opus_peaks_e_loudness(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
     wav = sine_wav(tmp_path / "seno.wav", seconds=3, volume=0.5)
+    stem = tmp_path / "out" / "seno.webm"
 
-    ffmpeg.to_mp3(wav, tmp_path / "out" / "seno.mp3")
+    ffmpeg.encode_stem(wav, stem)
     peaks = ffmpeg.compute_peaks(wav, points=300)
     loudness = ffmpeg.measure_loudness(wav)
 
-    assert (tmp_path / "out" / "seno.mp3").stat().st_size > 1000
+    assert stem.read_bytes()[:4] == b"\x1aE\xdf\xa3"  # EBML: Matroska/WebM
+    assert probe(stem) == ("opus", "matroska,webm")
+    # 3 s a 160 kbps ≈ 60 kB (o seno puro sai bem abaixo do teto do VBR).
+    assert 5_000 < stem.stat().st_size < 75_000
     assert peaks.duration_s == pytest.approx(3, abs=0.01)
     assert len(peaks.peaks) == 300
     assert max(peaks.peaks) == pytest.approx(0.5, abs=0.02)
@@ -123,6 +137,19 @@ def test_mp3_peaks_e_loudness(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
     assert -12 < loudness.lufs < -3
     assert loudness.true_peak_db == pytest.approx(-6, abs=0.6)
     json.dumps(peaks.to_json())
+
+
+@needs_ffmpeg
+def test_stem_em_opus_alinhado_com_o_wav(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
+    """O *pre-skip* do Opus sai na decodificação: o stem dura o mesmo que o WAV (de onde saem
+    os peaks) e o ataque cai no mesmo lugar."""
+    wav = onset_wav(tmp_path / "ataque.wav", at_s=0.5)
+    stem = tmp_path / "ataque.webm"
+
+    ffmpeg.encode_stem(wav, stem)
+
+    assert ffmpeg.compute_peaks(stem).duration_s == pytest.approx(2, abs=0.002)
+    assert onset_s(stem) == pytest.approx(onset_s(wav), abs=0.001)
 
 
 @needs_ffmpeg
@@ -164,6 +191,40 @@ def test_mixdown_soma_e_mp3_320(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
 
 
 @needs_ffmpeg
+def test_mixdown_le_opus_e_mp3_antigo_no_mesmo_lugar(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
+    """Músicas novas (Opus) e antigas (MP3, #167) exportam com o mesmo alinhamento do WAV: o
+    ffmpeg tira o *pre-skip* do Opus e o atraso do LAME."""
+    wav = onset_wav(tmp_path / "ataque.wav", at_s=0.5)
+    opus = tmp_path / "vocals.webm"
+    ffmpeg.encode_stem(wav, opus)
+    mp3 = legacy_mp3(wav, tmp_path / "vocals.mp3")
+    expected = onset_s(wav)
+
+    for src in (opus, mp3):
+        out = tmp_path / f"mix-{src.suffix[1:]}.wav"
+        ffmpeg.mixdown({Stem.VOCALS: src}, levels(), out, ExportFormat.WAV)
+        assert onset_s(out) == pytest.approx(expected, abs=0.001), src.name
+        assert channel_peaks(out)[0] == pytest.approx(0.5, abs=0.03)
+        assert probe(out)[0] == "pcm_s16le"
+
+
+@needs_ffmpeg
+def test_mixdown_soma_stems_em_opus(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
+    """Stems em Opus (48 kHz) somam como os WAVs e o export sai a 44,1 kHz."""
+    stems: dict[Stem, Path] = {}
+    for stem in (Stem.VOCALS, Stem.BASS):
+        wav = sine_wav(tmp_path / f"{stem.value}.wav", freq=440, volume=0.25)
+        stems[stem] = tmp_path / f"{stem.value}.webm"
+        ffmpeg.encode_stem(wav, stems[stem])
+    out = tmp_path / "mix.wav"
+
+    ffmpeg.mixdown(stems, levels(bass=StemMix(volume=50)), out, ExportFormat.WAV)
+
+    assert channel_peaks(out)[0] == pytest.approx(0.375, abs=0.02)
+    assert sample_rate(out) == 44100
+
+
+@needs_ffmpeg
 def test_mixdown_sem_stem_ativo(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
     stems = {Stem.VOCALS: sine_wav(tmp_path / "v.wav")}
 
@@ -178,13 +239,15 @@ def test_mixdown_sem_stem_ativo(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
 @needs_ffmpeg
 def test_erro_do_ffmpeg_vira_app_error(ffmpeg: Ffmpeg, tmp_path: Path) -> None:
     with pytest.raises(AppError) as exc:
-        ffmpeg.to_mp3(tmp_path / "nao-existe.wav", tmp_path / "x.mp3")
+        ffmpeg.encode_stem(tmp_path / "nao-existe.wav", tmp_path / "x.webm")
 
     assert exc.value.code == "ffmpeg_failed"
 
 
 def test_ffmpeg_ausente(tmp_path: Path) -> None:
     with pytest.raises(AppError) as exc:
-        Ffmpeg("ffmpeg-que-nao-existe", timeout=5).to_mp3(tmp_path / "a.wav", tmp_path / "b.mp3")
+        Ffmpeg("ffmpeg-que-nao-existe", timeout=5).encode_stem(
+            tmp_path / "a.wav", tmp_path / "b.webm"
+        )
 
     assert exc.value.code == "ffmpeg_missing"

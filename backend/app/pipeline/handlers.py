@@ -1,5 +1,6 @@
 """Handlers reais dos jobs: processamento (download ou original guardado → separação →
-MP3/peaks/métricas) e export (mixdown). Registrados em `app.main.default_job_handlers`."""
+áudio dos stems, peaks e métricas) e export (mixdown). Registrados em
+`app.main.default_job_handlers`."""
 
 import json
 import logging
@@ -15,7 +16,7 @@ from app.domain.covers import auto_seed
 from app.domain.enums import STEMS, CoverSource, ExportFormat, SessionState, Stem
 from app.domain.errors import AppError
 from app.pipeline.album import AlbumSearch
-from app.pipeline.audio import Ffmpeg
+from app.pipeline.audio import STEM_AUDIO_EXT, Ffmpeg
 from app.pipeline.cover import CoverGrids, grids_from_bytes, save_cover, write_cover
 from app.pipeline.download import Progress, find_thumbnail
 from app.pipeline.generated_cover import generate_cover, load_energy
@@ -134,13 +135,13 @@ class ProcessHandler:
             duration = 0.0
             for i, stem in enumerate(STEMS, start=1):
                 wav = separation.stems[stem]
-                mp3_rel = Storage.stem_audio(session_id, stem.value)
-                self.ffmpeg.to_mp3(wav, self.storage.resolve(mp3_rel), ctx=ctx)
+                audio_rel = Storage.stem_audio(session_id, stem.value, STEM_AUDIO_EXT)
+                self.ffmpeg.encode_stem(wav, self.storage.resolve(audio_rel), ctx=ctx)
                 peaks = self.ffmpeg.compute_peaks(wav, ctx=ctx)
                 peaks_path = self.storage.resolve(Storage.stem_peaks(session_id, stem.value))
                 peaks_path.write_text(json.dumps(peaks.to_json()), encoding="utf-8")
                 duration = max(duration, peaks.duration_s)
-                stems[stem.value] = mp3_rel
+                stems[stem.value] = audio_rel
                 ctx.progress(DEMUCS_SHARE + STEM_FILES_SHARE * i / len(STEMS), stems_done=i)
 
             if not has_cover:

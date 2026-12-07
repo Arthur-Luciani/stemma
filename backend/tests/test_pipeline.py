@@ -18,10 +18,17 @@ from app.domain.errors import AppError
 from app.pipeline.album import AlbumRelease, AlbumSearch
 from app.pipeline.audio import Ffmpeg, Peaks
 from app.storage import Storage
-from tests.audio_fixtures import color_png, needs_ffmpeg
+from tests.audio_fixtures import color_png, needs_ffmpeg, probe
 from tests.conftest import job_row, job_state, open_db, process_session, session_row
 from tests.fakes import wait_until
-from tests.pipeline_fakes import SECONDS, PipelineFakes, fakes, pipeline_client, ready_session
+from tests.pipeline_fakes import (
+    SECONDS,
+    PipelineFakes,
+    fakes,
+    make_legacy_mp3,
+    pipeline_client,
+    ready_session,
+)
 
 __all__ = ["fakes", "pipeline_client"]
 
@@ -52,9 +59,13 @@ def test_processa_ate_pronta_com_stems_peaks_e_metricas(
 
     row = session_row(pipeline_client, session_id)
     assert row.stems == {
-        stem: f"sessions/{session_id}/stems/{stem}.mp3"
+        stem: f"sessions/{session_id}/stems/{stem}.webm"
         for stem in ("vocals", "drums", "bass", "other")
     }
+    # Opus em WebM direto do WAV (#167), sem MP3 no meio.
+    for rel in row.stems.values():
+        assert probe(storage.resolve(rel)) == ("opus", "matroska,webm")
+    assert not list(storage.resolve(Storage.stems_dir(session_id)).glob("*.mp3"))
     peaks = json.loads(storage.resolve(Storage.stem_peaks(session_id, "bass")).read_text())
     assert peaks["duration_s"] == SECONDS
     assert len(peaks["peaks"]) == 1600
@@ -99,6 +110,23 @@ def test_reprocessar_troca_os_stems(pipeline_client: TestClient, fakes: Pipeline
         "bass",
         "other",
     ]
+
+
+def test_reprocessar_musica_antiga_em_mp3_gera_opus(pipeline_client: TestClient) -> None:
+    """Separar de novo (a partir do original guardado, #153) é o único caminho de uma música
+    antiga para o Opus (#167): os MP3 saem e o banco passa a apontar para os WebM."""
+    session = ready_session(pipeline_client)
+    session_id = uuid.UUID(str(session["id"]))
+    storage = storage_of(pipeline_client)
+    make_legacy_mp3(pipeline_client, session_id)
+
+    job = pipeline_client.post(f"/api/sessions/{session_id}/reprocess").json()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+    row = session_row(pipeline_client, session_id)
+    assert row.stems is not None
+    assert all(rel.endswith(".webm") for rel in row.stems.values())
+    assert not list(storage.resolve(Storage.stems_dir(session_id)).glob("*.mp3"))
 
 
 def test_falha_no_download_marca_a_sessao(

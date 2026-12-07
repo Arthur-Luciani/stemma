@@ -4864,9 +4864,10 @@
         ]
       }
     },
-    "/api/sessions/{session_id}/stems/{stem}.mp3": {
+    "/api/sessions/{session_id}/stems/{stem}": {
       "get": {
-        "operationId": "stem_audio_api_sessions__session_id__stems__stem__mp3_get",
+        "description": "O áudio do stem, no formato em que foi gerado: Opus em WebM (`audio/webm`) ou, nas\nmúsicas de antes da #167, MP3 (`audio/mpeg`).",
+        "operationId": "stem_audio_api_sessions__session_id__stems__stem__get",
         "parameters": [
           {
             "in": "path",
@@ -4890,7 +4891,8 @@
         "responses": {
           "200": {
             "content": {
-              "audio/mpeg": {}
+              "audio/mpeg": {},
+              "audio/webm": {}
             },
             "description": "Successful Response"
           },

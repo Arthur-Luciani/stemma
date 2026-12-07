@@ -1,14 +1,16 @@
 import uuid
+from pathlib import Path
 from urllib.parse import unquote
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.domain.enums import JobState
 from app.storage import Storage
-from tests.audio_fixtures import needs_ffmpeg
+from tests.audio_fixtures import channel_peaks, needs_ffmpeg, sample_rate
 from tests.conftest import create_session, job_row
 from tests.fakes import wait_until
-from tests.pipeline_fakes import fakes, pipeline_client, ready_session
+from tests.pipeline_fakes import fakes, make_legacy_mp3, pipeline_client, ready_session
 
 __all__ = ["fakes", "pipeline_client"]
 
@@ -130,6 +132,38 @@ def test_export_sem_stem_soando(pipeline_client: TestClient) -> None:
     assert response.json()["error"]["code"] == "no_active_stems"
 
 
+def export_wav(client: TestClient, session_id: object) -> Path:
+    created = client.post(
+        f"/api/sessions/{session_id}/exports", json={"format": "wav", "stems": MIX_SEM_VOZ}
+    ).json()
+    export = export_done(client, session_id, created["id"])
+    assert export["state"] == "done", export
+    storage: Storage = client.app.state.storage  # type: ignore[attr-defined]
+    path = storage.resolve(
+        Storage.export_file(uuid.UUID(str(session_id)), uuid.UUID(created["id"]), "wav")
+    )
+    assert path.is_file()
+    return path
+
+
+def test_musica_antiga_em_mp3_exporta_igual_a_nova_em_opus(pipeline_client: TestClient) -> None:
+    """Os dois formatos convivem (#167): a música antiga (stems em MP3) exporta, e o mesmo mix
+    dá o mesmo resultado que os stems novos em Opus, que são o que o mixer toca."""
+    new = ready_session(pipeline_client)
+    old = ready_session(pipeline_client)
+    make_legacy_mp3(pipeline_client, old["id"])
+
+    new_wav = export_wav(pipeline_client, new["id"])
+    old_wav = export_wav(pipeline_client, old["id"])
+
+    assert sample_rate(new_wav) == sample_rate(old_wav) == 44100
+    assert new_wav.stat().st_size == pytest.approx(old_wav.stat().st_size, abs=4 * 441)
+    new_left, new_right = channel_peaks(new_wav)
+    old_left, old_right = channel_peaks(old_wav)
+    assert new_left == pytest.approx(old_left, abs=0.03)
+    assert new_right == pytest.approx(old_right, abs=0.03)
+
+
 def test_download_de_export_inexistente_ou_nao_pronto(pipeline_client: TestClient) -> None:
     missing = pipeline_client.get(f"/api/exports/{uuid.uuid4()}/file")
     assert missing.status_code == 404
@@ -140,7 +174,7 @@ def test_export_com_stems_sumidos_falha(pipeline_client: TestClient) -> None:
     session = ready_session(pipeline_client)
     storage: Storage = pipeline_client.app.state.storage  # type: ignore[attr-defined]
     session_id = uuid.UUID(str(session["id"]))
-    storage.resolve(Storage.stem_audio(session_id, "vocals")).unlink()
+    storage.resolve(Storage.stem_audio(session_id, "vocals", "webm")).unlink()
 
     created = pipeline_client.post(
         f"/api/sessions/{session['id']}/exports", json={"format": "wav"}

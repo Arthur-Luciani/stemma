@@ -154,12 +154,13 @@ describe('Sobre o Stemma no celular (/sobre)', () => {
     expect(within(yt).getByText(/Espere o processamento terminar/)).toBeInTheDocument();
   });
 
-  it('disco: barra dividida e legenda com stems, exportações, backups, outros e livre', async () => {
+  it('disco: barra dividida e legenda com stems, originais, exportações, backups, outros e livre', async () => {
     server.use(
       http.get('*/api/system/disk', () =>
         HttpResponse.json(
           makeDiskUsage({
             stems_bytes: 2_340_000_000,
+            sources_bytes: 1_200_000_000,
             exports_bytes: 87_000_000,
             backups_bytes: 300_000,
             free_bytes: 123_400_000_000,
@@ -177,13 +178,14 @@ describe('Sobre o Stemma no celular (/sobre)', () => {
     const value = (name: string) =>
       within(disk).getByText(name).closest('div')?.querySelector('dd');
     expect(value('Stems')).toHaveTextContent('2,3 GB');
+    expect(value('Originais')).toHaveTextContent('1,2 GB');
     expect(value('Exportações')).toHaveTextContent('87,0 MB');
     expect(value('Backups')).toHaveTextContent('300 kB');
     // Outros = total − livre − o que é do Stemma.
-    expect(value('Outros')).toHaveTextContent('374,2 GB');
+    expect(value('Outros')).toHaveTextContent('373,0 GB');
     expect(value('Livre')).toHaveTextContent('123,4 GB');
     expect(within(disk).getByRole('img')).toHaveAccessibleName(
-      'Uso do disco: Stems 2,3 GB, Exportações 87,0 MB, Backups 300 kB, Outros 374,2 GB, Livre 123,4 GB',
+      'Uso do disco: Stems 2,3 GB, Originais 1,2 GB, Exportações 87,0 MB, Backups 300 kB, Outros 373,0 GB, Livre 123,4 GB',
     );
     expect(within(disk).getByText(/Ficam as 3 exportações .* os 4 backups/)).toBeInTheDocument();
   });

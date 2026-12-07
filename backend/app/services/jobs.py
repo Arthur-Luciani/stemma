@@ -28,6 +28,7 @@ from app.schemas.sessions import SessionSourceReplace
 from app.services.events import EventPublisher, build_job_out
 from app.services.sessions import SessionService
 from app.services.update_guard import ensure_not_updating
+from app.storage import Storage
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +125,10 @@ class JobService:
                 "session_not_failed", "Só dá para trocar o vídeo de uma música que falhou."
             )
         stale = self.sessions.replace_source(session, data)
+        # O original do vídeo antigo (#153) sai antes de o job existir: depois, o job novo pode
+        # já ter guardado o dele em `source/`. Se a fila recusar, a sessão volta a apontar para
+        # um arquivo que não existe, e o próximo processamento baixa de novo.
+        self.sessions.remove_files((Storage.source_dir(session_id),))
         job = self._enqueue(session_id, from_states=(SessionState.FAILED,))
         self.sessions.remove_files(stale)
         logger.info("Sessão %s trocou de vídeo", session.code)

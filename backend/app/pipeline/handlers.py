@@ -1,5 +1,5 @@
-"""Handlers reais dos jobs: processamento (download → separação → MP3/peaks/métricas) e
-export (mixdown). Registrados em `app.main.default_job_handlers`."""
+"""Handlers reais dos jobs: processamento (download ou original guardado → separação →
+MP3/peaks/métricas) e export (mixdown). Registrados em `app.main.default_job_handlers`."""
 
 import json
 import logging
@@ -99,7 +99,8 @@ class ProcessHandler:
         raw_dir = self.storage.resolve(Storage.raw_dir(session_id))
         work_dir = self.storage.resolve(Storage.work_dir(session_id))
         stems_dir = self.storage.resolve(Storage.stems_dir(session_id))
-        # Reprocessar começa do zero: arquivos e resultado antigos saem antes.
+        # Reprocessar começa do zero: arquivos e resultado antigos saem antes. O original
+        # guardado (`source/`, #153) fica: é dele que se separa de novo.
         for folder in (raw_dir, work_dir, stems_dir):
             _remove(folder)
         ctx.save(session={"stems": None, "metrics": None})
@@ -107,7 +108,12 @@ class ProcessHandler:
             # A busca do álbum só precisa de artista e título: começa já, junto com o yt-dlp.
             pending = self._start_album(ctx)
             ctx.set_stage(SessionState.DOWNLOADING)
-            source = self.downloader.download(ctx.session.source_url, raw_dir, ctx)
+            # O original guardado (#153) poupa o download; sem ele, baixa e guarda.
+            source = self._stored_source(ctx)
+            downloaded_now = source is None
+            if source is None:
+                downloaded = self.downloader.download(ctx.session.source_url, raw_dir, ctx)
+                source = self._keep_source(downloaded, ctx)
             # O áudio terminou: os 100% saem agora, antes de esperar a capa (ADR 0026), para a
             # espera não parecer um download travado em 99%.
             ctx.progress(100)
@@ -115,7 +121,8 @@ class ProcessHandler:
             # Capa definitiva (álbum > thumb) antes de separar; depois disso ela não troca mais.
             has_cover = self._await_album(pending, ctx) or self._make_cover(raw_dir, ctx)
 
-            ctx.set_stage(SessionState.SEPARATING)
+            # Sem download, a duração do "baixando" não entra no ETA dos próximos downloads.
+            ctx.set_stage(SessionState.SEPARATING, record_previous=downloaded_now)
 
             def on_progress(pct: float) -> None:
                 ctx.progress(pct * DEMUCS_SHARE / 100)
@@ -154,6 +161,34 @@ class ProcessHandler:
             _remove(raw_dir)
             _remove(work_dir)
 
+    def _stored_source(self, ctx: JobContext) -> Path | None:
+        """O original guardado da sessão (#153), se o banco aponta para ele e o arquivo existe."""
+        rel = ctx.session.source_audio
+        if rel is None:
+            return None
+        try:
+            path = self.storage.resolve(rel)
+        except AppError:
+            logger.warning("Original de %s fora da pasta de dados: %s", ctx.session.code, rel)
+            return None
+        if not path.is_file():
+            logger.warning("Original de %s sumiu do disco; baixando de novo", ctx.session.code)
+            return None
+        logger.info("Sessão %s usa o original guardado, sem baixar", ctx.session.code)
+        return path
+
+    def _keep_source(self, downloaded: Path, ctx: JobContext) -> Path:
+        """Guarda o áudio baixado, como veio, em `source/` (#153) e aponta o banco para ele já,
+        para uma falha depois (na separação) não perder o download."""
+        source_dir = self.storage.resolve(Storage.source_dir(ctx.session.id))
+        _remove(source_dir)
+        source_dir.mkdir(parents=True, exist_ok=True)
+        rel = Storage.source_audio(ctx.session.id, downloaded.suffix.lstrip(".").lower())
+        path = self.storage.resolve(rel)
+        downloaded.replace(path)
+        ctx.save(session={"source_audio": rel})
+        return path
+
     def _save_source_peaks(self, source: Path, ctx: JobContext) -> None:
         """Peaks do áudio baixado em `raw/source.peaks.json` (ADR 0026), para a tela de espera.
         Falhar aqui nunca falha o job: o app cai na fita sem forma."""
@@ -179,6 +214,9 @@ class ProcessHandler:
         if ctx.session.cover_manual or (album is not None and album.found is not None):
             return True
         thumbnail = find_thumbnail(raw_dir)
+        if thumbnail is None and ctx.session.cover_source is CoverSource.THUMB:
+            # Reprocessar do original guardado (#153) não baixa a thumb: a capa dela fica.
+            return True
         if thumbnail is None:
             logger.info("Sessão %s sem thumb para a capa", ctx.session.code)
             return False

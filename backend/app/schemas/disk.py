@@ -7,6 +7,8 @@ class DiskUsageOut(BaseModel):
     total_bytes: int
     free_bytes: int
     stems_bytes: int
+    # Áudios originais guardados (#153), em `sessions/{id}/source/`.
+    sources_bytes: int
     exports_bytes: int
     backups_bytes: int
     # Limites de retenção em vigor (`EXPORTS_KEEP` por sessão, `BACKUPS_KEEP`).

@@ -71,6 +71,27 @@ def test_cleanup_remove_so_os_orfaos(layout: dict[str, Path], cli_env: None) -> 
         assert not layout[removed].exists(), removed
 
 
+@pytest.mark.parametrize("state", [SessionState.READY, SessionState.FAILED, SessionState.DRAFT])
+def test_cleanup_nao_apaga_o_original_guardado(
+    client: TestClient, migrated: Settings, cli_env: None, state: SessionState
+) -> None:
+    """O `source/` (#153) nunca é sobra, em nenhum estado: é dele que se separa de novo."""
+    session_id = uuid.UUID(str(create_session(client)["id"]))
+    rel = Storage.source_audio(session_id, "webm")
+    with open_db(client) as db:
+        db.execute(
+            update(SessionModel)
+            .where(SessionModel.id == session_id)
+            .values(state=state, source_audio=rel)
+        )
+        db.commit()
+    source = touch(migrated.storage_root / rel)
+
+    assert main(["cleanup", "--min-age-minutes", "0"]) == 0
+
+    assert source.exists()
+
+
 def test_cleanup_dry_run_nao_apaga(layout: dict[str, Path], cli_env: None) -> None:
     assert main(["cleanup", "--dry-run", "--min-age-minutes", "0"]) == 0
 

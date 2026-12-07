@@ -1,4 +1,4 @@
-"""Uso de disco do `STORAGE_ROOT`, por categoria (stems, exports, backups)."""
+"""Uso de disco do `STORAGE_ROOT`, por categoria (stems, originais, exports, backups)."""
 
 import shutil
 from pathlib import Path
@@ -24,6 +24,7 @@ class DiskUsageService:
             total_bytes=volume.total,
             free_bytes=volume.free,
             stems_bytes=sum(_size(d / "stems") for d in session_dirs),
+            sources_bytes=sum(_size(d / "source") for d in session_dirs),
             exports_bytes=sum(_size(d / "exports") for d in session_dirs),
             backups_bytes=_size(backups, BACKUP_PATTERN),
             exports_keep=self.exports_keep,

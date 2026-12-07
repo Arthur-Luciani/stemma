@@ -264,6 +264,11 @@
   background: var(--halftone), var(--stem-vocals);
 }
 
+/* Áudios originais guardados (#153). */
+.sources {
+  background: var(--stem-drums);
+}
+
 .exports {
   background: var(--offset);
 }

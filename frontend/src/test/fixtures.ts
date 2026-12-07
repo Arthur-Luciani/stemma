@@ -227,6 +227,7 @@ export function makeDiskUsage(overrides: Partial<DiskUsage> = {}): DiskUsage {
     total_bytes: 500_000_000_000,
     free_bytes: 123_400_000_000,
     stems_bytes: 294_200_000,
+    sources_bytes: 41_000_000,
     exports_bytes: 87_000_000,
     backups_bytes: 300_000,
     exports_keep: 5,

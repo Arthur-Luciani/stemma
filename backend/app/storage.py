@@ -48,14 +48,26 @@ class Storage:
 
     @classmethod
     def raw_dir(cls, session_id: uuid.UUID) -> str:
-        """Áudio baixado; apagado ao fim do processamento."""
+        """Download em andamento, thumb e peaks da espera; apagado ao fim do processamento. O
+        áudio sai daqui para `source/` assim que o download termina (#153)."""
         return f"{cls.session_dir(session_id)}/raw"
 
     @classmethod
     def source_peaks(cls, session_id: uuid.UUID) -> str:
-        """Peaks do áudio baixado (ADR 0026), para a tela de espera. Mora em `raw/`: some junto
-        com o áudio, ao fim do processamento."""
+        """Peaks do áudio baixado (ADR 0026), para a tela de espera. Mora em `raw/`: some ao fim
+        do processamento."""
         return f"{cls.raw_dir(session_id)}/source.peaks.json"
+
+    @classmethod
+    def source_dir(cls, session_id: uuid.UUID) -> str:
+        """Áudio original, como veio do download (#153). Fica guardado: é dele que se separa de
+        novo. Sai ao excluir a sessão ou ao trocar o vídeo."""
+        return f"{cls.session_dir(session_id)}/source"
+
+    @classmethod
+    def source_audio(cls, session_id: uuid.UUID, ext: str) -> str:
+        """O arquivo do original; `ext` sem ponto (`webm`, `m4a`...)."""
+        return f"{cls.source_dir(session_id)}/source.{ext}"
 
     @classmethod
     def work_dir(cls, session_id: uuid.UUID) -> str:

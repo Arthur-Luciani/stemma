@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.20.0](https://github.com/Arthur-Luciani/stemma/compare/v1.19.0...v1.20.0) (2026-12-07)
+
+
+### Features
+
+* guardar o áudio original de cada música ([#168](https://github.com/Arthur-Luciani/stemma/issues/168)) ([aaab235](https://github.com/Arthur-Luciani/stemma/commit/aaab235611e4117d308b722861f81156459fbe5c)), closes [#153](https://github.com/Arthur-Luciani/stemma/issues/153)
+* stems novos em Opus 160 kbps (WebM) ([#172](https://github.com/Arthur-Luciani/stemma/issues/172)) ([b897345](https://github.com/Arthur-Luciani/stemma/commit/b89734567bbcde770546d2a2ff7a3d9af457b878)), closes [#167](https://github.com/Arthur-Luciani/stemma/issues/167)
+* Trocar capa animado em LED (acender, troca espalhada, buscando e sorteio) ([#171](https://github.com/Arthur-Luciani/stemma/issues/171)) ([2c54946](https://github.com/Arthur-Luciani/stemma/commit/2c5494623dc08cb3eaca0d0a8b2218c3956546be))
+
 ## [1.19.0](https://github.com/Arthur-Luciani/stemma/compare/v1.18.0...v1.19.0) (2026-12-07)
 
 

@@ -1,5 +1,5 @@
 """Pipeline falso (`STEMMA_FAKE_PIPELINE=1`): simula download e separação com progresso,
-sem yt-dlp/Demucs. Serve para desenvolver o frontend e para testes.
+sem yt-dlp nem separador. Serve para desenvolver o frontend e para testes.
 
 Título com `[falha]` faz o job falhar no meio da separação. A prévia de 30 s (#79) é um tom
 gerado pelo ffmpeg depois de uma espera de "download"; link com `falha` faz a prévia falhar.
@@ -22,7 +22,7 @@ from app.domain.enums import STEMS, CoverSource, SessionState
 from app.domain.errors import AppError
 from app.pipeline.audio import PEAKS_POINTS, Peaks
 from app.pipeline.download import PREVIEW_STEM
-from app.pipeline.handlers import DEMUCS_SHARE, STEM_FILES_SHARE
+from app.pipeline.handlers import SEPARATION_SHARE, STEM_FILES_SHARE
 from app.pipeline.proc import Attachable, BinaryNotFoundError, run_process
 from app.pipeline.queue import JobCancelledError, JobContext
 from app.storage import Storage
@@ -93,7 +93,7 @@ class FakeProcessHandler:
 def fake_stems_done(percent: float) -> int:
     """Stems "gravados" nos últimos ~8% da separação: 0 até 90%, +1 a cada 2 pontos, até 4."""
     per_stem = STEM_FILES_SHARE / len(STEMS)
-    return min(len(STEMS), max(0, int((percent - DEMUCS_SHARE) // per_stem)))
+    return min(len(STEMS), max(0, int((percent - SEPARATION_SHARE) // per_stem)))
 
 
 def fake_peaks(title: str, duration_s: float, points: int = PEAKS_POINTS) -> Peaks:

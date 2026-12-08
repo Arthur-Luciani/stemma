@@ -27,7 +27,7 @@ foreach ($cmd in 'uv', 'npm') {
 
 if (-not $SkipInstall) {
     Write-Host '==> uv sync (api + dev)' -ForegroundColor Cyan
-    # --inexact: não remove o grupo `pipeline` (torch/demucs) se ele estiver instalado.
+    # --inexact: não remove o grupo `pipeline` (torch/audio-separator) se ele estiver instalado.
     uv sync --project $backendDir --inexact --group api --group dev
     if ($LASTEXITCODE -ne 0) { throw 'uv sync falhou.' }
 

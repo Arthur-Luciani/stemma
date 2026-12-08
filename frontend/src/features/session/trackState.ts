@@ -22,7 +22,7 @@ export type TrackPhase =
 export const DOWNLOAD_PHASES: readonly TrackPhase[] = ['connecting', 'downloading', 'cover'];
 
 /**
- * A fatia do progresso que é o Demucs (`DEMUCS_SHARE` em `backend/app/pipeline/handlers.py`):
+ * A fatia do progresso que é a separação (`SEPARATION_SHARE` em `backend/app/pipeline/handlers.py`):
  * depois dela, o pipeline grava os stems um a um. A posição na música é `progress / 90`.
  */
 export const SEPARATION_SHARE = 90;

@@ -12,6 +12,9 @@
 - `uv run python -m app.cli ytdlp-begin`: início da tarefa do yt-dlp (ADR 0016); imprime
   `run|<versão atual>|<versão alvo>` ou `skip|<motivo>`
 - `uv run python -m app.cli ytdlp-result --state succeeded|failed [--message <texto>]`
+- `uv run python -m app.cli fetch-model`: baixa o modelo de separação para
+  `SEPARATION_MODELS_DIR` e confere o SHA256 (ADR 0031); se ele já está lá e confere, não baixa
+  nada. Precisa do grupo `pipeline`.
 """
 
 import argparse
@@ -25,6 +28,8 @@ from app.db.types import utcnow
 from app.domain.enums import UpdateComponent, UpdateState
 from app.domain.errors import AppError
 from app.logging_setup import configure_logging
+from app.pipeline.audio import Ffmpeg
+from app.pipeline.separate import RoformerSeparator, SeparatorSettings
 from app.pipeline.updater import UpdateTask, YtDlpReleases
 from app.services.backup import backup_database, restore_database
 from app.services.cleanup import CleanupService
@@ -72,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
         "--state", required=True, choices=[UpdateState.SUCCEEDED, UpdateState.FAILED]
     )
     ytdlp_result.add_argument("--message", default=None, help="motivo da falha (PT-BR)")
+    commands.add_parser(
+        "fetch-model", help="baixa o modelo de separação (se faltar) e confere o SHA256"
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -93,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
             return _ytdlp_begin(settings)
         if args.command == "ytdlp-result":
             return _ytdlp_result(settings.database_url, UpdateState(args.state), args.message)
+        if args.command == "fetch-model":
+            return _fetch_model(settings)
     except AppError as exc:
         logger.error("%s", exc.message)
         return 1
@@ -153,6 +163,17 @@ def _ytdlp_result(database_url: str, state: UpdateState, message: str | None) ->
             record_ytdlp_result(db, state, message)
     finally:
         engine.dispose()
+    return 0
+
+
+def _fetch_model(settings: Settings) -> int:
+    separator = RoformerSeparator(
+        SeparatorSettings.from_config(settings),
+        Ffmpeg(settings.ffmpeg_bin, settings.ffmpeg_timeout_s),
+    )
+    path = separator.fetch_model()
+    # stdout: o caminho do modelo, para o motor do instalador; o log vai para o stderr.
+    sys.stdout.write(f"{path}\n")
     return 0
 
 

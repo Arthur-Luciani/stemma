@@ -40,7 +40,7 @@
 ## Como funciona
 
 1. **Busque.** Digite o nome da música ou cole um link do YouTube.
-2. **Separe.** O [Demucs](https://github.com/facebookresearch/demucs) roda na sua GPU e divide a música em 4 stems. Uma música de 5 minutos fica pronta em cerca de 1 minuto[^tempo].
+2. **Separe.** O modelo BS-RoFormer SW ([audio-separator](https://github.com/nomadkaraoke/python-audio-separator)) roda na sua GPU e divide a música em 4 stems. Uma música de 5 minutos fica pronta em cerca de 2 minutos[^tempo].
 3. **Toque junto.** Abra o mixer, escolha um preset ou ajuste cada stem e dê o play.
 
 ## No celular também
@@ -85,7 +85,7 @@ Para atualizar, é só aceitar o aviso de versão nova no app ou rodar o instala
 
 ## Feito com
 
-[Demucs](https://github.com/facebookresearch/demucs) (separação) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) (download) · [FFmpeg](https://ffmpeg.org/) · [FastAPI](https://fastapi.tiangolo.com/) · [React](https://react.dev/) + [Vite](https://vite.dev/) · Web Audio API · [Tailscale](https://tailscale.com/)
+[audio-separator](https://github.com/nomadkaraoke/python-audio-separator) + BS-RoFormer SW (separação) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) (download) · [FFmpeg](https://ffmpeg.org/) · [FastAPI](https://fastapi.tiangolo.com/) · [React](https://react.dev/) + [Vite](https://vite.dev/) · Web Audio API · [Tailscale](https://tailscale.com/)
 
 ## Uso responsável
 

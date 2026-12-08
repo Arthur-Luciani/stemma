@@ -1,7 +1,7 @@
 """Busca e download via yt-dlp (ADR 0004 e 0010).
 
 - Busca: in-process (rápida, sem gravar nada), com timeout total numa thread à parte.
-- Download: subprocess `python -m yt_dlp`, como o Demucs: timeout total de verdade e
+- Download: subprocess `python -m yt_dlp`, como a separação: timeout total de verdade e
   cancelamento matando o processo, mesmo se o yt-dlp travar antes do primeiro byte.
 
 Erros do yt-dlp viram `AppError` com código estável e mensagem amigável; nunca são

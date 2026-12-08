@@ -1,0 +1,63 @@
+/* Onde a música está (#174): marca discreta da Biblioteca e do mixer (Impresso). */
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Em andamento: tinta cheia, para se destacar das que estão paradas. */
+.uploading,
+.downloading {
+  color: var(--ink);
+}
+
+.local {
+  color: var(--good);
+}
+
+.local_only,
+.cloud_only {
+  color: var(--muted);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: var(--stroke) solid var(--ink);
+  outline-offset: -2px;
+}
+
+.link:active .mark {
+  color: var(--ink);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  margin: 0;
+}

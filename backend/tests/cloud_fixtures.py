@@ -1,7 +1,7 @@
 """App com o Google falso e o cofre em memória, para os testes da nuvem."""
 
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
 import pytest
@@ -10,9 +10,11 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.db.models import CloudAccountModel
 from app.domain.cloud import CLOUD_ACCOUNT_ID, CloudState
+from app.domain.enums import JobKind
 from app.main import create_app
 from app.pipeline.cloud.kit import CloudKit, make_cloud_kit
 from app.pipeline.cloud.vault import MemoryVault
+from app.pipeline.queue import JobHandler
 from tests.conftest import open_db
 from tests.fakes import wait_until
 from tests.google_fake import API_URL, OAUTH_URL, UPLOAD_URL, FakeGoogle
@@ -62,9 +64,15 @@ class CloudApp:
         return self.wait_state(CloudState.CONNECTED)
 
 
-def make_cloud_app(settings: Settings, google: FakeGoogle | None = None) -> Iterator[CloudApp]:
+def make_cloud_app(
+    settings: Settings,
+    google: FakeGoogle | None = None,
+    *,
+    job_handlers: Mapping[JobKind, JobHandler] | None = None,
+) -> Iterator[CloudApp]:
     google = google or FakeGoogle()
     vault = MemoryVault()
     kit = make_cloud_kit(settings, vault=vault, transport=google.transport(), slow_down_step_s=0.01)
-    with TestClient(create_app(settings, job_handlers={}, cloud_kit=kit)) as client:
+    app = create_app(settings, job_handlers=job_handlers or {}, cloud_kit=kit)
+    with TestClient(app) as client:
         yield CloudApp(client, google, vault, kit)

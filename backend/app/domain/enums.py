@@ -47,14 +47,27 @@ class JobKind(StrEnum):
     CLOUD_CONNECT = "cloud_connect"
     CLOUD_BACKUP = "cloud_backup"
     CLOUD_RECONCILE = "cloud_reconcile"
+    # Por música (#174): envia original, stems, peaks e capas.
+    CLOUD_UPLOAD = "cloud_upload"
+    # Sem sessão: manda para a lixeira do Drive os arquivos das músicas excluídas.
+    CLOUD_TRASH = "cloud_trash"
+    # Por música (etapa seguinte): traz de volta o que só está na nuvem. Sem handler ainda;
+    # existe para o `storage` derivado (`downloading`) já ter o seu kind.
+    CLOUD_FETCH = "cloud_fetch"
 
 
-# Jobs de nuvem: sem sessão, rodam na lane própria e nunca aparecem no dock (ADR 0030).
+# Jobs de nuvem: rodam na lane própria e nunca aparecem no dock (ADR 0030). Os de música
+# (`cloud_upload`, `cloud_fetch`) têm sessão; os outros, não.
 CLOUD_JOB_KINDS: tuple[JobKind, ...] = (
     JobKind.CLOUD_CONNECT,
     JobKind.CLOUD_BACKUP,
     JobKind.CLOUD_RECONCILE,
+    JobKind.CLOUD_UPLOAD,
+    JobKind.CLOUD_TRASH,
+    JobKind.CLOUD_FETCH,
 )
+# Jobs de nuvem de uma música (com `session_id`).
+SESSION_CLOUD_JOB_KINDS: tuple[JobKind, ...] = (JobKind.CLOUD_UPLOAD, JobKind.CLOUD_FETCH)
 
 
 class JobState(StrEnum):

@@ -14,7 +14,7 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Protocol
@@ -27,6 +27,7 @@ from app.db.types import utcnow
 from app.domain.cloud import backoff_seconds
 from app.domain.enums import (
     CLOUD_JOB_KINDS,
+    SESSION_CLOUD_JOB_KINDS,
     CoverSource,
     ExportFormat,
     ExportState,
@@ -109,6 +110,11 @@ class ExportInfo:
 
 class JobHandler(Protocol):
     def run(self, ctx: "JobContext") -> None: ...
+
+
+# Chamado depois que um job termina (já gravado), na thread do worker: (db, kind, sessão,
+# estado). Ex.: o fim do `process` põe o envio da música para a nuvem na fila (#174).
+JobFinishedHook = Callable[[Session, JobKind, uuid.UUID | None, JobState], None]
 
 
 class JobContext:
@@ -283,11 +289,13 @@ class JobRunner:
         handlers: Mapping[JobKind, JobHandler],
         *,
         max_attempts: int = 2,
+        on_finished: JobFinishedHook | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._bus = bus
         self._handlers = dict(handlers)
         self._max_attempts = max_attempts
+        self._on_finished = on_finished
         self._stop = threading.Event()
         self._wakeups = {lane: threading.Event() for lane in LANES}
         self._threads: list[threading.Thread] = []
@@ -338,6 +346,18 @@ class JobRunner:
             ctx = self._running.get(job_id)
         if ctx is not None:
             ctx.request_cancel()
+
+    def wait_stopped(self, job_ids: list[uuid.UUID], timeout: float) -> bool:
+        """Espera os jobs saírem de execução (depois de `cancel`). Devolve se saíram."""
+        deadline = time.monotonic() + timeout
+        while True:
+            with self._lock:
+                running = any(job_id in self._running for job_id in job_ids)
+            if not running:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.02)
 
     def recover(self) -> None:
         """Jobs `running` no startup são de uma execução que caiu: voltam para a fila até
@@ -581,6 +601,14 @@ class JobRunner:
         _publish_target(ctx._events, ctx.kind, ctx.session_id, ctx.export_id)
         if ctx.kind not in CLOUD_JOB_KINDS:
             ctx._events.jobs_changed(ctx.job_id)
+        if self._on_finished is not None:
+            try:
+                self._on_finished(db, ctx.kind, ctx.session_id, state)
+            except Exception:
+                db.rollback()
+                logger.exception("Falha no que vem depois do job %s", ctx.job_id)
+            else:
+                self.wake()
 
     def _retry_later(self, ctx: JobContext, exc: RetryLaterError) -> None:
         """Erro transitório: volta para a fila com backoff, devolvendo a tentativa."""
@@ -693,8 +721,9 @@ def _publish_target(
     export_id: uuid.UUID | None,
 ) -> None:
     """Publica a entidade que o job espelha (sessão ou export). Os jobs de nuvem publicam o
-    próprio `cloud.updated` pelo handler."""
-    if kind is JobKind.PROCESS and session_id is not None:
+    próprio `cloud.updated` pelo handler; os de uma música, também a sessão (o `storage`
+    derivado muda quando o envio termina)."""
+    if (kind is JobKind.PROCESS or kind in SESSION_CLOUD_JOB_KINDS) and session_id is not None:
         events.session_updated(session_id)
     elif export_id is not None:
         events.export_updated(export_id)

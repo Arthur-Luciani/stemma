@@ -28,3 +28,9 @@ def disconnect_cloud(service: CloudServiceDep) -> CloudStatusOut:
 @router.post("/backup")
 def backup_cloud(service: CloudServiceDep) -> CloudStatusOut:
     return service.backup_now()
+
+
+@router.post("/sync")
+def sync_cloud(service: CloudServiceDep) -> CloudStatusOut:
+    """ "Tentar de novo": tira a pausa do Drive cheio e reconcilia as músicas agora."""
+    return service.sync_now()

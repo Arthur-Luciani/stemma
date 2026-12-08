@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { backupCloud, connectCloud, disconnectCloud, getCloud } from '../../api/endpoints';
+import {
+  backupCloud,
+  connectCloud,
+  disconnectCloud,
+  getCloud,
+  syncCloud,
+} from '../../api/endpoints';
 import type { CloudStatus } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
@@ -46,4 +52,8 @@ export function useDisconnectCloud() {
 
 export function useCloudBackup() {
   return useCloudMutation(backupCloud);
+}
+
+export function useCloudSync() {
+  return useCloudMutation(syncCloud);
 }

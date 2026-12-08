@@ -1,4 +1,5 @@
-"""Jobs da lane `cloud` (ADR 0030): conectar, backup do banco e reconciliação.
+"""Jobs da lane `cloud` (ADR 0030): conectar, backup do banco, reconciliação e, das músicas
+(#174), envio e lixeira (`music.py`).
 
 Cada job relê a conta no começo e não faz nada se ela não estiver no estado esperado (ex.:
 desconectada no meio da fila). Os erros do Google viram:
@@ -33,6 +34,7 @@ from app.domain.cloud import (
     PROP_KIND,
     PROP_ROOT,
     ROOT_FOLDER_NAME,
+    SYNC_UPLOAD_PRIORITY,
     CloudState,
 )
 from app.domain.enums import JobKind
@@ -52,10 +54,17 @@ from app.pipeline.cloud.errors import (
     CloudTransientError,
 )
 from app.pipeline.cloud.kit import CloudKit
+from app.pipeline.cloud.music import MusicSync
 from app.pipeline.cloud.oauth import DeviceCode, DeviceFlowError
 from app.pipeline.queue import JobContext, JobHandler, RetryLaterError
 from app.services.backup import backup_database
-from app.services.cloud import enqueue_cloud_job, get_account, library_fingerprint, publish_cloud
+from app.services.cloud import (
+    enqueue_cloud_job,
+    enqueue_library_upload,
+    get_account,
+    library_fingerprint,
+    publish_cloud,
+)
 from app.services.events import EventBus
 from app.storage import BACKUPS_DIR, Storage
 
@@ -86,6 +95,7 @@ class CloudJobs:
         self.kit = kit
         self.storage = storage
         self.database_url = database_url
+        self.music = MusicSync(self)
 
     @property
     def drive(self) -> DriveClient:
@@ -98,6 +108,8 @@ class CloudJobs:
             JobKind.CLOUD_CONNECT: CloudConnectHandler(self),
             JobKind.CLOUD_BACKUP: CloudBackupHandler(self),
             JobKind.CLOUD_RECONCILE: CloudReconcileHandler(self),
+            JobKind.CLOUD_UPLOAD: CloudUploadHandler(self),
+            JobKind.CLOUD_TRASH: CloudTrashHandler(self),
         }
 
     # --- conta -------------------------------------------------------------------
@@ -294,9 +306,12 @@ class CloudConnectHandler:
             jobs.kit.auth.revoke_and_clear()
             return
         with jobs.sessionmaker() as db:
+            # Primeira sincronia (#174): a biblioteca inteira na fila, em prioridade baixa; a
+            # reconciliação adota o que já estiver no Drive (mesma conta conectada de novo).
             enqueue_cloud_job(db, JobKind.CLOUD_RECONCILE)
+            queued = enqueue_library_upload(db, priority=SYNC_UPLOAD_PRIORITY)
             db.commit()
-        logger.info("Nuvem: conta conectada")
+        logger.info("Nuvem: conta conectada; %d música(s) na fila de envio", queued)
 
 
 class CloudBackupHandler:
@@ -374,8 +389,9 @@ class CloudBackupHandler:
 
 
 class CloudReconcileHandler:
-    """Nesta etapa (#173), só os backups: dono do Drive (install_id), nome da conta e a
-    lixeira dos backups além do limite. A reconciliação acusa; não apaga música."""
+    """Dono do Drive (install_id), nome e cota da conta, a lixeira dos backups além do limite e
+    os arquivos das músicas (#174: reenvia o que falta ou diverge, acusa o que sumiu). A
+    reconciliação acusa; não apaga música."""
 
     def __init__(self, jobs: CloudJobs) -> None:
         self.jobs = jobs
@@ -389,6 +405,8 @@ class CloudReconcileHandler:
         values: dict[str, Any] = {
             "account_email": who.email or account.account_email,
             "account_name": who.name or account.account_name,
+            "drive_usage_bytes": who.usage_bytes,
+            "drive_limit_bytes": who.limit_bytes,
         }
         root_id = jobs.find_root(account, create=False)
         if root_id is not None:
@@ -398,8 +416,44 @@ class CloudReconcileHandler:
             backups_id = jobs.find_backups_folder(root_id, create=False)
             if backups_id is not None:
                 jobs.prune_backups(backups_id)
-        values["last_reconcile_at"] = utcnow()
+        if account.uploads_paused_at is not None and _has_room(who.usage_bytes, who.limit_bytes):
+            # O Drive tem espaço de novo: os envios voltam (a reconciliação põe na fila).
+            values["uploads_paused_at"] = None
+            account.uploads_paused_at = None
+            if account.last_error_code == "cloud_quota_exceeded":
+                values["last_error_code"] = None
+                values["last_error_message"] = None
+            logger.info("Nuvem: o Drive tem espaço de novo; envios retomados")
         jobs.update_account(values, only_if=CloudState.CONNECTED)
+        jobs.music.reconcile(account, root_id)
+        jobs.update_account({"last_reconcile_at": utcnow()}, only_if=CloudState.CONNECTED)
+
+
+class CloudUploadHandler:
+    """Envio dos arquivos de uma música (#174)."""
+
+    def __init__(self, jobs: CloudJobs) -> None:
+        self.jobs = jobs
+
+    def run(self, ctx: JobContext) -> None:
+        self.jobs.guarded(ctx, lambda account: self.jobs.music.upload(ctx, account))
+
+
+class CloudTrashHandler:
+    """Lixeira do Drive para os arquivos das músicas excluídas (#174)."""
+
+    def __init__(self, jobs: CloudJobs) -> None:
+        self.jobs = jobs
+
+    def run(self, ctx: JobContext) -> None:
+        self.jobs.guarded(ctx, self.jobs.music.trash)
+
+
+def _has_room(usage: int | None, limit: int | None) -> bool:
+    """Sem limite, ou com pelo menos 1 MiB livre (abaixo disso o próximo envio enche de novo)."""
+    if limit is None:
+        return True
+    return usage is not None and limit - usage >= 1024 * 1024
 
 
 def _cleared_code() -> dict[str, Any]:

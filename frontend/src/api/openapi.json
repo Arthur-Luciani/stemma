@@ -19,6 +19,172 @@
         "title": "ArtistOut",
         "type": "object"
       },
+      "CloudFileIssueOut": {
+        "description": "Um arquivo de música com problema na nuvem (sumiu do Drive, MD5 divergente…).",
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CloudFileKind"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "remote_state": {
+            "$ref": "#/components/schemas/RemoteState"
+          },
+          "session_code": {
+            "title": "Session Code",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "session_code",
+          "artist",
+          "title",
+          "kind",
+          "name",
+          "remote_state",
+          "error_code",
+          "message"
+        ],
+        "title": "CloudFileIssueOut",
+        "type": "object"
+      },
+      "CloudFileKind": {
+        "description": "Tipo de arquivo sincronizado (`cloud_files.kind`).",
+        "enum": [
+          "source",
+          "stem",
+          "peaks",
+          "cover",
+          "db_backup"
+        ],
+        "title": "CloudFileKind",
+        "type": "string"
+      },
+      "CloudLibraryOut": {
+        "description": "As músicas na nuvem (#174): uso, fila e erros.",
+        "properties": {
+          "cloud_bytes": {
+            "title": "Cloud Bytes",
+            "type": "integer"
+          },
+          "cloud_files": {
+            "title": "Cloud Files",
+            "type": "integer"
+          },
+          "drive_limit_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive Limit Bytes"
+          },
+          "drive_usage_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive Usage Bytes"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/CloudFileIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "issues_total": {
+            "title": "Issues Total",
+            "type": "integer"
+          },
+          "last_reconcile_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reconcile At"
+          },
+          "pending_bytes": {
+            "title": "Pending Bytes",
+            "type": "integer"
+          },
+          "pending_files": {
+            "title": "Pending Files",
+            "type": "integer"
+          },
+          "pending_sessions": {
+            "title": "Pending Sessions",
+            "type": "integer"
+          },
+          "trash_pending": {
+            "title": "Trash Pending",
+            "type": "integer"
+          },
+          "uploads_paused": {
+            "title": "Uploads Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cloud_bytes",
+          "cloud_files",
+          "pending_sessions",
+          "pending_files",
+          "pending_bytes",
+          "trash_pending",
+          "uploads_paused",
+          "drive_usage_bytes",
+          "drive_limit_bytes",
+          "last_reconcile_at",
+          "issues",
+          "issues_total"
+        ],
+        "title": "CloudLibraryOut",
+        "type": "object"
+      },
       "CloudProvider": {
         "enum": [
           "google_drive"
@@ -144,6 +310,9 @@
             ],
             "title": "Last Error Message"
           },
+          "library": {
+            "$ref": "#/components/schemas/CloudLibraryOut"
+          },
           "provider": {
             "$ref": "#/components/schemas/CloudProvider"
           },
@@ -188,7 +357,8 @@
           "backup_active",
           "backups_keep",
           "last_error_code",
-          "last_error_message"
+          "last_error_message",
+          "library"
         ],
         "title": "CloudStatusOut",
         "type": "object"
@@ -832,7 +1002,10 @@
           "export",
           "cloud_connect",
           "cloud_backup",
-          "cloud_reconcile"
+          "cloud_reconcile",
+          "cloud_upload",
+          "cloud_trash",
+          "cloud_fetch"
         ],
         "title": "JobKind",
         "type": "string"
@@ -1394,6 +1567,18 @@
         "title": "ReleaseNotesSection",
         "type": "object"
       },
+      "RemoteState": {
+        "enum": [
+          "none",
+          "uploading",
+          "verified",
+          "stale",
+          "trashed",
+          "missing"
+        ],
+        "title": "RemoteState",
+        "type": "string"
+      },
       "SearchOut": {
         "properties": {
           "items": {
@@ -1954,6 +2139,9 @@
             "title": "Stems",
             "type": "array"
           },
+          "storage": {
+            "$ref": "#/components/schemas/SessionStorage"
+          },
           "thumbnail_url": {
             "anyOf": [
               {
@@ -1995,6 +2183,7 @@
           "error_message",
           "stems",
           "metrics",
+          "storage",
           "created_at",
           "updated_at",
           "processed_at"
@@ -2138,6 +2327,18 @@
           "failed"
         ],
         "title": "SessionState",
+        "type": "string"
+      },
+      "SessionStorage": {
+        "description": "Onde a música está (`SessionOut.storage`), derivado de `cloud_files` e dos jobs ativos;\nnunca gravado à parte (ADR 0030, seção 4).",
+        "enum": [
+          "local_only",
+          "local",
+          "uploading",
+          "cloud_only",
+          "downloading"
+        ],
+        "title": "SessionStorage",
         "type": "string"
       },
       "SessionUpdatedData": {
@@ -2869,6 +3070,58 @@
           }
         },
         "summary": "Disconnect Cloud",
+        "tags": [
+          "cloud"
+        ]
+      }
+    },
+    "/api/cloud/sync": {
+      "post": {
+        "description": "\"Tentar de novo\": tira a pausa do Drive cheio e reconcilia as músicas agora.",
+        "operationId": "sync_cloud_api_cloud_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Sync Cloud",
         "tags": [
           "cloud"
         ]

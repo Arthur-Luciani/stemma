@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import type { CloudStatus } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
-import { makeCloudStatus } from '../../test/fixtures';
+import { makeCloudLibrary, makeCloudStatus } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
 import { deviceLabel } from './status';
@@ -148,7 +148,9 @@ describe('Armazenamento na nuvem', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Desconectar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Desconectar o Google Drive?' });
-    expect(within(dialog).getByText(/Os backups que já estão no Drive continuam lá/)).toBeVisible();
+    expect(
+      within(dialog).getByText(/Os backups e as músicas que já estão no Drive continuam lá/),
+    ).toBeVisible();
     expect(calls).toBe(0);
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Desconectar' }));
@@ -202,5 +204,111 @@ describe('Armazenamento na nuvem', () => {
   it('deviceLabel tira o esquema e o www', () => {
     expect(deviceLabel('https://www.google.com/device')).toBe('google.com/device');
     expect(deviceLabel('https://google.com/device/')).toBe('google.com/device');
+  });
+});
+
+describe('Músicas na nuvem (#174)', () => {
+  it('mostra o uso, a fila, a última conferência e o que deu errado', async () => {
+    serveCloud({
+      ...connected,
+      library: makeCloudLibrary({
+        cloud_bytes: 1_500_000_000,
+        cloud_files: 42,
+        pending_sessions: 3,
+        pending_files: 11,
+        pending_bytes: 250_000_000,
+        trash_pending: 2,
+        drive_usage_bytes: 5_000_000_000,
+        drive_limit_bytes: 15_000_000_000,
+        last_reconcile_at: new Date(Date.now() - 10 * 60_000).toISOString(),
+        issues: [
+          {
+            session_id: '00000000-0000-4000-8000-00000000abcd',
+            session_code: 'ST-042',
+            artist: 'Nelly Furtado',
+            title: 'Do It',
+            kind: 'stem',
+            name: 'vocals',
+            remote_state: 'missing',
+            error_code: 'cloud_missing',
+            message: 'Sumiu do Drive e não está mais no PC.',
+          },
+        ],
+        issues_total: 4,
+      }),
+    });
+    renderApp('/nuvem');
+
+    const section = await screen.findByRole('region', { name: 'Músicas na nuvem' });
+    expect(within(section).getByText('No Drive').nextSibling).toHaveTextContent('42 arquivos');
+    expect(within(section).getByText('Seu Drive').nextSibling).toHaveTextContent(' de ');
+    expect(within(section).getByText('Fila de envio').nextSibling).toHaveTextContent(
+      '3 músicas faltam · 11 arquivos',
+    );
+    expect(within(section).getByText(/2 arquivos de músicas excluídas/)).toBeVisible();
+    const issues = within(section).getByText('Problemas').nextSibling as HTMLElement;
+    expect(issues).toHaveTextContent('Do It · Nelly Furtado');
+    expect(issues).toHaveTextContent('Stem Voz: Sumiu do Drive e não está mais no PC.');
+    expect(within(section).getByText('E mais 3.')).toBeVisible();
+    expect(within(section).queryByRole('alert')).toBeNull();
+  });
+
+  it('fila vazia: tudo enviado; a legenda explica cada marca', async () => {
+    serveCloud(connected);
+    renderApp('/nuvem');
+    const section = await screen.findByRole('region', { name: 'Músicas na nuvem' });
+    expect(within(section).getByText('Fila de envio').nextSibling).toHaveTextContent(
+      'Tudo enviado',
+    );
+    expect(within(section).getByText('Ainda não conferido')).toBeVisible();
+    for (const text of ['Na nuvem', 'Enviando', 'Só no PC', 'Só na nuvem']) {
+      expect(within(section).getByText(text)).toBeVisible();
+    }
+  });
+
+  it('Drive cheio: avisa, pausa e o Tentar de novo retoma', async () => {
+    const full = {
+      ...connected,
+      last_error_code: 'cloud_quota_exceeded',
+      last_error_message:
+        'Seu Drive está cheio. Libere espaço no Google Drive para continuar os envios.',
+      library: makeCloudLibrary({ uploads_paused: true, pending_sessions: 1, pending_files: 6 }),
+    };
+    serveCloud(full);
+    let calls = 0;
+    server.use(
+      http.post('*/api/cloud/sync', () => {
+        calls += 1;
+        return HttpResponse.json({ ...connected, library: makeCloudLibrary() });
+      }),
+    );
+    renderApp('/nuvem');
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent('Seu Drive está cheio');
+    expect(alerts[0]).toHaveTextContent('Os envios estão pausados');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(calls).toBe(1);
+    expect(await screen.findByRole('button', { name: 'Conferir e enviar agora' })).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a fila acompanha o estado da nuvem ao vivo', async () => {
+    serveCloud(connected);
+    const { client } = renderApp('/nuvem');
+    const section = await screen.findByRole('region', { name: 'Músicas na nuvem' });
+    act(() => {
+      client.setQueryData(queryKeys.cloud, {
+        ...connected,
+        library: makeCloudLibrary({ pending_sessions: 1, pending_files: 2, pending_bytes: 1024 }),
+      });
+    });
+    await waitFor(() => {
+      expect(within(section).getByText('Fila de envio').nextSibling).toHaveTextContent(
+        '1 música falta',
+      );
+    });
   });
 });

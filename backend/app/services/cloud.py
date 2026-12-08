@@ -10,13 +10,15 @@ import json
 import logging
 import threading
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, distinct, func, or_, select, union, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import (
     CloudAccountModel,
+    CloudFileModel,
     JobModel,
     MixPresetModel,
     MixStateModel,
@@ -26,15 +28,40 @@ from app.db.models import (
     SetlistModel,
 )
 from app.db.types import utcnow
-from app.domain.cloud import CLOUD_ACCOUNT_ID, CLOUD_PRIORITIES, CloudProvider, CloudState
-from app.domain.enums import ACTIVE_JOB_STATES, CLOUD_JOB_KINDS, JobKind, JobState
+from app.domain.cloud import (
+    CLOUD_ACCOUNT_ID,
+    CLOUD_PRIORITIES,
+    CloudFileKind,
+    CloudProvider,
+    CloudState,
+    LocalState,
+    RemoteState,
+)
+from app.domain.enums import (
+    ACTIVE_JOB_STATES,
+    CLOUD_JOB_KINDS,
+    JobKind,
+    JobState,
+    SessionState,
+)
 from app.domain.errors import AppError, ConflictError
 from app.pipeline.cloud.kit import CloudKit
 from app.pipeline.queue import JobRunner
-from app.schemas.cloud import CloudStatusOut
+from app.schemas.cloud import CloudFileIssueOut, CloudLibraryOut, CloudStatusOut
 from app.services.events import EventBus, EventPublisher
 
 logger = logging.getLogger(__name__)
+
+# Problemas mostrados na tela de armazenamento (o total vem à parte).
+ISSUES_LIMIT = 20
+MISSING_MESSAGE = "Sumiu do Google Drive e não está mais no PC."
+FILE_ERROR_MESSAGES = {
+    "cloud_md5_mismatch": "A cópia no Google Drive não bateu com o arquivo do PC. "
+    "O Stemma tenta de novo.",
+    "cloud_drive_error": "O Google Drive recusou o envio. O Stemma tenta de novo.",
+}
+GENERIC_FILE_ERROR = "Não deu para enviar este arquivo. O Stemma tenta de novo."
+QUOTA_MESSAGE = "Seu Drive está cheio. Libere espaço no Google Drive para continuar os envios."
 
 REVOKE_FAILED_MESSAGE = (
     "Desconectado neste PC, mas não deu para avisar o Google (sem internet). Se quiser, remova "
@@ -60,14 +87,87 @@ def get_account(db: Session) -> CloudAccountModel:
     return account
 
 
-def cloud_job_active(db: Session, kind: JobKind) -> bool:
-    return (
-        db.scalar(
-            select(JobModel.id)
-            .where(JobModel.kind == kind, JobModel.state.in_(ACTIVE_JOB_STATES))
-            .limit(1)
-        )
-        is not None
+def cloud_job_active(db: Session, kind: JobKind, session_id: uuid.UUID | None = None) -> bool:
+    """Há job ativo do `kind` (da música `session_id`, se dada)."""
+    statement = select(JobModel.id).where(
+        JobModel.kind == kind, JobModel.state.in_(ACTIVE_JOB_STATES)
+    )
+    if session_id is not None:
+        statement = statement.where(JobModel.session_id == session_id)
+    return db.scalar(statement.limit(1)) is not None
+
+
+def library_status(db: Session, account: CloudAccountModel) -> CloudLibraryOut:
+    """Uso, fila e problemas das músicas na nuvem (#174). Só agregados e os primeiros erros."""
+    files = CloudFileModel
+    linked = files.session_id.is_not(None)
+    verified = and_(linked, files.remote_state == RemoteState.VERIFIED)
+    pending = and_(
+        linked,
+        files.local_state == LocalState.PRESENT,
+        files.remote_state != RemoteState.VERIFIED,
+    )
+    cloud_bytes, cloud_files = db.execute(
+        select(func.coalesce(func.sum(files.size_bytes), 0), func.count()).where(verified)
+    ).one()
+    pending_bytes, pending_files = db.execute(
+        select(func.coalesce(func.sum(files.size_bytes), 0), func.count()).where(pending)
+    ).one()
+    waiting = union(
+        select(files.session_id).where(pending),
+        select(JobModel.session_id).where(
+            JobModel.kind == JobKind.CLOUD_UPLOAD, JobModel.state.in_(ACTIVE_JOB_STATES)
+        ),
+    ).subquery()
+    pending_sessions = db.scalar(
+        select(func.count(distinct(waiting.c.session_id))).where(waiting.c.session_id.is_not(None))
+    )
+    trash_pending = db.scalar(
+        select(func.count()).select_from(files).where(files.session_id.is_(None))
+    )
+    problem = and_(
+        linked,
+        or_(files.remote_state == RemoteState.MISSING, files.last_error_code.is_not(None)),
+    )
+    issues_total = db.scalar(select(func.count()).select_from(files).where(problem)) or 0
+    rows = db.execute(
+        select(files, SessionModel)
+        .join(SessionModel, SessionModel.id == files.session_id)
+        .where(problem)
+        .order_by(files.updated_at.desc(), files.id)
+        .limit(ISSUES_LIMIT)
+    ).all()
+    return CloudLibraryOut(
+        cloud_bytes=int(cloud_bytes or 0),
+        cloud_files=int(cloud_files),
+        pending_sessions=pending_sessions or 0,
+        pending_files=int(pending_files),
+        pending_bytes=int(pending_bytes or 0),
+        trash_pending=trash_pending or 0,
+        uploads_paused=account.uploads_paused_at is not None,
+        drive_usage_bytes=account.drive_usage_bytes,
+        drive_limit_bytes=account.drive_limit_bytes,
+        last_reconcile_at=account.last_reconcile_at,
+        issues=[_issue(file, session) for file, session in rows],
+        issues_total=issues_total,
+    )
+
+
+def _issue(file: CloudFileModel, session: SessionModel) -> CloudFileIssueOut:
+    if file.remote_state is RemoteState.MISSING:
+        message = MISSING_MESSAGE
+    else:
+        message = FILE_ERROR_MESSAGES.get(file.last_error_code or "", GENERIC_FILE_ERROR)
+    return CloudFileIssueOut(
+        session_id=session.id,
+        session_code=session.code,
+        artist=session.artist,
+        title=session.title,
+        kind=file.kind,
+        name=file.name,
+        remote_state=file.remote_state,
+        error_code=file.last_error_code,
+        message=message,
     )
 
 
@@ -90,6 +190,7 @@ def cloud_status(db: Session, kit: CloudKit) -> CloudStatusOut:
         backups_keep=kit.backups_keep,
         last_error_code=account.last_error_code,
         last_error_message=account.last_error_message,
+        library=library_status(db, account),
     )
 
 
@@ -101,13 +202,119 @@ def publish_cloud(db: Session, bus: EventBus, kit: CloudKit) -> None:
         logger.exception("Falha ao publicar cloud.updated")
 
 
-def enqueue_cloud_job(db: Session, kind: JobKind) -> bool:
-    """Um job ativo por kind: pôr na fila o que já está na fila não duplica. Sem commit."""
-    if cloud_job_active(db, kind):
+def enqueue_cloud_job(
+    db: Session,
+    kind: JobKind,
+    session_id: uuid.UUID | None = None,
+    *,
+    priority: int | None = None,
+) -> bool:
+    """Um job ativo por (kind, música): pôr na fila o que já está na fila não duplica (só sobe a
+    prioridade, se a nova for maior). Sem commit."""
+    priority = CLOUD_PRIORITIES[kind] if priority is None else priority
+    existing = db.scalar(
+        select(JobModel).where(
+            JobModel.kind == kind,
+            JobModel.state.in_(ACTIVE_JOB_STATES),
+            JobModel.session_id.is_(None)
+            if session_id is None
+            else JobModel.session_id == session_id,
+        )
+    )
+    if existing is not None:
+        if existing.state is JobState.QUEUED and priority < existing.priority:
+            existing.priority = priority
+            db.flush()
         return False
-    db.add(JobModel(kind=kind, session_id=None, priority=CLOUD_PRIORITIES[kind]))
+    db.add(JobModel(kind=kind, session_id=session_id, priority=priority))
     db.flush()
     return True
+
+
+def uploads_allowed(account: CloudAccountModel) -> bool:
+    """Conta conectada e Drive com espaço: os envios de música podem entrar na fila."""
+    return account.state is CloudState.CONNECTED and account.uploads_paused_at is None
+
+
+def uploadable_sessions(db: Session) -> list[uuid.UUID]:
+    """Músicas prontas e sem processamento ativo: as que podem ir para a nuvem agora."""
+    busy = select(JobModel.session_id).where(
+        JobModel.kind == JobKind.PROCESS, JobModel.state.in_(ACTIVE_JOB_STATES)
+    )
+    return list(
+        db.scalars(
+            select(SessionModel.id)
+            .where(SessionModel.state == SessionState.READY, SessionModel.id.not_in(busy))
+            .order_by(SessionModel.created_at)
+        )
+    )
+
+
+def enqueue_session_upload(
+    db: Session, session_id: uuid.UUID, *, priority: int | None = None
+) -> bool:
+    """`cloud_upload` da música, se a conta aceita envios agora. Sem commit."""
+    if not uploads_allowed(get_account(db)):
+        return False
+    return enqueue_cloud_job(db, JobKind.CLOUD_UPLOAD, session_id, priority=priority)
+
+
+def enqueue_library_upload(db: Session, *, priority: int) -> int:
+    """A biblioteca inteira na fila (primeira sincronia): um job por música, em prioridade
+    baixa. O job descobre o que falta; o que já está conferido não sobe de novo. Sem commit."""
+    if not uploads_allowed(get_account(db)):
+        return 0
+    return sum(
+        enqueue_cloud_job(db, JobKind.CLOUD_UPLOAD, session_id, priority=priority)
+        for session_id in uploadable_sessions(db)
+    )
+
+
+def mark_stale(
+    db: Session, session_id: uuid.UUID, kinds: tuple[CloudFileKind, ...] | None = None
+) -> int:
+    """Os arquivos da música (dos `kinds`, ou todos) mudaram no PC: a cópia remota fica `stale`
+    e o próximo envio usa o mesmo id. Sem commit."""
+    statement = (
+        update(CloudFileModel)
+        .where(
+            CloudFileModel.session_id == session_id,
+            CloudFileModel.remote_id.is_not(None),
+            CloudFileModel.remote_state.in_(
+                (RemoteState.VERIFIED, RemoteState.MISSING, RemoteState.UPLOADING)
+            ),
+        )
+        .values(remote_state=RemoteState.STALE, last_error_code=None)
+    )
+    if kinds is not None:
+        statement = statement.where(CloudFileModel.kind.in_(kinds))
+    return db.execute(statement).rowcount or 0  # type: ignore[attr-defined]
+
+
+def cancel_session_cloud_jobs(db: Session, session_id: uuid.UUID) -> list[uuid.UUID]:
+    """Cancela os jobs de nuvem ativos da música (o envio em andamento, antes de excluir ou
+    reprocessar). Sem commit; quem chama avisa o runner depois."""
+    now = utcnow()
+    return list(
+        db.scalars(
+            update(JobModel)
+            .where(
+                JobModel.session_id == session_id,
+                JobModel.kind.in_(CLOUD_JOB_KINDS),
+                JobModel.state.in_(ACTIVE_JOB_STATES),
+            )
+            .values(state=JobState.CANCELLED, finished_at=now, dismissed_at=now)
+            .returning(JobModel.id)
+        ).all()
+    )
+
+
+def has_orphans(db: Session) -> bool:
+    """Arquivos de músicas excluídas esperando a lixeira do Drive."""
+    return (
+        db.scalar(select(CloudFileModel.id).where(CloudFileModel.session_id.is_(None)).limit(1))
+        is not None
+    )
 
 
 def cancel_cloud_jobs(db: Session, *kinds: JobKind) -> list[uuid.UUID]:
@@ -175,6 +382,21 @@ def backup_due(
     if fingerprint == last_fingerprint:
         return False
     return (now - changed_at).total_seconds() >= quiet_s and age >= min_interval_s
+
+
+def upload_after_process(
+    bus: EventBus,
+) -> Callable[[Session, JobKind, uuid.UUID | None, JobState], None]:
+    """Gancho do `JobRunner` (#174): a música que acabou de ser processada vai para a nuvem."""
+
+    def hook(db: Session, kind: JobKind, session_id: uuid.UUID | None, state: JobState) -> None:
+        if kind is not JobKind.PROCESS or state is not JobState.DONE or session_id is None:
+            return
+        if enqueue_session_upload(db, session_id, priority=CLOUD_PRIORITIES[JobKind.CLOUD_UPLOAD]):
+            db.commit()
+            EventPublisher(db, bus).session_updated(session_id)
+
+    return hook
 
 
 # --- service da API ------------------------------------------------------------------
@@ -271,6 +493,27 @@ class CloudService:
             .values(next_attempt_at=None)
         )
         enqueue_cloud_job(self.db, JobKind.CLOUD_BACKUP)
+        self.db.commit()
+        self.runner.wake()
+        return self._publish()
+
+    def sync_now(self) -> CloudStatusOut:
+        """ "Tentar de novo": tira a pausa do Drive cheio, vence a espera dos jobs que aguardam a
+        internet e reconcilia (que põe na fila o que falta enviar)."""
+        account = get_account(self.db)
+        if account.state is not CloudState.CONNECTED:
+            raise ConflictError("cloud_not_connected", "Conecte uma conta antes de sincronizar.")
+        if account.uploads_paused_at is not None:
+            account.uploads_paused_at = None
+            if account.last_error_code == "cloud_quota_exceeded":
+                account.last_error_code = None
+                account.last_error_message = None
+        self.db.execute(
+            update(JobModel)
+            .where(JobModel.kind.in_(CLOUD_JOB_KINDS), JobModel.state == JobState.QUEUED)
+            .values(next_attempt_at=None)
+        )
+        enqueue_cloud_job(self.db, JobKind.CLOUD_RECONCILE)
         self.db.commit()
         self.runner.wake()
         return self._publish()

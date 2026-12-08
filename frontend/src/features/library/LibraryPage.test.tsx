@@ -5,7 +5,14 @@ import { http, HttpResponse } from 'msw';
 import type { SessionPatch } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { player } from '../../audio/player';
-import { makeJob, makeResult, makeSession, sessionList, solidCover } from '../../test/fixtures';
+import {
+  makeCloudStatus,
+  makeJob,
+  makeResult,
+  makeSession,
+  sessionList,
+  solidCover,
+} from '../../test/fixtures';
 import { withText } from '../../test/helpers';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -579,5 +586,64 @@ describe('Biblioteca', () => {
       expect(await screen.findByText('Do It')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Todas as músicas/ })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('Biblioteca: onde a música está (#174)', () => {
+  const local = makeSession({ code: 'ST-050', title: 'Song 2', artist: 'Blur', storage: 'local' });
+  const sending = makeSession({
+    code: 'ST-051',
+    title: 'Creep',
+    artist: 'Radiohead',
+    storage: 'uploading',
+  });
+  const onlyPc = makeSession({ code: 'ST-052', title: 'Zombie', storage: 'local_only' });
+
+  function serve(cloud: Parameters<typeof makeCloudStatus>[0]) {
+    server.use(
+      http.get('*/api/sessions', () => HttpResponse.json(sessionList([local, sending, onlyPc]))),
+      http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus(cloud))),
+    );
+  }
+
+  it('celular: só o ícone na linha, com o texto completo para leitores de tela', async () => {
+    serve({ state: 'connected' });
+    renderApp('/');
+    const row = async (title: string) =>
+      (await screen.findByText(title)).closest('li') as HTMLElement;
+
+    await waitFor(async () => {
+      expect((await row('Song 2')).querySelector('[data-storage="local"]')).not.toBeNull();
+    });
+    expect(
+      within(await row('Song 2')).getByText('No PC e com cópia conferida no Google Drive'),
+    ).toBeInTheDocument();
+    expect(
+      within(await row('Creep')).getByText('Enviando para o Google Drive'),
+    ).toBeInTheDocument();
+    expect(
+      within(await row('Zombie')).getByText('Ainda sem cópia no Google Drive'),
+    ).toBeInTheDocument();
+  });
+
+  it('PC: ícone e texto curto abaixo do estado', async () => {
+    serve({ state: 'paused' });
+    renderApp('/', { desktop: true });
+    const row = (await screen.findByText('Creep')).closest('tr') as HTMLElement;
+    await waitFor(() => {
+      expect(within(row).getByText('Enviando')).toBeVisible();
+    });
+    const other = (await screen.findByText('Song 2')).closest('tr') as HTMLElement;
+    expect(within(other).getByText('Na nuvem')).toBeVisible();
+  });
+
+  it('sem conta na nuvem, nenhuma marca', async () => {
+    serve({ state: 'disconnected' });
+    renderApp('/');
+    await screen.findByText('Song 2');
+    await waitFor(() => {
+      expect(document.querySelector('[data-storage]')).toBeNull();
+    });
+    expect(screen.queryByText('Ainda sem cópia no Google Drive')).toBeNull();
   });
 });

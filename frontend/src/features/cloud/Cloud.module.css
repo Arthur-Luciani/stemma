@@ -235,3 +235,70 @@
     width: 168px;
   }
 }
+
+/* Músicas na nuvem (#174) ------------------------------------------------------ */
+.sectionTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--ink);
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.issuesTitle {
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--bad-text);
+}
+
+.issueList,
+.legendList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issue {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-left: var(--stroke) solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--ink);
+}
+
+.issue > span {
+  flex: none;
+  color: var(--bad);
+}
+
+.issue p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--faint-line);
+}
+
+.legendList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}

@@ -16,7 +16,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import JobModel, SessionModel
-from app.domain.enums import ACTIVE_JOB_STATES, PROCESS_STAGES, JobKind, JobState
+from app.domain.enums import (
+    ACTIVE_JOB_STATES,
+    CLOUD_JOB_KINDS,
+    PROCESS_STAGES,
+    JobKind,
+    JobState,
+)
 
 # Quantos jobs concluídos entram na média móvel.
 HISTORY_SIZE = 10
@@ -128,7 +134,11 @@ class QueueEstimator:
                 SessionModel.duration_s,
             )
             .join(SessionModel, SessionModel.id == JobModel.session_id)
-            .where(JobModel.state.in_(ACTIVE_JOB_STATES))
+            .where(
+                JobModel.state.in_(ACTIVE_JOB_STATES),
+                # Os envios para a nuvem não são do dock nem da fila de músicas.
+                JobModel.kind.not_in(CLOUD_JOB_KINDS),
+            )
             .order_by(JobModel.created_at, JobModel.id)
         ).all()
         # Ordem de execução: quem está rodando, depois a fila por chegada (sort estável).

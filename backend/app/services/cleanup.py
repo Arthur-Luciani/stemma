@@ -8,6 +8,9 @@ a retenção: exports prontos além dos `exports_keep` mais recentes de cada ses
 banco além dos `backups_keep` mais novos (a idade mínima não vale para isso: os mais novos
 sempre ficam).
 
+Nada que esteja em `cloud_files` sai daqui (#174), nem de uma música excluída esperando a
+lixeira do Drive: quem cuida desses arquivos é a sincronia com a nuvem.
+
 A CLI pode rodar com o servidor no ar: o retrato do banco é tirado uma vez, então só sai o
 que está parado há mais de `min_age_s` (um job ou export que começou depois do retrato
 está mexendo nos arquivos agora e é poupado).
@@ -23,7 +26,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import ExportModel, JobModel, SessionModel
+from app.db.models import CloudFileModel, ExportModel, JobModel, SessionModel
 from app.domain.enums import ACTIVE_JOB_STATES, SessionState
 from app.services.retention import prune_backups, prune_exports
 from app.services.sessions import TRASH_DIR
@@ -63,6 +66,9 @@ class CleanupService:
             ).all()
         )
         export_paths = {p for p in self.db.scalars(select(ExportModel.path)).all() if p is not None}
+        self._protected = [
+            self.storage.resolve(rel) for rel in self.db.scalars(select(CloudFileModel.rel_path))
+        ]
 
         trash = self.storage.root / TRASH_DIR
         if trash.exists():
@@ -101,6 +107,9 @@ class CleanupService:
         return report
 
     def _remove(self, path: Path, report: CleanupReport, dry_run: bool) -> None:
+        if any(p == path or p.is_relative_to(path) for p in self._protected):
+            logger.debug("Na sincronia com a nuvem, fica: %s", path)
+            return
         if _newest_mtime(path) > self._cutoff:
             logger.debug("Recente demais para limpar: %s", path)
             return

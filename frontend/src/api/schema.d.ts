@@ -92,6 +92,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cloud/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Cloud
+         * @description "Tentar de novo": tira a pausa do Drive cheio e reconcilia as músicas agora.
+         */
+        post: operations["sync_cloud_api_cloud_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/{export_id}/file": {
         parameters: {
             query?: never;
@@ -793,6 +813,67 @@ export interface components {
             sessions: number;
         };
         /**
+         * CloudFileIssueOut
+         * @description Um arquivo de música com problema na nuvem (sumiu do Drive, MD5 divergente…).
+         */
+        CloudFileIssueOut: {
+            /** Artist */
+            artist: string;
+            /** Error Code */
+            error_code: string | null;
+            kind: components["schemas"]["CloudFileKind"];
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            remote_state: components["schemas"]["RemoteState"];
+            /** Session Code */
+            session_code: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CloudFileKind
+         * @description Tipo de arquivo sincronizado (`cloud_files.kind`).
+         * @enum {string}
+         */
+        CloudFileKind: "source" | "stem" | "peaks" | "cover" | "db_backup";
+        /**
+         * CloudLibraryOut
+         * @description As músicas na nuvem (#174): uso, fila e erros.
+         */
+        CloudLibraryOut: {
+            /** Cloud Bytes */
+            cloud_bytes: number;
+            /** Cloud Files */
+            cloud_files: number;
+            /** Drive Limit Bytes */
+            drive_limit_bytes: number | null;
+            /** Drive Usage Bytes */
+            drive_usage_bytes: number | null;
+            /** Issues */
+            issues: components["schemas"]["CloudFileIssueOut"][];
+            /** Issues Total */
+            issues_total: number;
+            /** Last Reconcile At */
+            last_reconcile_at: string | null;
+            /** Pending Bytes */
+            pending_bytes: number;
+            /** Pending Files */
+            pending_files: number;
+            /** Pending Sessions */
+            pending_sessions: number;
+            /** Trash Pending */
+            trash_pending: number;
+            /** Uploads Paused */
+            uploads_paused: boolean;
+        };
+        /**
          * CloudProvider
          * @enum {string}
          */
@@ -830,6 +911,7 @@ export interface components {
             last_error_code: string | null;
             /** Last Error Message */
             last_error_message: string | null;
+            library: components["schemas"]["CloudLibraryOut"];
             provider: components["schemas"]["CloudProvider"];
             state: components["schemas"]["CloudState"];
             /** User Code */
@@ -1065,7 +1147,7 @@ export interface components {
          * JobKind
          * @enum {string}
          */
-        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile";
+        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile" | "cloud_upload" | "cloud_trash" | "cloud_fetch";
         /** JobListOut */
         JobListOut: {
             /** Items */
@@ -1255,6 +1337,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * RemoteState
+         * @enum {string}
+         */
+        RemoteState: "none" | "uploading" | "verified" | "stale" | "trashed" | "missing";
         /** SearchOut */
         SearchOut: {
             /** Items */
@@ -1439,6 +1526,7 @@ export interface components {
             state: components["schemas"]["SessionState"];
             /** Stems */
             stems: components["schemas"]["Stem"][];
+            storage: components["schemas"]["SessionStorage"];
             /** Thumbnail Url */
             thumbnail_url: string | null;
             /** Title */
@@ -1489,6 +1577,13 @@ export interface components {
          * @enum {string}
          */
         SessionState: "draft" | "queued" | "downloading" | "separating" | "ready" | "failed";
+        /**
+         * SessionStorage
+         * @description Onde a música está (`SessionOut.storage`), derivado de `cloud_files` e dos jobs ativos;
+         *     nunca gravado à parte (ADR 0030, seção 4).
+         * @enum {string}
+         */
+        SessionStorage: "local_only" | "local" | "uploading" | "cloud_only" | "downloading";
         /** SessionUpdatedData */
         SessionUpdatedData: {
             session: components["schemas"]["SessionOut"];
@@ -1865,6 +1960,53 @@ export interface operations {
         };
     };
     disconnect_cloud_api_cloud_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sync_cloud_api_cloud_sync_post: {
         parameters: {
             query?: never;
             header?: never;

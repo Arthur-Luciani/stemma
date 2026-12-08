@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import ExportModel, JobModel, SessionModel
-from app.domain.enums import ACTIVE_JOB_STATES, EventType
+from app.domain.enums import ACTIVE_JOB_STATES, CLOUD_JOB_KINDS, EventType
 from app.domain.text import safe_filename
 from app.pipeline.eta import JobEstimate, QueueEstimator
 from app.schemas.cloud import CloudStatusOut
@@ -222,7 +222,10 @@ class EventPublisher:
         rows = self.db.execute(
             select(JobModel, SessionModel)
             .join(SessionModel, SessionModel.id == JobModel.session_id)
-            .where(JobModel.state.in_(ACTIVE_JOB_STATES) | JobModel.id.in_(job_ids))
+            .where(
+                JobModel.state.in_(ACTIVE_JOB_STATES) | JobModel.id.in_(job_ids),
+                JobModel.kind.not_in(CLOUD_JOB_KINDS),
+            )
             .order_by(JobModel.created_at, JobModel.id)
             .execution_options(populate_existing=True)
         ).all()

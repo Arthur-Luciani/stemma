@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ExportModel, JobModel, SessionModel
 from app.db.types import utcnow
+from app.domain.cloud import CloudFileKind
 from app.domain.enums import (
     ACTIVE_JOB_STATES,
     CLOUD_JOB_KINDS,
@@ -26,6 +27,7 @@ from app.pipeline.eta import QueueEstimator
 from app.pipeline.queue import JobRunner
 from app.schemas.jobs import JobOut
 from app.schemas.sessions import SessionSourceReplace
+from app.services.cloud import cancel_session_cloud_jobs, mark_stale
 from app.services.events import EventPublisher, build_job_out
 from app.services.sessions import SessionService
 from app.services.update_guard import ensure_not_updating
@@ -63,13 +65,17 @@ class JobService:
         active = self.db.execute(
             select(JobModel, SessionModel)
             .join(SessionModel, SessionModel.id == JobModel.session_id)
-            .where(JobModel.state.in_(ACTIVE_JOB_STATES))
+            .where(JobModel.state.in_(ACTIVE_JOB_STATES), JobModel.kind.not_in(CLOUD_JOB_KINDS))
             .order_by(JobModel.created_at, JobModel.id)
         ).all()
         finished = self.db.execute(
             select(JobModel, SessionModel)
             .join(SessionModel, SessionModel.id == JobModel.session_id)
-            .where(JobModel.state.in_(DISMISSABLE_JOB_STATES), JobModel.dismissed_at.is_(None))
+            .where(
+                JobModel.state.in_(DISMISSABLE_JOB_STATES),
+                JobModel.dismissed_at.is_(None),
+                JobModel.kind.not_in(CLOUD_JOB_KINDS),
+            )
             .order_by(JobModel.finished_at.desc(), JobModel.id)
             .limit(FINISHED_LIMIT)
         ).all()
@@ -85,7 +91,7 @@ class JobService:
         row = self.db.execute(
             select(JobModel, SessionModel)
             .join(SessionModel, SessionModel.id == JobModel.session_id)
-            .where(JobModel.id == job_id)
+            .where(JobModel.id == job_id, JobModel.kind.not_in(CLOUD_JOB_KINDS))
         ).first()
         if row is None:
             raise job_not_found()
@@ -113,7 +119,14 @@ class JobService:
             )
         if session.state not in REPROCESSABLE_STATES or self.sessions.has_active_job(session_id):
             raise _session_busy()
-        return self._enqueue(session_id, from_states=REPROCESSABLE_STATES)
+        # Os stems vão mudar (#174): o envio em andamento para, e a cópia remota dos stems e
+        # dos peaks fica `stale` até o fim do job reenviar no mesmo id. O original não muda.
+        cancelled = cancel_session_cloud_jobs(self.db, session_id)
+        mark_stale(self.db, session_id, (CloudFileKind.STEM, CloudFileKind.PEAKS))
+        job = self._enqueue(session_id, from_states=REPROCESSABLE_STATES)
+        for job_id in cancelled:
+            self.runner.cancel(job_id)
+        return job
 
     def replace_source(self, session_id: uuid.UUID, data: SessionSourceReplace) -> JobOut:
         """Escolher outro vídeo (#82): troca a fonte de uma sessão que falhou e a põe na fila,
@@ -126,11 +139,16 @@ class JobService:
                 "session_not_failed", "Só dá para trocar o vídeo de uma música que falhou."
             )
         stale = self.sessions.replace_source(session, data)
+        # Vídeo novo: tudo o que estava no Drive desta música fica `stale` (#174).
+        cancelled = cancel_session_cloud_jobs(self.db, session_id)
+        mark_stale(self.db, session_id)
         # O original do vídeo antigo (#153) sai antes de o job existir: depois, o job novo pode
         # já ter guardado o dele em `source/`. Se a fila recusar, a sessão volta a apontar para
         # um arquivo que não existe, e o próximo processamento baixa de novo.
         self.sessions.remove_files((Storage.source_dir(session_id),))
         job = self._enqueue(session_id, from_states=(SessionState.FAILED,))
+        for job_id in cancelled:
+            self.runner.cancel(job_id)
         self.sessions.remove_files(stale)
         logger.info("Sessão %s trocou de vídeo", session.code)
         return job

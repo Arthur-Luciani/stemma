@@ -1,10 +1,49 @@
 """Armazenamento na nuvem (ADR 0030). Nenhum campo de token: o schema não tem onde pôr um."""
 
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.domain.cloud import CloudProvider, CloudState
+from app.domain.cloud import CloudFileKind, CloudProvider, CloudState, RemoteState
+
+
+class CloudFileIssueOut(BaseModel):
+    """Um arquivo de música com problema na nuvem (sumiu do Drive, MD5 divergente…)."""
+
+    session_id: uuid.UUID
+    session_code: str
+    artist: str
+    title: str
+    kind: CloudFileKind
+    name: str
+    remote_state: RemoteState
+    error_code: str | None
+    message: str
+
+
+class CloudLibraryOut(BaseModel):
+    """As músicas na nuvem (#174): uso, fila e erros."""
+
+    # Bytes das cópias conferidas no Drive (só o que o Stemma enviou).
+    cloud_bytes: int
+    cloud_files: int
+    # Músicas com envio por fazer (na fila ou com arquivo sem cópia conferida).
+    pending_sessions: int
+    # Arquivos já conhecidos sem cópia conferida (as músicas que ainda não rodaram não entram).
+    pending_files: int
+    pending_bytes: int
+    # Arquivos de músicas excluídas esperando a lixeira do Drive.
+    trash_pending: int
+    # Drive cheio (`403 storageQuotaExceeded`): os envios esperam espaço.
+    uploads_paused: bool
+    # Uso e limite do Drive inteiro (nulo = ainda não lido; limite nulo = sem limite).
+    drive_usage_bytes: int | None
+    drive_limit_bytes: int | None
+    last_reconcile_at: datetime | None
+    issues: list[CloudFileIssueOut]
+    # Quantos problemas existem (a lista vem cortada nos primeiros).
+    issues_total: int
 
 
 class CloudStatusOut(BaseModel):
@@ -27,3 +66,4 @@ class CloudStatusOut(BaseModel):
     backups_keep: int
     last_error_code: str | None
     last_error_message: str | None
+    library: CloudLibraryOut

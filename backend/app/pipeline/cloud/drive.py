@@ -17,7 +17,12 @@ from typing import Any
 import httpx2
 
 from app.pipeline.cloud.auth import CloudAuth
-from app.pipeline.cloud.errors import CloudAuthError, CloudError, CloudTransientError
+from app.pipeline.cloud.errors import (
+    CloudAuthError,
+    CloudError,
+    CloudQuotaError,
+    CloudTransientError,
+)
 from app.pipeline.cloud.http import json_body, raise_for_drive, transport_error
 
 logger = logging.getLogger(__name__)
@@ -43,6 +48,9 @@ class DriveFile:
 class DriveAccount:
     email: str | None
     name: str | None
+    # `about.storageQuota`: uso e limite do Drive inteiro (limite nulo = sem limite).
+    usage_bytes: int | None = None
+    limit_bytes: int | None = None
 
 
 class Md5MismatchError(CloudError):
@@ -153,22 +161,27 @@ class DriveClient:
             "GET",
             f"{self._api}/about",
             "about",
-            params={"fields": "user(displayName,emailAddress)"},
+            params={"fields": "user(displayName,emailAddress),storageQuota(limit,usage)"},
         )
         user = body.get("user") or {}
+        quota = body.get("storageQuota") or {}
         return DriveAccount(
             email=str(user["emailAddress"]) if user.get("emailAddress") else None,
             name=str(user["displayName"]) if user.get("displayName") else None,
+            usage_bytes=_int_or_none(quota.get("usage")),
+            limit_bytes=_int_or_none(quota.get("limit")),
         )
 
-    def list_files(self, q: str, *, order_by: str | None = None) -> list[DriveFile]:
+    def list_files(
+        self, q: str, *, order_by: str | None = None, page_size: int = 100
+    ) -> list[DriveFile]:
         files: list[DriveFile] = []
         page_token: str | None = None
         while True:
             params = {
                 "q": q,
                 "spaces": "drive",
-                "pageSize": "100",
+                "pageSize": str(page_size),
                 "fields": f"nextPageToken,files({FILE_FIELDS})",
             }
             if order_by:
@@ -250,9 +263,15 @@ class DriveClient:
         md5: str,
         file_id: str | None = None,
         checkpoint: Callable[[int, int], None] | None = None,
+        resume_uri: str | None = None,
+        on_session: Callable[[str], None] | None = None,
     ) -> DriveFile:
         """Envia `path` em pedaços e confere o MD5. `checkpoint(enviados, total)` roda entre os
-        pedaços (o job checa o cancelamento e grava o progresso ali)."""
+        pedaços (o job checa o cancelamento e grava o progresso ali).
+
+        `resume_uri`: sessão *resumable* de um envio anterior (guardada no banco); o Drive diz
+        até onde chegou e o envio continua dali. Vencida ou desconhecida, abre outra.
+        `on_session(uri)` roda assim que a sessão existe, para quem chama gravá-la."""
         size = path.stat().st_size
 
         def chunks(offset: int) -> Iterator[tuple[int, bytes]]:
@@ -276,6 +295,8 @@ class DriveClient:
             props=props,
             file_id=file_id,
             checkpoint=checkpoint,
+            resume_uri=resume_uri,
+            on_session=on_session,
         )
 
     def _upload_resumable(
@@ -290,13 +311,34 @@ class DriveClient:
         props: dict[str, str],
         file_id: str | None,
         checkpoint: Callable[[int, int], None] | None = None,
+        resume_uri: str | None = None,
+        on_session: Callable[[str], None] | None = None,
     ) -> DriveFile:
-        session = self._start_session(
-            size=size, name=name, mime=mime, parent=parent, props=props, file_id=file_id
-        )
         offset = 0
-        drops = 0
         result: DriveFile | None = None
+        session = resume_uri
+        if session is not None:
+            try:
+                status = self._put_chunk(session, b"", f"bytes */{size}")
+            except (CloudTransientError, CloudAuthError, CloudQuotaError):
+                raise
+            except CloudError:
+                # Sessão vencida (o Drive guarda cerca de uma semana) ou de outra conta.
+                logger.info("Drive: sessão de envio anterior não vale mais; recomeçando")
+                session = None
+            else:
+                if status.status_code in (200, 201):
+                    result = _drive_file(json_body(status))
+                else:
+                    offset = _next_offset(status)
+                    logger.info("Drive: envio retomado em %d de %d bytes", offset, size)
+        if session is None:
+            session = self._start_session(
+                size=size, name=name, mime=mime, parent=parent, props=props, file_id=file_id
+            )
+            if on_session is not None:
+                on_session(session)
+        drops = 0
         while result is None:
             try:
                 for start, data in chunks(offset):
@@ -403,6 +445,13 @@ def _next_offset(response: httpx2.Response) -> int:
         return int(header.rsplit("-", 1)[1]) + 1
     except ValueError:
         return 0
+
+
+def _int_or_none(value: object) -> int | None:
+    try:
+        return int(str(value)) if value is not None else None
+    except ValueError:
+        return None
 
 
 def manifest_bytes(manifest: dict[str, Any]) -> bytes:

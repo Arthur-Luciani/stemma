@@ -12,7 +12,13 @@ import type {
 } from '../../api/types';
 import { player } from '../../audio/player';
 import { stubAudioGlobals } from '../../test/audio';
-import { makeExport, makeMix, makeSection, makeSession } from '../../test/fixtures';
+import {
+  makeCloudStatus,
+  makeExport,
+  makeMix,
+  makeSection,
+  makeSession,
+} from '../../test/fixtures';
 import { queryKeys } from '../../app/queryKeys';
 import { renderApp, testQueryClient } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -457,6 +463,43 @@ describe('Mixer', () => {
     await screen.findByRole('radiogroup', { name: 'Presets' });
     return result;
   }
+
+  it('mostra onde a música está e leva ao Armazenamento na nuvem (#174)', async () => {
+    server.use(
+      http.get('*/api/cloud', () =>
+        HttpResponse.json(makeCloudStatus({ state: 'connected', account_email: 'a@b.c' })),
+      ),
+    );
+    const { session } = fakeBackend({ storage: 'uploading' });
+    const { router } = await openDesktop(`/sessions/${session.id}`);
+
+    const link = await screen.findByRole('link', {
+      name: 'Enviando para o Google Drive. Abrir o armazenamento na nuvem',
+    });
+    expect(link).toHaveTextContent('Enviando');
+    await userEvent.click(link);
+    expect(router.state.location.pathname).toBe('/nuvem');
+  });
+
+  it('celular: a marca da nuvem é só o ícone, com o texto para leitores de tela (#174)', async () => {
+    server.use(
+      http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus({ state: 'connected' }))),
+    );
+    const { session } = fakeBackend({ storage: 'local' });
+    await openPhone(`/sessions/${session.id}`);
+    const link = await screen.findByRole('link', {
+      name: 'No PC e com cópia conferida no Google Drive. Abrir o armazenamento na nuvem',
+    });
+    expect(link).toHaveAttribute('href', '/nuvem');
+    expect(link).not.toHaveTextContent('Na nuvem');
+  });
+
+  it('sem conta na nuvem, o mixer não mostra a marca (#174)', async () => {
+    const { session } = fakeBackend({ storage: 'local_only' });
+    await openDesktop(`/sessions/${session.id}`);
+    expect(screen.queryByRole('link', { name: /Abrir o armazenamento na nuvem/ })).toBeNull();
+    expect(screen.queryByText('Só no PC')).toBeNull();
+  });
 
   it('celular: mixer simples com 3 presets, Ir para vazio e transporte, sem faders', async () => {
     const { session, puts } = fakeBackend();

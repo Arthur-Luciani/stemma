@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { CloudStatus } from '../../api/types';
+import type { CloudFileIssue, CloudStatus, SessionStorage } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
 import { formatAgo, formatBytes } from '../../lib/format';
 import { strings } from '../../strings';
@@ -12,7 +12,14 @@ import { QrCode } from '../../ui/QrCode';
 import { Spinner } from '../../ui/Spinner';
 import { useToast } from '../../ui/toastContext';
 import styles from './Cloud.module.css';
-import { useCloud, useCloudBackup, useConnectCloud, useDisconnectCloud } from './hooks';
+import {
+  useCloud,
+  useCloudBackup,
+  useCloudSync,
+  useConnectCloud,
+  useDisconnectCloud,
+} from './hooks';
+import { StorageMark } from './StorageMark';
 import { cloudView, deviceLabel, formatTime } from './status';
 
 /**
@@ -74,7 +81,8 @@ function ProviderRow({ aside }: { aside?: string }) {
 }
 
 function ErrorNote({ status }: { status: CloudStatus }) {
-  if (!status.last_error_message) return null;
+  // O Drive cheio aparece nas Músicas na nuvem, com o que fazer.
+  if (!status.last_error_message || status.library.uploads_paused) return null;
   return (
     <div className={styles.bad} role="alert">
       <Icon name="error" size={20} />
@@ -241,8 +249,139 @@ function Connected({ status }: { status: CloudStatus }) {
       </section>
       <p className={styles.muted}>{strings.cloud.schedule}</p>
       <p className={styles.muted}>{strings.cloud.retention(status.backups_keep)}</p>
+      <MusicLibrary status={status} />
       <DisconnectButton />
     </>
+  );
+}
+
+const LEGEND: SessionStorage[] = ['local', 'uploading', 'local_only', 'cloud_only'];
+
+function fileLabel(issue: CloudFileIssue): string {
+  const names = strings.cloud.library.file;
+  switch (issue.kind) {
+    case 'stem':
+      return names.stem(stemName(issue.name));
+    case 'peaks':
+      return names.peaks(stemName(issue.name));
+    default:
+      return names[issue.kind];
+  }
+}
+
+function stemName(name: string): string {
+  return name in strings.stems ? strings.stems[name as keyof typeof strings.stems] : name;
+}
+
+/** As músicas na nuvem (#174): quanto ocupa, quantas faltam, Drive cheio e o que deu errado. */
+function MusicLibrary({ status }: { status: CloudStatus }) {
+  const sync = useCloudSync();
+  const t = strings.cloud.library;
+  const lib = status.library;
+  const queue = lib.pending_sessions > 0;
+  return (
+    <section className={styles.card} aria-labelledby="cloud-library">
+      <h2 id="cloud-library" className={styles.sectionTitle}>
+        {t.title}
+      </h2>
+      <p className={styles.text}>{t.intro}</p>
+      {lib.uploads_paused && (
+        <div className={styles.warnBox} role="alert">
+          <Icon name="cloud_off" size={20} />
+          <div>
+            <p className={styles.strong}>{t.full}</p>
+            <p>{t.fullHint}</p>
+          </div>
+        </div>
+      )}
+      <dl className={styles.facts}>
+        <div className={styles.fact}>
+          <dt>{t.used}</dt>
+          <dd>{t.usedValue(formatBytes(lib.cloud_bytes), lib.cloud_files)}</dd>
+        </div>
+        {lib.drive_usage_bytes !== null && (
+          <div className={styles.fact}>
+            <dt>{t.drive}</dt>
+            <dd>
+              {t.driveValue(
+                formatBytes(lib.drive_usage_bytes),
+                lib.drive_limit_bytes === null ? null : formatBytes(lib.drive_limit_bytes),
+              )}
+            </dd>
+          </div>
+        )}
+        <div className={styles.fact}>
+          <dt>{t.queue}</dt>
+          <dd>
+            {queue ? (
+              <>
+                {t.queueValue(lib.pending_sessions)}
+                {lib.pending_files > 0 && (
+                  <span className={styles.mutedInline}>
+                    {' '}
+                    · {t.queueFiles(lib.pending_files, formatBytes(lib.pending_bytes))}
+                  </span>
+                )}
+              </>
+            ) : (
+              t.queueEmpty
+            )}
+          </dd>
+        </div>
+        <div className={styles.fact}>
+          <dt>{t.lastCheck}</dt>
+          <dd>{lib.last_reconcile_at ? formatAgo(lib.last_reconcile_at) : t.neverChecked}</dd>
+        </div>
+      </dl>
+      {lib.trash_pending > 0 && <p className={styles.muted}>{t.trash(lib.trash_pending)}</p>}
+      {lib.issues.length > 0 && (
+        <div className={styles.issues}>
+          <h3 className={styles.issuesTitle}>{t.issues}</h3>
+          <ul className={styles.issueList}>
+            {lib.issues.map((issue) => (
+              <li key={`${issue.session_id}-${issue.kind}-${issue.name}`} className={styles.issue}>
+                <Icon name="error" size={20} />
+                <div>
+                  <p className={styles.strong}>
+                    {issue.title} · {issue.artist}{' '}
+                    <span className={styles.mutedInline}>{issue.session_code}</span>
+                  </p>
+                  <p>
+                    {fileLabel(issue)}: {issue.message}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {lib.issues_total > lib.issues.length && (
+            <p className={styles.muted}>{t.issuesMore(lib.issues_total - lib.issues.length)}</p>
+          )}
+        </div>
+      )}
+      <Button
+        variant="secondary"
+        size="lg"
+        icon={lib.uploads_paused ? 'refresh' : 'sync'}
+        block
+        disabled={sync.isPending}
+        onClick={() => {
+          sync.mutate();
+        }}
+      >
+        {lib.uploads_paused ? t.retry : t.sync}
+      </Button>
+      <div className={styles.legend}>
+        <p className={styles.muted}>{t.legend}</p>
+        <ul className={styles.legendList}>
+          {LEGEND.map((storage) => (
+            <li key={storage}>
+              <StorageMark storage={storage} />
+              <span className={styles.mutedInline}>{strings.cloud.storage[storage].long}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 

@@ -11,14 +11,18 @@
     ##STAGE texto    etapa numerada de Install/Update ("Etapa 3 de 9: …")
     ##PROGRESS n     avanço total de Install/Update, de 0 a 1000
   Modos:
-    Check             estado do PC: release instalada, porta, pasta de dados, Tailscale, GPU,
-                      porta livre sugerida e o que a 443/8443 do Tailscale já publicam; com
-                      -LockPath, quanto vai ser baixado e o espaço no drive da raiz (MB)
+    Check             estado do PC: release instalada, porta, pasta de dados, Tailscale, GPU
+                      (gpu=ok|old|missing, driver, drivermin e, com o driver antigo, gpurefusal:
+                      o motivo da recusa na atualização silenciosa; ADR 0031), porta livre
+                      sugerida e o que a 443/8443 do Tailscale já publicam; com -LockPath, quanto
+                      vai ser baixado e o espaço no drive da raiz (MB), e modelmb: quanto do
+                      modelo de separação falta na pasta de dados (MB)
     CheckPort         -Port N: se está livre (portuse=motivo) e a próxima livre (freeport)
     TailscaleInstall  instala o Tailscale (MSI oficial)
     TailscaleLogin    abre o login do Tailscale no navegador
     Install           instalação nova (ferramentas, release, serviço, tailscale serve)
-    Update            atualização com backup e rollback (-SimulateFailure para testar)
+    Update            atualização com backup e rollback (-SimulateFailure para testar;
+                      -RefuseOldDriver, na atualização pelo app: recusa com o driver antigo)
     Uninstall         remove serviço, tailscale serve e <Root> (-RemoveData apaga os dados)
     AppUpdate         tarefa agendada \Stemma\Atualizar (ADR 0015): baixa o instalador da última
                       release, roda em modo silencioso e grava o resultado no banco
@@ -45,6 +49,7 @@ param(
     [string]$InstallerPath,
     [switch]$SkipTailscale,
     [switch]$SimulateFailure,
+    [switch]$RefuseOldDriver,
     [switch]$RemoveData
 )
 
@@ -161,7 +166,11 @@ try {
             $tailscale = Get-TailscaleState
             Write-Result 'tailscale' $tailscale.State
             Write-Result 'host' $tailscale.Host
-            Write-Result 'gpu' $(if (Test-NvidiaGpu) { 'ok' } else { 'missing' })
+            $gpu = Get-NvidiaGpuState
+            Write-Result 'gpu' $gpu.State
+            Write-Result 'driver' $gpu.Driver
+            Write-Result 'drivermin' "$(Get-NvidiaDriverMinimum)"
+            if ($gpu.State -eq 'old') { Write-Result 'gpurefusal' (Get-NvidiaDriverRefusal -Driver $gpu.Driver) }
             # Instalação nova: sugere a primeira porta livre a partir da 8000.
             $freePort = $null
             if (-not $context.CurrentTag) { $freePort = Find-FreePort -Start 8000; Write-Result 'freeport' "$freePort" }
@@ -176,6 +185,9 @@ try {
                     $estimate = Get-StemmaSpaceEstimate -Root $Root -LockPath $LockPath -CacheDirs $caches
                     Write-Result 'downloadmb' ([long][Math]::Ceiling($estimate.DownloadBytes / 1MB))
                     Write-Result 'needrootmb' ([long][Math]::Ceiling($estimate.NeedRootBytes / 1MB))
+                    # O modelo vai para a pasta de dados (a instalada, ou a padrão numa nova).
+                    $model = Get-SeparationModelMissingBytes -ModelsDir (Get-StemmaModelsDir $context)
+                    Write-Result 'modelmb' ([long][Math]::Ceiling($model / 1MB))
                 }
                 catch { Write-Warning "Estimativa de espaço: $($_.Exception.Message)" }
             }
@@ -209,7 +221,7 @@ try {
             $info = Get-StemmaInstallInfo -Root $Root
             if ($info) { $ServiceId = $info.serviceId }
             $tag = Invoke-StemmaUpdate -Root $Root -ServiceId $ServiceId -ZipPath $ZipPath -SimulateFailure:$SimulateFailure `
-                -EngineDir $PSScriptRoot
+                -EngineDir $PSScriptRoot -RefuseOldDriver:$RefuseOldDriver
             $useTailscale = if ($info) { [bool]$info.tailscaleServe } else { -not $SkipTailscale }
             $https = if ($info) { [int]$info.httpsPort } else { $HttpsPort }
             $port = (Get-StemmaContext -Root $Root).Port

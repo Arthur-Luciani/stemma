@@ -43,7 +43,8 @@ function Register-StemmaTasks {
     $names = Get-StemmaTaskNames -ServiceId $ServiceId
     $update = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument (Get-AppUpdateArguments -EngineDir $EngineDir -Root $Root -ServiceId $ServiceId)
     $system = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
-    # Sem limite de bateria; até 3 h (download do torch se ele mudar de versão); uma de cada vez.
+    # Sem limite de bateria; até 3 h (download do torch se ele mudar de versão, mais o modelo de
+    # separação: ~3,1 GB na troca para o cu126, ADR 0031); uma de cada vez.
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
         -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew
     Register-ScheduledTask -TaskPath $names.Path -TaskName $names.Update -Action $update -Principal $system `

@@ -409,8 +409,10 @@ function Get-StemmaCacheDirs {
     return @()
 }
 
-# Wheels sem tamanho no uv.lock (o índice do PyTorch não informa).
-$script:UnknownWheelSizes = @{ torch = [long]2.9GB }
+# Wheels sem tamanho no uv.lock (o índice do PyTorch não informa). torch: o wheel 2.14.1+cu126
+# para win_amd64/cp312 (Content-Length do download.pytorch.org, ADR 0031); trocar junto com o
+# torch do grupo pipeline.
+$script:UnknownWheelSizes = @{ torch = [long]2602768778 }
 $script:UnknownWheelSize = 20MB
 # Ferramentas + Python em <Root>\tools, com folga (medido: ~0,5 GB).
 $script:ToolsBytes = 600MB

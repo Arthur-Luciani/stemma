@@ -146,13 +146,68 @@ function Test-IsAdmin {
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-function Test-NvidiaGpu {
+# --- GPU NVIDIA (ADR 0031) --------------------------------------------------------
+
+# Driver mínimo para o torch cu126 no Windows (compatibilidade de versão menor da CUDA 12:
+# tabela da NVIDIA, "CUDA Toolkit and Corresponding Driver Versions"). Único lugar com o número:
+# o instalador recebe pelo ##RESULT drivermin do Check.
+$script:NvidiaDriverMinimum = [version]'528.33'
+
+function Get-NvidiaDriverMinimum { return $script:NvidiaDriverMinimum }
+
+function Invoke-NvidiaSmi {
+    <# Saída do nvidia-smi (linhas), ou $null se ele não existe ou falha (sem GPU/driver). #>
+    param([string[]]$Arguments = @())
     $smi = Get-Command nvidia-smi -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $smi) { return $false }
+    if (-not $smi) { return $null }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { & $smi.Source -L 2>$null | Out-Null; return $LASTEXITCODE -eq 0 }
+    try {
+        $output = @(& $smi.Source @Arguments 2>$null | ForEach-Object { "$_" })
+        if ($LASTEXITCODE -ne 0) { return $null }
+        return , $output
+    }
     finally { $ErrorActionPreference = $previous }
+}
+
+function Test-NvidiaGpu {
+    return $null -ne (Invoke-NvidiaSmi -Arguments @('-L'))
+}
+
+function Get-NvidiaDriverVersion {
+    <# Versão do driver da NVIDIA (ex.: 572.16), ou $null sem GPU/driver. Com várias placas, a primeira. #>
+    $lines = Invoke-NvidiaSmi -Arguments @('--query-gpu=driver_version', '--format=csv,noheader')
+    foreach ($line in @($lines)) {
+        if ("$line".Trim() -match '^(\d+\.\d+(\.\d+)*)$') { return [version]$Matches[1] }
+    }
+    return $null
+}
+
+function Get-NvidiaGpuState {
+    <#
+      Estado da GPU para o separador (ADR 0031): `ok`, `old` (driver abaixo do mínimo do torch
+      cu126: a separação cairia na CPU) ou `missing` (sem GPU NVIDIA ou sem driver). Driver é a
+      versão lida, ou vazio.
+    #>
+    $driver = Get-NvidiaDriverVersion
+    $state = if (-not $driver) { 'missing' } elseif ($driver -lt $script:NvidiaDriverMinimum) { 'old' } else { 'ok' }
+    return [pscustomobject]@{ State = $state; Driver = $(if ($driver) { "$driver" } else { '' }) }
+}
+
+function Get-NvidiaDriverRefusal {
+    <# Motivo da recusa da atualização silenciosa com o driver antigo (vai para o app). #>
+    param([Parameter(Mandatory)][string]$Driver)
+    return "O driver da NVIDIA ($Driver) é antigo para esta versão. Atualize para $script:NvidiaDriverMinimum ou mais novo e tente de novo."
+}
+
+function Assert-NvidiaDriverCurrent {
+    <#
+      Atualização pelo app (silenciosa, ADR 0031): com o driver antigo, recusa antes de mexer em
+      qualquer coisa, em vez de deixar a separação cair na CPU sem ninguém ver. Sem GPU NVIDIA
+      segue (já separava na CPU).
+    #>
+    $gpu = Get-NvidiaGpuState
+    if ($gpu.State -eq 'old') { throw (Get-NvidiaDriverRefusal -Driver $gpu.Driver) }
 }
 
 function Remove-StemmaTree {

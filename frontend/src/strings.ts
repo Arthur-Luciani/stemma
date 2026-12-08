@@ -60,6 +60,11 @@ export const strings = {
     backups: 'Backups',
     diskLabel: (parts: string) => `Uso do disco: ${parts}`,
     appearance: 'Aparência',
+    separation: 'Separação de stems',
+    /** `gpu: "driver_old"` no /health: o torch cu126 pede driver >= 528.33 (ADR 0031). */
+    driverOld: 'O driver da NVIDIA deste PC é antigo demais para o separador',
+    driverOldHint:
+      'Atualize o driver (GeForce Experience ou o site da NVIDIA) para a versão 528.33 ou mais nova. Sem isso, o Stemma funciona, mas separa na CPU, bem mais devagar.',
     closeHint: 'Esc',
   },
   disk: {

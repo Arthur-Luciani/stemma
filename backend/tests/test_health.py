@@ -79,3 +79,27 @@ def test_sonda_da_gpu() -> None:
     assert GpuProbe([sys.executable, "-c", "print('cpu')"]).run_now() == "unavailable"
     assert GpuProbe([sys.executable, "-c", "import sys; sys.exit(1)"]).run_now() == "unavailable"
     assert GpuProbe(["python-que-nao-existe"]).run_now() == "unavailable"
+
+
+# O aviso que o torch escreve no stderr com um driver da série 11 (cu126 pede >= 528.33).
+_DRIVER_OLD_WARNING = (
+    "UserWarning: CUDA initialization: The NVIDIA driver on your system is too old "
+    "(found version 11080). Please update your GPU driver by downloading and installing "
+    "a new version from the URL: http://www.nvidia.com/Download/index.aspx"
+)
+
+
+def test_sonda_da_gpu_distingue_driver_antigo() -> None:
+    script = f"import sys; print({_DRIVER_OLD_WARNING!r}, file=sys.stderr); print('cpu')"
+    assert GpuProbe([sys.executable, "-c", script]).run_now() == "driver_old"
+    # Outro aviso no stderr (sem GPU nenhuma) continua `unavailable`.
+    other = (
+        "import sys; print('Found no NVIDIA driver on your system', file=sys.stderr); print('cpu')"
+    )
+    assert GpuProbe([sys.executable, "-c", other]).run_now() == "unavailable"
+
+
+def test_health_mostra_driver_antigo(migrated: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(GpuProbe, "status", property(lambda self: "driver_old"))
+    with TestClient(create_app(migrated)) as client:
+        assert client.get("/health").json()["gpu"] == "driver_old"

@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import {
   makeDefaultPresets,
   makeDiskUsage,
+  makeHealth,
   makeSystemUpdate,
   makeYtDlpStatus,
   sessionList,
@@ -20,6 +21,7 @@ export const server = setupServer(
   http.get('*/api/system/update', () => HttpResponse.json(makeSystemUpdate())),
   http.get('*/api/system/disk', () => HttpResponse.json(makeDiskUsage())),
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
+  http.get('*/health', () => HttpResponse.json(makeHealth())),
 );
 
 export function apiError(status: number, code: string, message: string) {

@@ -49,6 +49,7 @@ Describe 'Invoke-StemmaUpdate' {
         Mock -ModuleName StemmaDeploy Invoke-Alembic {}
         Mock -ModuleName StemmaDeploy Set-CurrentRelease {}
         Mock -ModuleName StemmaDeploy Write-Step {}
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { @('572.16') }
     }
 
     It 'faz backup, migra, troca o current e confere a versão nova' {
@@ -68,7 +69,7 @@ Describe 'Invoke-StemmaUpdate' {
         }
         Invoke-StemmaUpdate -Root $root -ServiceId 'teste' 6>$null | Out-Null
         Should -Invoke -ModuleName StemmaDeploy Invoke-StemmaCli -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq 'prune-backups' -and $ReleaseDir -eq $script:next }
-        $script:order | Should -Be @('backup', 'health', 'prune-backups')
+        $script:order | Should -Be @('fetch-model', 'backup', 'health', 'prune-backups')
     }
 
     It 'falha ao podar os backups só avisa: a atualização continua concluída' {
@@ -109,6 +110,53 @@ Describe 'Invoke-StemmaUpdate' {
         Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
         Invoke-StemmaUpdate -Root $root -ServiceId 'teste' 6>$null | Out-Null
         $script:calls | Should -Be @('tools:uv', 'stop', 'tools:ffmpeg,deno')
+    }
+
+    It 'baixa o modelo de separação com o CLI da versão nova, com o serviço ainda no ar' {
+        Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
+        Mock -ModuleName StemmaDeploy Invoke-StemmaCli {
+            $script:calls.Add($Arguments[0])
+            if ($Arguments[0] -eq 'backup') { New-Item -ItemType File -Force -Path $Arguments[2] | Out-Null }
+        }
+        Invoke-StemmaUpdate -Root $root -ServiceId 'teste' 6>$null | Out-Null
+        Should -Invoke -ModuleName StemmaDeploy Invoke-StemmaCli -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq 'fetch-model' -and $ReleaseDir -eq $script:next }
+        $script:calls.IndexOf('fetch-model') | Should -BeLessThan $script:calls.IndexOf('stop')
+    }
+
+    It 'falha ao baixar o modelo só avisa: a atualização continua (a primeira separação tenta de novo)' {
+        Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
+        Mock -ModuleName StemmaDeploy Invoke-StemmaCli {
+            if ($Arguments[0] -eq 'backup') { New-Item -ItemType File -Force -Path $Arguments[2] | Out-Null }
+            if ($Arguments[0] -eq 'fetch-model') { throw 'sem rede' }
+        }
+        $saida = @(Invoke-StemmaUpdate -Root $root -ServiceId 'teste' 3>&1 6>$null)
+        $saida | Where-Object { $_ -is [string] } | Should -Be 'v1.1.0'
+        $avisos = @($saida | Where-Object { $_ -is [Management.Automation.WarningRecord] } | ForEach-Object { $_.Message })
+        ($avisos -join ' ') | Should -BeLike '*modelo de separação não foi baixado*sem rede*'
+    }
+
+    It 'atualização pelo app com o driver da NVIDIA antigo recusa antes de mexer em qualquer coisa' {
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { @('512.95') }
+        Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
+        { Invoke-StemmaUpdate -Root $root -ServiceId 'teste' -RefuseOldDriver 6>$null } |
+            Should -Throw 'O driver da NVIDIA (512.95) é antigo para esta versão. Atualize para 528.33 ou mais novo e tente de novo.'
+        foreach ($name in 'Protect-StemmaDirectory', 'Initialize-StemmaRuntime', 'Get-StemmaPackage', 'Expand-StemmaPackage',
+            'Sync-ReleaseEnvironment', 'Stop-StemmaService', 'Invoke-StemmaCli', 'Invoke-Alembic', 'Set-CurrentRelease', 'Start-StemmaService') {
+            Should -Invoke -ModuleName StemmaDeploy $name -Times 0 -Exactly
+        }
+    }
+
+    It 'atualização pelo app sem GPU NVIDIA segue (já separava na CPU)' {
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { $null }
+        Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
+        Invoke-StemmaUpdate -Root $root -ServiceId 'teste' -RefuseOldDriver 6>$null | Should -Be 'v1.1.0'
+    }
+
+    It 'atualização interativa com o driver antigo segue (o instalador já avisou e o usuário continuou)' {
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { @('512.95') }
+        Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
+        Invoke-StemmaUpdate -Root $root -ServiceId 'teste' 6>$null | Should -Be 'v1.1.0'
+        Should -Invoke -ModuleName StemmaDeploy Invoke-NvidiaSmi -Times 0 -Exactly
     }
 
     It 'mesma versão não para o serviço, mas confere o /health (instalação que falhou no meio)' {
@@ -162,9 +210,11 @@ Describe 'Invoke-StemmaInstall' {
         Mock -ModuleName StemmaDeploy Start-StemmaService {}
         Mock -ModuleName StemmaDeploy Wait-StemmaHealth { $true }
         Mock -ModuleName StemmaDeploy Write-Step {}
+        Mock -ModuleName StemmaDeploy Install-SeparationModel { $script:calls.Add("model:$(Split-Path -Leaf $ReleaseDir)"); $true }
 
         Invoke-StemmaInstall -Root $root -DataRoot (Join-Path $TestDrive 'dados-ordem') -SkipTailscale 6>$null | Should -Be 'v1.0.0'
-        $script:calls | Should -Be @('protect:ordem', 'protect:dados-ordem', 'package', 'tools', 'python', 'seed:uv.lock', 'sync')
+        # O modelo vem depois do uv sync: o fetch-model é o CLI da release.
+        $script:calls | Should -Be @('protect:ordem', 'protect:dados-ordem', 'package', 'tools', 'python', 'seed:uv.lock', 'sync', 'model:v1.0.0')
     }
 }
 

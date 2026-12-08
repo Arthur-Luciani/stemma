@@ -8,7 +8,7 @@
 
 Set-StrictMode -Version Latest
 
-foreach ($part in 'Core', 'Config', 'Releases', 'Python', 'Service', 'Tools', 'UvCache', 'Network', 'Flows', 'YtDlp', 'AppUpdate') {
+foreach ($part in 'Core', 'Config', 'Releases', 'Python', 'Service', 'Tools', 'UvCache', 'Network', 'Flows', 'YtDlp', 'AppUpdate', 'Model') {
     . (Join-Path $PSScriptRoot "StemmaDeploy.$part.ps1")
 }
 

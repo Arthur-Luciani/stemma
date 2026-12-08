@@ -46,7 +46,7 @@ export function CloudFetchScreen({ session, opening, error, onRetry }: Props) {
           label={strings.mixer.back}
           onClick={goBack}
         />
-        <SessionCover session={session} size={isDesktop ? 72 : 44} />
+        <SessionCover session={session} size={isDesktop ? 72 : 44} doorTarget />
         <div className={styles.names}>
           <h1 className={styles.title}>{session.title}</h1>
           <p className={styles.meta}>
@@ -56,7 +56,9 @@ export function CloudFetchScreen({ session, opening, error, onRetry }: Props) {
       </div>
       <div className={styles.fetch}>
         <h2 className={styles.fetchTitle}>{t.title}</h2>
-        <p className={styles.fetchBody}>{notConnected ? t.notConnected : t.body}</p>
+        <p className={styles.fetchBody}>
+          {notConnected ? t.notConnected : stalled ? t.stalled : t.body}
+        </p>
         {failed && (
           <p className={styles.fetchBody} role="alert">
             {t.failed} {errorMessage(error)}

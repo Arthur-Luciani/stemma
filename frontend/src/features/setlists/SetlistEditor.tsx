@@ -13,6 +13,7 @@ import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
 import { SkeletonList } from '../../ui/Skeleton';
 import { useToast } from '../../ui/toastContext';
+import { useShowStorage } from '../cloud/storage';
 import { useSession } from '../session/hooks';
 import { SessionCover } from '../session/SessionCover';
 import { useDeleteSetlist, useSaveSetlist, useSetlist, useSetlistKeepLocal } from './hooks';
@@ -174,6 +175,7 @@ function EditorForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [keepLocal, setKeepLocal] = useState(initialKeepLocal);
   const keep = useSetlistKeepLocal();
+  const showStorage = useShowStorage();
   const save = useSaveSetlist();
   const remove = useDeleteSetlist();
   const toast = useToast();
@@ -270,7 +272,7 @@ function EditorForm({
 
         <OrderList items={items} desktop={desktop} onMove={move} onRemove={toggle} />
 
-        {setlistId !== null && (
+        {setlistId !== null && showStorage && (
           <div className={styles.keepLocal}>
             <div className={styles.keepLocalText}>
               <span className={styles.keepLocalLabel}>{strings.setlists.keepLocal}</span>

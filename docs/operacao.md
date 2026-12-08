@@ -9,7 +9,7 @@ Como instalar, atualizar, parar, voltar versão e conferir o Stemma rodando como
 3. O assistente pergunta só a **pasta de dados** (padrão `D:\stemma-data`): músicas, stems, exportações e banco. O resto é automático:
    - **porta local**: a primeira livre a partir da 8000 (ver [Portas](#portas); `/PORT=` força outra);
    - **endereço HTTPS**: `https://<pc>.<tailnet>.ts.net` (443) ou, se esse endereço já for de outro app do PC, `:8443`, sem mexer no outro app;
-   - **Tailscale**: a tela só aparece quando há o que fazer. Se não estiver instalado, o botão instala; se não estiver logado, **Entrar** abre o login no navegador; se o tailnet não tiver HTTPS, **Abrir o painel** leva a DNS → *HTTPS Certificates* (ative e clique em **Verificar de novo**).
+   - **Tailscale**: a tela só aparece quando há o que fazer. Se não estiver instalado, o botão instala; se não estiver logado, **Entrar** abre o login no navegador; se o tailnet não tiver HTTPS, **Abrir o painel** leva a DNS → _HTTPS Certificates_ (ative e clique em **Verificar de novo**).
 4. **Pronto para instalar**: o endereço, quanto vai baixar (quase nada se o torch já estiver no cache do uv do PC; ~3 GB se não estiver) e o espaço em disco necessário e livre. Sem espaço no drive de `C:\stemma`, não começa.
 5. Progresso em etapas numeradas ("Etapa 6 de 9: Reaproveitando os componentes deste PC"), com barra de percentual: conferir o PC, proteger as pastas, extrair, ferramentas (uv, FFmpeg, Deno), Python, reaproveitar o cache do uv, componentes, banco e serviço (com o `tailscale serve`).
 6. No fim: o endereço, um **QR code** para abrir no celular e o botão **Abrir o Stemma**.
@@ -105,12 +105,14 @@ tailscale serve status                                                          
 ```
 
 O instalador do Stemma já aplica isso, sem perguntar nada:
+
 - usa a primeira porta livre (nem em uso, nem reservada) a partir da 8000;
 - nunca toma a 443 de outro app: nesse caso usa a 8443 (se as duas forem de outros apps, pede para liberar uma);
 - só desliga a porta HTTPS na desinstalação se ela ainda aponta para ele;
 - na atualização, refaz o `serve` só se ele sumiu, nunca por cima de outro app.
 
 Para mudar a porta de uma instalação existente:
+
 1. Edite `PORT` no `C:\stemma\.env` como administrador.
 2. Veja a porta HTTPS dela em `C:\stemma\install.json` (`httpsPort`: 443 ou 8443) e rode `tailscale serve --bg --https=<httpsPort> http://127.0.0.1:<nova>`.
 3. Reinicie o Stemma (ícone da bandeja → Parar e depois Iniciar).
@@ -165,7 +167,7 @@ D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
 
 - **Espaço no PC** (`/nuvem`, bloco "Espaço no PC"; limite padrão 2 GB, editável em `/nuvem/orcamento`): passando do limite, o Stemma libera do PC os originais e stems das músicas menos usadas, **só** das que têm cópia conferida (MD5) no Drive, não estão em "Manter no PC" nem em repertório "Deixar o repertório no PC", não têm job ativo e não foram usadas nos últimos 30 min (`CLOUD_EVICT_GRACE_S`). Abrir uma música só na nuvem baixa de volta (com barra de andamento) e pode passar do limite até o próximo ciclo. Sem conta conectada nada é liberado. Desconectar com música só na nuvem pede antes "Trazer tudo para o PC".
 
-- **Sobre o Stemma → Armazenamento na nuvem** (`/nuvem`): **Conectar Google Drive** mostra um código; abra `google.com/device` em qualquer aparelho (o link e o QR estão na tela), digite o código e autorize. Escopo único `drive.file`: o Stemma só enxerga a pasta `Stemma/` que ele mesmo cria.
+- **Conexão e backup do banco.** **Sobre o Stemma → Armazenamento na nuvem** (`/nuvem`): **Conectar Google Drive** mostra um código; abra `google.com/device` em qualquer aparelho (o link e o QR estão na tela), digite o código e autorize. Escopo único `drive.file`: o Stemma só enxerga a pasta `Stemma/` que ele mesmo cria.
 - **Credencial**: o `GOOGLE_OAUTH_CLIENT_ID` vem como padrão; o `GOOGLE_OAUTH_CLIENT_SECRET` vai no `C:\stemma\.env` (nunca no repositório). Sem ele, a tela mostra "indisponível nesta instalação". Reinicie o serviço depois de mudar.
 - **Token**: só o refresh token é guardado, cifrado com a DPAPI do SYSTEM em `<dados>\secrets\google-drive.bin` (fora do banco, que vai para a nuvem). Só o serviço abre; nem um administrador abre sem virar SYSTEM. Nunca aparece no log nem na API.
 - **No Drive**: `Stemma/manifest.json` (com o `install_id` desta instalação) e `Stemma/backups/stemma-AAAAMMDD-HHMMSS.db`. Ficam os `CLOUD_BACKUPS_KEEP` mais novos (padrão 7); os mais antigos vão para a **lixeira do Drive** (30 dias para recuperar).
@@ -239,13 +241,13 @@ O CI não tem GPU. Depois de cada update:
 
 O instalador é uma casca sobre `deploy\StemmaDeploy.psm1`. Os mesmos fluxos existem como scripts, para diagnóstico e ensaio (PowerShell **como administrador**):
 
-| Script | Para quê |
-|---|---|
-| `deploy\install.ps1` | instalação nova sem telas (`-ZipPath`, `-Version`, `-Root`, `-DataRoot`, `-Port`, `-ServiceId`, `-SkipTailscale`) |
-| `deploy\update.ps1` | atualizar (`-Version`, `-ZipPath`, `-SimulateFailure`), `-Rollback`, `-YtDlpOnly` |
-| `deploy\setup.ps1` | motor do instalador (`-Mode Check/Install/Update/Uninstall/Start/Stop/…`) |
-| `installer\build.ps1` | compila o `.exe` a partir de um `stemma-vX.Y.Z.zip` (precisa do Inno Setup 6.3+) |
-| `scripts/package.sh` | monta o `stemma-vX.Y.Z.zip` (precisa do `frontend/dist`) |
+| Script                | Para quê                                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `deploy\install.ps1`  | instalação nova sem telas (`-ZipPath`, `-Version`, `-Root`, `-DataRoot`, `-Port`, `-ServiceId`, `-SkipTailscale`) |
+| `deploy\update.ps1`   | atualizar (`-Version`, `-ZipPath`, `-SimulateFailure`), `-Rollback`, `-YtDlpOnly`                                 |
+| `deploy\setup.ps1`    | motor do instalador (`-Mode Check/Install/Update/Uninstall/Start/Stop/…`)                                         |
+| `installer\build.ps1` | compila o `.exe` a partir de um `stemma-vX.Y.Z.zip` (precisa do Inno Setup 6.3+)                                  |
+| `scripts/package.sh`  | monta o `stemma-vX.Y.Z.zip` (precisa do `frontend/dist`)                                                          |
 
 **Ensaio numa instalação paralela** (não mexe no `C:\stemma` nem na 443):
 

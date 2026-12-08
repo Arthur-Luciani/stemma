@@ -12,7 +12,7 @@ import {
 import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
 
-const GB = 1024 ** 3;
+const GB = 1_000_000_000;
 
 function connected(library = {}) {
   return makeCloudStatus({
@@ -41,7 +41,7 @@ describe('Limite de espaço no PC (#175)', () => {
     const { router } = renderApp('/nuvem');
 
     const section = await screen.findByRole('region', { name: 'Espaço no PC' });
-    expect(await within(section).findByText(/1,5 GB de 2,1 GB/)).toBeVisible();
+    expect(await within(section).findByText(/1,5 GB de 2,0 GB/)).toBeVisible();
     expect(within(section).getByText('3 músicas · 900,0 MB')).toBeVisible();
 
     await userEvent.click(within(section).getByRole('button', { name: 'Alterar o limite' }));
@@ -135,6 +135,7 @@ describe('Manter no PC (#175)', () => {
     const session = makeSession({ pinned: false });
     const bodies: unknown[] = [];
     server.use(
+      http.get('*/api/cloud', () => HttpResponse.json(connected())),
       http.get('*/api/sessions', () => HttpResponse.json(sessionList([session]))),
       http.patch('*/api/sessions/:id', async ({ request }) => {
         bodies.push(await request.json());
@@ -155,6 +156,7 @@ describe('Deixar o repertório no PC (#175)', () => {
     const detail = { id: 'rep-sab', name: 'Sábado', keep_local: false, sessions: [] };
     const bodies: unknown[] = [];
     server.use(
+      http.get('*/api/cloud', () => HttpResponse.json(connected())),
       http.get('*/api/sessions', () => HttpResponse.json(sessionList([]))),
       http.get('*/api/setlists', () =>
         HttpResponse.json({
@@ -179,5 +181,16 @@ describe('Deixar o repertório no PC (#175)', () => {
     await waitFor(() => {
       expect(toggle).toBeChecked();
     });
+  });
+});
+
+describe('Sem conta conectada (#175)', () => {
+  it('o menu da música não oferece "Manter no PC"', async () => {
+    const session = makeSession();
+    server.use(http.get('*/api/sessions', () => HttpResponse.json(sessionList([session]))));
+    renderApp('/', { desktop: true });
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    expect(await screen.findByRole('menuitem', { name: 'Reprocessar' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'Manter no PC' })).not.toBeInTheDocument();
   });
 });

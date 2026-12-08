@@ -80,4 +80,30 @@ describe('Abrir música que só está na nuvem (#175)', () => {
       expect(screen.queryByText(/Baixando da nuvem/)).not.toBeInTheDocument();
     });
   });
+
+  it('o download falhou (volta para só na nuvem): texto próprio e "Tentar de novo" pede de novo', async () => {
+    const id = makeSession().id;
+    let storage: 'downloading' | 'cloud_only' = 'downloading';
+    let opened = 0;
+    server.use(
+      http.get('*/api/sessions/:id', () =>
+        HttpResponse.json(makeSession({ id, storage, fetch_progress: 10 })),
+      ),
+      http.post('*/api/sessions/:id/open', () => {
+        opened += 1;
+        return HttpResponse.json(makeSession({ id, storage, fetch_progress: 10 }));
+      }),
+    );
+    const { client } = renderApp(`/sessions/${id}`);
+    expect(await screen.findByText('Baixando da nuvem · 10%')).toBeVisible();
+
+    storage = 'cloud_only';
+    await client.invalidateQueries({ queryKey: ['sessions', 'detail', id] });
+    expect(await screen.findByText(/O download não terminou/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => {
+      expect(opened).toBe(2);
+    });
+  });
 });

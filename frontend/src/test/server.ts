@@ -24,6 +24,10 @@ export const server = setupServer(
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
   http.get('*/health', () => HttpResponse.json(makeHealth())),
   http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus())),
+  // Abrir a música pronta (#175): sem resposta útil por padrão; o teste que depende dela a define.
+  http.post('*/api/sessions/:id/open', () =>
+    HttpResponse.json({ error: { code: 'not_mocked', message: 'sem mock' } }, { status: 404 }),
+  ),
 );
 
 export function apiError(status: number, code: string, message: string) {

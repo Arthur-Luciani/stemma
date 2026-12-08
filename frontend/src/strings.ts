@@ -548,6 +548,8 @@ export const strings = {
       waiting: 'Na fila para baixar…',
       reprocessing: 'Os stems não estavam na nuvem. Separando de novo a partir do original…',
       failed: 'Não foi possível trazer a música da nuvem.',
+      stalled:
+        'O download não terminou. Confira a conexão e o armazenamento na nuvem e tente de novo.',
       notConnected: 'Conecte o Google Drive para trazer esta música de volta.',
       openCloud: 'Abrir o armazenamento na nuvem',
       retry: 'Tentar de novo',

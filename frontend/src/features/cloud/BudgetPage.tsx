@@ -9,7 +9,8 @@ import { useToast } from '../../ui/toastContext';
 import styles from './Cloud.module.css';
 import { useCloud, useSetCloudBudget } from './hooks';
 
-const GB = 1024 ** 3;
+/** GB decimal, como o `formatBytes` mostra em todo o app. */
+const GB = 1_000_000_000;
 const PRESETS_GB = [1, 2, 5, 10, 20, 50];
 const MAX_GB = 100_000;
 

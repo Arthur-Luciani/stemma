@@ -97,6 +97,8 @@ export function createLiveEventHandler(
       }
       case 'cloud.updated':
         queryClient.setQueryData(queryKeys.cloud, event.data.cloud);
+        // O uso no PC muda quando um download ou uma liberação termina (só refaz se estiver aberto).
+        void queryClient.invalidateQueries({ queryKey: queryKeys.diskUsage });
         break;
     }
   };

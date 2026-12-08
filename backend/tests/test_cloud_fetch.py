@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import select, update
 
 from app.config import Settings
-from app.db.models import CloudAccountModel, CloudFileModel, SessionModel
+from app.db.models import CloudAccountModel, CloudFileModel, JobModel, SessionModel
 from app.db.types import utcnow
 from app.domain.cloud import CloudState, LocalState, RemoteState
 from app.domain.enums import JobKind, JobState
@@ -343,6 +343,32 @@ def test_desconectar_com_musica_so_na_nuvem_e_recusado(
     assert response.json()["error"]["code"] == "cloud_has_remote_only"
     assert connected.account().state is CloudState.CONNECTED
     assert storage_of(connected, sid) == "cloud_only"
+
+
+def test_desconectar_com_download_em_andamento_continua_recusado(
+    connected: CloudApp, migrated: Settings
+) -> None:
+    """O `storage` vira `downloading` com o `cloud_fetch` ativo, mas os arquivos ainda estão fora
+    do PC: a regra 7 vale pelo estado dos arquivos, não pelo `storage` derivado."""
+    sid = released(connected, migrated)
+    with open_db(connected.client) as db:
+        db.add(
+            JobModel(
+                kind=JobKind.CLOUD_FETCH,
+                session_id=sid,
+                state=JobState.QUEUED,
+                next_attempt_at=utcnow() + timedelta(hours=1),
+            )
+        )
+        db.commit()
+    assert storage_of(connected, sid) == "downloading"
+
+    response = connected.client.post("/api/cloud/disconnect")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "cloud_has_remote_only"
+    library = connected.client.get("/api/cloud").json()["library"]
+    assert library["cloud_only_sessions"] == 1
 
 
 def test_trazer_tudo_baixa_suspende_o_orcamento_e_libera_o_desconectar(

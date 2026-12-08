@@ -32,10 +32,12 @@ const connected = makeCloudStatus({
 describe('Armazenamento na nuvem', () => {
   it('o Sobre mostra o estado e leva à tela /nuvem; o ‹ volta', async () => {
     const { router } = renderApp('/sobre');
-    const section = await screen.findByRole('region', { name: 'Armazenamento na nuvem' });
+    const section = await screen.findByRole('region', { name: 'Armazenamento' });
 
     await userEvent.click(
-      within(section).getByRole('link', { name: 'Abrir o armazenamento na nuvem: Desconectado' }),
+      await within(section).findByRole('link', {
+        name: 'Abrir o armazenamento na nuvem: Desconectado',
+      }),
     );
 
     expect(router.state.location.pathname).toBe('/nuvem');
@@ -241,19 +243,22 @@ describe('Músicas na nuvem (#174)', () => {
 
     const section = await screen.findByRole('region', { name: 'Músicas na nuvem' });
     expect(within(section).getByText('No Drive').nextSibling).toHaveTextContent('42 arquivos');
-    expect(within(section).getByText('Seu Drive').nextSibling).toHaveTextContent(' de ');
+    // O Drive tem barra própria (limite conhecido): 5,0 GB de 15,0 GB.
+    const drive = within(section).getByRole('progressbar', { name: 'Uso do Google Drive' });
+    expect(drive).toHaveAttribute('aria-valuenow', '33');
+    expect(within(section).getByText('5,0 GB de 15,0 GB')).toBeVisible();
     expect(within(section).getByText('Fila de envio').nextSibling).toHaveTextContent(
       '3 músicas faltam · 11 arquivos',
     );
     expect(within(section).getByText(/2 arquivos de músicas excluídas/)).toBeVisible();
     const issues = within(section).getByText('Problemas').nextSibling as HTMLElement;
     expect(issues).toHaveTextContent('Do It · Nelly Furtado');
-    expect(issues).toHaveTextContent('Stem Voz: Sumiu do Drive e não está mais no PC.');
+    expect(issues).toHaveTextContent('Faixa Voz: Sumiu do Drive e não está mais no PC.');
     expect(within(section).getByText('E mais 3.')).toBeVisible();
     expect(within(section).queryByRole('alert')).toBeNull();
   });
 
-  it('fila vazia: tudo enviado; a legenda explica cada marca', async () => {
+  it('fila vazia: tudo enviado; a legenda fica recolhida até pedir', async () => {
     serveCloud(connected);
     renderApp('/nuvem');
     const section = await screen.findByRole('region', { name: 'Músicas na nuvem' });
@@ -261,9 +266,37 @@ describe('Músicas na nuvem (#174)', () => {
       'Tudo enviado',
     );
     expect(within(section).getByText('Ainda não conferido')).toBeVisible();
-    for (const text of ['Na nuvem', 'Enviando', 'Só no PC', 'Só na nuvem']) {
-      expect(within(section).getByText(text)).toBeVisible();
+
+    const toggle = within(section).getByRole('button', { name: 'O que significa cada ícone?' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      within(section).queryByText('Só no Drive; volta para o PC quando você abrir.'),
+    ).not.toBeVisible();
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Uma grade ícone + significado, com os cinco estados (inclusive "Baixando").
+    const legend = document.getElementById(
+      toggle.getAttribute('aria-controls') ?? '',
+    ) as HTMLElement;
+    const rows = within(legend).getAllByRole('term');
+    expect(
+      rows.map((row) => row.querySelector('[data-storage]')?.getAttribute('data-storage')),
+    ).toEqual(['local', 'uploading', 'downloading', 'local_only', 'cloud_only']);
+    expect(rows.map((row) => row.textContent.replace(/^[a-z_]+/, ''))).toEqual([
+      'Na nuvem',
+      'Enviando',
+      'Baixando',
+      'Só no PC',
+      'Só na nuvem',
+    ]);
+    expect(within(section).getByText('Está voltando do Drive para o PC.')).toBeVisible();
+    // Na legenda os ícones ficam parados.
+    for (const row of rows) {
+      expect(row.querySelector('[data-storage]')).toHaveAttribute('data-motion', 'off');
     }
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('Drive cheio: avisa, pausa e o Tentar de novo retoma', async () => {

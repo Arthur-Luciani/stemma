@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import type { SystemUpdate } from '../../api/types';
+import type { CloudLibrary, DiskUsage, SystemUpdate } from '../../api/types';
 import { formatAgo, formatBytes } from '../../lib/format';
 import { type ThemePreference, useThemePreference } from '../../lib/theme';
 import { strings } from '../../strings';
@@ -12,6 +12,9 @@ import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Spinner } from '../../ui/Spinner';
 import { useCloud } from '../cloud/hooks';
 import { cloudSummary, cloudView } from '../cloud/status';
+import { UsageMeter } from '../cloud/UsageMeter';
+import { usePcUsage } from '../cloud/usage';
+import { useAddLinkState } from '../library/background';
 import { useDiskUsage } from '../disk/hooks';
 import { useHealth } from '../health/hooks';
 import { useCheckUpdate, useStartUpdate, useSystemUpdate } from '../update/hooks';
@@ -257,46 +260,37 @@ export function YtDlpSection() {
   );
 }
 
-/** Armazenamento na nuvem (ADR 0030): o estado numa linha; a tela `/nuvem` tem o resto. */
-export function CloudSection() {
-  const { data } = useCloud();
-  if (!data) return null;
-  const view = cloudView(data);
-  const attention = view === 'needs_reauth' || view === 'paused';
-  return (
-    <section aria-labelledby="about-cloud" className={styles.section}>
-      <SectionHead id="about-cloud" title={strings.cloud.title} />
-      <Link
-        to="/nuvem"
-        className={cx(styles.card, styles.cloudLink)}
-        aria-label={`${strings.cloud.open}: ${cloudSummary(data)}`}
-      >
-        <Icon name={view === 'connected' ? 'cloud_done' : 'cloud'} size={22} />
-        <span className={styles.cloudText}>
-          <span className={styles.cloudProvider}>{strings.cloud.provider}</span>
-          <span className={attention ? styles.warn : styles.muted}>{cloudSummary(data)}</span>
-        </span>
-        <Icon name="chevron_right" size={22} />
-      </Link>
-    </section>
-  );
-}
-
-/** Espaço em disco: barra dividida e legenda. Só consulta com o Sobre aberto. */
-export function DiskSection() {
+/**
+ * Armazenamento (#190): o disco do PC e o Google Drive juntos num cartão só. A barra do disco
+ * em cima; embaixo, a linha do Drive (leva ao painel `/nuvem`) com a barra do espaço que as
+ * músicas ocupam no PC contra o limite. Só consulta o disco com o Sobre aberto.
+ */
+export function StorageSection() {
   const { data, isError } = useDiskUsage(true);
   const aside = data
     ? strings.about.freeOf(formatBytes(data.free_bytes), formatBytes(data.total_bytes))
     : null;
+
+  return (
+    <section aria-labelledby="about-storage" className={styles.section}>
+      <SectionHead id="about-storage" title={strings.about.storage} aside={aside} />
+      <div className={cx(styles.card, styles.storageCard)}>
+        <DiskBlock data={data} isError={isError} />
+        <DriveRow />
+      </div>
+    </section>
+  );
+}
+
+function DiskBlock({ data, isError }: { data: DiskUsage | undefined; isError: boolean }) {
   const parts = data ? diskParts(data) : [];
   const total = data && data.total_bytes > 0 ? data.total_bytes : 1;
   const label = strings.about.diskLabel(
     parts.map((part) => `${part.name} ${formatBytes(part.bytes)}`).join(', '),
   );
-
   return (
-    <section aria-labelledby="about-disk" className={styles.section}>
-      <SectionHead id="about-disk" title={strings.about.disk} aside={aside} />
+    <div className={styles.diskBlock}>
+      <h3 className={styles.blockTitle}>{strings.about.disk}</h3>
       {isError && <p className={styles.muted}>{strings.disk.unavailable}</p>}
       {data && (
         <>
@@ -332,7 +326,45 @@ export function DiskSection() {
           </p>
         </>
       )}
-    </section>
+    </div>
+  );
+}
+
+/** A linha do Google Drive: o estado, o limite de espaço no PC e o caminho para o painel. */
+function DriveRow() {
+  const { data } = useCloud();
+  const libraryState = useAddLinkState();
+  if (!data) return null;
+  const view = cloudView(data);
+  const attention = view === 'needs_reauth' || view === 'paused';
+  const showLimit = view === 'connected' || view === 'paused' || view === 'needs_reauth';
+  return (
+    <Link
+      to="/nuvem"
+      state={libraryState}
+      className={styles.driveRow}
+      aria-label={`${strings.cloud.open}: ${cloudSummary(data)}`}
+    >
+      <Icon name={view === 'connected' ? 'cloud_done' : 'cloud'} size={22} />
+      <span className={styles.cloudText}>
+        <span className={styles.cloudProvider}>{strings.cloud.provider}</span>
+        <span className={attention ? styles.warn : styles.muted}>{cloudSummary(data)}</span>
+        {showLimit && <PcLimitMeter library={data.library} />}
+      </span>
+      <Icon name="chevron_right" size={22} />
+    </Link>
+  );
+}
+
+function PcLimitMeter({ library }: { library: CloudLibrary }) {
+  const { pct, over, caption } = usePcUsage(library);
+  return (
+    <UsageMeter
+      label={strings.cloud.budget.limitHint}
+      caption={caption}
+      pct={pct}
+      tone={over ? 'warn' : 'accent'}
+    />
   );
 }
 

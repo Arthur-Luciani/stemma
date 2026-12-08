@@ -133,3 +133,20 @@
   box-shadow: none;
   filter: brightness(0.85);
 }
+
+/* Em andamento (conferindo, fazendo backup): só o ícone gira; sem movimento, ele fica parado. */
+.spin {
+  animation: button-spin var(--dur-spin) var(--ease-linear) infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

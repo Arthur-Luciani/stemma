@@ -55,6 +55,7 @@ export const strings = {
     ytdlpUpToDate: 'Em dia.',
     ytdlpUnknown: 'Não deu para ver se há versão nova agora.',
     disk: 'Espaço em disco',
+    storage: 'Armazenamento',
     freeOf: (free: string, total: string) => `${free} livres de ${total}`,
     others: 'Outros',
     backups: 'Backups',
@@ -99,7 +100,7 @@ export const strings = {
       paused: 'Pausado',
     },
     intro:
-      'Guarde um backup da biblioteca (músicas, mixes, presets, trechos e repertórios) no seu Google Drive. O Stemma só enxerga a pasta Stemma, que ele mesmo cria.',
+      'Guarde uma cópia de segurança da sua biblioteca (músicas, mixes, presets, trechos e repertórios) no seu Google Drive. O Stemma só enxerga a pasta Stemma, que ele mesmo cria.',
     unavailable: 'Indisponível nesta instalação',
     unavailableHint:
       'Esta instalação não tem a credencial do Google configurada. Atualize o Stemma para usar a nuvem.',
@@ -145,8 +146,9 @@ export const strings = {
     budget: {
       title: 'Espaço no PC',
       intro:
-        'O Stemma guarda no PC as músicas que você mais usa e libera as outras, que continuam no Google Drive e voltam quando você abrir. Só libera o que já tem cópia conferida na nuvem.',
+        'O Stemma guarda no PC as músicas que você mais usa e libera as outras, que continuam no Google Drive e voltam quando você abrir. Só libera o que já está salvo com segurança no Drive.',
       usage: 'Usado no PC',
+      limitHint: 'Limite de espaço no PC',
       usageOf: (used: string, budget: string) => `${used} de ${budget}`,
       cloudOnly: 'Só na nuvem',
       cloudOnlyValue: (count: number, size: string) =>
@@ -158,7 +160,7 @@ export const strings = {
       resume: 'Voltar a usar o limite',
       editTitle: 'Limite de espaço no PC',
       editHint:
-        'Até este tamanho de originais e stems fica no PC. Músicas mantidas no PC e repertórios fixados não são liberados e podem passar do limite.',
+        'Até este tamanho de músicas e faixas separadas fica no PC. Músicas mantidas no PC e repertórios fixados não são liberados e podem passar do limite.',
       preset: (gb: number) => `${String(gb)} GB`,
       custom: 'Outro valor (GB)',
       save: 'Salvar limite',
@@ -173,12 +175,23 @@ export const strings = {
       cloud_only: { short: 'Só na nuvem', long: 'Só no Google Drive, fora do PC' },
       downloading: { short: 'Baixando', long: 'Trazendo do Google Drive para o PC' },
     },
+    // A legenda (#190): o que cada marca quer dizer, sem repetir o nome.
+    legend: {
+      toggle: 'O que significa cada ícone?',
+      hint: {
+        local: 'Está no PC e tem cópia segura no Drive.',
+        uploading: 'Está subindo para o Drive agora.',
+        local_only: 'Ainda não foi enviada ao Drive.',
+        cloud_only: 'Só no Drive; volta para o PC quando você abrir.',
+        downloading: 'Está voltando do Drive para o PC.',
+      },
+    },
     storageLink: (long: string) => `${long}. Abrir o armazenamento na nuvem`,
     // As músicas na nuvem (#174): uso, fila e erros.
     library: {
       title: 'Músicas na nuvem',
       intro:
-        'Cada música processada vai para a pasta Stemma do seu Drive: original, stems, peaks e capa, conferidos pelo MD5.',
+        'Suas músicas e faixas separadas ficam salvas com segurança na pasta Stemma do seu Google Drive.',
       used: 'No Drive',
       usedValue: (size: string, files: number) =>
         `${size} · ${String(files)} ${files === 1 ? 'arquivo' : 'arquivos'}`,
@@ -201,12 +214,12 @@ export const strings = {
       issues: 'Problemas',
       issuesMore: (more: number) => `E mais ${String(more)}.`,
       sync: 'Conferir e enviar agora',
+      driveBar: 'Uso do Google Drive',
       retry: 'Tentar de novo',
-      legend: 'O que a marca de cada música quer dizer',
       file: {
         source: 'Original',
-        stem: (name: string) => `Stem ${name}`,
-        peaks: (name: string) => `Onda ${name}`,
+        stem: (name: string) => `Faixa ${name}`,
+        wave: (name: string) => `Onda ${name}`,
         cover: 'Capa',
         db_backup: 'Backup',
       },

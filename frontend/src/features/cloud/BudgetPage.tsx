@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 
 import { useGoBack } from '../../app/useGoBack';
+import { useIsDesktop } from '../../ui/useMediaQuery';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { Spinner } from '../../ui/Spinner';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/toastContext';
 import styles from './Cloud.module.css';
+import { CloudBackdrop } from './CloudPage';
 import { useCloud, useSetCloudBudget } from './hooks';
 
 /** GB decimal, como o `formatBytes` mostra em todo o app. */
@@ -23,12 +25,13 @@ function parseGb(text: string): number | null {
 
 /**
  * `/nuvem/orcamento` (#175): o limite de espaço que as músicas ocupam no PC. Tela própria com URL
- * (o back do Android volta para `/nuvem`).
+ * (o back do Android volta para `/nuvem`); no PC é uma troca de tela dentro do painel da nuvem.
  */
 export function BudgetPage() {
   const goBack = useGoBack('/nuvem');
-  const { data } = useCloud();
+  const isDesktop = useIsDesktop();
   const t = strings.cloud.budget;
+  if (isDesktop) return <CloudBackdrop />;
   return (
     <div className={styles.page}>
       <header className={styles.head}>
@@ -42,10 +45,17 @@ export function BudgetPage() {
         <h1 className={styles.title}>{t.editTitle}</h1>
       </header>
       <div className={styles.content}>
-        {data ? <BudgetForm current={data.library.budget_bytes} onDone={goBack} /> : <Spinner />}
+        <BudgetContent />
       </div>
     </div>
   );
+}
+
+/** O formulário do limite, igual na tela cheia do celular e no painel do PC. */
+export function BudgetContent() {
+  const goBack = useGoBack('/nuvem');
+  const { data } = useCloud();
+  return data ? <BudgetForm current={data.library.budget_bytes} onDone={goBack} /> : <Spinner />;
 }
 
 function BudgetForm({ current, onDone }: { current: number; onDone: () => void }) {

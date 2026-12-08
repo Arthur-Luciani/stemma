@@ -1,4 +1,4 @@
-"""Download e Demucs falsos que geram áudio sintético de verdade (ffmpeg), para testar o
+"""Download e separador falsos que geram áudio sintético de verdade (ffmpeg), para testar o
 pipeline real de ponta a ponta sem rede nem GPU."""
 
 import shutil
@@ -79,7 +79,7 @@ class FakeSeparator:
             if ctx.cancelled:
                 raise JobCancelledError
         on_progress(50)
-        out = work_dir / "demucs" / "htdemucs"
+        out = work_dir / "separation"
         stems = {
             stem: sine_wav(out / f"{stem.value}.wav", seconds=SECONDS, freq=_FREQS[stem.value])
             for stem in STEMS
@@ -122,7 +122,7 @@ def fakes() -> PipelineFakes:
 
 @pytest.fixture
 def pipeline_client(migrated: Settings, fakes: PipelineFakes) -> Iterator[TestClient]:
-    """App com os handlers reais, mas download e Demucs falsos."""
+    """App com os handlers reais, mas download e separador falsos."""
     storage = Storage(migrated.storage_root)
     ffmpeg = Ffmpeg(FFMPEG or "ffmpeg", timeout=60)
     handlers = {

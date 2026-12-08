@@ -29,7 +29,7 @@ from app.storage import Storage
 logger = logging.getLogger(__name__)
 
 # Fatias do progresso da etapa "separando"; nos últimos ~8% os stems são gravados um a um.
-DEMUCS_SHARE = 90.0
+SEPARATION_SHARE = 90.0
 STEM_FILES_SHARE = 8.0
 # Tempo máximo da busca do álbum, contado do INÍCIO do job (ADR 0026): ela roda em paralelo com o
 # yt-dlp e quase sempre acaba bem antes dele. Só espera o que falta quando o download é curto.
@@ -126,7 +126,7 @@ class ProcessHandler:
             ctx.set_stage(SessionState.SEPARATING, record_previous=downloaded_now)
 
             def on_progress(pct: float) -> None:
-                ctx.progress(pct * DEMUCS_SHARE / 100)
+                ctx.progress(pct * SEPARATION_SHARE / 100)
 
             separation = self.separator.separate(source, work_dir, ctx, on_progress)
             logger.info("Sessão %s separada na %s", ctx.session.code, separation.device)
@@ -142,7 +142,7 @@ class ProcessHandler:
                 peaks_path.write_text(json.dumps(peaks.to_json()), encoding="utf-8")
                 duration = max(duration, peaks.duration_s)
                 stems[stem.value] = audio_rel
-                ctx.progress(DEMUCS_SHARE + STEM_FILES_SHARE * i / len(STEMS), stems_done=i)
+                ctx.progress(SEPARATION_SHARE + STEM_FILES_SHARE * i / len(STEMS), stems_done=i)
 
             if not has_cover:
                 self._make_generated_cover(ctx)

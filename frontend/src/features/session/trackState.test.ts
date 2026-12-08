@@ -36,7 +36,7 @@ describe('estado do job → estado da tela (ADR 0026)', () => {
     expect(connecting.detail).toBe('Conectando ao YouTube…');
   });
 
-  it('separando: a posição na música (o Demucs vai até 90%) e os stems gravados', () => {
+  it('separando: a posição na música (a separação vai até 90%) e os stems gravados', () => {
     const session = makeSession({ state: 'separating', progress: 45 });
     const state = at(session, [makeJob({ progress: 45, eta_s: 120 }, session)]);
     expect(state.phase).toBe('separating');

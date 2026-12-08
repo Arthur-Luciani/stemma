@@ -4,7 +4,7 @@ Guia para o Claude Code (e humanos) trabalhando neste repositório. Leia inteiro
 
 ## O que é
 
-**Stemma**: app pessoal, single-user, que baixa uma música (busca ou link do YouTube via yt-dlp), separa em 4 stems com Demucs (voz, bateria, baixo, outros) e oferece um mixer por stem (volume, pan, mute, solo, loop A–B, presets) e export do mixdown. Roda como serviço no PC Windows com GPU NVIDIA e é usado no desktop e no celular via Tailscale (HTTPS + PWA).
+**Stemma**: app pessoal, single-user, que baixa uma música (busca ou link do YouTube via yt-dlp), separa em 4 stems com o BS-RoFormer SW via audio-separator (voz, bateria, baixo, outros; [ADR 0031](docs/decisions/0031-motor-de-separacao-roformer.md)) e oferece um mixer por stem (volume, pan, mute, solo, loop A–B, presets) e export do mixdown. Roda como serviço no PC Windows com GPU NVIDIA e é usado no desktop e no celular via Tailscale (HTTPS + PWA).
 
 Nasceu como reescrita do `music-analyzer` (v1), aposentada no corte (F6). O inspetor de bateria e o catálogo MIDI da v1 **não** existem aqui ([ADR 0001](docs/decisions/0001-repo-novo-e-escopo.md)).
 
@@ -49,7 +49,7 @@ Um processo uvicorn (1 worker) serve `/api`, `/ws` e o `frontend/dist` na mesma 
 - Rotas só validam entrada, chamam um service e serializam a saída. Nada de SQL ou regra de negócio em `api/`.
 - Services não chamam outros services por atalhos privados; dependências entram por construtor/`Depends`.
 - **O banco é a fonte da verdade.** Nada de cache de estado de job em memória; o EventBus só propaga eventos.
-- Trabalho pesado (yt-dlp, Demucs, ffmpeg) só dentro de `pipeline/`, sempre via subprocess com timeout, stderr capturado e binário vindo de `config`.
+- Trabalho pesado (yt-dlp, separação de stems, ffmpeg) só dentro de `pipeline/`, sempre via subprocess com timeout, stderr capturado e binário vindo de `config`.
 - Paths no banco são **relativos** ao `STORAGE_ROOT`; resolva com o helper único que também valida contenção.
 - Erros: levante `AppError(code, message, status)`; a API responde sempre `{"error": {"code", "message"}}`. Mensagens ao usuário em PT-BR.
 - Datas com timezone (`datetime.now(UTC)`). Logging via `logging`, nunca `print`.
@@ -83,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1   # -SkipInstall pula u
 # backend (Python 3.12 fixado em backend/.python-version; o uv instala se faltar)
 cd backend
 uv sync --group api --group dev          # o que o CI usa
-uv sync --all-groups                     # + torch cu118/demucs (só no PC com GPU)
+uv sync --all-groups                     # + torch cu126/audio-separator (só no PC com GPU)
 uv run pytest
 uv run ruff check . && uv run ruff format --check . && uv run mypy app
 uv run alembic upgrade head             # cria/atualiza o banco (o dev.ps1 já roda)
@@ -91,6 +91,7 @@ uv run alembic revision --autogenerate -m "descrição"   # após mudar app/db/m
 uv run uvicorn app.main:app --reload --port 8010
 uv run python -m app.cli cleanup --dry-run   # órfãos parados há 60+ min + exports/backups além de EXPORTS_KEEP/BACKUPS_KEEP (sem --dry-run apaga)
 uv run python -m app.cli prune-backups --dry-run   # só os backups do banco além de BACKUPS_KEEP
+uv run python -m app.cli fetch-model   # baixa o modelo de separação para SEPARATION_MODELS_DIR e confere o SHA256 (grupo pipeline)
 
 # frontend (Node >= 22.12)
 cd frontend && npm ci
@@ -108,13 +109,13 @@ powershell -File installer\build.ps1 -ZipPath build\stemma-v1.2.3.zip   # instal
 ```
 
 Cuidados:
-- `uv sync` sem `--inexact` **remove** o grupo `pipeline` se ele estiver instalado; para manter torch/demucs use `uv sync --all-groups` ou `--inexact`.
+- `uv sync` sem `--inexact` **remove** o grupo `pipeline` se ele estiver instalado; para manter torch/audio-separator use `uv sync --all-groups` ou `--inexact`.
 - Mudou rota ou schema da API → `npm run gen:api` e commite os dois arquivos gerados; o CI acusa drift.
 - Scripts `.ps1`/`.psm1` e o `installer/stemma.iss` são salvos com **BOM** (o Windows PowerShell 5.1 lê sem BOM como ANSI e estraga os acentos); o Pester confere.
 - Versão do app: `backend/pyproject.toml` e `frontend/package.json` são atualizados **só** pelo release-please (PR de release). Não edite à mão.
 
 ## Ambiente
 
-- Windows 11, GPU NVIDIA (CUDA, torch cu118), FFmpeg via winget.
+- Windows 11, GPU NVIDIA (CUDA, torch cu126; driver ≥ 528.33), FFmpeg via winget.
 - Dados fora do repo: `STORAGE_ROOT` (padrão de produção `D:\stemma-data`).
-- CI (GitHub Actions, runners Linux gratuitos) **nunca** instala o grupo `pipeline` (torch/demucs).
+- CI (GitHub Actions, runners Linux gratuitos) **nunca** instala o grupo `pipeline` (torch/audio-separator). O processo filho da separação é testado com um `audio_separator` e um `torch` falsos (`backend/tests/separator_fakes.py`).

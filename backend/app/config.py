@@ -33,20 +33,22 @@ class Settings(BaseSettings):
     ytdlp_js_runtime: Annotated[list[str], NoDecode] = ["deno", "node"]
     # Cookies exportados do navegador (formato Netscape), para quando o YouTube pede login.
     ytdlp_cookie_file: Path | None = None
-    # Demucs (rodado como subprocess com o mesmo Python do app).
-    separation_model: str = "htdemucs"
+    # Separação (ADR 0031): BS-RoFormer SW pelo audio-separator, num processo filho com o
+    # mesmo Python do app.
+    separation_model: str = "BS-Roformer-SW.ckpt"
     # auto = tenta cuda e cai para cpu se a GPU falhar.
-    demucs_device: Literal["auto", "cuda", "cpu"] = "auto"
-    demucs_segment: int | None = Field(default=7, ge=1)
-    demucs_overlap: float = Field(default=0.25, ge=0, lt=1)
-    demucs_shifts: int = Field(default=1, ge=0)
-    # Vazio = <STORAGE_ROOT>/cache/torch (onde o Demucs guarda os modelos baixados).
+    separation_device: Literal["auto", "cuda", "cpu"] = "auto"
+    # Sobreposição dos blocos do modelo (8 = o padrão do modelo).
+    separation_overlap: int = Field(default=8, ge=1)
+    # Vazio = <STORAGE_ROOT>/cache/models: na pasta de dados, sobrevive às atualizações.
+    separation_models_dir: Path | None = None
+    # Vazio = <STORAGE_ROOT>/cache/torch (cache do torch no processo filho).
     torch_home: Path | None = None
     # Timeouts dos subprocessos, em segundos.
     download_timeout_s: float = Field(default=600, gt=0)
     separation_timeout_s: float = Field(default=1800, gt=0)
     ffmpeg_timeout_s: float = Field(default=300, gt=0)
-    # Pipeline falso: simula download/separação sem yt-dlp/Demucs (desenvolvimento do frontend).
+    # Pipeline falso: simula download/separação sem yt-dlp nem separador (para o frontend).
     stemma_fake_pipeline: bool = False
     fake_pipeline_seconds: float = Field(default=20.0, gt=0)
     # Tentativas de um job interrompido (servidor caiu no meio) antes de falhar.
@@ -75,7 +77,7 @@ class Settings(BaseSettings):
     youtube_images_url: str = "https://i.ytimg.com"
     # Nota mínima (0–100) da gravação no MusicBrainz para aceitar o álbum.
     album_min_score: int = Field(default=90, ge=0, le=100)
-    # Prazo da busca no job, contado do fim do download (roda enquanto o Demucs separa).
+    # Prazo da busca no job, contado do fim do download (roda enquanto o separador trabalha).
     album_search_timeout_s: float = Field(default=30, gt=0)
     # Imagem do aparelho no Trocar capa: o maior arquivo aceito.
     cover_upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
@@ -99,7 +101,13 @@ class Settings(BaseSettings):
             return [part.strip() for part in value.split(",") if part.strip()]
         return value
 
-    @field_validator("ytdlp_cookie_file", "torch_home", "serve_frontend_dir", mode="before")
+    @field_validator(
+        "ytdlp_cookie_file",
+        "torch_home",
+        "separation_models_dir",
+        "serve_frontend_dir",
+        mode="before",
+    )
     @classmethod
     def _empty_path(cls, value: object) -> object:
         return None if value == "" else value
@@ -118,6 +126,8 @@ class Settings(BaseSettings):
             self.database_url = f"sqlite:///{(self.storage_root / 'stemma.db').as_posix()}"
         if self.torch_home is None:
             self.torch_home = self.storage_root / "cache" / "torch"
+        if self.separation_models_dir is None:
+            self.separation_models_dir = self.storage_root / "cache" / "models"
         return self
 
 

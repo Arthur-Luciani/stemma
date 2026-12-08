@@ -14,7 +14,7 @@ class HealthOut(BaseModel):
     ffmpeg: Check
     # Algum dos runtimes JS do YTDLP_JS_RUNTIME (deno, node…) está no PATH.
     js_runtime: Check
-    # CUDA disponível para o Demucs; `unknown` enquanto a sonda roda (logo após o start).
+    # CUDA disponível para o separador; `unknown` enquanto a sonda roda (logo após o start).
     gpu: Literal["ok", "unavailable", "unknown"]
     # Versão do yt-dlp instalada (o YouTube quebra versões antigas).
     ytdlp: str

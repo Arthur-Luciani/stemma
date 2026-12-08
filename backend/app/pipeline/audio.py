@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 # Peaks: sinal decodificado em mono a esta taxa só para o desenho da waveform.
 PEAKS_SAMPLE_RATE = 8000
 PEAKS_POINTS = 1600
-# Stems novos (#167, ADR 0010): Opus 160 kbps em WebM, direto do WAV do Demucs. Os de antes
+# Stems novos (#167, ADR 0010): Opus 160 kbps em WebM, direto do WAV da separação. Os de antes
 # continuam em MP3 320k (`.mp3`): o caminho de cada stem está no banco, e o export e o player
 # leem os dois.
 STEM_AUDIO_EXT = "webm"
@@ -64,8 +64,31 @@ class Ffmpeg:
 
     # --- operações -----------------------------------------------------------
 
+    def decode_wav(
+        self, src: Path, dst: Path, *, sample_rate: int, ctx: Attachable | None = None
+    ) -> None:
+        """Original (WebM, M4A, MP4 com vídeo...) → WAV em PCM float 32 bits, estéreo, na taxa
+        dada: a entrada do processo filho da separação (ADR 0031)."""
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        self._run(
+            [
+                "-i",
+                src,
+                "-vn",
+                "-ac",
+                "2",
+                "-ar",
+                str(sample_rate),
+                "-c:a",
+                "pcm_f32le",
+                "-y",
+                dst,
+            ],
+            ctx=ctx,
+        )
+
     def encode_stem(self, src: Path, dst: Path, *, ctx: Attachable | None = None) -> None:
-        """WAV do Demucs → Opus em WebM. O WebM guarda o atraso do codec (`CodecDelay`, o
+        """WAV da separação → Opus em WebM. O WebM guarda o atraso do codec (`CodecDelay`, o
         *pre-skip*) e um índice (`Cues`), o que deixa o seek do `<audio>` com Range preciso."""
         dst.parent.mkdir(parents=True, exist_ok=True)
         self._run(

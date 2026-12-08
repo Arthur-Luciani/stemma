@@ -71,7 +71,8 @@ class Storage:
 
     @classmethod
     def work_dir(cls, session_id: uuid.UUID) -> str:
-        """Saída temporária do Demucs (WAVs); apagada ao fim do processamento."""
+        """Saída temporária da separação (WAVs, em `work/separation/`); apagada ao fim do
+        processamento."""
         return f"{cls.session_dir(session_id)}/work"
 
     @classmethod

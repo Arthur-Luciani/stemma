@@ -1,4 +1,4 @@
-"""Job de processamento real (handlers de verdade + ffmpeg), com download e Demucs falsos."""
+"""Job de processamento real (handlers de verdade + ffmpeg), com download e separador falsos."""
 
 import base64
 import json
@@ -524,7 +524,7 @@ _ACTIVE = (JobState.QUEUED, JobState.RUNNING)
 
 def _fail_separation(fakes: PipelineFakes, monkeypatch: pytest.MonkeyPatch) -> None:
     def broken(*args: object, **kwargs: object) -> None:
-        raise AppError("demucs_failed", "A separação falhou.")
+        raise AppError("separation_failed", "A separação falhou.")
 
     monkeypatch.setattr(fakes.separator, "separate", broken)
 

@@ -224,4 +224,10 @@ O CI nunca instala o grupo `pipeline`, então a validação de verdade é no PC.
 
 ## Atualizações
 
-- (vazio: a validação no PC entra aqui, com os números, quando a release for instalada.)
+- **2026-12-08, Parte 1 ([#178](https://github.com/Arthur-Luciani/stemma/issues/178)):** dependências, processo filho, config, `fetch-model` e testes, seguindo o desenho acima. Detalhes que o desenho não fixava:
+  - o filho tem dois comandos: `separate` e `fetch` (só baixa). O `app.cli fetch-model` roda o `fetch` e depois confere, no pai, o tamanho e o SHA256 fixados em `MODEL_FILES` (`pipeline/separate.py`); com o arquivo já lá e conferido, nem roda o filho;
+  - erros conhecidos saem do filho como `##ERROR <código>: <detalhe>` no stderr (`model_unavailable`, `cuda_unavailable`), com código de saída próprio; o contrato (prefixos, nomes dos WAVs, 44,1 kHz, 10 s, teto 0,999) fica em `pipeline/separation_protocol.py`, o único módulo que o pai e o filho importam;
+  - `separator_missing` vale também quando falta o `torch`;
+  - o `audio-separator` roda `ffmpeg -version` do `PATH` ao iniciar e falha sem ele: o pai põe a pasta do `FFMPEG_BIN` na frente do `PATH` do filho;
+  - o `torchvision` entra no lock como dependência do `onnx2torch`, vindo do PyPI (não do índice cu126). **(validar** no PC que o import não reclama da mistura.)
+- (a validação no PC entra aqui, com os números, quando a release for instalada.)

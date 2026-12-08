@@ -36,7 +36,7 @@ from app.pipeline.frames import VideoFrames
 from app.pipeline.handlers import ExportHandler, ProcessHandler
 from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobHandler, JobRunner
-from app.pipeline.separate import DemucsSeparator, DemucsSettings
+from app.pipeline.separate import RoformerSeparator, SeparatorSettings
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
 from app.services.events import EventBus
 from app.services.previews import PreviewDownloader, PreviewJanitor, PreviewService
@@ -54,7 +54,6 @@ def default_job_handlers(settings: Settings, storage: Storage) -> dict[JobKind, 
             JobKind.PROCESS: FakeProcessHandler(settings.fake_pipeline_seconds, storage=storage),
             JobKind.EXPORT: export,
         }
-    assert settings.torch_home is not None  # preenchido pelo validador do Settings
     process = ProcessHandler(
         storage,
         YtDlpClient(
@@ -62,17 +61,7 @@ def default_job_handlers(settings: Settings, storage: Storage) -> dict[JobKind, 
             cookie_file=settings.ytdlp_cookie_file,
             timeout=settings.download_timeout_s,
         ),
-        DemucsSeparator(
-            DemucsSettings(
-                model=settings.separation_model,
-                device=settings.demucs_device,
-                segment=settings.demucs_segment,
-                overlap=settings.demucs_overlap,
-                shifts=settings.demucs_shifts,
-                torch_home=settings.torch_home,
-                timeout=settings.separation_timeout_s,
-            )
-        ),
+        RoformerSeparator(SeparatorSettings.from_config(settings), ffmpeg),
         ffmpeg,
         album=album_covers(settings),
         album_budget_s=settings.album_search_timeout_s,

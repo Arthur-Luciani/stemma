@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.23.0](https://github.com/Arthur-Luciani/stemma/compare/v1.22.0...v1.23.0) (2026-12-08)
+
+
+### Features
+
+* embute a credencial OAuth do Google Drive no pacote de release ([#187](https://github.com/Arthur-Luciani/stemma/issues/187)) ([e9f0014](https://github.com/Arthur-Luciani/stemma/commit/e9f00146de26e8fbbc40eaf732912fd6dd63809e))
+* orçamento do disco local, liberar músicas menos usadas e baixar ao abrir (etapa 3 da nuvem) ([#189](https://github.com/Arthur-Luciani/stemma/issues/189)) ([838b10c](https://github.com/Arthur-Luciani/stemma/commit/838b10cabc38a4295164414c6af34fffa4721f6d))
+
 ## [1.22.0](https://github.com/Arthur-Luciani/stemma/compare/v1.21.0...v1.22.0) (2026-12-08)
 
 

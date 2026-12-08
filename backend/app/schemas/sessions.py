@@ -42,11 +42,13 @@ class SessionPatch(BaseModel):
 
     artist: ShortText | None = None
     title: ShortText | None = None
+    # "Manter no PC" (#175): nunca liberada pelo orçamento do disco.
+    pinned: bool | None = None
 
     @model_validator(mode="after")
     def _at_least_one(self) -> "SessionPatch":
-        if self.artist is None and self.title is None:
-            raise ValueError("informe artista ou título")
+        if self.artist is None and self.title is None and self.pinned is None:
+            raise ValueError("informe artista, título ou pinned")
         return self
 
 
@@ -87,6 +89,11 @@ class SessionOut(BaseModel):
     metrics: SessionMetrics | None
     # Onde a música está (ADR 0030, #174), derivado de `cloud_files` e dos jobs de nuvem.
     storage: SessionStorage
+    # Progresso (0–100) do download da nuvem; nulo quando não há download (o mixer, #175).
+    fetch_progress: float | None
+    # "Manter no PC" e o último uso (abrir o mixer ou tocar).
+    pinned: bool
+    last_used_at: datetime | None
     created_at: datetime
     updated_at: datetime
     processed_at: datetime | None

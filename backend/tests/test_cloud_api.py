@@ -95,6 +95,11 @@ def test_estado_inicial(cloud: CloudApp) -> None:
         "drive_usage_bytes": None,
         "drive_limit_bytes": None,
         "last_reconcile_at": None,
+        "budget_bytes": 2 * 1024**3,
+        "budget_suspended": False,
+        "cloud_only_sessions": 0,
+        "cloud_only_bytes": 0,
+        "fetching_sessions": 0,
         "issues": [],
         "issues_total": 0,
     }
@@ -222,7 +227,7 @@ def test_backup_cria_pasta_backup_e_manifesto(cloud: CloudApp) -> None:
     assert manifest["install_id"] == str(account.install_id)
     assert manifest["backup"]["file_id"] == db_file.id
     assert manifest["backup"]["name"] == db_file.name
-    assert manifest["alembic_revision"] == "0015"
+    assert manifest["alembic_revision"] == "0016"
     assert manifest["sessions"] == 1
 
     account = cloud.account()

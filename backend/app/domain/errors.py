@@ -36,3 +36,11 @@ def setlist_not_found() -> NotFoundError:
 
 def job_not_found() -> NotFoundError:
     return NotFoundError("job_not_found", "Job não encontrado.")
+
+
+def cloud_only_error(action: str) -> ConflictError:
+    """A música está só no Google Drive: abrir baixa; exportar e reprocessar esperam isso."""
+    return ConflictError(
+        "session_cloud_only",
+        f"Esta música está só no Google Drive. Abra-a para trazê-la para o PC antes de {action}.",
+    )

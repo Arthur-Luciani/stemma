@@ -3,9 +3,10 @@
 import logging
 import shutil
 import uuid
+from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.db.engine import TEXT_COLLATION
@@ -20,6 +21,8 @@ from app.db.models import (
     SetlistItemModel,
     SetlistModel,
 )
+from app.db.types import utcnow
+from app.domain.cloud import LAST_USED_RENEW_S, CloudState
 from app.domain.enums import (
     ACTIVE_JOB_STATES,
     CLOUD_JOB_KINDS,
@@ -31,7 +34,15 @@ from app.domain.errors import ConflictError, session_not_found, setlist_not_foun
 from app.domain.text import normalize_artist, search_tokens
 from app.pipeline.queue import JobRunner
 from app.schemas.sessions import SessionCreate, SessionPatch, SessionSourceReplace
-from app.services.cloud import cancel_session_cloud_jobs, enqueue_cloud_job, has_orphans
+from app.services.cloud import (
+    cancel_session_cloud_jobs,
+    enqueue_cloud_job,
+    enqueue_evict,
+    enqueue_fetch,
+    get_account,
+    has_orphans,
+    needs_fetch,
+)
 from app.services.events import EventPublisher
 from app.storage import Storage
 
@@ -154,8 +165,12 @@ class SessionService:
         self.events.session_updated(session.id)
         return session
 
-    def update_identity(self, session_id: uuid.UUID, patch: SessionPatch) -> SessionModel:
+    def update(self, session_id: uuid.UUID, patch: SessionPatch) -> SessionModel:
+        """Identidade (artista e título) e "Manter no PC" (`pinned`)."""
         session = self.get(session_id)
+        pinned_changed = patch.pinned is not None and patch.pinned != session.pinned
+        if patch.pinned is not None:
+            session.pinned = patch.pinned
         before = {"artist": session.artist, "title": session.title}
         if patch.artist is not None:
             session.artist = patch.artist
@@ -166,9 +181,63 @@ class SessionService:
             _refresh_keys(session)
             self.log_event(session.id, "identity_updated", {"before": before, "after": after})
         self.db.commit()
-        if after != before:
+        if pinned_changed:
+            self._after_pin(session)
+        if after != before or pinned_changed:
             self.events.session_updated(session.id)
         return session
+
+    def _after_pin(self, session: SessionModel) -> None:
+        """Fixar traz de volta o que saiu do PC; soltar devolve a música ao orçamento."""
+        queued = enqueue_fetch(self.db, session.id) if session.pinned else enqueue_evict(self.db)
+        if queued:
+            self.db.commit()
+            if self.runner is not None:
+                self.runner.wake()
+
+    def open(self, session_id: uuid.UUID) -> SessionModel:
+        """Abrir o mixer (#175): renova o `last_used_at` e, se a música só está na nuvem, põe o
+        `cloud_fetch` na fila (prioridade alta: alguém espera para tocar). Sem conta conectada
+        não há de onde baixar: 409, com o que fazer."""
+        session = self.get(session_id)
+        self.touch_used(session_id)
+        if needs_fetch(self.db, session_id):
+            if get_account(self.db).state is not CloudState.CONNECTED:
+                raise ConflictError(
+                    "cloud_not_connected",
+                    "Esta música está só no Google Drive e a conta não está conectada. "
+                    "Conecte a conta de novo para abri-la.",
+                )
+            if enqueue_fetch(self.db, session_id):
+                self.db.commit()
+                if self.runner is not None:
+                    self.runner.wake()
+                self.events.session_updated(session_id)
+        self.db.expire(session)
+        return session
+
+    def touch_used(self, session_id: uuid.UUID, *, min_age_s: float = 0.0) -> None:
+        """Marca a música como usada agora. Não mexe em `updated_at`: não é mudança de
+        biblioteca (agendaria um backup do banco a cada música tocada)."""
+        now = utcnow()
+        cutoff = now - timedelta(seconds=min_age_s)
+        self.db.execute(
+            update(SessionModel)
+            .where(
+                SessionModel.id == session_id,
+                or_(SessionModel.last_used_at.is_(None), SessionModel.last_used_at < cutoff),
+            )
+            .values(last_used_at=now, updated_at=SessionModel.updated_at)
+        )
+        self.db.commit()
+
+    def touch_if_stale(self, session: SessionModel) -> None:
+        """`/stems/*` (#175): renova o `last_used_at` no máximo a cada `LAST_USED_RENEW_S`. A
+        conferência é em memória (a sessão já foi lida): requisição dentro do intervalo não
+        escreve."""
+        last = session.last_used_at
+        if last is None or (utcnow() - last).total_seconds() >= LAST_USED_RENEW_S:
+            self.touch_used(session.id, min_age_s=LAST_USED_RENEW_S)
 
     def replace_source(self, session: SessionModel, data: SessionSourceReplace) -> tuple[str, ...]:
         """Troca o vídeo e a identidade da sessão (#82), sem commit: quem chama põe na fila no

@@ -34,8 +34,16 @@ class SetlistOut(BaseModel):
     name: str
     # Quantas músicas tem.
     count: int
+    # "Deixar o repertório no PC" (#175): as músicas dele nunca saem do PC.
+    keep_local: bool = False
     # Com `session_id` na listagem: se essa música está nele (o "Adicionar a repertório").
     contains: bool | None = None
+
+
+class SetlistKeepLocal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    keep_local: bool
 
 
 class SetlistListOut(BaseModel):
@@ -49,4 +57,5 @@ class SetlistDetailOut(BaseModel):
 
     id: uuid.UUID
     name: str
+    keep_local: bool = False
     sessions: list[SessionOut]

@@ -21,6 +21,7 @@ from sqlalchemy import (
     exists,
     false,
     literal,
+    select,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, column_property, mapped_column
 
@@ -117,10 +118,18 @@ class SessionModel(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Aberta ou tocada por último (#175): define "menos usada" no orçamento do disco. Nulo =
+    # nunca aberta. Renovar NÃO mexe em `updated_at` (não é mudança de biblioteca: não agenda
+    # backup).
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # "Manter no PC": nunca liberada pelo orçamento.
+    pinned: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     if TYPE_CHECKING:
         # Onde a música está (ADR 0030): derivado, nunca gravado. Ver o fim do módulo.
         storage: SessionStorage
+        # Progresso (0–100) do `cloud_fetch` ativo da música; nulo sem download.
+        fetch_progress: float | None
 
 
 class CounterModel(Base):
@@ -281,6 +290,8 @@ class SetlistModel(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     # Único sem caixa e sem espaços em volta (o service confere).
     name: Mapped[str] = mapped_column(String(MAX_SETLIST_NAME))
+    # "Deixar o repertório no PC" (#175): as músicas dele nunca saem do PC.
+    keep_local: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
@@ -454,4 +465,20 @@ def _session_storage_expression() -> Any:
     )
 
 
+def _fetch_progress_expression() -> Any:
+    """Progresso do `cloud_fetch` ativo da música (a barra do mixer)."""
+    return (
+        select(JobModel.progress)
+        .where(
+            JobModel.session_id == SessionModel.id,
+            JobModel.kind == JobKind.CLOUD_FETCH,
+            JobModel.state.in_(ACTIVE_JOB_STATES),
+        )
+        .correlate_except(JobModel)
+        .limit(1)
+        .scalar_subquery()
+    )
+
+
 SessionModel.storage = column_property(_session_storage_expression())  # type: ignore[assignment]
+SessionModel.fetch_progress = column_property(_fetch_progress_expression())  # type: ignore[assignment]

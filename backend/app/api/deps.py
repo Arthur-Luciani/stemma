@@ -89,8 +89,10 @@ def get_preset_service(db: DbSession) -> PresetService:
     return PresetService(db)
 
 
-def get_setlist_service(db: DbSession) -> SetlistService:
-    return SetlistService(db)
+def get_setlist_service(
+    db: DbSession, runner: Annotated[JobRunner, Depends(get_job_runner)]
+) -> SetlistService:
+    return SetlistService(db, runner)
 
 
 def get_job_service(
@@ -170,10 +172,11 @@ def get_system_update_service(
 
 
 def get_disk_usage_service(
+    db: DbSession,
     storage: Annotated[Storage, Depends(get_storage)],
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> DiskUsageService:
-    return DiskUsageService(storage, settings.exports_keep, settings.backups_keep)
+    return DiskUsageService(db, storage, settings.exports_keep, settings.backups_keep)
 
 
 def get_ytdlp_update_service(request: Request, db: DbSession) -> YtDlpUpdateService:

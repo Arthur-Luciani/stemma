@@ -27,10 +27,13 @@ class MediaService:
 
     def stem_audio(self, session_id: uuid.UUID, stem: Stem) -> MediaFile:
         """O arquivo que o banco aponta, no formato em que foi gerado (WebM/Opus ou MP3)."""
-        rel = self._stems(session_id).get(stem.value)
+        session = self.sessions.get(session_id)
+        rel = dict(session.stems or {}).get(stem.value)
         if rel is None:
             raise _stem_not_found()
         path = self._existing(rel)
+        # O player toca por Range: o uso é renovado espaçado, não a cada requisição (#175).
+        self.sessions.touch_if_stale(session)
         media_type = STEM_MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")
         return MediaFile(path, media_type)
 

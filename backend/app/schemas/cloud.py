@@ -3,9 +3,17 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.cloud import CloudFileKind, CloudProvider, CloudState, RemoteState
+
+
+class CloudBudgetIn(BaseModel):
+    """Novo orçamento do disco local (originais + stems), em bytes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bytes: int = Field(ge=0, le=1024**5)
 
 
 class CloudFileIssueOut(BaseModel):
@@ -41,6 +49,16 @@ class CloudLibraryOut(BaseModel):
     drive_usage_bytes: int | None
     drive_limit_bytes: int | None
     last_reconcile_at: datetime | None
+    # Orçamento do disco local (#175) e o que saiu do PC. O uso atual no PC vem de
+    # `GET /api/system/disk` (`local_bytes`): contar pastas não cabe aqui, que é publicado a cada
+    # arquivo enviado.
+    budget_bytes: int
+    # "Trazer tudo para o PC" suspende o orçamento até voltar a usá-lo ou desconectar.
+    budget_suspended: bool
+    cloud_only_sessions: int
+    cloud_only_bytes: int
+    # Músicas sendo baixadas agora (na fila ou rodando).
+    fetching_sessions: int
     issues: list[CloudFileIssueOut]
     # Quantos problemas existem (a lista vem cortada nos primeiros).
     issues_total: int

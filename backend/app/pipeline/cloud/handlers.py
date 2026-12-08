@@ -53,6 +53,8 @@ from app.pipeline.cloud.errors import (
     CloudNotFoundError,
     CloudTransientError,
 )
+from app.pipeline.cloud.evict import EvictSync
+from app.pipeline.cloud.fetch import FetchSync
 from app.pipeline.cloud.kit import CloudKit
 from app.pipeline.cloud.music import MusicSync
 from app.pipeline.cloud.oauth import DeviceCode, DeviceFlowError
@@ -89,13 +91,19 @@ class CloudJobs:
         kit: CloudKit,
         storage: Storage,
         database_url: str,
+        *,
+        evict_grace_s: float = 30 * 60,
     ) -> None:
         self.sessionmaker = sessionmaker
         self.bus = bus
         self.kit = kit
         self.storage = storage
         self.database_url = database_url
+        # Música usada há menos que isto não é liberada do PC (ADR 0030, regra 3).
+        self.evict_grace_s = evict_grace_s
         self.music = MusicSync(self)
+        self.evict = EvictSync(self)
+        self.fetch = FetchSync(self)
 
     @property
     def drive(self) -> DriveClient:
@@ -110,6 +118,8 @@ class CloudJobs:
             JobKind.CLOUD_RECONCILE: CloudReconcileHandler(self),
             JobKind.CLOUD_UPLOAD: CloudUploadHandler(self),
             JobKind.CLOUD_TRASH: CloudTrashHandler(self),
+            JobKind.CLOUD_FETCH: CloudFetchHandler(self),
+            JobKind.CLOUD_EVICT: CloudEvictHandler(self),
         }
 
     # --- conta -------------------------------------------------------------------
@@ -447,6 +457,26 @@ class CloudTrashHandler:
 
     def run(self, ctx: JobContext) -> None:
         self.jobs.guarded(ctx, self.jobs.music.trash)
+
+
+class CloudFetchHandler:
+    """Download do original e dos stems de uma música só na nuvem (#175)."""
+
+    def __init__(self, jobs: CloudJobs) -> None:
+        self.jobs = jobs
+
+    def run(self, ctx: JobContext) -> None:
+        self.jobs.guarded(ctx, lambda account: self.jobs.fetch.run(ctx, account))
+
+
+class CloudEvictHandler:
+    """Libera do PC as músicas menos usadas quando o uso passa do orçamento (#175)."""
+
+    def __init__(self, jobs: CloudJobs) -> None:
+        self.jobs = jobs
+
+    def run(self, ctx: JobContext) -> None:
+        self.jobs.guarded(ctx, lambda account: self.jobs.evict.run(ctx, account))
 
 
 def _has_room(usage: int | None, limit: int | None) -> bool:

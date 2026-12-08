@@ -51,9 +51,10 @@ class JobKind(StrEnum):
     CLOUD_UPLOAD = "cloud_upload"
     # Sem sessão: manda para a lixeira do Drive os arquivos das músicas excluídas.
     CLOUD_TRASH = "cloud_trash"
-    # Por música (etapa seguinte): traz de volta o que só está na nuvem. Sem handler ainda;
-    # existe para o `storage` derivado (`downloading`) já ter o seu kind.
+    # Por música (#175): traz de volta o que só está na nuvem (original e stems).
     CLOUD_FETCH = "cloud_fetch"
+    # Sem sessão (#175): libera do PC as músicas menos usadas quando o uso passa do orçamento.
+    CLOUD_EVICT = "cloud_evict"
 
 
 # Jobs de nuvem: rodam na lane própria e nunca aparecem no dock (ADR 0030). Os de música
@@ -65,6 +66,7 @@ CLOUD_JOB_KINDS: tuple[JobKind, ...] = (
     JobKind.CLOUD_UPLOAD,
     JobKind.CLOUD_TRASH,
     JobKind.CLOUD_FETCH,
+    JobKind.CLOUD_EVICT,
 )
 # Jobs de nuvem de uma música (com `session_id`).
 SESSION_CLOUD_JOB_KINDS: tuple[JobKind, ...] = (JobKind.CLOUD_UPLOAD, JobKind.CLOUD_FETCH)

@@ -54,7 +54,14 @@ def get_session(session_id: uuid.UUID, service: SessionServiceDep) -> SessionOut
 def update_session(
     session_id: uuid.UUID, data: SessionPatch, service: SessionServiceDep
 ) -> SessionOut:
-    return SessionOut.model_validate(service.update_identity(session_id, data))
+    return SessionOut.model_validate(service.update(session_id, data))
+
+
+@router.post("/{session_id}/open")
+def open_session(session_id: uuid.UUID, service: SessionServiceDep) -> SessionOut:
+    """Abrir o mixer: renova o uso da música e, se ela só está no Google Drive, começa a baixar
+    (`storage` vira `downloading`, com `fetch_progress`)."""
+    return SessionOut.model_validate(service.open(session_id))
 
 
 @router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

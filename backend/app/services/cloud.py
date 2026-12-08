@@ -12,6 +12,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from typing import Any
 
 from sqlalchemy import and_, distinct, func, or_, select, union, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -29,8 +30,12 @@ from app.db.models import (
 )
 from app.db.types import utcnow
 from app.domain.cloud import (
+    AUDIO_FILE_KINDS,
+    BULK_FETCH_PRIORITY,
     CLOUD_ACCOUNT_ID,
     CLOUD_PRIORITIES,
+    SETTING_BUDGET_SUSPENDED,
+    SETTING_LOCAL_BUDGET,
     CloudFileKind,
     CloudProvider,
     CloudState,
@@ -48,6 +53,7 @@ from app.domain.errors import AppError, ConflictError
 from app.pipeline.cloud.kit import CloudKit
 from app.pipeline.queue import JobRunner
 from app.schemas.cloud import CloudFileIssueOut, CloudLibraryOut, CloudStatusOut
+from app.services.app_settings import budget_suspended, local_budget, set_setting
 from app.services.events import EventBus, EventPublisher
 
 logger = logging.getLogger(__name__)
@@ -129,6 +135,12 @@ def library_status(db: Session, account: CloudAccountModel) -> CloudLibraryOut:
         linked,
         or_(files.remote_state == RemoteState.MISSING, files.last_error_code.is_not(None)),
     )
+    cloud_only_sessions, cloud_only_bytes = remote_only_totals(db)
+    fetching = db.scalar(
+        select(func.count())
+        .select_from(JobModel)
+        .where(JobModel.kind == JobKind.CLOUD_FETCH, JobModel.state.in_(ACTIVE_JOB_STATES))
+    )
     issues_total = db.scalar(select(func.count()).select_from(files).where(problem)) or 0
     rows = db.execute(
         select(files, SessionModel)
@@ -148,6 +160,11 @@ def library_status(db: Session, account: CloudAccountModel) -> CloudLibraryOut:
         drive_usage_bytes=account.drive_usage_bytes,
         drive_limit_bytes=account.drive_limit_bytes,
         last_reconcile_at=account.last_reconcile_at,
+        budget_bytes=local_budget(db),
+        budget_suspended=budget_suspended(db),
+        cloud_only_sessions=cloud_only_sessions,
+        cloud_only_bytes=cloud_only_bytes,
+        fetching_sessions=fetching or 0,
         issues=[_issue(file, session) for file, session in rows],
         issues_total=issues_total,
     )
@@ -317,6 +334,87 @@ def has_orphans(db: Session) -> bool:
     )
 
 
+def _remote_only_rows() -> tuple[Any, ...]:
+    """Condição das linhas de original e stem que saíram do PC com cópia conferida no Drive.
+    É o que `cloud_only` e o 409 do desconectar significam (e não o `storage` derivado, que um
+    envio ativo ou um arquivo `missing` mascara)."""
+    files = CloudFileModel
+    return (
+        files.session_id.is_not(None),
+        files.kind.in_(AUDIO_FILE_KINDS),
+        files.local_state == LocalState.ABSENT,
+        files.remote_state == RemoteState.VERIFIED,
+    )
+
+
+def remote_only_sessions(db: Session) -> list[uuid.UUID]:
+    """Músicas com original ou stem só na nuvem."""
+    return list(
+        db.scalars(select(CloudFileModel.session_id).where(*_remote_only_rows()).distinct())
+    )
+
+
+def remote_only_totals(db: Session) -> tuple[int, int]:
+    """(músicas, bytes) do que está só na nuvem."""
+    files = CloudFileModel
+    sessions, size = db.execute(
+        select(
+            func.count(distinct(files.session_id)), func.coalesce(func.sum(files.size_bytes), 0)
+        ).where(*_remote_only_rows())
+    ).one()
+    return int(sessions), int(size or 0)
+
+
+def is_remote_only(db: Session, session_id: uuid.UUID) -> bool:
+    """O original ou um stem da música só está na nuvem (não dá para exportar nem reprocessar
+    daqui sem baixar antes)."""
+    return (
+        db.scalar(
+            select(CloudFileModel.id)
+            .where(CloudFileModel.session_id == session_id, *_remote_only_rows())
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def needs_fetch(db: Session, session_id: uuid.UUID) -> bool:
+    """A música tem original ou stem fora do PC (com ou sem cópia remota conferida)."""
+    return (
+        db.scalar(
+            select(CloudFileModel.id)
+            .where(
+                CloudFileModel.session_id == session_id,
+                CloudFileModel.kind.in_(AUDIO_FILE_KINDS),
+                CloudFileModel.local_state == LocalState.ABSENT,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def enqueue_fetch(db: Session, session_id: uuid.UUID, *, priority: int | None = None) -> bool:
+    """`cloud_fetch` da música, se há conta conectada e algo fora do PC. Sem commit."""
+    if get_account(db).state is not CloudState.CONNECTED or not needs_fetch(db, session_id):
+        return False
+    return enqueue_cloud_job(db, JobKind.CLOUD_FETCH, session_id, priority=priority)
+
+
+def enqueue_fetch_many(db: Session, session_ids: list[uuid.UUID]) -> int:
+    """Baixa várias de uma vez ("Trazer tudo", repertório `keep_local`), atrás do que alguém
+    abriu agora. Sem commit."""
+    return sum(enqueue_fetch(db, sid, priority=BULK_FETCH_PRIORITY) for sid in session_ids)
+
+
+def enqueue_evict(db: Session) -> bool:
+    """`cloud_evict`: confere o orçamento e libera o que passar. Só com conta conectada (sem
+    conta, nada é liberado). Sem commit."""
+    if get_account(db).state is not CloudState.CONNECTED:
+        return False
+    return enqueue_cloud_job(db, JobKind.CLOUD_EVICT)
+
+
 def cancel_cloud_jobs(db: Session, *kinds: JobKind) -> list[uuid.UUID]:
     """Cancela os jobs de nuvem ativos (todos, sem `kinds`). Sem commit."""
     now = utcnow()
@@ -384,17 +482,26 @@ def backup_due(
     return (now - changed_at).total_seconds() >= quiet_s and age >= min_interval_s
 
 
-def upload_after_process(
+def cloud_after_job(
     bus: EventBus,
 ) -> Callable[[Session, JobKind, uuid.UUID | None, JobState], None]:
-    """Gancho do `JobRunner` (#174): a música que acabou de ser processada vai para a nuvem."""
+    """Gancho do `JobRunner`: o que vem depois de cada job.
+
+    - fim do `process` (#174): a música vai para a nuvem;
+    - fim de um envio ou de um download (#175): o orçamento é conferido, porque o que acabou de
+      ser conferido no Drive pode ser liberado e o que chegou pode ter estourado o orçamento."""
 
     def hook(db: Session, kind: JobKind, session_id: uuid.UUID | None, state: JobState) -> None:
-        if kind is not JobKind.PROCESS or state is not JobState.DONE or session_id is None:
+        if state is not JobState.DONE:
             return
-        if enqueue_session_upload(db, session_id, priority=CLOUD_PRIORITIES[JobKind.CLOUD_UPLOAD]):
+        if kind is JobKind.PROCESS and session_id is not None:
+            if enqueue_session_upload(
+                db, session_id, priority=CLOUD_PRIORITIES[JobKind.CLOUD_UPLOAD]
+            ):
+                db.commit()
+                EventPublisher(db, bus).session_updated(session_id)
+        elif kind in (JobKind.CLOUD_UPLOAD, JobKind.CLOUD_FETCH) and enqueue_evict(db):
             db.commit()
-            EventPublisher(db, bus).session_updated(session_id)
 
     return hook
 
@@ -451,7 +558,18 @@ class CloudService:
 
     def disconnect(self) -> CloudStatusOut:
         """Cancela os jobs de nuvem, revoga o token no Google e apaga o blob. Sem internet,
-        apaga localmente do mesmo jeito e avisa (ADR 0030, seção 3)."""
+        apaga localmente do mesmo jeito e avisa (ADR 0030, seção 3).
+
+        Recusa (409 `cloud_has_remote_only`) enquanto houver música só na nuvem (regra 7): sem a
+        conta, ela ficaria sem como voltar. "Trazer tudo para o PC" resolve."""
+        if get_account(self.db).state is not CloudState.DISCONNECTED and remote_only_sessions(
+            self.db
+        ):
+            raise ConflictError(
+                "cloud_has_remote_only",
+                "Algumas músicas estão só no Google Drive. Traga tudo para o PC antes de "
+                "desconectar.",
+            )
         cancelled = cancel_cloud_jobs(self.db)
         self.db.commit()
         for job_id in cancelled:
@@ -475,8 +593,34 @@ class CloudService:
         account.last_reconcile_at = None
         account.last_error_code = None if revoked else "cloud_revoke_failed"
         account.last_error_message = None if revoked else REVOKE_FAILED_MESSAGE
+        set_setting(self.db, SETTING_BUDGET_SUSPENDED, False)
         self.db.commit()
         logger.info("Nuvem: desconectada (revogação %s)", "ok" if revoked else "falhou")
+        return self._publish()
+
+    def set_budget(self, budget_bytes: int) -> CloudStatusOut:
+        """Novo orçamento do disco local. Também volta a usar o orçamento (se "Trazer tudo" o
+        suspendeu) e põe o `cloud_evict` na fila para conferir já."""
+        set_setting(self.db, SETTING_LOCAL_BUDGET, budget_bytes)
+        set_setting(self.db, SETTING_BUDGET_SUSPENDED, False)
+        enqueue_evict(self.db)
+        self.db.commit()
+        self.runner.wake()
+        return self._publish()
+
+    def bring_all(self) -> CloudStatusOut:
+        """ "Trazer tudo para o PC": baixa o que só está na nuvem e suspende o orçamento, para o
+        `cloud_evict` não liberar de novo o que acabou de chegar."""
+        account = get_account(self.db)
+        if account.state is not CloudState.CONNECTED:
+            raise ConflictError("cloud_not_connected", "Conecte uma conta antes de trazer tudo.")
+        set_setting(self.db, SETTING_BUDGET_SUSPENDED, True)
+        cancelled = cancel_cloud_jobs(self.db, JobKind.CLOUD_EVICT)
+        enqueue_fetch_many(self.db, remote_only_sessions(self.db))
+        self.db.commit()
+        for job_id in cancelled:
+            self.runner.cancel(job_id)
+        self.runner.wake()
         return self._publish()
 
     def backup_now(self) -> CloudStatusOut:

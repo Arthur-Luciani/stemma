@@ -1,15 +1,20 @@
 """Uso de disco do `STORAGE_ROOT`, por categoria (stems, originais, exports, backups)."""
 
 import shutil
-from pathlib import Path
+
+from sqlalchemy.orm import Session
 
 from app.schemas.disk import DiskUsageOut
+from app.services.app_settings import budget_suspended, local_budget
+from app.services.cloud import remote_only_totals
+from app.services.local_usage import folder_size, local_usage, session_dirs
 from app.services.retention import BACKUP_PATTERN
-from app.storage import BACKUPS_DIR, SESSIONS_DIR, Storage
+from app.storage import BACKUPS_DIR, Storage
 
 
 class DiskUsageService:
-    def __init__(self, storage: Storage, exports_keep: int, backups_keep: int) -> None:
+    def __init__(self, db: Session, storage: Storage, exports_keep: int, backups_keep: int) -> None:
+        self.db = db
         self.storage = storage
         self.exports_keep = exports_keep
         self.backups_keep = backups_keep
@@ -17,29 +22,20 @@ class DiskUsageService:
     def usage(self) -> DiskUsageOut:
         root = self.storage.root
         volume = shutil.disk_usage(root)
-        sessions = root / SESSIONS_DIR
-        session_dirs = [d for d in sessions.iterdir() if d.is_dir()] if sessions.is_dir() else []
-        backups = root / BACKUPS_DIR
+        usage = local_usage(self.storage)
+        cloud_only_sessions, cloud_only_bytes = remote_only_totals(self.db)
         return DiskUsageOut(
             total_bytes=volume.total,
             free_bytes=volume.free,
-            stems_bytes=sum(_size(d / "stems") for d in session_dirs),
-            sources_bytes=sum(_size(d / "source") for d in session_dirs),
-            exports_bytes=sum(_size(d / "exports") for d in session_dirs),
-            backups_bytes=_size(backups, BACKUP_PATTERN),
+            stems_bytes=usage.stems_bytes,
+            sources_bytes=usage.sources_bytes,
+            local_bytes=usage.total,
+            cloud_only_bytes=cloud_only_bytes,
+            cloud_only_sessions=cloud_only_sessions,
+            budget_bytes=local_budget(self.db),
+            budget_suspended=budget_suspended(self.db),
+            exports_bytes=sum(folder_size(d / "exports") for d in session_dirs(self.storage)),
+            backups_bytes=folder_size(root / BACKUPS_DIR, BACKUP_PATTERN),
             exports_keep=self.exports_keep,
             backups_keep=self.backups_keep,
         )
-
-
-def _size(folder: Path, pattern: str = "*") -> int:
-    if not folder.is_dir():
-        return 0
-    total = 0
-    for file in folder.rglob(pattern):
-        try:
-            if file.is_file():
-                total += file.stat().st_size
-        except OSError:  # sumiu entre a listagem e o stat
-            continue
-    return total

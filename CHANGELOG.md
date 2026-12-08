@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.21.0](https://github.com/Arthur-Luciani/stemma/compare/v1.20.0...v1.21.0) (2026-12-08)
+
+
+### Features
+
+* instalador e atualização pelo app para o motor RoFormer (driver NVIDIA, modelo e driver_old) ([#182](https://github.com/Arthur-Luciani/stemma/issues/182)) ([6ceb76d](https://github.com/Arthur-Luciani/stemma/commit/6ceb76ddd8bf9c4ca4c487f5c7fc09ac2ea5017b))
+* motor de separação BS-RoFormer SW com audio-separator e torch cu126 ([#180](https://github.com/Arthur-Luciani/stemma/issues/180)) ([931d88f](https://github.com/Arthur-Luciani/stemma/commit/931d88fdedb2887cf623c2fa45ccd91c996168a8))
+
 ## [1.20.0](https://github.com/Arthur-Luciani/stemma/compare/v1.19.0...v1.20.0) (2026-12-07)
 
 

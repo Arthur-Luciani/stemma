@@ -5,7 +5,13 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import SetlistServiceDep
 from app.api.errors import ERROR_RESPONSES
-from app.schemas.setlists import SetlistDetailOut, SetlistListOut, SetlistOut, SetlistSave
+from app.schemas.setlists import (
+    SetlistDetailOut,
+    SetlistKeepLocal,
+    SetlistListOut,
+    SetlistOut,
+    SetlistSave,
+)
 
 router = APIRouter(prefix="/api/setlists", tags=["setlists"], responses=ERROR_RESPONSES)
 
@@ -36,6 +42,15 @@ def save_setlist(
 ) -> SetlistOut:
     """Troca o nome e as músicas, na ordem dada (o Salvar do editor)."""
     return service.save(setlist_id, data)
+
+
+@router.put("/{setlist_id}/keep-local")
+def keep_setlist_local(
+    setlist_id: uuid.UUID, data: SetlistKeepLocal, service: SetlistServiceDep
+) -> SetlistOut:
+    """ "Deixar o repertório no PC": baixa as músicas que só estão na nuvem e impede que o
+    orçamento do disco as libere."""
+    return service.set_keep_local(setlist_id, data.keep_local)
 
 
 @router.delete("/{setlist_id}", status_code=status.HTTP_204_NO_CONTENT)

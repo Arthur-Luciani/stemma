@@ -15,7 +15,13 @@ import { ArtistField } from '../add/ArtistField';
 import { QueueForecast } from '../add/IdentityForm';
 import { MixerScreen } from '../mixer/MixerScreen';
 import { useDismissReadyJob } from '../processing/hooks';
-import { usePatchSession, useProcessSession, useOpenedSession } from './hooks';
+import {
+  useOpenSessionOnReady,
+  usePatchSession,
+  useProcessSession,
+  useOpenedSession,
+} from './hooks';
+import { CloudFetchScreen } from './CloudFetchScreen';
 import { SessionHeader } from './SessionHeader';
 import styles from './SessionPage.module.css';
 import { DesktopTrackScreen } from './DesktopTrackScreen';
@@ -91,6 +97,8 @@ export function SessionPage() {
   const isDesktop = useIsDesktop();
   // Abrir a música pronta por qualquer caminho tira o card "Pronta" da fila (#124, 6a).
   useDismissReadyJob(id, session?.state === 'ready');
+  // Abrir a música pronta renova o "último uso" e, se estava só na nuvem, manda baixar (#175).
+  const open = useOpenSessionOnReady(id, session?.state === 'ready');
   // A música estava processando com a tela aberta: pronta, ela espera o "Abrir mixer".
   const [watched, setWatched] = useState<string | null>(null);
   const working = session && session.state !== 'ready' && session.state !== 'draft';
@@ -130,6 +138,21 @@ export function SessionPage() {
     );
   }
   const Track = isDesktop ? DesktopTrackScreen : TrackScreen;
+  // Só na nuvem (ou baixando): o mixer espera o `cloud_fetch` trazer os arquivos (#175).
+  if (
+    session.state === 'ready' &&
+    (session.storage === 'cloud_only' || session.storage === 'downloading')
+  )
+    return (
+      <CloudFetchScreen
+        session={session}
+        opening={open.isPending}
+        error={open.error}
+        onRetry={() => {
+          open.mutate(session.id);
+        }}
+      />
+    );
   // Uma tela por sessão: trocar de sessão recria engine e mix do zero.
   if (session.state === 'ready' && watched !== session.id)
     return (

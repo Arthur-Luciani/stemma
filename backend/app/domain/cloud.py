@@ -75,11 +75,26 @@ CLOUD_PRIORITIES: dict[JobKind, int] = {
     JobKind.CLOUD_BACKUP: 20,
     JobKind.CLOUD_UPLOAD: 30,
     JobKind.CLOUD_TRASH: 40,
+    JobKind.CLOUD_EVICT: 40,
     JobKind.CLOUD_RECONCILE: 50,
 }
 # Envio da biblioteca inteira (primeira sincronia e o que a reconciliação acha): depois das
 # músicas recém-processadas e da lixeira, um arquivo por vez na lane `cloud`.
 SYNC_UPLOAD_PRIORITY = 45
+# Download de várias músicas de uma vez ("Trazer tudo", repertório `keep_local`): depois do
+# que a pessoa abriu agora (`CLOUD_PRIORITIES`, 10), que não espera a fila toda.
+BULK_FETCH_PRIORITY = 12
+
+# Orçamento do disco local (ADR 0030, seção 4): `app_settings`, separado da conta.
+SETTING_LOCAL_BUDGET = "local_budget_bytes"
+# "Trazer tudo para o PC" suspende o orçamento até a pessoa voltar a usá-lo (ou desconectar).
+SETTING_BUDGET_SUSPENDED = "local_budget_suspended"
+DEFAULT_LOCAL_BUDGET_BYTES = 2 * 1024**3
+# `last_used_at` renovado ao servir `/stems/*` no máximo uma vez por este intervalo.
+LAST_USED_RENEW_S = 60.0
+# Onde o `cloud_evict` guarda o que vai apagar até o commit (a lixeira da exclusão de música
+# usa `.trash/{session_id}`: caminhos diferentes, nunca se misturam).
+EVICT_TRASH_DIR = ".trash/evict"
 
 # Backoff dos erros transitórios (rede, 429, 5xx): 30 s, 1 min, 2 min… até 1 h, sem gastar
 # tentativa (ADR 0030, seção 2).

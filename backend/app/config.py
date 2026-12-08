@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     cloud_reconcile_interval_s: float = Field(default=6 * 60 * 60, gt=0)
     # Intervalo do agendador que confere se é hora de backup/reconciliação.
     cloud_scheduler_interval_s: float = Field(default=60, gt=0)
+    # Música usada há menos que isto nunca é liberada do PC (ADR 0030, regra 3): é o "tocando".
+    cloud_evict_grace_s: float = Field(default=30 * 60, ge=0)
 
     @field_validator("ytdlp_js_runtime", mode="before")
     @classmethod

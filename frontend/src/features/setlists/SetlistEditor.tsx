@@ -10,11 +10,13 @@ import { cx } from '../../ui/cx';
 import { ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { Switch } from '../../ui/Switch';
 import { SkeletonList } from '../../ui/Skeleton';
 import { useToast } from '../../ui/toastContext';
+import { useShowStorage } from '../cloud/storage';
 import { useSession } from '../session/hooks';
 import { SessionCover } from '../session/SessionCover';
-import { useDeleteSetlist, useSaveSetlist, useSetlist } from './hooks';
+import { useDeleteSetlist, useSaveSetlist, useSetlist, useSetlistKeepLocal } from './hooks';
 import { moveItem, totalDuration } from './reorder';
 import { SongPicker } from './SongPicker';
 import styles from './SetlistEditor.module.css';
@@ -78,6 +80,7 @@ export function SetlistEditor(props: EditorProps) {
       <EditorForm
         {...props}
         initialName={detail.data?.name ?? ''}
+        initialKeepLocal={detail.data?.keep_local ?? false}
         initialSessions={detail.data?.sessions ?? (seed.data ? [seed.data] : [])}
         pickerOpen={pickerOpen}
         openPicker={() => {
@@ -154,12 +157,14 @@ function EditorForm({
   onSaved,
   onDeleted,
   initialName,
+  initialKeepLocal,
   initialSessions,
   pickerOpen,
   openPicker,
   closePicker,
 }: EditorProps & {
   initialName: string;
+  initialKeepLocal: boolean;
   initialSessions: Session[];
   pickerOpen: boolean;
   openPicker: () => void;
@@ -168,6 +173,9 @@ function EditorForm({
   const [name, setName] = useState(initialName);
   const [items, setItems] = useState<Session[]>(initialSessions);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [keepLocal, setKeepLocal] = useState(initialKeepLocal);
+  const keep = useSetlistKeepLocal();
+  const showStorage = useShowStorage();
   const save = useSaveSetlist();
   const remove = useDeleteSetlist();
   const toast = useToast();
@@ -263,6 +271,36 @@ function EditorForm({
         </div>
 
         <OrderList items={items} desktop={desktop} onMove={move} onRemove={toggle} />
+
+        {setlistId !== null && showStorage && (
+          <div className={styles.keepLocal}>
+            <div className={styles.keepLocalText}>
+              <span className={styles.keepLocalLabel}>{strings.setlists.keepLocal}</span>
+              <span className={styles.keepLocalHint}>{strings.setlists.keepLocalHint}</span>
+            </div>
+            <Switch
+              checked={keepLocal}
+              label={strings.setlists.keepLocal}
+              disabled={keep.isPending}
+              onChange={(next) => {
+                keep.mutate(
+                  { id: setlistId, keepLocal: next },
+                  {
+                    onSuccess: () => {
+                      setKeepLocal(next);
+                      toast.show({
+                        tone: 'good',
+                        message: next
+                          ? strings.setlists.keepLocalOn
+                          : strings.setlists.keepLocalOff,
+                      });
+                    },
+                  },
+                );
+              }}
+            />
+          </div>
+        )}
 
         {desktop && (
           <section className={styles.pickerInline} aria-label={strings.setlists.addSongs}>

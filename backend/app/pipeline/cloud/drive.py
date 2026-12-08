@@ -32,6 +32,8 @@ FILE_FIELDS = "id,name,md5Checksum,size,appProperties,trashed,createdTime"
 # Quedas de rede seguidas aceitas no meio de um upload antes de devolver o job à fila.
 UPLOAD_RESUME_ATTEMPTS = 3
 MD5_CHUNK = 1024 * 1024
+# Bloco do download em streaming (o progresso anda a cada bloco).
+DOWNLOAD_BLOCK = 256 * 1024
 
 
 @dataclass(frozen=True)
@@ -204,6 +206,68 @@ class DriveClient:
         return self._send(
             "GET", f"{self._api}/files/{file_id}", "files.get (media)", params={"alt": "media"}
         ).content
+
+    def download_file(
+        self,
+        file_id: str,
+        dest: Path,
+        *,
+        expected_md5: str,
+        progress: Callable[[int], None] | None = None,
+        block_bytes: int = DOWNLOAD_BLOCK,
+    ) -> int:
+        """Baixa o arquivo para `dest` (em streaming, com o MD5 calculado na passagem) e confere
+        com `expected_md5` (ADR 0030: `.partial` + MD5 + rename, que é de quem chama). Devolve os
+        bytes gravados. MD5 divergente apaga `dest` e levanta `Md5MismatchError`; qualquer outra
+        falha também não deixa `dest` pela metade."""
+        url = f"{self._api}/files/{file_id}"
+        for retry in (False, True):
+            headers = {"Authorization": f"Bearer {self._auth.access_token()}"}
+            try:
+                with self._client.stream(
+                    "GET", url, params={"alt": "media"}, headers=headers
+                ) as response:
+                    if response.status_code == 401 and not retry:
+                        self._auth.invalidate()
+                        continue
+                    if not response.is_success:
+                        response.read()
+                        raise_for_drive(response, "files.get (download)")
+                    return self._write_stream(
+                        response, dest, file_id, expected_md5, progress, block_bytes
+                    )
+            except httpx2.HTTPError as exc:
+                dest.unlink(missing_ok=True)
+                raise transport_error(exc, "files.get (download)") from None
+        raise CloudAuthError()  # pragma: no cover - o laço sempre retorna ou levanta
+
+    @staticmethod
+    def _write_stream(
+        response: httpx2.Response,
+        dest: Path,
+        file_id: str,
+        expected_md5: str,
+        progress: Callable[[int], None] | None,
+        block_bytes: int,
+    ) -> int:
+        digest = hashlib.md5(usedforsecurity=False)
+        written = 0
+        try:
+            with dest.open("wb") as out:
+                for block in response.iter_bytes(block_bytes):
+                    out.write(block)
+                    digest.update(block)
+                    written += len(block)
+                    if progress is not None:
+                        progress(written)
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise
+        if digest.hexdigest() != expected_md5:
+            dest.unlink(missing_ok=True)
+            logger.warning("Drive: MD5 divergente no download de %s", file_id)
+            raise Md5MismatchError(file_id)
+        return written
 
     # --- escrita -----------------------------------------------------------------
 

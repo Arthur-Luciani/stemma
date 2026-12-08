@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 
 import { AboutPage } from '../features/about/AboutPage';
 import { AddPage } from '../features/add/AddPage';
+import { BudgetPage } from '../features/cloud/BudgetPage';
 import { CloudPage } from '../features/cloud/CloudPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { SessionPage } from '../features/session/SessionPage';
@@ -50,6 +51,8 @@ export const routes: RouteObject[] = [
           { path: 'sobre', element: <AboutPage />, handle: { fullscreen: true } },
           // Armazenamento na nuvem (ADR 0030): sai do Sobre; tela própria no celular e no PC.
           { path: 'nuvem', element: <CloudPage />, handle: { fullscreen: true } },
+          // O limite de espaço no PC (#175): URL própria, o back do Android volta para /nuvem.
+          { path: 'nuvem/orcamento', element: <BudgetPage />, handle: { fullscreen: true } },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },
           // A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL.
           { path: 'sessions/:id', element: <SessionPage />, handle: { fullscreen: true } },

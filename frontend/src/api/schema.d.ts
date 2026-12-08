@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cloud/bring-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring All
+         * @description "Trazer tudo para o PC": baixa o que só está na nuvem e suspende o orçamento.
+         */
+        post: operations["bring_all_api_cloud_bring_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cloud/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Budget
+         * @description Orçamento do disco local. Também volta a usá-lo se "Trazer tudo" o suspendeu.
+         */
+        put: operations["set_budget_api_cloud_budget_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cloud/connect": {
         parameters: {
             query?: never;
@@ -84,7 +124,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Disconnect Cloud */
+        /**
+         * Disconnect Cloud
+         * @description 409 `cloud_has_remote_only` com músicas só na nuvem: `POST /api/cloud/bring-all` primeiro.
+         */
         post: operations["disconnect_cloud_api_cloud_disconnect_post"];
         delete?: never;
         options?: never;
@@ -489,6 +532,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Session
+         * @description Abrir o mixer: renova o uso da música e, se ela só está no Google Drive, começa a baixar
+         *     (`storage` vira `downloading`, com `fetch_progress`).
+         */
+        post: operations["open_session_api_sessions__session_id__open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/peaks/source.json": {
         parameters: {
             query?: never;
@@ -690,6 +754,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setlists/{setlist_id}/keep-local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep Setlist Local
+         * @description "Deixar o repertório no PC": baixa as músicas que só estão na nuvem e impede que o
+         *     orçamento do disco as libere.
+         */
+        put: operations["keep_setlist_local_api_setlists__setlist_id__keep_local_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/setlists/{setlist_id}/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -813,6 +898,14 @@ export interface components {
             sessions: number;
         };
         /**
+         * CloudBudgetIn
+         * @description Novo orçamento do disco local (originais + stems), em bytes.
+         */
+        CloudBudgetIn: {
+            /** Bytes */
+            bytes: number;
+        };
+        /**
          * CloudFileIssueOut
          * @description Um arquivo de música com problema na nuvem (sumiu do Drive, MD5 divergente…).
          */
@@ -848,14 +941,24 @@ export interface components {
          * @description As músicas na nuvem (#174): uso, fila e erros.
          */
         CloudLibraryOut: {
+            /** Budget Bytes */
+            budget_bytes: number;
+            /** Budget Suspended */
+            budget_suspended: boolean;
             /** Cloud Bytes */
             cloud_bytes: number;
             /** Cloud Files */
             cloud_files: number;
+            /** Cloud Only Bytes */
+            cloud_only_bytes: number;
+            /** Cloud Only Sessions */
+            cloud_only_sessions: number;
             /** Drive Limit Bytes */
             drive_limit_bytes: number | null;
             /** Drive Usage Bytes */
             drive_usage_bytes: number | null;
+            /** Fetching Sessions */
+            fetching_sessions: number;
             /** Issues */
             issues: components["schemas"]["CloudFileIssueOut"][];
             /** Issues Total */
@@ -1006,12 +1109,22 @@ export interface components {
             backups_bytes: number;
             /** Backups Keep */
             backups_keep: number;
+            /** Budget Bytes */
+            budget_bytes: number;
+            /** Budget Suspended */
+            budget_suspended: boolean;
+            /** Cloud Only Bytes */
+            cloud_only_bytes: number;
+            /** Cloud Only Sessions */
+            cloud_only_sessions: number;
             /** Exports Bytes */
             exports_bytes: number;
             /** Exports Keep */
             exports_keep: number;
             /** Free Bytes */
             free_bytes: number;
+            /** Local Bytes */
+            local_bytes: number;
             /** Sources Bytes */
             sources_bytes: number;
             /** Stems Bytes */
@@ -1147,7 +1260,7 @@ export interface components {
          * JobKind
          * @enum {string}
          */
-        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile" | "cloud_upload" | "cloud_trash" | "cloud_fetch";
+        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile" | "cloud_upload" | "cloud_trash" | "cloud_fetch" | "cloud_evict";
         /** JobListOut */
         JobListOut: {
             /** Items */
@@ -1507,12 +1620,18 @@ export interface components {
             error_code: string | null;
             /** Error Message */
             error_message: string | null;
+            /** Fetch Progress */
+            fetch_progress: number | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Last Used At */
+            last_used_at: string | null;
             metrics: components["schemas"]["SessionMetrics"] | null;
+            /** Pinned */
+            pinned: boolean;
             /** Processed At */
             processed_at: string | null;
             /** Progress */
@@ -1541,6 +1660,8 @@ export interface components {
         SessionPatch: {
             /** Artist */
             artist?: string | null;
+            /** Pinned */
+            pinned?: boolean | null;
             /** Title */
             title?: string | null;
         };
@@ -1607,10 +1728,20 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Keep Local
+             * @default false
+             */
+            keep_local: boolean;
             /** Name */
             name: string;
             /** Sessions */
             sessions: components["schemas"]["SessionOut"][];
+        };
+        /** SetlistKeepLocal */
+        SetlistKeepLocal: {
+            /** Keep Local */
+            keep_local: boolean;
         };
         /** SetlistListOut */
         SetlistListOut: {
@@ -1630,6 +1761,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Keep Local
+             * @default false
+             */
+            keep_local: boolean;
             /** Name */
             name: string;
         };
@@ -1873,6 +2009,104 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    bring_all_api_cloud_bring_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_budget_api_cloud_budget_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloudBudgetIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3405,6 +3639,55 @@ export interface operations {
             };
         };
     };
+    open_session_api_sessions__session_id__open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     source_peaks_api_sessions__session_id__peaks_source_json_get: {
         parameters: {
             query?: never;
@@ -4130,6 +4413,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    keep_setlist_local_api_setlists__setlist_id__keep_local_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetlistKeepLocal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetlistOut"];
+                };
             };
             /** @description Não encontrado */
             404: {

@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   backupCloud,
+  bringAllCloud,
   connectCloud,
   disconnectCloud,
   getCloud,
+  setCloudBudget,
   syncCloud,
 } from '../../api/endpoints';
 import type { CloudStatus } from '../../api/types';
@@ -56,4 +58,37 @@ export function useCloudBackup() {
 
 export function useCloudSync() {
   return useCloudMutation(syncCloud);
+}
+
+/** "Trazer tudo para o PC": baixa o que só está na nuvem (e o servidor suspende o limite). */
+export function useBringAllCloud() {
+  const client = useQueryClient();
+  const mutation = useCloudMutation(bringAllCloud);
+  return {
+    ...mutation,
+    mutate: (options?: Parameters<typeof mutation.mutate>[1]) => {
+      mutation.mutate(undefined, {
+        ...options,
+        onSuccess: (...args) => {
+          void client.invalidateQueries({ queryKey: queryKeys.sessionLists });
+          void client.invalidateQueries({ queryKey: queryKeys.diskUsage });
+          options?.onSuccess?.(...args);
+        },
+      });
+    },
+  };
+}
+
+/** Novo limite do disco local, em bytes. */
+export function useSetCloudBudget() {
+  const client = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (bytes: number) => setCloudBudget(bytes),
+    onSuccess: (status) => {
+      client.setQueryData(queryKeys.cloud, status);
+      void client.invalidateQueries({ queryKey: queryKeys.diskUsage });
+    },
+    onError,
+  });
 }

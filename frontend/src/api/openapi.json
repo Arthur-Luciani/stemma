@@ -19,6 +19,23 @@
         "title": "ArtistOut",
         "type": "object"
       },
+      "CloudBudgetIn": {
+        "additionalProperties": false,
+        "description": "Novo orçamento do disco local (originais + stems), em bytes.",
+        "properties": {
+          "bytes": {
+            "maximum": 1125899906842624.0,
+            "minimum": 0.0,
+            "title": "Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bytes"
+        ],
+        "title": "CloudBudgetIn",
+        "type": "object"
+      },
       "CloudFileIssueOut": {
         "description": "Um arquivo de música com problema na nuvem (sumiu do Drive, MD5 divergente…).",
         "properties": {
@@ -94,12 +111,28 @@
       "CloudLibraryOut": {
         "description": "As músicas na nuvem (#174): uso, fila e erros.",
         "properties": {
+          "budget_bytes": {
+            "title": "Budget Bytes",
+            "type": "integer"
+          },
+          "budget_suspended": {
+            "title": "Budget Suspended",
+            "type": "boolean"
+          },
           "cloud_bytes": {
             "title": "Cloud Bytes",
             "type": "integer"
           },
           "cloud_files": {
             "title": "Cloud Files",
+            "type": "integer"
+          },
+          "cloud_only_bytes": {
+            "title": "Cloud Only Bytes",
+            "type": "integer"
+          },
+          "cloud_only_sessions": {
+            "title": "Cloud Only Sessions",
             "type": "integer"
           },
           "drive_limit_bytes": {
@@ -123,6 +156,10 @@
               }
             ],
             "title": "Drive Usage Bytes"
+          },
+          "fetching_sessions": {
+            "title": "Fetching Sessions",
+            "type": "integer"
           },
           "issues": {
             "items": {
@@ -179,6 +216,11 @@
           "drive_usage_bytes",
           "drive_limit_bytes",
           "last_reconcile_at",
+          "budget_bytes",
+          "budget_suspended",
+          "cloud_only_sessions",
+          "cloud_only_bytes",
+          "fetching_sessions",
           "issues",
           "issues_total"
         ],
@@ -626,6 +668,22 @@
             "title": "Backups Keep",
             "type": "integer"
           },
+          "budget_bytes": {
+            "title": "Budget Bytes",
+            "type": "integer"
+          },
+          "budget_suspended": {
+            "title": "Budget Suspended",
+            "type": "boolean"
+          },
+          "cloud_only_bytes": {
+            "title": "Cloud Only Bytes",
+            "type": "integer"
+          },
+          "cloud_only_sessions": {
+            "title": "Cloud Only Sessions",
+            "type": "integer"
+          },
           "exports_bytes": {
             "title": "Exports Bytes",
             "type": "integer"
@@ -636,6 +694,10 @@
           },
           "free_bytes": {
             "title": "Free Bytes",
+            "type": "integer"
+          },
+          "local_bytes": {
+            "title": "Local Bytes",
             "type": "integer"
           },
           "sources_bytes": {
@@ -656,6 +718,11 @@
           "free_bytes",
           "stems_bytes",
           "sources_bytes",
+          "local_bytes",
+          "cloud_only_bytes",
+          "cloud_only_sessions",
+          "budget_bytes",
+          "budget_suspended",
           "exports_bytes",
           "backups_bytes",
           "exports_keep",
@@ -1005,7 +1072,8 @@
           "cloud_reconcile",
           "cloud_upload",
           "cloud_trash",
-          "cloud_fetch"
+          "cloud_fetch",
+          "cloud_evict"
         ],
         "title": "JobKind",
         "type": "string"
@@ -2072,10 +2140,33 @@
             ],
             "title": "Error Message"
           },
+          "fetch_progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Progress"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
           },
           "metrics": {
             "anyOf": [
@@ -2086,6 +2177,10 @@
                 "type": "null"
               }
             ]
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
           },
           "processed_at": {
             "anyOf": [
@@ -2184,6 +2279,9 @@
           "stems",
           "metrics",
           "storage",
+          "fetch_progress",
+          "pinned",
+          "last_used_at",
           "created_at",
           "updated_at",
           "processed_at"
@@ -2206,6 +2304,17 @@
               }
             ],
             "title": "Artist"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
           },
           "title": {
             "anyOf": [
@@ -2379,6 +2488,11 @@
             "title": "Id",
             "type": "string"
           },
+          "keep_local": {
+            "default": false,
+            "title": "Keep Local",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2397,6 +2511,20 @@
           "sessions"
         ],
         "title": "SetlistDetailOut",
+        "type": "object"
+      },
+      "SetlistKeepLocal": {
+        "additionalProperties": false,
+        "properties": {
+          "keep_local": {
+            "title": "Keep Local",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "keep_local"
+        ],
+        "title": "SetlistKeepLocal",
         "type": "object"
       },
       "SetlistListOut": {
@@ -2441,6 +2569,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "keep_local": {
+            "default": false,
+            "title": "Keep Local",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -2972,6 +3105,120 @@
         ]
       }
     },
+    "/api/cloud/bring-all": {
+      "post": {
+        "description": "\"Trazer tudo para o PC\": baixa o que só está na nuvem e suspende o orçamento.",
+        "operationId": "bring_all_api_cloud_bring_all_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Bring All",
+        "tags": [
+          "cloud"
+        ]
+      }
+    },
+    "/api/cloud/budget": {
+      "put": {
+        "description": "Orçamento do disco local. Também volta a usá-lo se \"Trazer tudo\" o suspendeu.",
+        "operationId": "set_budget_api_cloud_budget_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudBudgetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Set Budget",
+        "tags": [
+          "cloud"
+        ]
+      }
+    },
     "/api/cloud/connect": {
       "post": {
         "description": "Pede o código do fluxo de dispositivo; a autorização chega pelo `cloud.updated`.",
@@ -3026,6 +3273,7 @@
     },
     "/api/cloud/disconnect": {
       "post": {
+        "description": "409 `cloud_has_remote_only` com músicas só na nuvem: `POST /api/cloud/bring-all` primeiro.",
         "operationId": "disconnect_cloud_api_cloud_disconnect_post",
         "responses": {
           "200": {
@@ -4923,6 +5171,70 @@
         ]
       }
     },
+    "/api/sessions/{session_id}/open": {
+      "post": {
+        "description": "Abrir o mixer: renova o uso da música e, se ela só está no Google Drive, começa a baixar\n(`storage` vira `downloading`, com `fetch_progress`).",
+        "operationId": "open_session_api_sessions__session_id__open_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Open Session",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/sessions/{session_id}/peaks/source.json": {
       "get": {
         "description": "Peaks do áudio baixado, no mesmo formato dos stems. Só existem do download até o fim do\nprocessamento (a espera da tela de acompanhamento); depois é 404.",
@@ -5934,6 +6246,80 @@
           }
         },
         "summary": "Save Setlist",
+        "tags": [
+          "setlists"
+        ]
+      }
+    },
+    "/api/setlists/{setlist_id}/keep-local": {
+      "put": {
+        "description": "\"Deixar o repertório no PC\": baixa as músicas que só estão na nuvem e impede que o\norçamento do disco as libere.",
+        "operationId": "keep_setlist_local_api_setlists__setlist_id__keep_local_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "setlist_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Setlist Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetlistKeepLocal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Keep Setlist Local",
         "tags": [
           "setlists"
         ]

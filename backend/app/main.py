@@ -41,7 +41,7 @@ from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobHandler, JobRunner
 from app.pipeline.separate import RoformerSeparator, SeparatorSettings
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
-from app.services.cloud import CloudScheduler, upload_after_process
+from app.services.cloud import CloudScheduler, cloud_after_job
 from app.services.events import EventBus
 from app.services.previews import PreviewDownloader, PreviewJanitor, PreviewService
 from app.spa import install_spa
@@ -108,7 +108,14 @@ def create_app(
     gpu_probe = GpuProbe()
     # Nuvem (ADR 0030): `cloud_kit` só nos testes (Google falso e cofre em memória).
     kit = cloud_kit or make_cloud_kit(settings)
-    cloud_jobs = CloudJobs(sessionmaker, event_bus, kit, storage, settings.database_url)
+    cloud_jobs = CloudJobs(
+        sessionmaker,
+        event_bus,
+        kit,
+        storage,
+        settings.database_url,
+        evict_grace_s=settings.cloud_evict_grace_s,
+    )
     handlers = {
         **cloud_jobs.handlers(),
         **(default_job_handlers(settings, storage) if job_handlers is None else job_handlers),
@@ -118,7 +125,7 @@ def create_app(
         event_bus,
         handlers,
         max_attempts=settings.job_max_attempts,
-        on_finished=upload_after_process(event_bus),
+        on_finished=cloud_after_job(event_bus),
     )
     cloud_scheduler = CloudScheduler(
         sessionmaker,

@@ -22,13 +22,14 @@ from app.domain.enums import (
     JobState,
     SessionState,
 )
-from app.domain.errors import ConflictError, job_not_found
+from app.domain.errors import ConflictError, cloud_only_error, job_not_found
 from app.pipeline.eta import QueueEstimator
 from app.pipeline.queue import JobRunner
 from app.schemas.jobs import JobOut
 from app.schemas.sessions import SessionSourceReplace
-from app.services.cloud import cancel_session_cloud_jobs, mark_stale
+from app.services.cloud import cancel_session_cloud_jobs, is_remote_only, mark_stale
 from app.services.events import EventPublisher, build_job_out
+from app.services.process_queue import queue_process
 from app.services.sessions import SessionService
 from app.services.update_guard import ensure_not_updating
 from app.storage import Storage
@@ -119,6 +120,9 @@ class JobService:
             )
         if session.state not in REPROCESSABLE_STATES or self.sessions.has_active_job(session_id):
             raise _session_busy()
+        if is_remote_only(self.db, session_id):
+            # Reprocessar baixaria do YouTube; o original certo está no Drive (#175).
+            raise cloud_only_error("processar de novo")
         # Os stems vão mudar (#174): o envio em andamento para, e a cópia remota dos stems e
         # dos peaks fica `stale` até o fim do job reenviar no mesmo id. O original não muda.
         cancelled = cancel_session_cloud_jobs(self.db, session_id)
@@ -221,32 +225,10 @@ class JobService:
 
     def _enqueue(self, session_id: uuid.UUID, *, from_states: tuple[SessionState, ...]) -> JobOut:
         ensure_not_updating(self.db)
-        # Condicional no estado: duas chamadas simultâneas não criam dois jobs.
-        moved = self.db.scalar(
-            update(SessionModel)
-            .where(SessionModel.id == session_id, SessionModel.state.in_(from_states))
-            .values(state=SessionState.QUEUED, progress=0.0, error_code=None, error_message=None)
-            .returning(SessionModel.id)
-        )
-        if moved is None:
-            self.db.rollback()
+        queued = queue_process(self.db, session_id, from_states=from_states)
+        if queued is None:
             raise _session_busy()
-        # Jobs encerrados anteriores desta sessão saem do dock.
-        dismissed = self.db.scalars(
-            update(JobModel)
-            .where(
-                JobModel.session_id == session_id,
-                JobModel.state.in_(DISMISSABLE_JOB_STATES),
-                JobModel.dismissed_at.is_(None),
-            )
-            .values(dismissed_at=utcnow())
-            .returning(JobModel.id)
-        ).all()
-        job = JobModel(kind=JobKind.PROCESS, session_id=session_id, state=JobState.QUEUED)
-        self.db.add(job)
-        self.db.flush()
-        self.sessions.log_event(session_id, "queued", {"job_id": str(job.id)})
-        self.db.commit()
+        job, dismissed = queued
         self.runner.wake()
         logger.info("Sessão %s na fila (job %s)", session_id, job.id)
         self.events.session_updated(session_id)

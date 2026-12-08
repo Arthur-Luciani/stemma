@@ -50,3 +50,36 @@
   font-weight: 700;
   color: var(--muted);
 }
+
+/* Baixando da nuvem (#175): título, texto e a barra de andamento no meio da tela. */
+.fetch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.fetchTitle {
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  font-style: italic;
+}
+
+.fetchBody {
+  max-width: 36ch;
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.fetchProgress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(100%, 360px);
+}

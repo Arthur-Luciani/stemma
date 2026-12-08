@@ -8,10 +8,11 @@ from sqlalchemy import select
 
 from app.db.models import ExportModel, JobModel, SessionModel
 from app.domain.enums import STEMS, ExportState, JobKind, JobState, SessionState
-from app.domain.errors import ConflictError, NotFoundError
+from app.domain.errors import ConflictError, NotFoundError, cloud_only_error
 from app.pipeline.audio import active_stems, no_active_stems
 from app.pipeline.queue import JobRunner
 from app.schemas.exports import ExportCreate, ExportOut
+from app.services.cloud import is_remote_only
 from app.services.events import EventPublisher, build_export_out
 from app.services.mix import MixService
 from app.services.retention import prune_exports
@@ -47,6 +48,8 @@ class ExportService:
             raise ConflictError(
                 "session_not_ready", "A sessão ainda não está pronta para exportar."
             )
+        if is_remote_only(self.db, session_id):
+            raise cloud_only_error("exportar")
         preset = data.preset
         levels = self.mix.get(session_id).stems if data.stems is None else data.stems
         available = {stem for stem in STEMS if stem.value in session.stems}

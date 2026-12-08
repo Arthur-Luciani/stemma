@@ -15,6 +15,7 @@ import {
   listSetlists,
   saveSetlist,
   setSessionInSetlist,
+  setSetlistKeepLocal,
 } from '../../api/endpoints';
 import type { Setlist, SetlistList, SetlistSave } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
@@ -145,3 +146,19 @@ export function useToggleSetlist() {
 }
 
 const TOGGLE_KEY = ['setlists', 'toggle'];
+
+/** "Deixar o repertório no PC" (#175): baixa as músicas dele e as protege do limite de espaço. */
+export function useSetlistKeepLocal() {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: ({ id, keepLocal }: { id: string; keepLocal: boolean }) =>
+      setSetlistKeepLocal(id, keepLocal),
+    onSuccess: (_, { id }) => {
+      invalidateSetlists(queryClient);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.setlist(id), exact: true });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cloud });
+    },
+    onError,
+  });
+}

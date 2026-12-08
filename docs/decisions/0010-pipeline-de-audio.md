@@ -2,6 +2,7 @@
 
 - **Status:** aceita (2026-10-05)
 - Complementa a [0004](0004-pipeline-via-subprocess.md) e a [0009](0009-workers-em-threads-e-eventos.md).
+- A seção **Demucs** foi mudada pela [ADR 0031](0031-motor-de-separacao-roformer.md) (BS-RoFormer SW pelo `audio-separator`). Ver a atualização no fim.
 
 ## Contexto
 A F2b plugou o pipeline real (yt-dlp → Demucs → ffmpeg) na fila da F2a. Várias escolhas afetam o frontend (F4a/F4b) e a operação (F5): onde ficam os arquivos, o formato dos peaks, como o export reproduz o mixer do navegador, como a GPU é verificada e onde os exports aparecem.
@@ -102,3 +103,12 @@ Cada música ocupava ~37 MB, quase tudo nos 4 stems em MP3 320 kbps. O 320k não
 - **Músicas antigas continuam em MP3** e convivem com as novas: o caminho de cada stem está no banco, e o player e o export leem o que estiver lá. **Não há conversão em massa**: MP3 → Opus seria uma terceira compressão. O caminho para uma música antiga ficar em Opus é reprocessar (separar de novo a partir do original guardado, #153), uma ação manual que já existe, por música.
 - **Export:** o mixdown decodifica Opus (48 kHz) e MP3 (44,1 kHz) com o ffmpeg, que tira o *pre-skip* e o atraso do LAME; a saída continua a 44,1 kHz. Como o mixer toca os mesmos arquivos, o export continua igual ao que se ouve. Os formatos de export (WAV e MP3 320) não mudam.
 - O **uso de disco** (Sobre, `stems_bytes`) soma a pasta `stems/`: passa a refletir os arquivos menores sem mudança no código.
+
+## Atualização (#40, 2026-12-08): separação com BS-RoFormer SW
+A [ADR 0031](0031-motor-de-separacao-roformer.md) troca o `htdemucs` pelo `BS-Roformer-SW.ckpt`, rodado pelo `audio-separator` num processo filho próprio (`python -m app.pipeline.separate_child`). As decisões da seção **Demucs** acima continuam valendo para as releases que ainda separam com ele. O que muda com a migração:
+
+- **Separação:** subprocess, como antes ([0004](0004-pipeline-via-subprocess.md)). O pai decodifica o original para WAV float 44,1 kHz em `work/separation/`, e o filho devolve os 4 stems do app em WAV float: guitarra e piano do modelo de 6 stems são somados em `other`, com um teto comum (um ganho só nos 4 stems) se algum passar de 0 dBFS.
+- **Dispositivo:** `SEPARATION_DEVICE=auto` continua tentando `cuda` e repetindo em `cpu` só em erro de GPU. Na CPU, o filho roda com `CUDA_VISIBLE_DEVICES=""`. Se a CUDA foi pedida e o torch não a enxerga, é erro, não uma separação lenta em silêncio.
+- **Modelo:** em `<STORAGE_ROOT>/cache/models` (~700 MB), baixado pelo instalador e, na falta dele, pela primeira separação.
+- **Arquivos:** `sessions/{id}/work/demucs/…` vira `sessions/{id}/work/separation/…` (continua apagado no fim do job). Os peaks passam a vir do WAV do separador novo; formato e pontos não mudam.
+- **Contrato:** os mesmos 4 stems, rotas, peaks, mixdown e exports. As músicas já separadas com o `htdemucs` ficam como estão. Reprocessar (a partir do original guardado, #153) separa com o motor novo.

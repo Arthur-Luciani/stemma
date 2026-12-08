@@ -337,6 +337,9 @@ def test_token_revogado_pede_para_conectar_de_novo(cloud: CloudApp) -> None:
 def test_outra_instalacao_no_manifesto_pausa(cloud: CloudApp) -> None:
     cloud.connect()
     backup(cloud)
+    # A reconciliação que o conectar põe na fila (#174) termina antes de o manifesto mudar:
+    # aqui quem tem de achar a outra instalação é o backup.
+    wait_jobs_done(cloud, JobKind.CLOUD_RECONCILE)
     [manifest] = cloud.google.live(kind="manifest")
     data = json.loads(manifest.content)
     data["install_id"] = str(uuid.uuid4())

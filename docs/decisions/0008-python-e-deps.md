@@ -1,6 +1,6 @@
 # 0008 — Python 3.12 e dependências com uv
 
-- **Status:** aceita (2026-10-05, validada na F0)
+- **Status:** aceita (2026-10-05, validada na F0). O grupo `pipeline` (torch cu118 2.7.1, torchaudio, demucs) foi mudado pela [ADR 0031](0031-motor-de-separacao-roformer.md).
 
 ## Contexto
 A v1 rodava em Python 3.13 localmente e 3.10 no Docker; requirements sem lock, com o arquivo "leve" puxando torch indiretamente.
@@ -23,3 +23,6 @@ A v1 rodava em Python 3.13 localmente e 3.10 no Docker; requirements sem lock, c
 ## Consequências
 CI leve e determinístico; ambiente do PC reproduzível com `uv sync --all-groups`.
 Subir o torch acima de 2.7.x exige trocar para cu126+ (o driver atual suporta CUDA 12.8); registrar numa ADR nova se acontecer.
+
+## Atualização (#40, 2026-12-08): torch cu126 e audio-separator
+Aconteceu o previsto acima: o torch sobe para **cu126** (2.14.1, validado no `scripts/sep-bench`), e o grupo `pipeline` troca `demucs` e `torchaudio` por `audio-separator[cpu]==0.49.1` + `audioread`. O Python continua **3.12** e o `[tool.uv] environments` não muda. A decisão, os números e o plano da migração estão na [ADR 0031](0031-motor-de-separacao-roformer.md). A tabela da F0 acima continua sendo o registro de como o ambiente cu118 foi validado.

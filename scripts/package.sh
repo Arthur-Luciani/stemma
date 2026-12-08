@@ -25,6 +25,16 @@ mkdir -p "$stage/backend"
 tar -C "$repo/backend" --exclude='__pycache__' --exclude='.venv' --exclude='./tests' \
   --exclude='.pytest_cache' --exclude='.mypy_cache' --exclude='.ruff_cache' -cf - . |
   tar -C "$stage/backend" -xf -
+
+# Defaults embutidos (issue #186): se GOOGLE_OAUTH_CLIENT_SECRET estiver no ambiente do build
+# (GitHub Secret no release.yml), grava-o só na cópia do pacote; a árvore git não é tocada.
+# O .env/variável de ambiente do usuário continua vencendo (app/config.py). O valor vai por
+# variável de ambiente, nunca na linha de comando, e nunca é impresso.
+if [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}" ]; then
+  "$py" -c 'import json, os, sys; json.dump({"google_oauth_client_secret": os.environ["GOOGLE_OAUTH_CLIENT_SECRET"]}, open(sys.argv[1], "w", encoding="utf-8"))' \
+    "$stage/backend/app/embedded_defaults.json"
+  echo "credencial OAuth do Google embutida no pacote" >&2
+fi
 cp -r "$repo/frontend/dist" "$stage/frontend/dist"
 cp -r "$repo/deploy" "$stage/deploy"
 rm -rf "$stage/deploy/tests"

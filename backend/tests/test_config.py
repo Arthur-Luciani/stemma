@@ -38,3 +38,56 @@ def test_retencao_padrao_e_minimo_de_um(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setenv("BACKUPS_KEEP", "0")
     with pytest.raises(ValueError):
         Settings(_env_file=None)
+
+
+def _embutir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, conteudo: str | None) -> None:
+    from app import config
+
+    arquivo = tmp_path / "embedded_defaults.json"
+    if conteudo is not None:
+        arquivo.write_text(conteudo, encoding="utf-8")
+    monkeypatch.setattr(config, "EMBEDDED_DEFAULTS_FILE", arquivo)
+    monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_SECRET", raising=False)
+
+
+def test_secret_google_vazio_sem_arquivo_embutido_e_sem_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _embutir(monkeypatch, tmp_path, None)
+
+    assert Settings(_env_file=None).google_oauth_client_secret == ""
+
+
+def test_secret_google_vem_do_arquivo_embutido(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _embutir(monkeypatch, tmp_path, '{"google_oauth_client_secret": "embutido"}')
+
+    assert Settings(_env_file=None).google_oauth_client_secret == "embutido"
+
+
+def test_secret_google_env_vence_o_arquivo_embutido(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _embutir(monkeypatch, tmp_path, '{"google_oauth_client_secret": "embutido"}')
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "do-env")
+
+    assert Settings(_env_file=None).google_oauth_client_secret == "do-env"
+
+
+def test_secret_google_dotenv_vence_o_arquivo_embutido(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _embutir(monkeypatch, tmp_path, '{"google_oauth_client_secret": "embutido"}')
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("GOOGLE_OAUTH_CLIENT_SECRET=do-dotenv\n", encoding="utf-8")
+
+    assert Settings(_env_file=dotenv).google_oauth_client_secret == "do-dotenv"
+
+
+def test_secret_google_arquivo_embutido_invalido_vira_vazio(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _embutir(monkeypatch, tmp_path, "não é json")
+
+    assert Settings(_env_file=None).google_oauth_client_secret == ""

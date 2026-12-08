@@ -27,6 +27,8 @@ storage/
 *.sqlite
 *.sqlite-*
 *.bak
+# Defaults com segredo gerados só dentro do pacote da release (scripts/package.sh)
+backend/app/embedded_defaults.json
 
 # Logs
 logs/

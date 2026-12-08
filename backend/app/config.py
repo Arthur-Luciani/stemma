@@ -1,5 +1,6 @@
 """Configuração da aplicação, lida de variáveis de ambiente e do `.env`."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -11,6 +12,17 @@ from app.domain.cloud import DEFAULT_UPLOAD_CHUNK, UPLOAD_CHUNK_ALIGN
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
+# Gerado só dentro do zip da release por scripts/package.sh (ignorado no git). Ausente em dev.
+EMBEDDED_DEFAULTS_FILE = Path(__file__).resolve().parent / "embedded_defaults.json"
+
+
+def _embedded_google_secret() -> str:
+    try:
+        data = json.loads(EMBEDDED_DEFAULTS_FILE.read_text(encoding="utf-8"))
+        value = data.get("google_oauth_client_secret", "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return value.strip() if isinstance(value, str) else ""
 
 
 class Settings(BaseSettings):
@@ -95,8 +107,9 @@ class Settings(BaseSettings):
     # Exports prontos guardados por sessão (os mais recentes).
     exports_keep: int = Field(default=5, ge=1)
     # Biblioteca na nuvem (ADR 0030). Cliente OAuth "TVs and Limited Input devices" do projeto
-    # do mantenedor. O secret nunca entra no repositório: vem do `.env`. Sem ID ou sem secret, a
-    # tela de nuvem mostra "indisponível nesta instalação".
+    # do mantenedor. O secret nunca entra no repositório: vem do env/`.env` (override local) ou,
+    # na release oficial, de `app/embedded_defaults.json`. Sem ID ou sem secret, a tela de nuvem
+    # mostra "indisponível nesta instalação".
     google_oauth_client_id: str = (
         "635794756438-9qsqubvknk7jfj7rsiocpbk5qnq2avrl.apps.googleusercontent.com"
     )
@@ -165,6 +178,8 @@ class Settings(BaseSettings):
             self.torch_home = self.storage_root / "cache" / "torch"
         if self.separation_models_dir is None:
             self.separation_models_dir = self.storage_root / "cache" / "models"
+        if not self.google_oauth_client_secret:
+            self.google_oauth_client_secret = _embedded_google_secret()
         return self
 
 

@@ -47,6 +47,9 @@ jobs:
           npm ci
           npm run build
       - name: Montar pacote
+        env:
+          # Embutida em backend/app/embedded_defaults.json dentro do zip (nunca no git).
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: bash scripts/package.sh "$TAG" .
       - name: Anexar à release
         env:

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.0](https://github.com/Arthur-Luciani/stemma/compare/v1.21.0...v1.22.0) (2026-12-08)
+
+
+### Features
+
+* conectar o Google Drive pelo app e backup do banco na nuvem ([#183](https://github.com/Arthur-Luciani/stemma/issues/183)) ([522ab80](https://github.com/Arthur-Luciani/stemma/commit/522ab806fe705d56e9b74855612411333aea4838)), closes [#173](https://github.com/Arthur-Luciani/stemma/issues/173) [#55](https://github.com/Arthur-Luciani/stemma/issues/55)
+* enviar originais e stems para o Google Drive e mostrar onde cada música está ([#185](https://github.com/Arthur-Luciani/stemma/issues/185)) ([3ff2aa5](https://github.com/Arthur-Luciani/stemma/commit/3ff2aa590b4a663bc130ac83b0fe3b2b54ee039f))
+
 ## [1.21.0](https://github.com/Arthur-Luciani/stemma/compare/v1.20.0...v1.21.0) (2026-12-08)
 
 

@@ -14,7 +14,8 @@ class HealthOut(BaseModel):
     ffmpeg: Check
     # Algum dos runtimes JS do YTDLP_JS_RUNTIME (deno, node…) está no PATH.
     js_runtime: Check
-    # CUDA disponível para o separador; `unknown` enquanto a sonda roda (logo após o start).
-    gpu: Literal["ok", "unavailable", "unknown"]
+    # CUDA disponível para o separador; `unknown` enquanto a sonda roda (logo após o start);
+    # `driver_old`: driver da NVIDIA antigo demais para o torch (ADR 0031), separa na CPU.
+    gpu: Literal["ok", "driver_old", "unavailable", "unknown"]
     # Versão do yt-dlp instalada (o YouTube quebra versões antigas).
     ytdlp: str

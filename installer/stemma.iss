@@ -8,6 +8,8 @@
 ;   /ROOT=, /SERVICEID=, /PORT=, /DATAROOT=, /SKIPTAILSCALE   ensaio numa instalação paralela
 ;   /NOTRAY            não abre o ícone da bandeja no fim (atualização pelo app, que roda como SYSTEM)
 ;   /RESULTFILE=<arq>  grava "ok|<versão>" ou "erro|<motivo>" (atualização pelo app, ADR 0015)
+; Atualização silenciosa (pelo app) com o driver da NVIDIA abaixo do mínimo do torch cu126: recusa
+; antes de copiar qualquer coisa e a versão instalada continua no ar (ADR 0031).
 ; Na falha, o instalador termina com código de saída 1 (útil com /VERYSILENT).
 
 #ifndef AppVersion
@@ -99,9 +101,12 @@ var
   QrImage: TBitmapImage;
   { Resultado do motor (linhas ##RESULT). }
   Installed, HasService, CheckPort, CheckDataRoot, TsState, TsHost, Gpu: String;
+  { GPU (ADR 0031): versão do driver, o mínimo (constante do motor) e o motivo da recusa. }
+  Driver, DriverMin, GpuRefusal: String;
   FreePort, PortUse, Serve443, Serve8443, Serve443State, Serve8443State: String;
-  { Estimativa (modo Check com -LockPath), em MB. }
-  DownloadMB, NeedRootMB: String;
+  { Estimativa (modo Check com -LockPath), em MB; ModelMB: o que falta do modelo de separação,
+    que vai para a pasta de dados. }
+  DownloadMB, NeedRootMB, ModelMB: String;
   { Progresso da instalação: etapa ("Etapa 3 de 9: …") e avanço de 0 a 1000. }
   StageText: String;
   ProgressValue: Integer;
@@ -215,6 +220,9 @@ begin
     else if Key = 'tailscale' then TsState := Value
     else if Key = 'host' then TsHost := Value
     else if Key = 'gpu' then Gpu := Value
+    else if Key = 'driver' then Driver := Value
+    else if Key = 'drivermin' then DriverMin := Value
+    else if Key = 'gpurefusal' then GpuRefusal := Value
     else if Key = 'freeport' then FreePort := Value
     else if Key = 'portuse' then PortUse := Value
     else if Key = 'serve443' then Serve443 := Value
@@ -226,7 +234,8 @@ begin
     else if Key = 'version' then ResultVersion := Value
     else if Key = 'log' then ResultLog := Value
     else if Key = 'downloadmb' then DownloadMB := Value
-    else if Key = 'needrootmb' then NeedRootMB := Value;
+    else if Key = 'needrootmb' then NeedRootMB := Value
+    else if Key = 'modelmb' then ModelMB := Value;
   end
   else if Pos('##STAGE ', Line) = 1 then
     StageText := Copy(Line, 9, Length(Line))
@@ -373,10 +382,26 @@ end;
 
 { --- telas ------------------------------------------------------------------------ }
 
+{ Atualização pelo app: sem ninguém para ler um aviso, o driver antigo recusa a atualização. }
+function RefuseOldDriver: Boolean;
+begin
+  Result := WizardSilent and IsUpdate;
+end;
+
 procedure InitializeWizard;
 begin
   RunEngineQuick('Check', '-LockPath ' + Quote(TempLock));
-  if Gpu <> 'ok' then
+  if Gpu = 'old' then
+  begin
+    { Silenciosa: a recusa fica para o PrepareToInstall (grava o motivo para o app). }
+    if not RefuseOldDriver then
+      if SuppressibleMsgBox('O driver da NVIDIA deste PC (versão ' + Driver + ') é antigo demais para o separador novo. ' +
+        'Atualize o driver (GeForce Experience ou o site da NVIDIA) para a versão ' + DriverMin + ' ou mais nova. ' +
+        'Sem isso, o Stemma funciona, mas separa na CPU, bem mais devagar.' + #13#10#13#10 + 'Continuar assim mesmo?',
+        mbConfirmation, MB_YESNO, IDYES) = IDNO then
+        Abort;
+  end
+  else if Gpu <> 'ok' then
     SuppressibleMsgBox('Não achei a GPU NVIDIA (nvidia-smi). O Stemma funciona, mas a separação na CPU é bem mais lenta. Instale o driver da NVIDIA se o PC tiver uma placa.',
       mbInformation, MB_OK, IDOK);
 
@@ -510,6 +535,29 @@ begin
     Result := Trim(DataPage.Values[0]);
 end;
 
+{ O modelo de separação vai para a pasta de dados (a escolhida agora pode não ser a que o Check
+  olhou numa instalação nova: na dúvida, conta o modelo inteiro). }
+function ModelNeedMB: Int64;
+begin
+  Result := StrToInt64Def(ModelMB, 0);
+  if (not IsUpdate) and (CompareText(RemoveBackslash(DataRootChoice), RemoveBackslash(CheckDataRoot)) <> 0) and (Result = 0) then
+    Result := 700;
+end;
+
+function SameDrive(const A, B: String): Boolean;
+begin
+  Result := CompareText(ExtractFileDrive(A), ExtractFileDrive(B)) = 0;
+end;
+
+{ Espaço exigido no drive da raiz (MB): programa e componentes, mais o modelo se os dados ficam
+  no mesmo drive; -1 se a estimativa não veio. }
+function RootNeedMB: Int64;
+begin
+  Result := StrToInt64Def(NeedRootMB, -1);
+  if (Result >= 0) and SameDrive(GetRoot(''), DataRootChoice) then
+    Result := Result + ModelNeedMB;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   Need, Free: Int64;
@@ -543,7 +591,7 @@ begin
       Exit;
     end;
     { Falta espaço no drive da raiz: não começa (pararia no meio do download). }
-    Need := StrToInt64Def(NeedRootMB, 0);
+    Need := RootNeedMB;
     Free := FreeMB(GetRoot(''));
     if (Need > 0) and (Free >= 0) and (Free < Need) then
     begin
@@ -552,8 +600,17 @@ begin
       Result := False;
       Exit;
     end;
+    { Dados em outro drive: o modelo de separação (~700 MB, uma vez) tem de caber nele. }
     Free := FreeMB(DataRootChoice);
-    if (Free >= 0) and (Free < 2048) then
+    Need := ModelNeedMB;
+    if (not SameDrive(GetRoot(''), DataRootChoice)) and (Need > 0) and (Free >= 0) and (Free < Need) then
+    begin
+      SuppressibleMsgBox('Falta espaço em ' + ExtractFileDrive(DataRootChoice) + ': o modelo de separação precisa de ~' + FormatMB(Need) +
+        ' e há ' + FormatMB(Free) + ' livres.' + #13#10#13#10 + 'Libere espaço e clique em Instalar de novo.', mbError, MB_OK, IDOK);
+      Result := False;
+      Exit;
+    end;
+    if (Free >= 0) and (Free < 2048 + Need) then
       Result := SuppressibleMsgBox('O drive dos dados (' + ExtractFileDrive(DataRootChoice) + ') tem só ' + FormatMB(Free) +
         ' livres. Cada música ocupa ~50 MB, então cabem poucas.' + #13#10#13#10 + 'Continuar assim mesmo?',
         mbConfirmation, MB_YESNO, IDYES) = IDYES;
@@ -564,13 +621,14 @@ end;
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
   MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 var
-  Download, Need: Int64;
+  Download, Need, Model: Int64;
   Root, Data: String;
 begin
   Root := GetRoot('');
   Data := DataRootChoice;
   Download := StrToInt64Def(DownloadMB, -1);
-  Need := StrToInt64Def(NeedRootMB, -1);
+  Need := RootNeedMB;
+  Model := ModelNeedMB;
 
   if IsUpdate then
     Result := 'Atualizar o Stemma ' + Installed + ' para a v{#AppVersion}.' + NewLine +
@@ -585,13 +643,20 @@ begin
 
   Result := Result + NewLine + 'Download' + NewLine;
   if Download < 0 then
-    Result := Result + Space + 'Até ~3 GB, se os componentes ainda não estiverem neste PC.' + NewLine
-  else if Download < 100 then
-    Result := Result + Space + 'Quase nada (' + FormatMB(Download) + '): os componentes já estão neste PC.' + NewLine +
-      Space + 'Tempo estimado: ~3 minutos.' + NewLine
+    Result := Result + Space + 'Até ~3 GB de componentes e ~700 MB do modelo de separação, se ainda não estiverem neste PC.' + NewLine
   else
-    Result := Result + Space + '~' + FormatMB(Download) + ' de componentes que ainda não estão neste PC.' + NewLine +
-      Space + 'Tempo estimado: ~3 minutos mais o download (~' + IntToStr(Download div 300 + 1) + ' min a 5 MB/s).' + NewLine;
+  begin
+    if Download < 100 then
+      Result := Result + Space + 'Componentes: quase nada (' + FormatMB(Download) + '), já estão neste PC.' + NewLine
+    else
+      Result := Result + Space + 'Componentes: ~' + FormatMB(Download) + ' que ainda não estão neste PC.' + NewLine;
+    if Model > 0 then
+      Result := Result + Space + 'Modelo de separação: ~' + FormatMB(Model) + ', uma vez (fica na pasta de dados).' + NewLine;
+    if Download + Model < 100 then
+      Result := Result + Space + 'Tempo estimado: ~3 minutos.' + NewLine
+    else
+      Result := Result + Space + 'Tempo estimado: ~3 minutos mais o download (~' + IntToStr((Download + Model) div 300 + 1) + ' min a 5 MB/s).' + NewLine;
+  end;
 
   Result := Result + NewLine + 'Espaço em disco' + NewLine;
   if Need >= 0 then
@@ -600,7 +665,7 @@ begin
   else
     Result := Result + Space + ExtractFileDrive(Root) + ' (programa e componentes): livre ' + FormatMB(FreeMB(Root)) + '.' + NewLine;
   Result := Result + Space + ExtractFileDrive(Data) + ' (dados): livre ' + FormatMB(FreeMB(Data)) + '.' + NewLine +
-    Space + 'Cada música ocupa ~50 MB (de 40 a 100 MB), mais 80 MB do modelo de separação, uma vez.' + NewLine;
+    Space + 'Cada música ocupa ~50 MB (de 40 a 100 MB), mais ~700 MB do modelo de separação, uma vez.' + NewLine;
 end;
 
 { --- instalação ---------------------------------------------------------------- }
@@ -616,6 +681,9 @@ begin
   begin
     if HasFlag('SIMULATEFAILURE') then
       Params := Params + ' -SimulateFailure';
+    { O motor confere de novo (o Check do início pode ter falhado). }
+    if RefuseOldDriver then
+      Params := Params + ' -RefuseOldDriver';
     Params := EngineParams(ExpandConstant('{app}\engine\setup.ps1'), 'Update', Params);
   end
   else
@@ -690,6 +758,18 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  { Atualização pelo app com o driver da NVIDIA antigo: recusa antes de copiar qualquer coisa,
+    com a versão instalada no ar, e grava o motivo para o app mostrar (ADR 0031). }
+  if RefuseOldDriver and (Gpu = 'old') then
+  begin
+    ErrorText := GpuRefusal;
+    if ErrorText = '' then
+      ErrorText := 'O driver da NVIDIA (' + Driver + ') é antigo para esta versão. Atualize para ' + DriverMin + ' ou mais novo e tente de novo.';
+    Succeeded := False;
+    WriteResultFile;
+    Result := ErrorText;
+    Exit;
+  end;
   CloseTray;
   Result := '';
 end;

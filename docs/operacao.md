@@ -16,9 +16,11 @@ Como instalar, atualizar, parar, voltar versão e conferir o Stemma rodando como
 
 Tempos no PC de referência (2026-10-06): **~1 min** com o torch já no cache do uv do PC (antes: ~8 min); atualização em ~20 s.
 
-**Espaço:** ferramentas + Python ~0,5 GB; componentes ~5,5 GB descompactados (~3 GB de download) se não estiverem no PC; cada música ~50 MB (de 40 a 100 MB), mais 80 MB do modelo de separação, uma vez.
+**Espaço:** ferramentas + Python ~0,5 GB; componentes ~5,5 GB descompactados (~3 GB de download) se não estiverem no PC; cada música ~50 MB (de 40 a 100 MB), mais ~700 MB do modelo de separação (BS-RoFormer SW), uma vez, na pasta de dados (`<dados>\cache\models`). A tela **Pronto para instalar** soma o modelo ao espaço exigido quando ele ainda não está lá.
 
-Pré-requisito que o instalador só confere: driver da NVIDIA (`nvidia-smi`). Sem ele, a separação roda na CPU (bem mais lenta).
+Pré-requisito que o instalador só confere: driver da NVIDIA (`nvidia-smi`), **528.33 ou mais novo** (o torch cu126 não enxerga a GPU com um driver da série 11; [ADR 0031](decisions/0031-motor-de-separacao-roformer.md)). Sem GPU NVIDIA, a separação roda na CPU (bem mais lenta). Com o driver antigo, o instalador avisa antes das telas (continuar ou cancelar), e o **Sobre o Stemma** mostra o mesmo aviso enquanto o driver não for atualizado (`gpu: "driver_old"` no `/health`).
+
+**Modelo de separação:** a etapa "Modelo de separação" (depois dos componentes) roda o `app.cli fetch-model` da versão nova, que baixa ~700 MB na primeira vez e confere o SHA256; com o modelo já lá, não baixa nada. Na atualização, ela roda com o serviço ainda no ar. Uma falha (sem rede, por exemplo) só vira aviso no log: a primeira separação tenta baixar de novo.
 
 **Torch (~3 GB):** na primeira instalação, o instalador liga por hardlink, do cache do uv do seu usuário (`uv cache dir`) para `C:\stemma\cache\uv`, **só os pacotes que o `uv.lock` da versão usa**, mais o build backend (`hatchling`, com as dependências dele e o `editables`). Cada arquivo ligado ganha uma ACL protegida: só administradores alteram, inclusive no seu cache, porque é o mesmo arquivo. Depois o instalador tenta montar o ambiente só com isso (`uv sync --offline`); se faltar algo, baixa só o que falta. O log diz qual caso foi ("Componentes encontrados no PC" ou "Baixando o que falta").
 
@@ -41,6 +43,7 @@ Quando sai uma release nova (com o instalador já anexado), o app mostra **"vX.Y
 - o backend roda a tarefa agendada `\Stemma\Atualizar` (SYSTEM), que baixa o `Stemma-Setup-vX.Y.Z.exe` da Release, confere o SHA256 e o roda em modo silencioso. É a mesma atualização de rodar o `.exe` à mão, com backup e rollback;
 - o app fica fora do ar por ~1 min, mostra "Atualizando…" e volta sozinho. Depois aparece o "Recarregar" do PWA;
 - se falhar, o app mostra o motivo e a versão anterior continua no ar;
+- com o driver da NVIDIA abaixo do 528.33, a atualização **é recusada** antes de copiar qualquer coisa ("O driver da NVIDIA (X) é antigo para esta versão. Atualize para 528.33 ou mais novo e tente de novo."), e a versão instalada continua no ar: ninguém está diante do PC para ler um aviso, e a separação cairia na CPU sem aviso. Atualize o driver e toque em **Atualizar agora** de novo. Sem GPU NVIDIA, a atualização segue normalmente;
 - não começa com música sendo processada ou exportada (o botão fica desabilitado);
 - a consulta ao GitHub tem cache de 1 h no servidor. Para ver uma release recém-publicada na hora, abra **Sobre o Stemma** (ícone ⓘ) e toque em **Verificar atualizações** (no máximo uma consulta por minuto); não precisa reiniciar o serviço;
 - as tarefas (`Atualizar` e `Bandeja`, que reabre o ícone da bandeja) são criadas pelo instalador. Uma instalação anterior à F5c ganha as tarefas no próximo `.exe` rodado à mão.

@@ -98,3 +98,78 @@ Describe 'Progresso por etapas' {
         ConvertFrom-ByteSize '915.5KiB' | Should -Be ([long](915.5 * 1KB))
     }
 }
+
+Describe 'GPU NVIDIA (ADR 0031)' {
+    It 'o mínimo do driver é o do torch cu126 no Windows' {
+        Get-NvidiaDriverMinimum | Should -Be ([version]'528.33')
+    }
+
+    It 'lê a versão do driver com o nvidia-smi (<Saida> → <Estado>)' -ForEach @(
+        @{ Saida = @('572.16'); Estado = 'ok'; Driver = '572.16' }
+        @{ Saida = @('528.33'); Estado = 'ok'; Driver = '528.33' }
+        @{ Saida = @(' 512.95 ', '512.95'); Estado = 'old'; Driver = '512.95' }
+        @{ Saida = @('528.24'); Estado = 'old'; Driver = '528.24' }
+        @{ Saida = $null; Estado = 'missing'; Driver = '' }
+        @{ Saida = @('NVIDIA-SMI has failed because it could not communicate with the NVIDIA driver.'); Estado = 'missing'; Driver = '' }
+    ) {
+        $script:saida = $Saida
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { $script:saida }
+        $gpu = Get-NvidiaGpuState
+        $gpu.State | Should -Be $Estado
+        $gpu.Driver | Should -Be $Driver
+        Should -Invoke -ModuleName StemmaDeploy Invoke-NvidiaSmi -ParameterFilter {
+            ($Arguments -join ' ') -eq '--query-gpu=driver_version --format=csv,noheader'
+        }
+    }
+
+    It 'driver antigo recusa com a versão e o mínimo; sem GPU ou em dia, segue' {
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { @('512.95') }
+        { Assert-NvidiaDriverCurrent } | Should -Throw 'O driver da NVIDIA (512.95) é antigo para esta versão. Atualize para 528.33 ou mais novo e tente de novo.'
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { $null }
+        { Assert-NvidiaDriverCurrent } | Should -Not -Throw
+        Mock -ModuleName StemmaDeploy Invoke-NvidiaSmi { @('572.16') }
+        { Assert-NvidiaDriverCurrent } | Should -Not -Throw
+    }
+
+    Context 'com um nvidia-smi simulado no PATH' {
+        BeforeAll {
+            $script:smiDir = Join-Path $TestDrive 'smi'
+            New-Item -ItemType Directory -Force -Path $script:smiDir | Out-Null
+            if ([Environment]::OSVersion.Platform -eq 'Win32NT') {
+                Set-Content -LiteralPath (Join-Path $script:smiDir 'nvidia-smi.cmd') -Encoding ASCII -Value @(
+                    '@echo off'
+                    'if "%FAKE_SMI%"=="fail" exit /b 9'
+                    'echo %FAKE_SMI%'
+                )
+            }
+            else {
+                $fake = Join-Path $script:smiDir 'nvidia-smi'
+                Set-Content -LiteralPath $fake -Encoding ASCII -Value @(
+                    '#!/bin/sh'
+                    '[ "$FAKE_SMI" = "fail" ] && exit 9'
+                    'echo "$FAKE_SMI"'
+                )
+                & chmod +x $fake
+            }
+            $script:oldPath = $env:PATH
+            $env:PATH = $script:smiDir + [IO.Path]::PathSeparator + $env:PATH
+        }
+        AfterAll {
+            $env:PATH = $script:oldPath
+            Remove-Item Env:\FAKE_SMI -ErrorAction SilentlyContinue
+        }
+
+        It 'ok, old e missing pela saída do executável' {
+            $env:FAKE_SMI = '572.16'
+            (Get-NvidiaGpuState).State | Should -Be 'ok'
+            Test-NvidiaGpu | Should -BeTrue
+            $env:FAKE_SMI = '472.12'
+            $gpu = Get-NvidiaGpuState
+            $gpu.State | Should -Be 'old'
+            $gpu.Driver | Should -Be '472.12'
+            $env:FAKE_SMI = 'fail'
+            (Get-NvidiaGpuState).State | Should -Be 'missing'
+            Test-NvidiaGpu | Should -BeFalse
+        }
+    }
+}

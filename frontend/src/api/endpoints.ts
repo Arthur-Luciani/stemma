@@ -30,6 +30,7 @@ import type {
   Stem,
   StemPeaks,
   DiskUsage,
+  Health,
   SystemUpdate,
   UpdateRun,
   YtDlpStatus,
@@ -343,6 +344,11 @@ export function startSystemUpdate(): Promise<UpdateRun> {
 /** Uso de disco do STORAGE_ROOT por categoria e espaço livre do volume. */
 export function getDiskUsage(signal?: AbortSignal): Promise<DiskUsage> {
   return call(() => apiClient.GET('/api/system/disk', { signal }));
+}
+
+/** Saúde do serviço: banco, FFmpeg, runtime JS, GPU (sonda do torch) e yt-dlp. */
+export function getHealth(signal?: AbortSignal): Promise<Health> {
+  return call(() => apiClient.GET('/health', { signal }));
 }
 
 /** yt-dlp instalado, o último do PyPI e a última atualização dele (ADR 0016). */

@@ -9,6 +9,7 @@ import { LogoMark } from '../../ui/Logo';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Spinner } from '../../ui/Spinner';
 import { useDiskUsage } from '../disk/hooks';
+import { useHealth } from '../health/hooks';
 import { useCheckUpdate, useStartUpdate, useSystemUpdate } from '../update/hooks';
 import { updateView } from '../update/status';
 import { useStartYtDlpUpdate, useYtDlp } from '../ytdlp/hooks';
@@ -163,6 +164,27 @@ function Notes({ data, target }: { data: SystemUpdate; target: string }) {
           </div>
         ))
       )}
+    </section>
+  );
+}
+
+/**
+ * Separação de stems: só aparece com o driver da NVIDIA antigo demais para o torch (`gpu:
+ * "driver_old"` no /health, ADR 0031), com o mesmo texto do instalador.
+ */
+export function GpuSection() {
+  const { data } = useHealth();
+  if (data?.gpu !== 'driver_old') return null;
+  return (
+    <section aria-labelledby="about-gpu" className={styles.section}>
+      <SectionHead id="about-gpu" title={strings.about.separation} />
+      <div className={styles.bad} role="alert">
+        <Icon name="warning" size={20} />
+        <div>
+          <p className={styles.strong}>{strings.about.driverOld}</p>
+          <p>{strings.about.driverOldHint}</p>
+        </div>
+      </div>
     </section>
   );
 }

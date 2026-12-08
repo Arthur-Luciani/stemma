@@ -916,7 +916,7 @@ export interface components {
              * Gpu
              * @enum {string}
              */
-            gpu: "ok" | "unavailable" | "unknown";
+            gpu: "ok" | "driver_old" | "unavailable" | "unknown";
             /**
              * Js Runtime
              * @enum {string}

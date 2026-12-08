@@ -256,14 +256,14 @@ source = { editable = "." }
         }
     }
 
-    It 'estima o download pelo que falta nos caches (torch sem tamanho no lock = ~2,9 GB)' {
+    It 'estima o download pelo que falta nos caches (torch sem tamanho no lock = o wheel cu126, ~2,4 GB)' {
         $lock = Join-Path $TestDrive 'uv-estimativa.lock'
         Set-Content -LiteralPath $lock -Value $script:lockText -Encoding UTF8
         $root = Join-Path $TestDrive 'raiz-estimativa'
         $vazio = Get-StemmaSpaceEstimate -Root $root -LockPath $lock
         $vazio.Needed | Should -Be 3
         $vazio.Missing | Should -Be 3
-        $vazio.DownloadBytes | Should -Be ([long]2.9GB + 44000 + 5000)
+        $vazio.DownloadBytes | Should -Be ([long]2602768778 + 44000 + 5000)
         $vazio.NeedRootBytes | Should -Be (2 * $vazio.DownloadBytes + 600MB)
 
         $cache = Join-Path $TestDrive 'cache-estimativa'

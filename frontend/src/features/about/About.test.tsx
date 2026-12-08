@@ -6,6 +6,7 @@ import type { SystemUpdate, YtDlpStatus } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import {
   makeDiskUsage,
+  makeHealth,
   makeSystemUpdate,
   makeUpdateRun,
   makeYtDlpStatus,
@@ -215,6 +216,39 @@ describe('Sobre o Stemma no celular (/sobre)', () => {
     expect(within(group).getByRole('radio', { name: 'Escuro' })).toBeChecked();
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(window.localStorage.getItem('stemma.theme')).toBe('dark');
+  });
+
+  it('driver da NVIDIA antigo: avisa na seção Separação de stems com o texto do instalador', async () => {
+    server.use(http.get('*/health', () => HttpResponse.json(makeHealth({ gpu: 'driver_old' }))));
+    renderApp('/sobre');
+
+    const alert = await within(
+      await screen.findByRole('region', { name: 'Separação de stems' }),
+    ).findByRole('alert');
+    expect(alert).toHaveTextContent('O driver da NVIDIA deste PC é antigo demais para o separador');
+    expect(alert).toHaveTextContent(/versão 528\.33 ou mais nova/);
+    expect(alert).toHaveTextContent(/separa na CPU, bem mais devagar/);
+  });
+
+  it('GPU em dia, sem GPU ou sonda rodando: sem a seção Separação de stems', async () => {
+    for (const gpu of ['ok', 'unavailable', 'unknown'] as const) {
+      let served = false;
+      server.use(
+        http.get('*/health', () => {
+          served = true;
+          return HttpResponse.json(makeHealth({ gpu }));
+        }),
+      );
+      const { unmount } = renderApp('/sobre');
+      await screen.findByRole('region', { name: 'Aplicativo' });
+      await waitFor(() => {
+        expect(served).toBe(true);
+      });
+      // Deixa a resposta chegar ao React antes de conferir que a seção não aparece.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(screen.queryByRole('region', { name: 'Separação de stems' })).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('link antigo ?atualizacao=1 leva para /sobre', async () => {

@@ -1,6 +1,7 @@
 import type { CoverPanel } from '../api/endpoints';
 import type {
   DiskUsage,
+  Health,
   Export,
   Job,
   MixPreset,
@@ -217,6 +218,20 @@ export function makeUpdateRun(overrides: Partial<UpdateRun> = {}): UpdateRun {
     message: null,
     created_at: '2026-10-06T18:00:00Z',
     finished_at: null,
+    ...overrides,
+  };
+}
+
+/** `GET /health` com tudo em dia (o padrão do servidor de teste). */
+export function makeHealth(overrides: Partial<Health> = {}): Health {
+  return {
+    status: 'ok',
+    version: '1.5.0',
+    db: 'ok',
+    ffmpeg: 'ok',
+    js_runtime: 'ok',
+    gpu: 'ok',
+    ytdlp: '2025.07.06',
     ...overrides,
   };
 }

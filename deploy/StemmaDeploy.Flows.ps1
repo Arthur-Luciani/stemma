@@ -86,15 +86,18 @@ function Invoke-StemmaInstall {
         @{ Id = 'python'; Text = 'Python 3.12'; Weight = 3 }
     )
     if ($seed) { $stages += @{ Id = 'seed'; Text = 'Reaproveitando os componentes deste PC'; Weight = 3 } }
+    if (-not $DataRoot) { $DataRoot = Get-DefaultDataRoot }
+    # O instalador não grava SEPARATION_MODELS_DIR: o modelo vai para o padrão do backend.
+    $modelsDir = Join-Path $DataRoot 'cache\models'
     $stages += @(
         @{ Id = 'components'; Text = 'Componentes do Stemma'; Weight = 2 }
         @{ Id = 'database'; Text = 'Banco de dados'; Weight = 1 }
+        @{ Id = 'model'; Text = 'Modelo de separação'; Weight = (Get-SeparationModelStageWeight -ModelsDir $modelsDir) }
         @{ Id = 'service'; Text = 'Iniciando o serviço'; Weight = 5 }
     )
     Start-StemmaProgress -Stages $stages
     Enter-StemmaStage 'check'
     if (Test-StemmaService $ServiceId) { throw "O serviço '$ServiceId' já existe. Use a atualização." }
-    if (-not $DataRoot) { $DataRoot = Get-DefaultDataRoot }
     Assert-StemmaDataRoot $DataRoot
     # A porta vem livre do assistente, mas pode ter sido tomada até aqui: passa para a próxima
     # livre (não há tela de porta para o usuário escolher outra).
@@ -158,6 +161,10 @@ function Invoke-StemmaInstall {
     Invoke-Alembic -ReleaseDir $release -Arguments @('upgrade', 'head')
     Set-CurrentRelease -Root $Root -ReleaseDir $release
 
+    # Depois do uv sync (o fetch-model é da release) e com o .env no ambiente (STORAGE_ROOT).
+    Enter-StemmaStage 'model'
+    Install-SeparationModel -ReleaseDir $release | Out-Null
+
     Enter-StemmaStage 'service'
     # Antes de subir o serviço: ele lê o UPDATE_TASK do .env ao iniciar.
     if ($EngineDir) { Register-StemmaTasks -Root $Root -ServiceId $ServiceId -EngineDir $EngineDir }
@@ -201,7 +208,10 @@ function Invoke-StemmaUpdate {
         [switch]$SimulateFailure,
         [int]$HealthTimeoutSec = 180,
         # Pasta do setup.ps1 do instalador: (re)cria as tarefas da atualização pelo app (ADR 0015).
-        [string]$EngineDir
+        [string]$EngineDir,
+        # Atualização pelo app (silenciosa): driver da NVIDIA abaixo do mínimo → recusa antes de
+        # mexer em qualquer coisa, com a versão atual no ar (ADR 0031).
+        [switch]$RefuseOldDriver
     )
     $context = Get-StemmaContext -Root $Root
     if (-not $context.Current) { throw "Nenhuma release em $Root\current. Faça a instalação primeiro." }
@@ -219,6 +229,7 @@ function Invoke-StemmaUpdate {
     if ($seed) { $stages += @{ Id = 'seed'; Text = 'Reaproveitando os componentes deste PC'; Weight = 3 } }
     $stages += @(
         @{ Id = 'components'; Text = 'Componentes da versão nova'; Weight = 2 }
+        @{ Id = 'model'; Text = 'Modelo de separação'; Weight = (Get-SeparationModelStageWeight -ModelsDir (Get-StemmaModelsDir $context)) }
         @{ Id = 'stop'; Text = 'Parando o Stemma'; Weight = 1 }
         @{ Id = 'backup'; Text = 'Backup do banco'; Weight = 1 }
         @{ Id = 'database'; Text = 'Atualizando o banco'; Weight = 1 }
@@ -227,6 +238,7 @@ function Invoke-StemmaUpdate {
     )
     Start-StemmaProgress -Stages $stages
     Enter-StemmaStage 'check'
+    if ($RefuseOldDriver) { Assert-NvidiaDriverCurrent }
     # Antes de criar qualquer coisa: o que vier depois já herda a ACL (rápido se já protegida).
     Protect-StemmaDirectory -Path $Root
     Protect-StemmaDirectory -Path $context.StorageRoot
@@ -270,6 +282,9 @@ function Invoke-StemmaUpdate {
     # O uv.lock da versão nova pode trazer um yt-dlp mais velho que o atualizado pelo app.
     Sync-StemmaYtDlpFloor -ReleaseDir $release -PreviousDir $current | Out-Null
     Import-DotEnv -Path (Join-Path $Root '.env') | Out-Null
+    # Com o serviço ainda no ar: o download (~700 MB na primeira vez) não aumenta o tempo fora do ar.
+    Enter-StemmaStage 'model'
+    Install-SeparationModel -ReleaseDir $release | Out-Null
 
     Enter-StemmaStage 'stop'
     Stop-StemmaService -ServiceId $ServiceId

@@ -31,6 +31,7 @@ export type ExportFormat = Schemas['ExportFormat'];
 export type ExportState = Schemas['ExportState'];
 export type SystemUpdate = Schemas['SystemUpdateOut'];
 export type DiskUsage = Schemas['DiskUsageOut'];
+export type Health = Schemas['HealthOut'];
 export type UpdateRun = Schemas['UpdateRunOut'];
 export type YtDlpStatus = Schemas['YtDlpStatusOut'];
 export type ReleaseNotes = Schemas['ReleaseNotes'];

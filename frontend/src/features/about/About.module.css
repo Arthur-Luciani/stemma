@@ -236,19 +236,47 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Armazenamento na nuvem: uma linha que leva à tela /nuvem. */
-.cloudLink {
+/* Armazenamento (#190): o disco e o Google Drive no mesmo cartão. */
+.storageCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.diskBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* A linha do Drive fecha o cartão: divisória de tinta, fundo do app, leva ao painel /nuvem. */
+.driveRow {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: var(--touch-min);
-  padding: 10px var(--space-3);
+  padding: 12px var(--space-3);
+  border-top: var(--divider) solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
   text-decoration: none;
+  transition: background var(--dur-fade) var(--ease-out);
 }
 
-.cloudLink:focus-visible {
+.driveRow:hover {
+  background: var(--faint);
+}
+
+.driveRow:focus-visible {
   outline: var(--stroke) solid var(--offset);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .cloudText {
@@ -361,7 +389,9 @@
   display: flex;
   flex-direction: column;
   width: min(920px, calc(100% - var(--offset-shift)));
-  max-height: calc(100dvh - 2 * var(--space-5));
+  transition: width var(--dur-sheet-in) var(--ease-out);
+  /* Altura fixa: trocar de tela no painel só troca o conteúdo e a largura, sem o pulo da altura. */
+  height: min(720px, calc(100dvh - 2 * var(--space-5)));
   background: var(--bg);
   box-shadow: var(--frame);
 }
@@ -423,6 +453,7 @@
 
 .columns {
   display: flex;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
@@ -522,4 +553,52 @@
   top: 8px;
   right: 8px;
   border: var(--divider) solid var(--bg);
+}
+
+/* O Google Drive e o limite de espaço dentro do mesmo diálogo (#190). */
+.dialogNarrow {
+  width: min(640px, calc(100% - var(--offset-shift)));
+}
+
+.dialogHeadSub {
+  padding-left: 10px;
+}
+
+/* A tela do painel: entra deslizando do lado de onde veio (deeper → da direita; ‹ → da esquerda). */
+.view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+  animation: view-in var(--dur-sheet-in) var(--ease-out) both;
+}
+
+.view[data-direction='back'] {
+  --view-from: -16px;
+}
+
+.view[data-direction='forward'] {
+  --view-from: 16px;
+}
+
+.subBody {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.subContent {
+  width: 100%;
+  max-width: 600px;
+  padding-inline: var(--space-4);
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--view-from, 16px) * var(--motion)));
+  }
 }

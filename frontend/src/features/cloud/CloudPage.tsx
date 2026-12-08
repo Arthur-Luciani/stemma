@@ -1,15 +1,16 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Outlet, useNavigate } from 'react-router';
 
 import type { CloudFileIssue, CloudStatus, SessionStorage } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
-import { useDiskUsage } from '../disk/hooks';
+import { useIsDesktop } from '../../ui/useMediaQuery';
+import { useBackgroundLibrary } from '../library/background';
+import { LibraryPage } from '../library/LibraryPage';
 import { formatAgo, formatBytes } from '../../lib/format';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Dialog } from '../../ui/Dialog';
-import { ProgressBar } from '../../ui/ProgressBar';
 import { Icon } from '../../ui/Icon';
 import { QrCode } from '../../ui/QrCode';
 import { Spinner } from '../../ui/Spinner';
@@ -26,14 +27,49 @@ import {
 } from './hooks';
 import { StorageMark } from './StorageMark';
 import { cloudView, deviceLabel, formatTime } from './status';
+import { UsageMeter } from './UsageMeter';
+import { useDeeperPanelState } from './panel';
+import { driveUsage, usePcUsage } from './usage';
 
 /**
- * `/nuvem` (ADR 0030, #173): a conta do Google Drive e o backup do banco. Tela cheia no
- * celular e no PC; o ‹ volta para o Sobre.
+ * A Biblioteca por trás do painel do PC (#190): `/nuvem` e `/nuvem/orcamento` abrem no diálogo
+ * do Sobre (`AboutDialog`), sobre a Biblioteca, como o Adicionar (#115). Ela não recebe foco nem
+ * clique.
+ */
+export function CloudBackdrop() {
+  const background = useBackgroundLibrary();
+  const behind = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    behind.current?.setAttribute('inert', '');
+  }, []);
+  return (
+    <div ref={behind} aria-hidden="true">
+      <LibraryPage background={background} />
+    </div>
+  );
+}
+
+/**
+ * A rota `nuvem` (e `nuvem/orcamento`): no PC só a Biblioteca ao fundo, montada uma vez para as
+ * duas telas; o painel é o `AboutDialog`. No celular, a tela cheia de cada filha.
+ */
+export function CloudLayout() {
+  const isDesktop = useIsDesktop();
+  return isDesktop ? <CloudBackdrop /> : <Outlet />;
+}
+
+/** O conteúdo de `/nuvem`, igual na tela cheia do celular e no painel do PC. */
+export function CloudContent() {
+  const { data } = useCloud();
+  return data ? <CloudBody status={data} /> : <Spinner />;
+}
+
+/**
+ * `/nuvem` (ADR 0030, #173): a conta do Google Drive e o backup do banco, em tela cheia no
+ * celular (no PC o `CloudLayout` abre o painel do Sobre). O ‹ volta para o Sobre.
  */
 export function CloudPage() {
   const goBack = useGoBack('/sobre');
-  const { data } = useCloud();
   return (
     <div className={styles.page}>
       <header className={styles.head}>
@@ -46,7 +82,9 @@ export function CloudPage() {
         />
         <h1 className={styles.title}>{strings.cloud.title}</h1>
       </header>
-      <div className={styles.content}>{data ? <CloudBody status={data} /> : <Spinner />}</div>
+      <div className={styles.content}>
+        <CloudContent />
+      </div>
     </div>
   );
 }
@@ -232,6 +270,7 @@ function LastBackup({ status }: { status: CloudStatus }) {
 
 function Connected({ status }: { status: CloudStatus }) {
   const backup = useCloudBackup();
+  const busy = status.backup_active || backup.isPending;
   return (
     <>
       <section className={styles.card} aria-label={strings.cloud.provider}>
@@ -242,9 +281,10 @@ function Connected({ status }: { status: CloudStatus }) {
         <Button
           variant="secondary"
           size="lg"
-          icon="cloud_upload"
+          icon={busy ? 'sync' : 'cloud_upload'}
+          busy={busy}
           block
-          disabled={status.backup_active || backup.isPending}
+          disabled={busy}
           onClick={() => {
             backup.mutate();
           }}
@@ -261,7 +301,7 @@ function Connected({ status }: { status: CloudStatus }) {
   );
 }
 
-const LEGEND: SessionStorage[] = ['local', 'uploading', 'local_only', 'cloud_only'];
+const LEGEND: SessionStorage[] = ['local', 'uploading', 'downloading', 'local_only', 'cloud_only'];
 
 function fileLabel(issue: CloudFileIssue): string {
   const names = strings.cloud.library.file;
@@ -269,7 +309,8 @@ function fileLabel(issue: CloudFileIssue): string {
     case 'stem':
       return names.stem(stemName(issue.name));
     case 'peaks':
-      return names.peaks(stemName(issue.name));
+      // O nome da onda na API; para a pessoa é só "Onda".
+      return names.wave(stemName(issue.name));
     default:
       return names[issue.kind];
   }
@@ -285,6 +326,7 @@ function MusicLibrary({ status }: { status: CloudStatus }) {
   const t = strings.cloud.library;
   const lib = status.library;
   const queue = lib.pending_sessions > 0;
+  const drive = driveUsage(lib);
   return (
     <section className={styles.card} aria-labelledby="cloud-library">
       <h2 id="cloud-library" className={styles.sectionTitle}>
@@ -300,12 +342,15 @@ function MusicLibrary({ status }: { status: CloudStatus }) {
           </div>
         </div>
       )}
+      {drive && (
+        <UsageMeter label={t.driveBar} caption={drive.caption} pct={drive.pct} tone={drive.tone} />
+      )}
       <dl className={styles.facts}>
         <div className={styles.fact}>
           <dt>{t.used}</dt>
           <dd>{t.usedValue(formatBytes(lib.cloud_bytes), lib.cloud_files)}</dd>
         </div>
-        {lib.drive_usage_bytes !== null && (
+        {lib.drive_usage_bytes !== null && !drive && (
           <div className={styles.fact}>
             <dt>{t.drive}</dt>
             <dd>
@@ -321,6 +366,9 @@ function MusicLibrary({ status }: { status: CloudStatus }) {
           <dd>
             {queue ? (
               <>
+                {!lib.uploads_paused && (
+                  <StorageMark storage="uploading" variant="icon" className={styles.inlineMark} />
+                )}
                 {t.queueValue(lib.pending_sessions)}
                 {lib.pending_files > 0 && (
                   <span className={styles.mutedInline}>
@@ -368,6 +416,7 @@ function MusicLibrary({ status }: { status: CloudStatus }) {
         variant="secondary"
         size="lg"
         icon={lib.uploads_paused ? 'refresh' : 'sync'}
+        busy={sync.isPending}
         block
         disabled={sync.isPending}
         onClick={() => {
@@ -376,18 +425,43 @@ function MusicLibrary({ status }: { status: CloudStatus }) {
       >
         {lib.uploads_paused ? t.retry : t.sync}
       </Button>
-      <div className={styles.legend}>
-        <p className={styles.muted}>{t.legend}</p>
-        <ul className={styles.legendList}>
-          {LEGEND.map((storage) => (
-            <li key={storage}>
-              <StorageMark storage={storage} />
-              <span className={styles.mutedInline}>{strings.cloud.storage[storage].long}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <MarkLegend />
     </section>
+  );
+}
+
+/** O que cada ícone de música quer dizer: recolhida por padrão, em grade (#190). */
+function MarkLegend() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={styles.legend}>
+      <button
+        type="button"
+        className={styles.legendToggle}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => {
+          setOpen((value) => !value);
+        }}
+      >
+        <Icon name="help" size={20} />
+        <span>{strings.cloud.legend.toggle}</span>
+        <Icon name={open ? 'expand_less' : 'expand_more'} size={20} />
+      </button>
+      <div id={id} className={styles.legendBody} data-open={open} hidden={!open}>
+        <dl className={styles.legendGrid}>
+          {LEGEND.map((storage) => (
+            <div key={storage} className={styles.legendRow}>
+              <dt>
+                <StorageMark storage={storage} animate={false} />
+              </dt>
+              <dd>{strings.cloud.legend.hint[storage]}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
   );
 }
 
@@ -447,25 +521,23 @@ function Paused({ status }: { status: CloudStatus }) {
 function LocalBudget({ status }: { status: CloudStatus }) {
   const t = strings.cloud.budget;
   const lib = status.library;
-  const disk = useDiskUsage(true);
+  const { pct, over, caption, ready } = usePcUsage(lib);
+  const deeper = useDeeperPanelState();
   const resume = useSetCloudBudget();
   const navigate = useNavigate();
-  const used = disk.data?.local_bytes;
-  const pct = used === undefined ? 0 : (used / Math.max(1, lib.budget_bytes)) * 100;
-  const over = used !== undefined && used > lib.budget_bytes && !lib.budget_suspended;
   return (
     <section className={styles.card} aria-labelledby="cloud-budget">
       <h2 id="cloud-budget" className={styles.sectionTitle}>
         {t.title}
       </h2>
       <p className={styles.text}>{t.intro}</p>
-      <div className={styles.meter}>
-        <ProgressBar value={pct} tone={over ? 'warn' : 'accent'} label={t.usage} />
-        <p className={styles.muted}>
-          {t.usage}:{' '}
-          {used === undefined ? '…' : t.usageOf(formatBytes(used), formatBytes(lib.budget_bytes))}
-        </p>
-      </div>
+      <UsageMeter
+        label={t.usage}
+        caption={caption}
+        ready={ready}
+        pct={pct}
+        tone={over ? 'warn' : 'accent'}
+      />
       {over && <p className={styles.muted}>{t.over}</p>}
       <dl className={styles.facts}>
         <div className={styles.fact}>
@@ -475,7 +547,7 @@ function LocalBudget({ status }: { status: CloudStatus }) {
       </dl>
       {lib.fetching_sessions > 0 && (
         <p className={styles.running} role="status">
-          <Spinner size={18} />
+          <StorageMark storage="downloading" variant="icon" />
           {t.fetching(lib.fetching_sessions)}
         </p>
       )}
@@ -503,7 +575,7 @@ function LocalBudget({ status }: { status: CloudStatus }) {
         icon="tune"
         block
         onClick={() => {
-          void navigate('/nuvem/orcamento');
+          void navigate('/nuvem/orcamento', { state: deeper });
         }}
       >
         {t.change}

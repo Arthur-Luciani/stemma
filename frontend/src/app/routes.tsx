@@ -3,7 +3,7 @@ import type { RouteObject } from 'react-router';
 import { AboutPage } from '../features/about/AboutPage';
 import { AddPage } from '../features/add/AddPage';
 import { BudgetPage } from '../features/cloud/BudgetPage';
-import { CloudPage } from '../features/cloud/CloudPage';
+import { CloudLayout, CloudPage } from '../features/cloud/CloudPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { SessionPage } from '../features/session/SessionPage';
 import { AppLayout } from './AppLayout';
@@ -31,7 +31,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
 export interface RouteHandle {
   fullscreen?: boolean;
   home?: boolean;
-  /** No PC, a tela abre em painel sobre a Biblioteca (o Adicionar, #115). */
+  /** No PC, a tela abre em painel sobre a Biblioteca (o Adicionar, #115; a nuvem, #190). */
   overLibrary?: boolean;
 }
 
@@ -49,10 +49,18 @@ export const routes: RouteObject[] = [
           { path: 'add', element: <AddPage />, handle: { overLibrary: true } },
           // Sobre o Stemma (#83): tela cheia no celular; no PC vira o diálogo `?sobre=1`.
           { path: 'sobre', element: <AboutPage />, handle: { fullscreen: true } },
-          // Armazenamento na nuvem (ADR 0030): sai do Sobre; tela própria no celular e no PC.
-          { path: 'nuvem', element: <CloudPage />, handle: { fullscreen: true } },
-          // O limite de espaço no PC (#175): URL própria, o back do Android volta para /nuvem.
-          { path: 'nuvem/orcamento', element: <BudgetPage />, handle: { fullscreen: true } },
+          // Armazenamento na nuvem (ADR 0030): sai do Sobre; tela cheia no celular e, no PC,
+          // painel sobre a Biblioteca (o diálogo do Sobre, #190). O limite de espaço (#175) tem
+          // URL própria: o back do Android volta para /nuvem.
+          {
+            path: 'nuvem',
+            element: <CloudLayout />,
+            handle: { fullscreen: true, overLibrary: true },
+            children: [
+              { index: true, element: <CloudPage /> },
+              { path: 'orcamento', element: <BudgetPage /> },
+            ],
+          },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },
           // A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL.
           { path: 'sessions/:id', element: <SessionPage />, handle: { fullscreen: true } },

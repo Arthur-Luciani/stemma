@@ -18,6 +18,8 @@ interface CommonProps {
   block?: boolean;
   /** Moldura deslocada (laranja): só no elemento principal da tela. */
   framed?: boolean;
+  /** Em andamento (conferindo, fazendo backup): o ícone gira e o botão marca `aria-busy`. */
+  busy?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -41,10 +43,12 @@ function classes({
   );
 }
 
-function content({ icon, iconOnly, label, children }: CommonProps) {
+function content({ icon, iconOnly, label, children, busy }: CommonProps) {
   return (
     <>
-      {icon && <Icon name={icon} size={iconOnly ? 22 : 20} />}
+      {icon && (
+        <Icon name={icon} size={iconOnly ? 22 : 20} className={busy ? styles.spin : undefined} />
+      )}
       {iconOnly ? null : (children ?? label)}
     </>
   );
@@ -66,6 +70,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     label,
     block,
     framed,
+    busy,
     className,
     children,
     type = 'button',
@@ -73,13 +78,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref,
 ) {
-  const common = { variant, size, icon, iconOnly, label, block, framed, className, children };
+  const common = { variant, size, icon, iconOnly, label, block, framed, busy, className, children };
   return (
     <button
       ref={ref}
       type={type}
       className={classes(common)}
       aria-label={iconOnly ? label : rest['aria-label']}
+      aria-busy={busy || undefined}
+      data-busy={busy || undefined}
       title={iconOnly ? label : rest.title}
       {...rest}
     >

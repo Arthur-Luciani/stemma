@@ -259,8 +259,7 @@
   color: var(--bad-text);
 }
 
-.issueList,
-.legendList {
+.issueList {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -288,6 +287,14 @@
   overflow-wrap: anywhere;
 }
 
+/* Limite de espaço no PC (#175). */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Legenda dos ícones (#190): recolhida; aberta, uma grade de ícone + significado. */
 .legend {
   display: flex;
   flex-direction: column;
@@ -296,22 +303,69 @@
   border-top: 1px solid var(--faint-line);
 }
 
-.legendList li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+.legendToggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
   gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-/* Limite de espaço no PC (#175). */
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.legendToggle:hover,
+.legendToggle[aria-expanded='true'] {
+  color: var(--ink);
 }
 
-.meter {
+.legendToggle:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.legendBody[data-open='true'] {
+  animation: legend-in var(--dur-sheet-in) var(--ease-out);
+}
+
+.legendGrid {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.legendRow {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.legendRow dt,
+.legendRow dd {
+  margin: 0;
+}
+
+.legendRow dd {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@keyframes legend-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--motion)));
+  }
+}
+
+/* Marca animada ao lado do valor (fila de envio): alinhada à linha, sem alvo de toque. */
+.inlineMark {
+  margin-right: var(--space-1);
+  vertical-align: middle;
 }

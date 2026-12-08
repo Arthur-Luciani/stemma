@@ -8,9 +8,8 @@ import styles from './About.module.css';
 import { ABOUT_PARAM } from './AboutEntry';
 import {
   AppSection,
-  CloudSection,
-  DiskSection,
   GpuSection,
+  StorageSection,
   ThemeSection,
   YtDlpSection,
 } from './AboutSections';
@@ -39,8 +38,7 @@ export function AboutPage() {
         <AppSection />
         <GpuSection />
         <YtDlpSection />
-        <CloudSection />
-        <DiskSection />
+        <StorageSection />
         <ThemeSection />
       </div>
     </div>

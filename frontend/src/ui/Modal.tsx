@@ -5,6 +5,9 @@ import { cx } from './cx';
 import styles from './Modal.module.css';
 import { usePresence } from './usePresence';
 
+/** Modais abertos, do mais antigo ao mais novo: só o de cima trata Esc e Tab (um Dialog dentro de um painel). */
+const openStack: symbol[] = [];
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -54,7 +57,11 @@ export function Modal({
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    const token = Symbol('modal');
+    openStack.push(token);
+
     const onKeyDown = (event: KeyboardEvent) => {
+      if (openStack[openStack.length - 1] !== token) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current();
@@ -76,6 +83,8 @@ export function Modal({
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      const at = openStack.indexOf(token);
+      if (at >= 0) openStack.splice(at, 1);
       document.body.style.overflow = overflow;
       previous?.focus();
     };

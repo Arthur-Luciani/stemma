@@ -9,6 +9,8 @@ interface ProgressBarProps {
   thin?: boolean;
   /** Barra grossa com borda de tinta (tela da música processando). */
   size?: 'md' | 'lg';
+  /** A barra cresce da esquerda ao aparecer (uso de espaço); sem movimento, só aparece. */
+  grow?: boolean;
   className?: string;
 }
 
@@ -18,6 +20,7 @@ export function ProgressBar({
   label,
   thin,
   size = 'md',
+  grow,
   className,
 }: ProgressBarProps) {
   const pct = Math.max(0, Math.min(100, value));
@@ -31,7 +34,10 @@ export function ProgressBar({
       className={cx(styles.track, thin && styles.thin, size === 'lg' && styles.lg, className)}
     >
       {/* Largura dinâmica: único uso permitido de style inline. */}
-      <div className={cx(styles.fill, styles[tone])} style={{ width: `${String(pct)}%` }} />
+      <div
+        className={cx(styles.fill, styles[tone], grow && styles.grow)}
+        style={{ width: `${String(pct)}%` }}
+      />
     </div>
   );
 }

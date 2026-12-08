@@ -61,7 +61,7 @@ describe('Sobre o Stemma no celular (/sobre)', () => {
       await within(section('Download do YouTube')).findByText('yt-dlp 2025.07.06'),
     ).toBeVisible();
     expect(within(section('Download do YouTube')).getByText('Em dia.')).toBeInTheDocument();
-    expect(await within(section('Espaço em disco')).findByRole('img')).toBeInTheDocument();
+    expect(await within(section('Armazenamento')).findByRole('img')).toBeInTheDocument();
     expect(within(section('Aparência')).getByRole('radiogroup', { name: 'Tema' })).toBeVisible();
 
     // O ‹ volta para a Biblioteca, sem empilhar.
@@ -174,7 +174,7 @@ describe('Sobre o Stemma no celular (/sobre)', () => {
     );
     renderApp('/sobre');
 
-    const disk = await screen.findByRole('region', { name: 'Espaço em disco' });
+    const disk = await screen.findByRole('region', { name: 'Armazenamento' });
     expect(await within(disk).findByText('123,4 GB livres de 500,0 GB')).toBeInTheDocument();
     const value = (name: string) =>
       within(disk).getByText(name).closest('div')?.querySelector('dd');
@@ -266,7 +266,7 @@ describe('Sobre o Stemma no PC (?sobre=1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sobre o Stemma' }));
     const dialog = await screen.findByRole('dialog', { name: 'Sobre o Stemma' });
     expect(router.state.location.search).toBe('?sobre=1');
-    for (const name of ['Aplicativo', 'Download do YouTube', 'Espaço em disco', 'Aparência'])
+    for (const name of ['Aplicativo', 'Download do YouTube', 'Armazenamento', 'Aparência'])
       expect(within(dialog).getByRole('region', { name })).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');

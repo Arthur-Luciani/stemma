@@ -61,3 +61,50 @@
   white-space: nowrap;
   margin: 0;
 }
+
+/* Em andamento (#190): "Enviando" sobe e "Baixando" desce, devagar; parado fora disso. */
+.glyph {
+  display: inline-block;
+}
+
+.mark[data-motion='on'] .glyph {
+  animation: var(--storage-motion) var(--dur-pulse) var(--ease-in-out) infinite;
+}
+
+.uploading {
+  --storage-motion: storage-up;
+}
+
+.downloading {
+  --storage-motion: storage-down;
+}
+
+@keyframes storage-up {
+  0%,
+  100% {
+    transform: translateY(1px);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 1;
+  }
+}
+
+@keyframes storage-down {
+  0%,
+  100% {
+    transform: translateY(-1px);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark[data-motion='on'] .glyph {
+    animation: none;
+  }
+}

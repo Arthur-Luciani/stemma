@@ -131,7 +131,53 @@ export const strings = {
     disconnect: 'Desconectar',
     disconnectTitle: 'Desconectar o Google Drive?',
     disconnectBody:
-      'O Stemma para de fazer backup e esquece o acesso à conta. Os backups que já estão no Drive continuam lá.',
+      'O Stemma para de fazer backup e esquece o acesso à conta. Os backups e as músicas que já estão no Drive continuam lá.',
+    // Onde a música está (#174): marca na Biblioteca e no mixer.
+    storage: {
+      local: { short: 'Na nuvem', long: 'No PC e com cópia conferida no Google Drive' },
+      uploading: { short: 'Enviando', long: 'Enviando para o Google Drive' },
+      local_only: { short: 'Só no PC', long: 'Ainda sem cópia no Google Drive' },
+      cloud_only: { short: 'Só na nuvem', long: 'Só no Google Drive, fora do PC' },
+      downloading: { short: 'Baixando', long: 'Trazendo do Google Drive para o PC' },
+    },
+    storageLink: (long: string) => `${long}. Abrir o armazenamento na nuvem`,
+    // As músicas na nuvem (#174): uso, fila e erros.
+    library: {
+      title: 'Músicas na nuvem',
+      intro:
+        'Cada música processada vai para a pasta Stemma do seu Drive: original, stems, peaks e capa, conferidos pelo MD5.',
+      used: 'No Drive',
+      usedValue: (size: string, files: number) =>
+        `${size} · ${String(files)} ${files === 1 ? 'arquivo' : 'arquivos'}`,
+      drive: 'Seu Drive',
+      driveValue: (used: string, limit: string | null) =>
+        limit === null ? `${used} usados` : `${used} de ${limit}`,
+      queue: 'Fila de envio',
+      queueEmpty: 'Tudo enviado',
+      queueValue: (sessions: number) =>
+        `${String(sessions)} ${sessions === 1 ? 'música falta' : 'músicas faltam'}`,
+      queueFiles: (files: number, size: string) =>
+        `${String(files)} ${files === 1 ? 'arquivo' : 'arquivos'} · ${size}`,
+      trash: (files: number) =>
+        `${String(files)} ${files === 1 ? 'arquivo' : 'arquivos'} de músicas excluídas indo para a lixeira do Drive`,
+      full: 'Seu Drive está cheio',
+      fullHint:
+        'Os envios estão pausados. Libere espaço no Google Drive e toque em Tentar de novo.',
+      lastCheck: 'Última conferência',
+      neverChecked: 'Ainda não conferido',
+      issues: 'Problemas',
+      issuesMore: (more: number) => `E mais ${String(more)}.`,
+      sync: 'Conferir e enviar agora',
+      retry: 'Tentar de novo',
+      legend: 'O que a marca de cada música quer dizer',
+      file: {
+        source: 'Original',
+        stem: (name: string) => `Stem ${name}`,
+        peaks: (name: string) => `Onda ${name}`,
+        cover: 'Capa',
+        db_backup: 'Backup',
+      },
+    },
   },
   nav: {
     home: 'Stemma: ir para a Biblioteca',

@@ -13,6 +13,8 @@ import { Frame } from '../../ui/Frame';
 import { LedWave } from '../../ui/LedWave';
 import { LED_PAD } from '../../ui/waveGrid';
 import { SessionCover } from '../session/SessionCover';
+import { useShowStorage } from '../cloud/storage';
+import { StorageLink } from '../cloud/StorageMark';
 import { AllPresetsPopover } from './AllPresetsPopover';
 import styles from './DesktopMixer.module.css';
 import { ExportPopover } from './ExportPanel';
@@ -99,6 +101,7 @@ export function DesktopMixer({
   );
   const brightness = waveBrightness(state.stems);
 
+  const showStorage = useShowStorage();
   const custom = preset === null;
   const anySolo = STEMS.some((stem) => state.stems[stem].solo);
 
@@ -125,6 +128,7 @@ export function DesktopMixer({
               label={strings.mixer.editIdentity}
               onClick={onEdit}
             />
+            {showStorage && <StorageLink storage={session.storage} />}
           </div>
           <div className={styles.meta}>
             {session.artist} ·{' '}

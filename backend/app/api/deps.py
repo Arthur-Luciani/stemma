@@ -64,8 +64,9 @@ def get_session_service(
     db: DbSession,
     storage: Annotated[Storage, Depends(get_storage)],
     events: Annotated[EventPublisher, Depends(get_event_publisher)],
+    runner: Annotated[JobRunner, Depends(get_job_runner)],
 ) -> SessionService:
-    return SessionService(db, storage, events)
+    return SessionService(db, storage, events, runner)
 
 
 def get_identity_service(db: DbSession) -> IdentityService:

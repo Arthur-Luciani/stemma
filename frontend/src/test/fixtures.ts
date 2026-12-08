@@ -1,5 +1,6 @@
 import type { CoverPanel } from '../api/endpoints';
 import type {
+  CloudLibrary,
   CloudStatus,
   DiskUsage,
   Health,
@@ -45,6 +46,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     cover_seed: null,
     stems: [],
     metrics: null,
+    storage: 'local_only',
     error_code: null,
     error_message: null,
     created_at: new Date().toISOString(),
@@ -270,6 +272,25 @@ export function makeCloudStatus(overrides: Partial<CloudStatus> = {}): CloudStat
     backups_keep: 7,
     last_error_code: null,
     last_error_message: null,
+    library: makeCloudLibrary(),
+    ...overrides,
+  };
+}
+
+export function makeCloudLibrary(overrides: Partial<CloudLibrary> = {}): CloudLibrary {
+  return {
+    cloud_bytes: 0,
+    cloud_files: 0,
+    pending_sessions: 0,
+    pending_files: 0,
+    pending_bytes: 0,
+    trash_pending: 0,
+    uploads_paused: false,
+    drive_usage_bytes: null,
+    drive_limit_bytes: null,
+    last_reconcile_at: null,
+    issues: [],
+    issues_total: 0,
     ...overrides,
   };
 }

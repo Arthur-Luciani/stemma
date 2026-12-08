@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.domain.cloud import SessionStorage
 from app.domain.enums import CoverSource, SessionState, Stem
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -84,6 +85,8 @@ class SessionOut(BaseModel):
     # Só quais stems existem; arquivos em /api/sessions/{id}/stems/{stem} e /peaks.
     stems: list[Stem]
     metrics: SessionMetrics | None
+    # Onde a música está (ADR 0030, #174), derivado de `cloud_files` e dos jobs de nuvem.
+    storage: SessionStorage
     created_at: datetime
     updated_at: datetime
     processed_at: datetime | None

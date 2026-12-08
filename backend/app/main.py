@@ -41,7 +41,7 @@ from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobHandler, JobRunner
 from app.pipeline.separate import RoformerSeparator, SeparatorSettings
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
-from app.services.cloud import CloudScheduler
+from app.services.cloud import CloudScheduler, upload_after_process
 from app.services.events import EventBus
 from app.services.previews import PreviewDownloader, PreviewJanitor, PreviewService
 from app.spa import install_spa
@@ -114,7 +114,11 @@ def create_app(
         **(default_job_handlers(settings, storage) if job_handlers is None else job_handlers),
     }
     job_runner = JobRunner(
-        sessionmaker, event_bus, handlers, max_attempts=settings.job_max_attempts
+        sessionmaker,
+        event_bus,
+        handlers,
+        max_attempts=settings.job_max_attempts,
+        on_finished=upload_after_process(event_bus),
     )
     cloud_scheduler = CloudScheduler(
         sessionmaker,

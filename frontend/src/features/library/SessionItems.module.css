@@ -101,6 +101,12 @@
   white-space: nowrap;
 }
 
+/* Onde a música está (#174): abaixo do estado, discreta. */
+.storage {
+  display: flex;
+  margin-top: var(--space-1);
+}
+
 .mono {
   width: 80px;
   font-size: 13px;
@@ -192,6 +198,11 @@
 
 .cardMono {
   font-variant-numeric: tabular-nums;
+}
+
+.cardStorage {
+  margin-right: var(--space-1);
+  vertical-align: -4px;
 }
 
 /* Nº na ordem do show, dentro de um repertório (#77, painel): coluna # à esquerda da capa. */

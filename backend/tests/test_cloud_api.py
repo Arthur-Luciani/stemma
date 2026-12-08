@@ -84,6 +84,20 @@ def test_sem_cofre_a_nuvem_fica_indisponivel(migrated: Settings) -> None:
 
 def test_estado_inicial(cloud: CloudApp) -> None:
     body = cloud.client.get("/api/cloud").json()
+    assert body.pop("library") == {
+        "cloud_bytes": 0,
+        "cloud_files": 0,
+        "pending_sessions": 0,
+        "pending_files": 0,
+        "pending_bytes": 0,
+        "trash_pending": 0,
+        "uploads_paused": False,
+        "drive_usage_bytes": None,
+        "drive_limit_bytes": None,
+        "last_reconcile_at": None,
+        "issues": [],
+        "issues_total": 0,
+    }
     assert body == {
         "available": True,
         "provider": "google_drive",
@@ -208,7 +222,7 @@ def test_backup_cria_pasta_backup_e_manifesto(cloud: CloudApp) -> None:
     assert manifest["install_id"] == str(account.install_id)
     assert manifest["backup"]["file_id"] == db_file.id
     assert manifest["backup"]["name"] == db_file.name
-    assert manifest["alembic_revision"] == "0014"
+    assert manifest["alembic_revision"] == "0015"
     assert manifest["sessions"] == 1
 
     account = cloud.account()

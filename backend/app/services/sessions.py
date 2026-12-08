@@ -20,10 +20,18 @@ from app.db.models import (
     SetlistItemModel,
     SetlistModel,
 )
-from app.domain.enums import ACTIVE_JOB_STATES, SessionSort, SessionState
+from app.domain.enums import (
+    ACTIVE_JOB_STATES,
+    CLOUD_JOB_KINDS,
+    JobKind,
+    SessionSort,
+    SessionState,
+)
 from app.domain.errors import ConflictError, session_not_found, setlist_not_found
 from app.domain.text import normalize_artist, search_tokens
+from app.pipeline.queue import JobRunner
 from app.schemas.sessions import SessionCreate, SessionPatch, SessionSourceReplace
+from app.services.cloud import cancel_session_cloud_jobs, enqueue_cloud_job, has_orphans
 from app.services.events import EventPublisher
 from app.storage import Storage
 
@@ -31,6 +39,9 @@ logger = logging.getLogger(__name__)
 
 SESSION_CODE_COUNTER = "session_code"
 TRASH_DIR = ".trash"
+# Quanto excluir espera o envio à nuvem da música parar (ele confere o cancelamento entre
+# pedaços de 8 MiB).
+CLOUD_STOP_TIMEOUT_S = 10.0
 
 
 def format_session_code(value: int) -> str:
@@ -38,10 +49,18 @@ def format_session_code(value: int) -> str:
 
 
 class SessionService:
-    def __init__(self, db: Session, storage: Storage, events: EventPublisher) -> None:
+    def __init__(
+        self,
+        db: Session,
+        storage: Storage,
+        events: EventPublisher,
+        runner: JobRunner | None = None,
+    ) -> None:
         self.db = db
         self.storage = storage
         self.events = events
+        # Para interromper o envio à nuvem em andamento ao excluir a música (#174).
+        self.runner = runner
 
     # --- leitura -----------------------------------------------------------
 
@@ -205,6 +224,11 @@ class SessionService:
 
         A pasta é movida para a lixeira antes do commit: se o commit falhar ela volta,
         e só é apagada de vez depois que o banco confirmou a exclusão.
+
+        Na nuvem (#174): o envio em andamento da música é cancelado antes de tudo (antes do
+        `SET NULL` e de mover a pasta, que o Windows recusa com o arquivo aberto), e as linhas
+        de `cloud_files` que ficam órfãs põem um `cloud_trash` na fila na mesma transação da
+        exclusão (vale sem internet: o job espera ela voltar).
         """
         session = self.get(session_id)
         if self.has_active_job(session_id):
@@ -212,6 +236,7 @@ class SessionService:
                 "session_busy",
                 "Esta sessão está sendo processada. Cancele o processamento antes de excluir.",
             )
+        self._stop_cloud_jobs(session_id)
 
         folder = self.storage.resolve(self.storage.session_dir(session_id))
         trash = self.storage.resolve(f"{TRASH_DIR}/{session_id}")
@@ -231,6 +256,9 @@ class SessionService:
 
         try:
             self.db.delete(session)
+            self.db.flush()
+            if has_orphans(self.db):
+                enqueue_cloud_job(self.db, JobKind.CLOUD_TRASH)
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -244,6 +272,8 @@ class SessionService:
                     )
             raise
 
+        if self.runner is not None:
+            self.runner.wake()
         if moved:
             shutil.rmtree(trash, ignore_errors=True)
             if trash.exists():
@@ -251,13 +281,31 @@ class SessionService:
         logger.info("Sessão %s excluída", session.code)
         self.events.session_deleted(session_id)
 
+    def _stop_cloud_jobs(self, session_id: uuid.UUID) -> None:
+        """Cancela o envio da música para a nuvem e espera ele soltar os arquivos."""
+        cancelled = cancel_session_cloud_jobs(self.db, session_id)
+        if not cancelled:
+            return
+        self.db.commit()
+        if self.runner is not None:
+            for job_id in cancelled:
+                self.runner.cancel(job_id)
+            if not self.runner.wait_stopped(cancelled, CLOUD_STOP_TIMEOUT_S):
+                logger.warning("O envio da sessão %s demorou a parar", session_id)
+
     # --- auxiliares (também usados pelo JobService) ------------------------
 
     def has_active_job(self, session_id: uuid.UUID) -> bool:
+        """Processamento ou export ativo. O envio para a nuvem não conta: ele para sozinho
+        quando a música muda ou sai (#174)."""
         return (
             self.db.scalar(
                 select(JobModel.id)
-                .where(JobModel.session_id == session_id, JobModel.state.in_(ACTIVE_JOB_STATES))
+                .where(
+                    JobModel.session_id == session_id,
+                    JobModel.state.in_(ACTIVE_JOB_STATES),
+                    JobModel.kind.not_in(CLOUD_JOB_KINDS),
+                )
                 .limit(1)
             )
             is not None

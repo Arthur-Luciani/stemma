@@ -246,6 +246,105 @@ def test_upload_desiste_depois_de_quedas_seguidas(google: FakeGoogle, tmp_path: 
         )
 
 
+def test_upload_retomado_por_sessao_guardada(google: FakeGoogle, tmp_path: Path) -> None:
+    """Restart no meio (#174): a URI da sessão vem do banco e o envio continua de onde o Drive
+    parou, sem abrir outra sessão."""
+    drive, _auth = connected(google)
+    path = make_file(tmp_path, 3 * CHUNK)
+    sessions: list[str] = []
+    google.drop_chunks = {2, 3, 4}  # o processo "cai" no 2º pedaço
+
+    with pytest.raises(CloudTransientError):
+        drive.upload_file(
+            path,
+            name="a.webm",
+            mime="audio/webm",
+            parent="p",
+            props={},
+            md5=file_md5(path),
+            on_session=sessions.append,
+        )
+    [uri] = sessions
+    google.drop_chunks = set()
+    puts = google.chunk_puts
+
+    uploaded = drive.upload_file(
+        path,
+        name="a.webm",
+        mime="audio/webm",
+        parent="p",
+        props={},
+        md5=file_md5(path),
+        resume_uri=uri,
+        on_session=sessions.append,
+    )
+
+    assert sessions == [uri]  # nenhuma sessão nova
+    assert google.files[uploaded.id].content == path.read_bytes()
+    assert google.chunk_puts - puts < 3  # só o que faltava
+
+
+def test_sessao_guardada_vencida_abre_outra(google: FakeGoogle, tmp_path: Path) -> None:
+    drive, _auth = connected(google)
+    path = make_file(tmp_path, CHUNK + 10)
+    sessions: list[str] = []
+
+    uploaded = drive.upload_file(
+        path,
+        name="a.webm",
+        mime="audio/webm",
+        parent="p",
+        props={},
+        md5=file_md5(path),
+        resume_uri="https://drive.test/upload/session/vencida",
+        on_session=sessions.append,
+    )
+
+    assert len(sessions) == 1
+    assert google.files[uploaded.id].content == path.read_bytes()
+
+
+def test_sessao_guardada_ja_concluida_devolve_o_arquivo(google: FakeGoogle, tmp_path: Path) -> None:
+    drive, _auth = connected(google)
+    path = make_file(tmp_path, 1000)
+    sessions: list[str] = []
+    first = drive.upload_file(
+        path,
+        name="a",
+        mime="x",
+        parent="p",
+        props={},
+        md5=file_md5(path),
+        on_session=sessions.append,
+    )
+    total = len(google.files)
+
+    again = drive.upload_file(
+        path, name="a", mime="x", parent="p", props={}, md5=file_md5(path), resume_uri=sessions[0]
+    )
+
+    assert again.id == first.id
+    assert len(google.files) == total
+
+
+def test_about_traz_a_cota_do_drive(google: FakeGoogle) -> None:
+    drive, _auth = connected(google)
+    google.extra_usage = 500
+    google.quota_limit = 2000
+    who = drive.about()
+    assert (who.usage_bytes, who.limit_bytes) == (500, 2000)
+    google.quota_limit = None
+    assert drive.about().limit_bytes is None
+
+
+def test_drive_cheio_no_envio(google: FakeGoogle, tmp_path: Path) -> None:
+    drive, _auth = connected(google)
+    path = make_file(tmp_path, 10)
+    google.full = True
+    with pytest.raises(CloudQuotaError):
+        drive.upload_file(path, name="a", mime="x", parent="p", props={}, md5=file_md5(path))
+
+
 def test_md5_divergente(google: FakeGoogle, tmp_path: Path) -> None:
     drive, _auth = connected(google)
     path = make_file(tmp_path, 1000)

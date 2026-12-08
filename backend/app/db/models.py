@@ -3,14 +3,41 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, Enum, ForeignKey, Index, MetaData, String, Text, Uuid, false
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Enum,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    and_,
+    case,
+    exists,
+    false,
+    literal,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, column_property, mapped_column
 
 from app.db.types import UTCDateTime, utcnow
-from app.domain.cloud import CloudProvider, CloudState
+from app.domain.cloud import (
+    AUDIO_FILE_KINDS,
+    CLOUD_ACCOUNT_ID,
+    NO_ACCOUNT_STATES,
+    CloudFileKind,
+    CloudProvider,
+    CloudState,
+    LocalState,
+    RemoteState,
+    SessionStorage,
+)
 from app.domain.enums import (
+    ACTIVE_JOB_STATES,
     CoverSource,
     ExportFormat,
     ExportState,
@@ -90,6 +117,10 @@ class SessionModel(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+    if TYPE_CHECKING:
+        # Onde a música está (ADR 0030): derivado, nunca gravado. Ver o fim do módulo.
+        storage: SessionStorage
 
 
 class CounterModel(Base):
@@ -303,6 +334,13 @@ class CloudAccountModel(Base):
     last_backup_name: Mapped[str | None] = mapped_column(String(64))
     last_backup_size: Mapped[int | None]
     last_reconcile_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # `403 storageQuotaExceeded` (#174): os envios pausam até a reconciliação ver espaço livre
+    # no Drive ou a pessoa pedir "Tentar de novo".
+    uploads_paused_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Uso e limite do Drive inteiro (`about.storageQuota`), lidos na reconciliação. Limite nulo
+    # = sem limite (contas pagas ilimitadas).
+    drive_usage_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    drive_limit_bytes: Mapped[int | None] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 
@@ -315,3 +353,105 @@ class AppSettingModel(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[Any] = mapped_column(JSON)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class CloudFileModel(Base):
+    """Um arquivo sincronizável de uma música (ADR 0030, seção 4; #174).
+
+    `session_id` vira nulo quando a música é excluída (`ON DELETE SET NULL`): a linha órfã é o
+    que o `cloud_trash` manda para a lixeira do Drive, e só sai do banco depois disso. O
+    `cleanup` (ADR 0010) nunca apaga um arquivo que esteja aqui."""
+
+    __tablename__ = "cloud_files"
+    __table_args__ = (UniqueConstraint("session_id", "kind", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("sessions.id", ondelete="SET NULL"), index=True
+    )
+    kind: Mapped[CloudFileKind] = mapped_column(_enum(CloudFileKind))
+    # `vocals`, `drums`… nos stems e peaks; `cover`, `cover.auto`… nas capas; vazio no original.
+    name: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    # Relativo ao STORAGE_ROOT (helper único do `Storage`).
+    rel_path: Mapped[str] = mapped_column(Text)
+    # Do arquivo do PC quando foi conferido.
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    md5: Mapped[str | None] = mapped_column(String(32))
+    local_state: Mapped[LocalState] = mapped_column(
+        _enum(LocalState), default=LocalState.PRESENT, server_default=LocalState.PRESENT
+    )
+    remote_state: Mapped[RemoteState] = mapped_column(
+        _enum(RemoteState), default=RemoteState.NONE, server_default=RemoteState.NONE
+    )
+    remote_id: Mapped[str | None] = mapped_column(String(128), unique=True)
+    remote_md5: Mapped[str | None] = mapped_column(String(32))
+    # Sessão *resumable* em andamento: um restart retoma do byte em que o Drive parou.
+    upload_uri: Mapped[str | None] = mapped_column(Text)
+    upload_offset: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    uploaded_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+    last_error_code: Mapped[str | None] = mapped_column(String(64))
+
+
+def _session_storage_expression() -> Any:
+    """`sessions.storage` (ADR 0030, seção 4), calculado no SELECT de cada sessão:
+
+    - `local_only`: sem conta, ou algum arquivo sem cópia conferida (`none`, `stale`…);
+    - `downloading` / `uploading`: há `cloud_fetch` / `cloud_upload` ativo da música;
+    - `cloud_only`: todos conferidos e algum original ou stem fora do PC;
+    - `local`: todos conferidos e no PC.
+
+    Uma expressão SQL (e não um campo gravado) para nunca divergir de `cloud_files`."""
+    sid = SessionModel.id
+    files = CloudFileModel
+
+    def active_job(kind: JobKind) -> Any:
+        return (
+            exists()
+            .where(
+                JobModel.session_id == sid,
+                JobModel.kind == kind,
+                JobModel.state.in_(ACTIVE_JOB_STATES),
+            )
+            .correlate_except(JobModel)
+        )
+
+    # Correlação explícita: a sessão vem da consulta de fora, mesmo quando ela também lê
+    # `jobs` ou `cloud_files` (o dock, a lista de problemas da nuvem).
+    no_account = (
+        exists()
+        .where(
+            CloudAccountModel.id == CLOUD_ACCOUNT_ID,
+            CloudAccountModel.state.in_(NO_ACCOUNT_STATES),
+        )
+        .correlate_except(CloudAccountModel)
+    )
+    has_files = exists().where(files.session_id == sid).correlate_except(files)
+    unverified = (
+        exists()
+        .where(files.session_id == sid, files.remote_state != RemoteState.VERIFIED)
+        .correlate_except(files)
+    )
+    audio_absent = (
+        exists()
+        .where(
+            and_(
+                files.session_id == sid,
+                files.kind.in_(AUDIO_FILE_KINDS),
+                files.local_state == LocalState.ABSENT,
+            )
+        )
+        .correlate_except(files)
+    )
+    return case(
+        (no_account, literal(SessionStorage.LOCAL_ONLY.value)),
+        (active_job(JobKind.CLOUD_FETCH), literal(SessionStorage.DOWNLOADING.value)),
+        (active_job(JobKind.CLOUD_UPLOAD), literal(SessionStorage.UPLOADING.value)),
+        (~has_files | unverified, literal(SessionStorage.LOCAL_ONLY.value)),
+        (audio_absent, literal(SessionStorage.CLOUD_ONLY.value)),
+        else_=literal(SessionStorage.LOCAL.value),
+    )
+
+
+SessionModel.storage = column_property(_session_storage_expression())  # type: ignore[assignment]

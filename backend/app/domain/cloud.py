@@ -22,12 +22,64 @@ class CloudState(StrEnum):
 # Linha única de `cloud_accounts`.
 CLOUD_ACCOUNT_ID = 1
 
+
+class CloudFileKind(StrEnum):
+    """Tipo de arquivo sincronizado (`cloud_files.kind`)."""
+
+    SOURCE = "source"  # o original guardado (#153)
+    STEM = "stem"
+    PEAKS = "peaks"
+    COVER = "cover"
+    DB_BACKUP = "db_backup"
+
+
+# O que a música precisa para tocar e reprocessar: decide `local` x `cloud_only`. Peaks e
+# capas ficam sempre no PC (ADR 0030, regra 2).
+AUDIO_FILE_KINDS: frozenset[CloudFileKind] = frozenset({CloudFileKind.SOURCE, CloudFileKind.STEM})
+
+
+class LocalState(StrEnum):
+    PRESENT = "present"
+    ABSENT = "absent"
+
+
+class RemoteState(StrEnum):
+    NONE = "none"  # sem cópia remota (ainda)
+    UPLOADING = "uploading"
+    VERIFIED = "verified"  # MD5 do Drive conferido com o do PC
+    STALE = "stale"  # o arquivo do PC mudou depois do envio: reenviar no mesmo id
+    TRASHED = "trashed"
+    MISSING = "missing"  # sumiu do Drive e não há cópia no PC: a tela acusa
+
+
+class SessionStorage(StrEnum):
+    """Onde a música está (`SessionOut.storage`), derivado de `cloud_files` e dos jobs ativos;
+    nunca gravado à parte (ADR 0030, seção 4)."""
+
+    LOCAL_ONLY = "local_only"  # sem conta, ou algo ainda sem cópia conferida
+    LOCAL = "local"  # no PC e com cópia conferida no Drive
+    UPLOADING = "uploading"
+    CLOUD_ONLY = "cloud_only"
+    DOWNLOADING = "downloading"
+
+
+# Estados da conta em que nunca houve nuvem para esta biblioteca: tudo é `local_only`.
+NO_ACCOUNT_STATES: frozenset[CloudState] = frozenset(
+    {CloudState.DISCONNECTED, CloudState.CONNECTING}
+)
+
 # Prioridade dentro da lane `cloud` (menor roda antes; ADR 0030, seção 5).
 CLOUD_PRIORITIES: dict[JobKind, int] = {
     JobKind.CLOUD_CONNECT: 0,
+    JobKind.CLOUD_FETCH: 10,
     JobKind.CLOUD_BACKUP: 20,
+    JobKind.CLOUD_UPLOAD: 30,
+    JobKind.CLOUD_TRASH: 40,
     JobKind.CLOUD_RECONCILE: 50,
 }
+# Envio da biblioteca inteira (primeira sincronia e o que a reconciliação acha): depois das
+# músicas recém-processadas e da lixeira, um arquivo por vez na lane `cloud`.
+SYNC_UPLOAD_PRIORITY = 45
 
 # Backoff dos erros transitórios (rede, 429, 5xx): 30 s, 1 min, 2 min… até 1 h, sem gastar
 # tentativa (ADR 0030, seção 2).
@@ -59,6 +111,13 @@ PROP_KIND = "kind"
 KIND_BACKUPS_FOLDER = "backups_folder"
 KIND_MANIFEST = "manifest"
 KIND_DB_BACKUP = "db_backup"
+KIND_MUSIC_FOLDER = "musicas_folder"
+KIND_SESSION_FOLDER = "session_folder"
+KIND_STEMS_FOLDER = "stems_folder"
+MUSIC_FOLDER_NAME = "musicas"
+STEMS_FOLDER_NAME = "stems"
+PROP_SESSION = "session_id"
+PROP_NAME = "name"
 
 # Upload resumable: o Drive exige pedaços múltiplos de 256 KiB.
 UPLOAD_CHUNK_ALIGN = 256 * 1024

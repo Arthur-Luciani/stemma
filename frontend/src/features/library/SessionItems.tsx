@@ -8,6 +8,8 @@ import { Button } from '../../ui/Button';
 import { cascadeItem, cascadeStyle } from '../../ui/cascade';
 import { cx } from '../../ui/cx';
 import { StatusChip } from '../../ui/StatusChip';
+import { useShowStorage } from '../cloud/storage';
+import { StorageMark } from '../cloud/StorageMark';
 import { useDoorLink } from '../door/useDoorLink';
 import { SessionCover } from '../session/SessionCover';
 import type { SessionAct } from './actions';
@@ -42,6 +44,7 @@ export function SessionRow({
   showOrder?: number | null;
 }) {
   const doorLink = useDoorLink(session);
+  const showStorage = useShowStorage() && session.state === 'ready';
   return (
     <tr className={cx(styles.row, cascadeItem)} style={cascadeStyle(index)} data-door-row>
       {showOrder !== undefined && <td className={styles.order}>{showOrder ?? ''}</td>}
@@ -76,6 +79,7 @@ export function SessionRow({
           playing={playing}
           size="sm"
         />
+        {showStorage && <StorageMark storage={session.storage} className={styles.storage} />}
       </td>
       <td className={styles.mono}>{formatDuration(session.duration_s)}</td>
       <td className={styles.date}>{formatShortDate(session.created_at)}</td>
@@ -92,6 +96,7 @@ export function SessionRow({
 /** Linha do celular: capa, título, artista · código · data, estado (se não pronta) e ⋯. */
 export function SessionCard({ session, position, index = 0, open }: ItemProps) {
   const doorLink = useDoorLink(session);
+  const showStorage = useShowStorage() && session.state === 'ready';
   return (
     <li className={cx(styles.card, cascadeItem)} style={cascadeStyle(index)} data-door-row>
       <Link to={sessionPath(session.id)} viewTransition className={styles.cardLink} {...doorLink}>
@@ -99,6 +104,13 @@ export function SessionCard({ session, position, index = 0, open }: ItemProps) {
         <span className={styles.cardText}>
           <span className={styles.cardTitle}>{session.title}</span>
           <span className={styles.cardMeta}>
+            {showStorage && (
+              <StorageMark
+                storage={session.storage}
+                variant="icon"
+                className={styles.cardStorage}
+              />
+            )}
             {session.artist} ·{' '}
             <span className={styles.cardMono}>
               {session.code} · {formatShortDate(session.created_at)}

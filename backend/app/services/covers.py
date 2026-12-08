@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Protocol
 
 from app.db.models import SessionModel
+from app.domain.cloud import CloudFileKind
 from app.domain.enums import CoverSource
 from app.domain.errors import AppError, ConflictError, InvalidInputError, NotFoundError
 from app.pipeline.album import AlbumSearch
@@ -38,6 +39,7 @@ from app.schemas.covers import (
     CoverOptionsOut,
     CoverPanelOut,
 )
+from app.services.cloud import enqueue_session_upload, mark_stale
 from app.services.sessions import SessionService
 from app.storage import Storage
 
@@ -239,6 +241,10 @@ class CoverService:
         # O painel vai depois do commit: um commit que falha não deixa o disco com outra capa.
         write_cover(self.storage, session.id, grids, auto=None)
         self.storage.resolve(Storage.cover_upload(session.id)).unlink(missing_ok=True)
+        # A capa nova vai para a nuvem no mesmo id da anterior (#174).
+        mark_stale(self.db, session.id, (CloudFileKind.COVER,))
+        enqueue_session_upload(self.db, session.id)
+        self.db.commit()
         self.sessions.events.session_updated(session.id)
         return session
 

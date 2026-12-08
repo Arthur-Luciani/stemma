@@ -157,6 +157,11 @@ export function backupCloud(): Promise<CloudStatus> {
   return call(() => apiClient.POST('/api/cloud/backup'));
 }
 
+/** Confere a biblioteca no Drive e retoma os envios parados (Drive cheio, falha de rede). */
+export function syncCloud(): Promise<CloudStatus> {
+  return call(() => apiClient.POST('/api/cloud/sync'));
+}
+
 /** URL do MP3 do stem, para o `<audio>` do AudioEngine (o navegador faz os Range requests). */
 // --- Prévia de 30 s no Adicionar (#79) -----------------------------------------------
 

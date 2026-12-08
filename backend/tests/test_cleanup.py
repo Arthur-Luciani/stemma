@@ -8,8 +8,10 @@ from sqlalchemy import update
 
 from app.cli import main
 from app.config import Settings, get_settings
-from app.db.models import ExportModel, JobModel, SessionModel
+from app.db.models import CloudFileModel, ExportModel, JobModel, SessionModel
+from app.domain.cloud import CloudFileKind
 from app.domain.enums import ExportFormat, JobState, SessionState
+from app.services.cleanup import CleanupService
 from app.storage import Storage
 from tests.conftest import add_export, create_session, export_ids, open_db, ready_session_row
 from tests.test_retention import make_backups
@@ -178,3 +180,49 @@ def test_prune_backups_pela_cli(migrated: Settings, cli_env: None) -> None:
 
     assert main(["prune-backups"]) == 0
     assert [b.exists() for b in backups] == [False, False] + [True] * 5
+
+
+def test_cleanup_nao_toca_em_nada_de_cloud_files(client: TestClient, migrated: Settings) -> None:
+    """#174: o que a sincronia com a nuvem acompanha fica, mesmo parecendo sobra: a pasta de
+    uma música excluída esperando a lixeira do Drive (órfã) e os stems de uma música que não
+    está pronta."""
+    root = migrated.storage_root
+    gone = uuid.uuid4()
+    orphan_file = touch(root / Storage.stem_audio(gone, "vocals", "webm"))
+    failed_id = uuid.UUID(str(create_session(client)["id"]))
+    failed_stem = touch(root / Storage.stem_audio(failed_id, "drums", "webm"))
+    untracked = touch(root / Storage.stem_peaks(failed_id, "drums"))
+    with open_db(client) as db:
+        db.execute(
+            update(SessionModel)
+            .where(SessionModel.id == failed_id)
+            .values(state=SessionState.FAILED)
+        )
+        db.add(
+            CloudFileModel(
+                session_id=None,
+                kind=CloudFileKind.STEM,
+                name="vocals",
+                rel_path=Storage.stem_audio(gone, "vocals", "webm"),
+                remote_id="remoto-1",
+            )
+        )
+        db.add(
+            CloudFileModel(
+                session_id=failed_id,
+                kind=CloudFileKind.STEM,
+                name="drums",
+                rel_path=Storage.stem_audio(failed_id, "drums", "webm"),
+            )
+        )
+        db.commit()
+    storage = Storage(root)
+    with open_db(client) as db:
+        report = CleanupService(db, storage, exports_keep=5, backups_keep=5).run(min_age_s=0)
+
+    assert orphan_file.exists()
+    assert failed_stem.exists()
+    # O resto da pasta da música que não está pronta continua sendo sobra, mas a pasta que
+    # tem um arquivo acompanhado fica inteira.
+    assert untracked.exists()
+    assert all("vocals.webm" not in rel and "drums.webm" not in rel for rel in report.removed)

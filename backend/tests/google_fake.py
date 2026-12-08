@@ -2,7 +2,8 @@
 Drive API v3 que o app usa, em memória, servido por um `httpx2.MockTransport`.
 
 Falhas sob encomenda: rede fora (`offline`), queda num pedaço do upload (`drop_chunks`), MD5
-errado (`corrupt_md5`), respostas forçadas (`force`) e o roteiro do polling (`poll_script`).
+errado (`corrupt_md5`), Drive cheio (`full`), respostas forçadas (`force`) e o roteiro do
+polling (`poll_script`).
 """
 
 import hashlib
@@ -10,6 +11,7 @@ import itertools
 import json
 import re
 import threading
+import time
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any
@@ -55,6 +57,8 @@ class Upload:
     total: int
     file_id: str | None
     received: bytearray = field(default_factory=bytearray)
+    # Id do arquivo que o envio gerou: perguntar de novo a uma sessão concluída devolve ele.
+    done_id: str | None = None
 
 
 class FakeGoogle:
@@ -80,6 +84,12 @@ class FakeGoogle:
         self.drop_chunks: set[int] = set()
         self.chunk_puts = 0
         self.corrupt_md5 = False
+        # Cota: `full` recusa envios com `403 storageQuotaExceeded`; o `about` mostra o uso.
+        self.full = False
+        self.quota_limit: int | None = 15 * 1024**3
+        self.extra_usage = 0
+        # Espera em cada pedaço do upload (para pegar um envio no meio).
+        self.chunk_delay = 0.0
         self.force: list[tuple[str, int, dict[str, Any]]] = []
         self.requests: list[httpx2.Request] = []
 
@@ -239,8 +249,16 @@ class FakeGoogle:
         path = request.url.path.removeprefix("/drive/v3")
         params = request.url.params
         if path == "/about":
+            usage = self.extra_usage + sum(len(f.content) for f in self.files.values())
+            quota: dict[str, str] = {"usage": str(usage)}
+            if self.quota_limit is not None:
+                quota["limit"] = str(self.quota_limit)
             return httpx2.Response(
-                200, json={"user": {"displayName": self.name, "emailAddress": self.email}}
+                200,
+                json={
+                    "user": {"displayName": self.name, "emailAddress": self.email},
+                    "storageQuota": quota,
+                },
             )
         if path == "/files" and request.method == "GET":
             found = [f for f in self.files.values() if self._matches(f, params["q"])]
@@ -280,6 +298,11 @@ class FakeGoogle:
 
     def _start_upload(self, request: httpx2.Request) -> httpx2.Response:
         assert request.url.params["uploadType"] == "resumable"
+        if self.full:
+            return httpx2.Response(
+                403,
+                json={"error": {"code": 403, "errors": [{"reason": "storageQuotaExceeded"}]}},
+            )
         metadata = json.loads(request.content)
         total = int(request.headers["X-Upload-Content-Length"])
         match = re.fullmatch(r"/upload/drive/v3/files(?:/([^/]+))?", request.url.path)
@@ -289,7 +312,13 @@ class FakeGoogle:
         return httpx2.Response(200, headers={"Location": f"{SESSION_URL}/{session}"})
 
     def _chunk(self, request: httpx2.Request) -> httpx2.Response:
-        upload = self.uploads[request.url.path.rsplit("/", 1)[1]]
+        if self.chunk_delay and request.content:
+            time.sleep(self.chunk_delay)
+        upload = self.uploads.get(request.url.path.rsplit("/", 1)[1])
+        if upload is None:
+            return httpx2.Response(
+                404, json={"error": {"code": 404, "errors": [{"reason": "notFound"}]}}
+            )
         content_range = request.headers["Content-Range"]
         if request.content:
             self.chunk_puts += 1
@@ -307,6 +336,8 @@ class FakeGoogle:
 
     def _finish_upload(self, upload: Upload) -> httpx2.Response:
         meta = upload.metadata
+        if upload.done_id is not None:
+            return httpx2.Response(200, json=self.files[upload.done_id].meta())
         if upload.file_id is not None:
             file = self.files[upload.file_id]
             file.content = bytes(upload.received)
@@ -321,4 +352,5 @@ class FakeGoogle:
                 created=len(self.files),
             )
             self.files[file.id] = file
+        upload.done_id = file.id
         return httpx2.Response(200, json=file.meta(corrupt=self.corrupt_md5))

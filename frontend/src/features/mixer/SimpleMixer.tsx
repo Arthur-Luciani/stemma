@@ -13,6 +13,8 @@ import { inertProps } from '../../ui/inert';
 import { Menu } from '../../ui/Menu';
 import { useIsLandscape, useMediaQuery } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
+import { useShowStorage } from '../cloud/storage';
+import { StorageLink } from '../cloud/StorageMark';
 import { useAllPresets } from './allPresets';
 import { AllPresets, AllPresetsKey } from './AllPresetsSheet';
 import { useNudge, usePlayhead } from './hooks';
@@ -82,6 +84,7 @@ export function SimpleMixer({
   // Celular baixo (R19-Mixagem-Compacto): a onda cai de 8 para 6 linhas de LED.
   const low = useMediaQuery(LOW_QUERY);
   const goBack = useGoBack('/');
+  const showStorage = useShowStorage();
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   const scrubbing = useRef(false);
@@ -159,6 +162,8 @@ export function SimpleMixer({
     />
   );
 
+  const storageLink = showStorage && <StorageLink storage={session.storage} variant="icon" />;
+
   const sheets = (
     <>
       {/* Em pé, o ⋯ é uma gaveta; deitado, o menu do topo (mesmo `?acoes=1`). */}
@@ -189,6 +194,7 @@ export function SimpleMixer({
             <h1 className={l.title}>{session.title}</h1>
             <p className={l.meta}>{session.artist}</p>
           </div>
+          {storageLink}
           <button type="button" className={l.topButton} onClick={onOpenSections}>
             {strings.mixer.simple.sectionsLink}
           </button>
@@ -284,6 +290,7 @@ export function SimpleMixer({
         </h2>
         <span className={styles.topEnd}>
           <span className={styles.more} aria-hidden={mixing || undefined} {...inertProps(mixing)}>
+            {storageLink}
             <Button
               variant="ghost"
               icon="more_horiz"

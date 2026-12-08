@@ -14,6 +14,7 @@ from app.db.models import ExportModel, JobModel, SessionModel
 from app.db.types import utcnow
 from app.domain.enums import (
     ACTIVE_JOB_STATES,
+    CLOUD_JOB_KINDS,
     DISMISSABLE_JOB_STATES,
     ExportState,
     JobKind,
@@ -145,7 +146,7 @@ class JobService:
         )
         if cancelled is None:
             raise ConflictError("job_not_active", "Este job já terminou.")
-        if job.kind is JobKind.PROCESS:
+        if job.kind is JobKind.PROCESS and job.session_id is not None:
             self.db.execute(
                 update(SessionModel)
                 .where(SessionModel.id == job.session_id)
@@ -172,7 +173,7 @@ class JobService:
         self.db.commit()
         self.runner.cancel(job_id)
         logger.info("Job %s cancelado", job_id)
-        if job.kind is JobKind.PROCESS:
+        if job.kind is JobKind.PROCESS and job.session_id is not None:
             self.events.session_updated(job.session_id)
         if job.export_id is not None:
             self.events.export_updated(job.export_id)
@@ -236,7 +237,8 @@ class JobService:
 
     def _get_model(self, job_id: uuid.UUID) -> JobModel:
         job = self.db.get(JobModel, job_id)
-        if job is None:
+        # Os jobs de nuvem não são do dock: quem os controla é a tela de armazenamento.
+        if job is None or job.kind in CLOUD_JOB_KINDS:
             raise job_not_found()
         return job
 
@@ -246,11 +248,18 @@ def _session_busy() -> ConflictError:
 
 
 def count_active_jobs(db: Session) -> int:
-    """Jobs na fila ou rodando. Fora do `JobService` para o CLI, que não tem a fila (a tarefa
-    diária do yt-dlp não atualiza com job ativo)."""
+    """Jobs de música (processamento e export) na fila ou rodando. Fora do `JobService` para o
+    CLI, que não tem a fila (a tarefa diária do yt-dlp não atualiza com job ativo). Os de nuvem
+    não contam: um backup esperando a internet voltar não pode travar as atualizações, e o
+    que for interrompido pela atualização volta para a fila (ADR 0030)."""
     return (
         db.scalar(
-            select(func.count()).select_from(JobModel).where(JobModel.state.in_(ACTIVE_JOB_STATES))
+            select(func.count())
+            .select_from(JobModel)
+            .where(
+                JobModel.state.in_(ACTIVE_JOB_STATES),
+                JobModel.kind.not_in(CLOUD_JOB_KINDS),
+            )
         )
         or 0
     )

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api import (
     artists,
+    cloud,
     covers,
     events,
     exports,
@@ -30,6 +31,8 @@ from app.domain.enums import JobKind
 from app.logging_setup import configure_logging
 from app.pipeline.album import AlbumCovers
 from app.pipeline.audio import Ffmpeg
+from app.pipeline.cloud.handlers import CloudJobs
+from app.pipeline.cloud.kit import CloudKit, make_cloud_kit
 from app.pipeline.download import YtDlpClient, ffmpeg_location
 from app.pipeline.fake import FakePreviewDownloader, FakeProcessHandler
 from app.pipeline.frames import VideoFrames
@@ -38,6 +41,7 @@ from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobHandler, JobRunner
 from app.pipeline.separate import RoformerSeparator, SeparatorSettings
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
+from app.services.cloud import CloudScheduler
 from app.services.events import EventBus
 from app.services.previews import PreviewDownloader, PreviewJanitor, PreviewService
 from app.spa import install_spa
@@ -92,6 +96,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     job_handlers: Mapping[JobKind, JobHandler] | None = None,
+    cloud_kit: CloudKit | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
@@ -101,9 +106,26 @@ def create_app(
     event_bus = EventBus()
     storage = Storage(settings.storage_root)
     gpu_probe = GpuProbe()
-    handlers = default_job_handlers(settings, storage) if job_handlers is None else job_handlers
+    # Nuvem (ADR 0030): `cloud_kit` só nos testes (Google falso e cofre em memória).
+    kit = cloud_kit or make_cloud_kit(settings)
+    cloud_jobs = CloudJobs(sessionmaker, event_bus, kit, storage, settings.database_url)
+    handlers = {
+        **cloud_jobs.handlers(),
+        **(default_job_handlers(settings, storage) if job_handlers is None else job_handlers),
+    }
     job_runner = JobRunner(
         sessionmaker, event_bus, handlers, max_attempts=settings.job_max_attempts
+    )
+    cloud_scheduler = CloudScheduler(
+        sessionmaker,
+        event_bus,
+        job_runner,
+        kit,
+        interval_s=settings.cloud_scheduler_interval_s,
+        quiet_s=settings.cloud_backup_quiet_s,
+        min_interval_s=settings.cloud_backup_min_interval_s,
+        max_age_s=settings.cloud_backup_max_age_s,
+        reconcile_interval_s=settings.cloud_reconcile_interval_s,
     )
 
     previews_service = PreviewService(
@@ -123,11 +145,14 @@ def create_app(
         gpu_probe.start()
         job_runner.start()
         preview_janitor.start()
+        cloud_scheduler.start()
         try:
             yield
         finally:
+            cloud_scheduler.stop()
             preview_janitor.stop()
             job_runner.stop()
+            kit.close()
             engine.dispose()
 
     app = FastAPI(title="Stemma", version=__version__, lifespan=lifespan)
@@ -136,6 +161,8 @@ def create_app(
     app.state.sessionmaker = sessionmaker
     app.state.event_bus = event_bus
     app.state.job_runner = job_runner
+    app.state.cloud_kit = kit
+    app.state.cloud_scheduler = cloud_scheduler
     app.state.storage = storage
     app.state.previews = previews_service
     app.state.album_covers = album_covers(settings)
@@ -175,6 +202,7 @@ def create_app(
     app.include_router(media.router)
     app.include_router(covers.router)
     app.include_router(system.router)
+    app.include_router(cloud.router)
     app.include_router(events.router)
     if settings.serve_frontend_dir is not None:
         install_spa(app, settings.serve_frontend_dir)

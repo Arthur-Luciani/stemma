@@ -149,6 +149,8 @@ C:\stemma\
   downloads\            instalador baixado pela atualização pelo app
 D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
   backups\              backups do banco feitos antes de cada atualização (ficam os `BACKUPS_KEEP` mais novos)
+  secrets\              token da nuvem (google-drive.bin, cifrado com a DPAPI do SYSTEM); ACL só SYSTEM e
+                        Administradores, criada pelo instalador e por cada atualização (ADR 0030)
   previews\             prévias de 30 s do Adicionar (temporárias: 15 min, até 200 MB no total)
 ```
 
@@ -156,6 +158,18 @@ D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
 - Tarefas agendadas `\Stemma\Atualizar` (SYSTEM, sob demanda) e `\Stemma\Bandeja` (grupo Usuários): atualização pelo app. O `.env` aponta para a primeira em `UPDATE_TASK`.
 - Tarefa agendada `\Stemma\AtualizarYtDlp` (SYSTEM, diária às 5h e sob demanda): atualização do yt-dlp. O `.env` aponta para ela em `YTDLP_UPDATE_TASK`.
 - Acesso de fora só pelo `tailscale serve`: `https://<pc>.<tailnet>.ts.net` → `http://127.0.0.1:<porta>`.
+
+## Armazenamento na nuvem (Google Drive)
+
+[ADR 0030](decisions/0030-biblioteca-na-nuvem.md), etapa 1 (#173): só o **backup do banco** vai para o Drive.
+
+- **Sobre o Stemma → Armazenamento na nuvem** (`/nuvem`): **Conectar Google Drive** mostra um código; abra `google.com/device` em qualquer aparelho (o link e o QR estão na tela), digite o código e autorize. Escopo único `drive.file`: o Stemma só enxerga a pasta `Stemma/` que ele mesmo cria.
+- **Credencial**: o `GOOGLE_OAUTH_CLIENT_ID` vem como padrão; o `GOOGLE_OAUTH_CLIENT_SECRET` vai no `C:\stemma\.env` (nunca no repositório). Sem ele, a tela mostra "indisponível nesta instalação". Reinicie o serviço depois de mudar.
+- **Token**: só o refresh token é guardado, cifrado com a DPAPI do SYSTEM em `<dados>\secrets\google-drive.bin` (fora do banco, que vai para a nuvem). Só o serviço abre; nem um administrador abre sem virar SYSTEM. Nunca aparece no log nem na API.
+- **No Drive**: `Stemma/manifest.json` (com o `install_id` desta instalação) e `Stemma/backups/stemma-AAAAMMDD-HHMMSS.db`. Ficam os `CLOUD_BACKUPS_KEEP` mais novos (padrão 7); os mais antigos vão para a **lixeira do Drive** (30 dias para recuperar).
+- **Quando**: 10 min depois da última mudança na biblioteca (no máximo um por hora), uma vez por dia em todo caso, e no **Fazer backup agora**. Sem internet, o backup espera em fila (30 s, 1 min, 2 min… até 1 h) e volta sozinho; o app segue normal.
+- **Estados**: "Precisa conectar de novo" = o Google recusou o token (revogado em myaccount.google.com, por exemplo): use **Conectar de novo**. "Pausado" = o manifesto do Drive é de outra instalação (o Drive passou para outro PC): este PC não sobrescreve.
+- **Desconectar** revoga o acesso no Google e apaga o token. Sem internet, apaga só aqui e avisa para remover o acesso em myaccount.google.com/permissions.
 
 ## Voltar versão (rollback manual)
 

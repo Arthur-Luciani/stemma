@@ -1,6 +1,7 @@
 # 0030: Biblioteca na nuvem (Google Drive): OAuth, transporte, token e sincronia
 
 - **Status:** proposta (2026-12-07), resultado do spike da issue [#55](https://github.com/Arthur-Luciani/stemma/issues/55). Vira "aceita" quando o [roteiro de validação](#roteiro-de-validação-local-windows--google-cloud) passar no PC de referência.
+- **Etapa 1 implementada** (#173): conexão pelo fluxo de dispositivo (a validação local confirmou que o Google aceita o escopo `drive.file` nele; o plano B não foi preciso), token na DPAPI, fila com a lane `cloud` e backup do banco. Ver [Implementação](#implementação).
 - Complementa a [0003](0003-banco-como-verdade-e-fila.md) e a [0009](0009-workers-em-threads-e-eventos.md) (fila), a [0004](0004-pipeline-via-subprocess.md) e a [0010](0010-pipeline-de-audio.md) (pipeline e layout de arquivos), a [0014](0014-instalador-e-conta-do-sistema.md) (LocalSystem, pastas protegidas) e a [0015](0015-atualizar-pelo-app.md) (estado no banco, reinício do serviço).
 
 ## Contexto
@@ -246,3 +247,20 @@ Para o mantenedor, no PC de referência, antes de implementar a primeira issue. 
 
 **Serviço:**
 14. Confirmar que o `onfailure restart` do WinSW reinicia o serviço quando o processo sai com código ≠ 0 (pré-requisito do restaurar, seção 8): `Stop-Process` no `python.exe` do serviço e ver o serviço voltar em ~10 s.
+
+## Implementação
+
+### Etapa 1: conta e backup do banco (#173)
+
+O que entrou, e onde o código diverge do texto acima (sem mudar a decisão):
+
+- **`httpx2`** no grupo `api`, no lugar de "httpx": é a linha mantida do `httpx` (mesma API, `MockTransport` incluído), a que o `TestClient` do Starlette 1.x já usa; ela só saiu do grupo `dev`. Os loggers `httpx2`/`httpcore2` (e `httpx`/`httpcore`) ficam em `WARNING`.
+- **Fila**: além de `priority` e `next_attempt_at`, a migration `0014` põe **`jobs.retries`**, a contagem de erros transitórios seguidos que dá o expoente do backoff (30 s · 2ⁿ, até 1 h). O erro transitório devolve a tentativa (`attempt`) e zera ao terminar. Os jobs de nuvem não aparecem no `/api/jobs` nem no dock (o join com `sessions` já os deixa de fora e o `dismissed_at` é gravado ao terminar), não podem ser cancelados pelo `DELETE /api/jobs/{id}` e **não contam** como job ativo para as atualizações do app e do yt-dlp (um backup esperando a internet não pode travar a atualização; o interrompido volta para a fila).
+- **`cloud_accounts`**: a linha `id = 1` nasce na migration, já com o `install_id`. Colunas além das listadas: `code_interval_s` (intervalo do polling), `last_backup_fingerprint`, `last_backup_name` e `last_backup_size`. A impressão digital (`library_fingerprint`: contagens e `max(updated_at)` de sessões, mix, trechos e repertórios, mais os presets e a ordem dos repertórios por inteiro) é o que o agendador compara para saber se a biblioteca mudou desde o último backup; o "quando mudou" fica na memória do agendador (é relógio, não estado).
+- **`app_settings`** criada vazia; o `local_budget_bytes` entra com a etapa do orçamento.
+- **Agendador** (`CloudScheduler`, thread própria, a cada `CLOUD_SCHEDULER_INTERVAL_S`): backup na regra da seção 5 e reconciliação no startup e a cada 6 h. A **reconciliação desta etapa só cuida dos backups**: atualiza nome e e-mail da conta, confere o `install_id` do manifesto (outro = `paused`) e manda para a lixeira os backups além do limite.
+- **Upload**: a retomada é dentro do job (até 3 quedas seguidas, pedindo o `Range` com `bytes */total`); se o job voltar para a fila, o backup recomeça do zero (um banco de poucos MB). A URI da sessão no banco (`cloud_files.upload_uri`) chega com os stems, na etapa seguinte. O manifesto também vai por upload resumable (um pedaço só), e a versão nova usa o mesmo id (`PATCH` no endpoint de upload).
+- **MD5 divergente**: a cópia errada vai para a lixeira do Drive e o job falha com `cloud_md5_mismatch` (o próximo backup automático tenta de novo).
+- **Pasta `secrets\`**: `Initialize-StemmaSecrets` (instalar e cada atualização) cria a pasta e chama `Protect-StemmaDirectory -Private` (SYSTEM e Administradores, sem Usuários). Em dev, o `scripts/dev.ps1` cria a pasta (a DPAPI usa a chave do usuário).
+- **Secret**: o padrão no `config.py` é vazio (o mantenedor decidiu não versionar o secret); ele vai no `.env`. Até haver um jeito de a release levar o secret, a instalação sem `.env` mostra "indisponível nesta instalação".
+- **Tela**: `/nuvem` (sai da seção "Armazenamento na nuvem" do Sobre), com conectar (código, link e QR), conectado como, último backup, "Fazer backup agora", último erro, conectar de novo, pausado e desconectar (com confirmação). Ao vivo pelo `cloud.updated`.

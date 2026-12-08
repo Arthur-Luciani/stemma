@@ -13,6 +13,9 @@ api = [
     "alembic>=1.14",
     "pydantic-settings>=2.7",
     "yt-dlp[default]>=2025.11.12",
+    # Cliente da Drive API e do OAuth do Google (ADR 0030). É o `httpx` mantido (o mesmo que o
+    # TestClient do Starlette usa), com `MockTransport` para o Google falso dos testes.
+    "httpx2>=2.13",
 ]
 pipeline = [
     # cu126 (índice abaixo); subir de propósito, com ADR se mudar a série CUDA (ADR 0031).
@@ -27,7 +30,6 @@ pipeline = [
 ]
 dev = [
     "pytest>=8.3",
-    "httpx2>=2.13",
     "ruff>=0.8",
     "mypy>=1.13",
     # Para o CI testar a soma, o teto e o padding do processo filho sem o grupo `pipeline`.

@@ -43,6 +43,8 @@ export type Setlist = Schemas['SetlistOut'];
 export type SetlistList = Schemas['SetlistListOut'];
 export type SetlistDetail = Schemas['SetlistDetailOut'];
 export type SetlistSave = Schemas['SetlistSave'];
+export type CloudStatus = Schemas['CloudStatusOut'];
+export type CloudState = Schemas['CloudState'];
 
 /** `GET /peaks/{stem}.json` (o OpenAPI não tipa: é um arquivo servido como está). */
 export interface StemPeaks {

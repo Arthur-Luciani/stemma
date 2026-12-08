@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from app.domain.cloud import DEFAULT_UPLOAD_CHUNK, UPLOAD_CHUNK_ALIGN
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
 
@@ -92,6 +94,34 @@ class Settings(BaseSettings):
     backups_keep: int = Field(default=5, ge=1)
     # Exports prontos guardados por sessão (os mais recentes).
     exports_keep: int = Field(default=5, ge=1)
+    # Biblioteca na nuvem (ADR 0030). Cliente OAuth "TVs and Limited Input devices" do projeto
+    # do mantenedor. O secret nunca entra no repositório: vem do `.env`. Sem ID ou sem secret, a
+    # tela de nuvem mostra "indisponível nesta instalação".
+    google_oauth_client_id: str = (
+        "635794756438-9qsqubvknk7jfj7rsiocpbk5qnq2avrl.apps.googleusercontent.com"
+    )
+    google_oauth_client_secret: str = ""
+    # As URLs só mudam em ensaio (Google falso nos testes).
+    google_oauth_url: str = "https://oauth2.googleapis.com"
+    google_drive_api_url: str = "https://www.googleapis.com/drive/v3"
+    google_drive_upload_url: str = "https://www.googleapis.com/upload/drive/v3"
+    # Onde fica o refresh token: auto = DPAPI no Windows e nenhum fora dele; plain = arquivo em
+    # texto puro em <STORAGE_ROOT>/secrets (só para dev fora do Windows).
+    cloud_token_store: Literal["auto", "dpapi", "plain"] = "auto"
+    # Timeout de cada requisição ao Google (não do arquivo inteiro).
+    cloud_http_timeout_s: float = Field(default=60, gt=0)
+    # Pedaço do upload resumable: múltiplo de 256 KiB (exigência do Drive).
+    cloud_upload_chunk_bytes: int = Field(default=DEFAULT_UPLOAD_CHUNK, gt=0)
+    # Backups do banco guardados no Drive; os mais antigos vão para a lixeira do Drive.
+    cloud_backups_keep: int = Field(default=7, ge=1)
+    # Backup automático: espera a biblioteca parar de mudar, no máximo 1 por hora e 1 por dia
+    # em todo caso.
+    cloud_backup_quiet_s: float = Field(default=10 * 60, gt=0)
+    cloud_backup_min_interval_s: float = Field(default=60 * 60, gt=0)
+    cloud_backup_max_age_s: float = Field(default=24 * 60 * 60, gt=0)
+    cloud_reconcile_interval_s: float = Field(default=6 * 60 * 60, gt=0)
+    # Intervalo do agendador que confere se é hora de backup/reconciliação.
+    cloud_scheduler_interval_s: float = Field(default=60, gt=0)
 
     @field_validator("ytdlp_js_runtime", mode="before")
     @classmethod
@@ -99,6 +129,13 @@ class Settings(BaseSettings):
         # No .env: `deno,node` (separado por vírgula).
         if isinstance(value, str):
             return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
+    @field_validator("cloud_upload_chunk_bytes")
+    @classmethod
+    def _chunk_aligned(cls, value: int) -> int:
+        if value % UPLOAD_CHUNK_ALIGN:
+            raise ValueError("CLOUD_UPLOAD_CHUNK_BYTES precisa ser múltiplo de 256 KiB")
         return value
 
     @field_validator(

@@ -214,7 +214,7 @@ Describe 'Invoke-StemmaInstall' {
 
         Invoke-StemmaInstall -Root $root -DataRoot (Join-Path $TestDrive 'dados-ordem') -SkipTailscale 6>$null | Should -Be 'v1.0.0'
         # O modelo vem depois do uv sync: o fetch-model é o CLI da release.
-        $script:calls | Should -Be @('protect:ordem', 'protect:dados-ordem', 'package', 'tools', 'python', 'seed:uv.lock', 'sync', 'model:v1.0.0')
+        $script:calls | Should -Be @('protect:ordem', 'protect:dados-ordem', 'protect:secrets', 'package', 'tools', 'python', 'seed:uv.lock', 'sync', 'model:v1.0.0')
     }
 }
 

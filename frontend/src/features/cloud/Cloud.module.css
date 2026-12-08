@@ -1,0 +1,237 @@
+/* Armazenamento na nuvem (ADR 0030, #173): mesma linguagem do Sobre (Impresso). Cabe no celular
+   em retrato a partir de 320px: o código e o QR encolhem antes de transbordar. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-1);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+
+.content p {
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* O elemento principal da tela (conectar, o código): moldura deslocada. */
+.framed {
+  margin-right: var(--offset-shift);
+  box-shadow: var(--frame);
+}
+
+.provider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.providerName {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.aside {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: right;
+}
+
+.text {
+  font-size: 14px;
+}
+
+.strong {
+  font-weight: 800;
+}
+
+.muted {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.mutedInline {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.link {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* O código que a pessoa digita no Google: grande, legível de longe, nunca quebra no meio. */
+.codeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.code {
+  flex: 1;
+  min-width: 0;
+  padding: 10px var(--space-2);
+  border: var(--stroke) solid var(--ink);
+  background: var(--bg);
+  font-size: clamp(18px, 6.5vw, 30px);
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.qrRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* No celular o QR serve para outro aparelho: pequeno, ao lado da dica. */
+.qr {
+  flex: none;
+  width: min(140px, 40vw);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--bg);
+  font-weight: 700;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.email {
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: var(--divider) solid var(--ink);
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fact dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fact dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bad,
+.warnBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 10px;
+}
+
+.bad {
+  border: var(--stroke) solid var(--bad);
+  background: var(--bad-soft);
+}
+
+.warnBox {
+  border: var(--stroke) solid var(--warn);
+  background: var(--bg);
+}
+
+.disconnect {
+  align-self: flex-start;
+}
+
+@media (min-width: 720px) {
+  .title {
+    font-size: 28px;
+  }
+
+  .qr {
+    width: 168px;
+  }
+}

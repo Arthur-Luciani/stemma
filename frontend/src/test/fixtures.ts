@@ -1,5 +1,6 @@
 import type { CoverPanel } from '../api/endpoints';
 import type {
+  CloudStatus,
   DiskUsage,
   Health,
   Export,
@@ -247,6 +248,28 @@ export function makeDiskUsage(overrides: Partial<DiskUsage> = {}): DiskUsage {
     backups_bytes: 300_000,
     exports_keep: 5,
     backups_keep: 5,
+    ...overrides,
+  };
+}
+
+/** `GET /api/cloud` desconectado (o padrão do servidor de teste). */
+export function makeCloudStatus(overrides: Partial<CloudStatus> = {}): CloudStatus {
+  return {
+    available: true,
+    provider: 'google_drive',
+    state: 'disconnected',
+    account_email: null,
+    account_name: null,
+    user_code: null,
+    verification_url: null,
+    code_expires_at: null,
+    connected_at: null,
+    last_backup_at: null,
+    last_backup_size: null,
+    backup_active: false,
+    backups_keep: 7,
+    last_error_code: null,
+    last_error_message: null,
     ...overrides,
   };
 }

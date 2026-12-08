@@ -1,5 +1,5 @@
 import type { Export, Job, SessionList } from '../api/types';
-import { makeExport, makeJob, makeSession, sessionList } from '../test/fixtures';
+import { makeCloudStatus, makeExport, makeJob, makeSession, sessionList } from '../test/fixtures';
 import { testQueryClient } from '../test/render';
 import { createLiveEventHandler } from './applyLiveEvent';
 import { queryKeys } from './queryKeys';
@@ -54,6 +54,14 @@ describe('applyLiveEvent', () => {
     const done = { ...job, state: 'done' as const, dismissed_at: new Date().toISOString() };
     handler.handle({ type: 'job.updated', data: { job: done } });
     expect(client.getQueryData<Job[]>(queryKeys.jobs)).toHaveLength(0);
+    handler.dispose();
+  });
+
+  it('cloud.updated troca o estado da nuvem no cache', () => {
+    const { client, handler } = setup();
+    const cloud = makeCloudStatus({ state: 'connected', account_email: 'a@gmail.com' });
+    handler.handle({ type: 'cloud.updated', data: { cloud } });
+    expect(client.getQueryData(queryKeys.cloud)).toEqual(cloud);
     handler.dispose();
   });
 

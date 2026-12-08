@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 
 import { AboutPage } from '../features/about/AboutPage';
 import { AddPage } from '../features/add/AddPage';
+import { CloudPage } from '../features/cloud/CloudPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { SessionPage } from '../features/session/SessionPage';
 import { AppLayout } from './AppLayout';
@@ -47,6 +48,8 @@ export const routes: RouteObject[] = [
           { path: 'add', element: <AddPage />, handle: { overLibrary: true } },
           // Sobre o Stemma (#83): tela cheia no celular; no PC vira o diálogo `?sobre=1`.
           { path: 'sobre', element: <AboutPage />, handle: { fullscreen: true } },
+          // Armazenamento na nuvem (ADR 0030): sai do Sobre; tela própria no celular e no PC.
+          { path: 'nuvem', element: <CloudPage />, handle: { fullscreen: true } },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },
           // A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL.
           { path: 'sessions/:id', element: <SessionPage />, handle: { fullscreen: true } },

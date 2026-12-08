@@ -1,6 +1,7 @@
 import { apiClient, call, isApiError, toApiError } from './client';
 import type {
   Artist,
+  CloudStatus,
   CoverChoice,
   CoverOption,
   CoverOptions,
@@ -135,6 +136,25 @@ export async function search(q: string, signal?: AbortSignal): Promise<SearchRes
 
 export function searchArtists(q: string, signal?: AbortSignal, limit = 6): Promise<Artist[]> {
   return call(() => apiClient.GET('/api/artists', { params: { query: { q, limit } }, signal }));
+}
+
+// --- Armazenamento na nuvem (ADR 0030) ------------------------------------------------
+
+export function getCloud(signal?: AbortSignal): Promise<CloudStatus> {
+  return call(() => apiClient.GET('/api/cloud', { signal }));
+}
+
+/** Pede o código do Google; a autorização chega depois pelo `cloud.updated`. */
+export function connectCloud(): Promise<CloudStatus> {
+  return call(() => apiClient.POST('/api/cloud/connect'));
+}
+
+export function disconnectCloud(): Promise<CloudStatus> {
+  return call(() => apiClient.POST('/api/cloud/disconnect'));
+}
+
+export function backupCloud(): Promise<CloudStatus> {
+  return call(() => apiClient.POST('/api/cloud/backup'));
 }
 
 /** URL do MP3 do stem, para o `<audio>` do AudioEngine (o navegador faz os Range requests). */

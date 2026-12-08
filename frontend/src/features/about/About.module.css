@@ -236,6 +236,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Armazenamento na nuvem: uma linha que leva à tela /nuvem. */
+.cloudLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-min);
+  padding: 10px var(--space-3);
+  text-decoration: none;
+}
+
+.cloudLink:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.cloudText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cloudProvider {
+  font-size: 16px;
+  font-weight: 800;
+}
+
 /* Espaço em disco: barra dividida e legenda. */
 .diskBar {
   display: flex;

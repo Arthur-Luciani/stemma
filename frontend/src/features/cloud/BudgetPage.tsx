@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from 'react';
 
 import { useGoBack } from '../../app/useGoBack';
-import { useIsDesktop } from '../../ui/useMediaQuery';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { Spinner } from '../../ui/Spinner';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/toastContext';
 import styles from './Cloud.module.css';
-import { CloudBackdrop } from './CloudPage';
 import { useCloud, useSetCloudBudget } from './hooks';
 
 /** GB decimal, como o `formatBytes` mostra em todo o app. */
@@ -25,13 +23,11 @@ function parseGb(text: string): number | null {
 
 /**
  * `/nuvem/orcamento` (#175): o limite de espaço que as músicas ocupam no PC. Tela própria com URL
- * (o back do Android volta para `/nuvem`); no PC é uma troca de tela dentro do painel da nuvem.
+ * (o back do Android volta para `/nuvem`); no PC é uma troca de tela dentro do painel (`CloudLayout`).
  */
 export function BudgetPage() {
   const goBack = useGoBack('/nuvem');
-  const isDesktop = useIsDesktop();
   const t = strings.cloud.budget;
-  if (isDesktop) return <CloudBackdrop />;
   return (
     <div className={styles.page}>
       <header className={styles.head}>

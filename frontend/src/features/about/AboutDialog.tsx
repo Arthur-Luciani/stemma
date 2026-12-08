@@ -11,6 +11,7 @@ import { cx } from '../../ui/cx';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { BudgetContent } from '../cloud/BudgetPage';
 import { CloudContent } from '../cloud/CloudPage';
+import { useClosePanel } from '../cloud/panel';
 import cloudStyles from '../cloud/Cloud.module.css';
 import styles from './About.module.css';
 import { ABOUT_PARAM, LEGACY_UPDATE_PARAM } from './AboutEntry';
@@ -41,13 +42,14 @@ function useView(): View | null {
  * PC (#83, #190): o Sobre num diálogo de duas colunas em `?sobre=1`, sobre a tela aberta. À
  * esquerda o aplicativo; à direita yt-dlp, armazenamento e aparência. Do Armazenamento, o Google
  * Drive (`/nuvem`) e o limite de espaço (`/nuvem/orcamento`) abrem neste mesmo diálogo, com a
- * troca de tela animada. Esc, ✕ e o scrim sobem um nível (como o ‹); o back do navegador também.
+ * troca de tela animada. O ‹ e o back sobem um nível; Esc, ✕ e o véu saem do painel (`useClosePanel`).
  */
 export function AboutDialog() {
   const isDesktop = useIsDesktop();
   const [, , closeAbout] = useUrlParam(ABOUT_PARAM);
   const backToAbout = useGoBack('/?sobre=1');
   const backToCloud = useGoBack('/nuvem');
+  const closePanel = useClosePanel();
   useLegacyParams(isDesktop);
 
   const view = useView();
@@ -69,7 +71,9 @@ export function AboutDialog() {
     wasOpen.current = open;
   }, [open, current]);
 
+  // ‹ e o back sobem um nível; ✕, Esc e o véu saem do painel de uma vez.
   const up = current === 'budget' ? backToCloud : current === 'cloud' ? backToAbout : closeAbout;
+  const close = current === 'about' ? closeAbout : closePanel;
   const title =
     current === 'about'
       ? strings.about.title
@@ -81,7 +85,7 @@ export function AboutDialog() {
   return (
     <Modal
       open={open}
-      onClose={up}
+      onClose={close}
       label={title}
       layerClassName={styles.dialogLayer}
       panelClassName={cx(styles.dialog, current !== 'about' && styles.dialogNarrow)}
@@ -91,7 +95,7 @@ export function AboutDialog() {
           <Button variant="ghost" icon="chevron_left" iconOnly label={parent} onClick={up} />
         )}
         <h2 className={styles.dialogTitle}>{title}</h2>
-        <button type="button" className={styles.close} onClick={up}>
+        <button type="button" className={styles.close} onClick={close}>
           <span className={styles.key} aria-hidden="true">
             {strings.about.closeHint}
           </span>

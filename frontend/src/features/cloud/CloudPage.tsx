@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Outlet, useNavigate } from 'react-router';
 
 import type { CloudFileIssue, CloudStatus, SessionStorage } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
@@ -28,6 +28,7 @@ import {
 import { StorageMark } from './StorageMark';
 import { cloudView, deviceLabel, formatTime } from './status';
 import { UsageMeter } from './UsageMeter';
+import { useDeeperPanelState } from './panel';
 import { driveUsage, usePcUsage } from './usage';
 
 /**
@@ -48,6 +49,15 @@ export function CloudBackdrop() {
   );
 }
 
+/**
+ * A rota `nuvem` (e `nuvem/orcamento`): no PC só a Biblioteca ao fundo, montada uma vez para as
+ * duas telas; o painel é o `AboutDialog`. No celular, a tela cheia de cada filha.
+ */
+export function CloudLayout() {
+  const isDesktop = useIsDesktop();
+  return isDesktop ? <CloudBackdrop /> : <Outlet />;
+}
+
 /** O conteúdo de `/nuvem`, igual na tela cheia do celular e no painel do PC. */
 export function CloudContent() {
   const { data } = useCloud();
@@ -55,13 +65,11 @@ export function CloudContent() {
 }
 
 /**
- * `/nuvem` (ADR 0030, #173): a conta do Google Drive e o backup do banco. Tela cheia no
- * celular; no PC é um painel sobre a Biblioteca (o diálogo do Sobre). O ‹ volta para o Sobre.
+ * `/nuvem` (ADR 0030, #173): a conta do Google Drive e o backup do banco, em tela cheia no
+ * celular (no PC o `CloudLayout` abre o painel do Sobre). O ‹ volta para o Sobre.
  */
 export function CloudPage() {
   const goBack = useGoBack('/sobre');
-  const isDesktop = useIsDesktop();
-  if (isDesktop) return <CloudBackdrop />;
   return (
     <div className={styles.page}>
       <header className={styles.head}>
@@ -358,6 +366,9 @@ function MusicLibrary({ status }: { status: CloudStatus }) {
           <dd>
             {queue ? (
               <>
+                {!lib.uploads_paused && (
+                  <StorageMark storage="uploading" variant="icon" className={styles.inlineMark} />
+                )}
                 {t.queueValue(lib.pending_sessions)}
                 {lib.pending_files > 0 && (
                   <span className={styles.mutedInline}>
@@ -510,7 +521,8 @@ function Paused({ status }: { status: CloudStatus }) {
 function LocalBudget({ status }: { status: CloudStatus }) {
   const t = strings.cloud.budget;
   const lib = status.library;
-  const { pct, over, caption } = usePcUsage(lib);
+  const { pct, over, caption, ready } = usePcUsage(lib);
+  const deeper = useDeeperPanelState();
   const resume = useSetCloudBudget();
   const navigate = useNavigate();
   return (
@@ -519,7 +531,13 @@ function LocalBudget({ status }: { status: CloudStatus }) {
         {t.title}
       </h2>
       <p className={styles.text}>{t.intro}</p>
-      <UsageMeter label={t.usage} caption={caption} pct={pct} tone={over ? 'warn' : 'accent'} />
+      <UsageMeter
+        label={t.usage}
+        caption={caption}
+        ready={ready}
+        pct={pct}
+        tone={over ? 'warn' : 'accent'}
+      />
       {over && <p className={styles.muted}>{t.over}</p>}
       <dl className={styles.facts}>
         <div className={styles.fact}>
@@ -529,7 +547,7 @@ function LocalBudget({ status }: { status: CloudStatus }) {
       </dl>
       {lib.fetching_sessions > 0 && (
         <p className={styles.running} role="status">
-          <Spinner size={18} />
+          <StorageMark storage="downloading" variant="icon" />
           {t.fetching(lib.fetching_sessions)}
         </p>
       )}
@@ -557,7 +575,7 @@ function LocalBudget({ status }: { status: CloudStatus }) {
         icon="tune"
         block
         onClick={() => {
-          void navigate('/nuvem/orcamento');
+          void navigate('/nuvem/orcamento', { state: deeper });
         }}
       >
         {t.change}

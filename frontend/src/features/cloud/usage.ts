@@ -13,7 +13,7 @@ export function usePcUsage(lib: CloudLibrary) {
     used === undefined
       ? '…'
       : strings.cloud.budget.usageOf(formatBytes(used), formatBytes(lib.budget_bytes));
-  return { used, pct, over, caption };
+  return { used, pct, over, caption, ready: used !== undefined };
 }
 
 /** O Drive inteiro da conta: só tem barra quando o Google informa o limite. */

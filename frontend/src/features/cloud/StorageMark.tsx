@@ -4,6 +4,7 @@ import type { SessionStorage } from '../../api/types';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { Icon } from '../../ui/Icon';
+import { usePanelEntryState } from './panel';
 import { STORAGE_ICONS } from './storage';
 import styles from './StorageMark.module.css';
 
@@ -42,9 +43,11 @@ export function StorageMark({ storage, variant = 'label', className, animate = t
 /** No mixer: a marca leva ao Armazenamento na nuvem (alvo de 44 px). */
 export function StorageLink({ storage, variant = 'label', className }: MarkProps) {
   const text = strings.cloud.storage[storage];
+  const state = usePanelEntryState(undefined);
   return (
     <Link
       to="/nuvem"
+      state={state}
       className={cx(styles.link, className)}
       aria-label={strings.cloud.storageLink(text.long)}
     >

@@ -363,3 +363,9 @@
     transform: translateY(calc(-4px * var(--motion)));
   }
 }
+
+/* Marca animada ao lado do valor (fila de envio): alinhada à linha, sem alvo de toque. */
+.inlineMark {
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}

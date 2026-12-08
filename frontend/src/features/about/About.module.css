@@ -390,7 +390,8 @@
   flex-direction: column;
   width: min(920px, calc(100% - var(--offset-shift)));
   transition: width var(--dur-sheet-in) var(--ease-out);
-  max-height: calc(100dvh - 2 * var(--space-5));
+  /* Altura fixa: trocar de tela no painel só troca o conteúdo e a largura, sem o pulo da altura. */
+  height: min(720px, calc(100dvh - 2 * var(--space-5)));
   background: var(--bg);
   box-shadow: var(--frame);
 }
@@ -452,6 +453,7 @@
 
 .columns {
   display: flex;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
 }

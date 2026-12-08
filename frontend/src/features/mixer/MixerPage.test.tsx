@@ -479,6 +479,12 @@ describe('Mixer', () => {
     expect(link).toHaveTextContent('Enviando');
     await userEvent.click(link);
     expect(router.state.location.pathname).toBe('/nuvem');
+    // No PC abre o painel do Google Drive (#190); ✕ fecha e volta para a música.
+    const panel = await screen.findByRole('dialog', { name: 'Armazenamento na nuvem' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
+    });
   });
 
   it('celular: a marca da nuvem é só o ícone, com o texto para leitores de tela (#174)', async () => {

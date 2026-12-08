@@ -13,6 +13,7 @@ import { Spinner } from '../../ui/Spinner';
 import { useCloud } from '../cloud/hooks';
 import { cloudSummary, cloudView } from '../cloud/status';
 import { UsageMeter } from '../cloud/UsageMeter';
+import { usePanelEntryState } from '../cloud/panel';
 import { usePcUsage } from '../cloud/usage';
 import { useAddLinkState } from '../library/background';
 import { useDiskUsage } from '../disk/hooks';
@@ -333,7 +334,7 @@ function DiskBlock({ data, isError }: { data: DiskUsage | undefined; isError: bo
 /** A linha do Google Drive: o estado, o limite de espaço no PC e o caminho para o painel. */
 function DriveRow() {
   const { data } = useCloud();
-  const libraryState = useAddLinkState();
+  const entryState = usePanelEntryState(useAddLinkState());
   if (!data) return null;
   const view = cloudView(data);
   const attention = view === 'needs_reauth' || view === 'paused';
@@ -341,7 +342,7 @@ function DriveRow() {
   return (
     <Link
       to="/nuvem"
-      state={libraryState}
+      state={entryState}
       className={styles.driveRow}
       aria-label={`${strings.cloud.open}: ${cloudSummary(data)}`}
     >
@@ -357,11 +358,12 @@ function DriveRow() {
 }
 
 function PcLimitMeter({ library }: { library: CloudLibrary }) {
-  const { pct, over, caption } = usePcUsage(library);
+  const { pct, over, caption, ready } = usePcUsage(library);
   return (
     <UsageMeter
       label={strings.cloud.budget.limitHint}
       caption={caption}
+      ready={ready}
       pct={pct}
       tone={over ? 'warn' : 'accent'}
     />

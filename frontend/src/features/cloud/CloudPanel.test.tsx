@@ -32,7 +32,8 @@ function serve(cloud: CloudStatus = connected) {
 describe('Google Drive no painel do PC (#190)', () => {
   it('Sobre → Google Drive → Limite de espaço ficam no mesmo diálogo, com URL e voltar', async () => {
     serve();
-    const { router } = renderApp('/?sobre=1', { desktop: true });
+    const { router } = renderApp('/', { desktop: true });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sobre o Stemma' }));
     const dialog = await screen.findByRole('dialog', { name: 'Sobre o Stemma' });
 
     await userEvent.click(
@@ -60,6 +61,54 @@ describe('Google Drive no painel do PC (#190)', () => {
     expect(router.state.location.pathname).toBe('/');
     expect(router.state.location.search).toBe('?sobre=1');
     expect(await screen.findByRole('dialog', { name: 'Sobre o Stemma' })).toBe(dialog);
+  });
+
+  it('✕ fecha o painel de uma vez, sem deixar entrada que reabra', async () => {
+    serve();
+    const { router } = renderApp('/', { desktop: true });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sobre o Stemma' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sobre o Stemma' });
+    await userEvent.click(
+      await within(dialog).findByRole('link', { name: /Abrir o armazenamento/ }),
+    );
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Alterar o limite' }));
+    expect(router.state.location.pathname).toBe('/nuvem/orcamento');
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('');
+    // Voltar não reabre o Sobre nem o painel: já é o começo do histórico.
+    expect(router.state.historyAction).toBe('POP');
+  });
+
+  it('o véu fecha o painel (Drive, direto da Biblioteca)', async () => {
+    serve();
+    const { router } = renderApp('/', { desktop: true });
+    await screen.findByRole('heading', { name: 'Biblioteca' });
+    await act(() => router.navigate('/nuvem', { state: { panelDepth: 1 } }));
+    await screen.findByRole('dialog', { name: 'Armazenamento na nuvem' });
+    await userEvent.click(screen.getByTestId('modal-scrim'));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('link direto para /nuvem abre o painel sobre a Biblioteca; o ‹ cai no Sobre e o Esc sai', async () => {
+    serve();
+    const { router } = renderApp('/nuvem', { desktop: true });
+    const dialog = await screen.findByRole('dialog', { name: 'Armazenamento na nuvem' });
+    // A Biblioteca fica por trás, sem foco.
+    expect(document.querySelector('[inert]')).not.toBeNull();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Sobre o Stemma' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?sobre=1');
+    });
+    expect(await screen.findByRole('dialog', { name: 'Sobre o Stemma' })).toBe(dialog);
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => {
@@ -67,19 +116,16 @@ describe('Google Drive no painel do PC (#190)', () => {
     });
   });
 
-  it('link direto para /nuvem abre o painel sobre a Biblioteca; o ‹ e o Esc caem no Sobre', async () => {
+  it('Esc num link direto para /nuvem vai para a Biblioteca', async () => {
     serve();
     const { router } = renderApp('/nuvem', { desktop: true });
-    const dialog = await screen.findByRole('dialog', { name: 'Armazenamento na nuvem' });
-    // A Biblioteca fica por trás, sem foco.
-    expect(document.querySelector('[inert]')).not.toBeNull();
-
+    await screen.findByRole('dialog', { name: 'Armazenamento na nuvem' });
     await userEvent.keyboard('{Escape}');
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(router.state.location.search).toBe('?sobre=1');
-    expect(await screen.findByRole('dialog', { name: 'Sobre o Stemma' })).toBe(dialog);
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('');
   });
 
   it('o atalho de nuvem do app (outra tela) abre o mesmo painel', async () => {
@@ -132,10 +178,11 @@ describe('Armazenamento unificado (#190)', () => {
     renderApp('/sobre');
     const section = await screen.findByRole('region', { name: 'Armazenamento' });
     expect(await within(section).findByRole('img')).toBeInTheDocument();
-    const meter = await within(section).findByRole('progressbar', {
-      name: 'Limite de espaço no PC',
+    await waitFor(() => {
+      expect(
+        within(section).getByRole('progressbar', { name: 'Limite de espaço no PC' }),
+      ).toHaveAttribute('aria-valuenow', '75');
     });
-    expect(meter).toHaveAttribute('aria-valuenow', '75');
     expect(within(section).getByText('1,5 GB de 2,0 GB')).toBeVisible();
   });
 
@@ -146,10 +193,12 @@ describe('Armazenamento unificado (#190)', () => {
       'aria-valuenow',
       '33',
     );
-    expect(await screen.findByRole('progressbar', { name: 'Usado no PC' })).toHaveAttribute(
-      'aria-valuenow',
-      '75',
-    );
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar', { name: 'Usado no PC' })).toHaveAttribute(
+        'aria-valuenow',
+        '75',
+      );
+    });
   });
 
   it('sem limite do Drive, não inventa barra', async () => {
@@ -207,6 +256,32 @@ describe('Animações (#190)', () => {
       el.getAttribute('data-motion'),
     );
     expect(motion).toEqual(['on', 'on', 'off', 'off', 'off', 'off']);
+  });
+
+  it('a fila de envio mostra o ícone subindo; parada (Drive cheio), não', async () => {
+    serve({ ...connected, library: makeCloudLibrary({ pending_sessions: 2, pending_files: 4 }) });
+    const { unmount } = renderApp('/nuvem');
+    const queue = (await screen.findByText('Fila de envio')).nextSibling as HTMLElement;
+    expect(queue.querySelector('[data-storage="uploading"]')).toHaveAttribute('data-motion', 'on');
+    unmount();
+
+    serve({
+      ...connected,
+      library: makeCloudLibrary({ pending_sessions: 2, uploads_paused: true }),
+    });
+    renderApp('/nuvem');
+    const paused = (await screen.findByText('Fila de envio')).nextSibling as HTMLElement;
+    expect(paused.querySelector('[data-storage="uploading"]')).toBeNull();
+  });
+
+  it('baixando músicas: o ícone desce enquanto traz do Drive', async () => {
+    serve({ ...connected, library: makeCloudLibrary({ fetching_sessions: 2 }) });
+    renderApp('/nuvem');
+    const status = await screen.findByText('Baixando 2 músicas…');
+    expect(status.querySelector('[data-storage="downloading"]')).toHaveAttribute(
+      'data-motion',
+      'on',
+    );
   });
 
   it('Conferir e enviar agora gira o ícone e marca ocupado enquanto sincroniza', async () => {

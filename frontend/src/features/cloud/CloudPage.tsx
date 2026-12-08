@@ -1,23 +1,28 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import type { CloudFileIssue, CloudStatus, SessionStorage } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
+import { useDiskUsage } from '../disk/hooks';
 import { formatAgo, formatBytes } from '../../lib/format';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Dialog } from '../../ui/Dialog';
+import { ProgressBar } from '../../ui/ProgressBar';
 import { Icon } from '../../ui/Icon';
 import { QrCode } from '../../ui/QrCode';
 import { Spinner } from '../../ui/Spinner';
 import { useToast } from '../../ui/toastContext';
 import styles from './Cloud.module.css';
 import {
+  useBringAllCloud,
   useCloud,
   useCloudBackup,
   useCloudSync,
   useConnectCloud,
   useDisconnectCloud,
+  useSetCloudBudget,
 } from './hooks';
 import { StorageMark } from './StorageMark';
 import { cloudView, deviceLabel, formatTime } from './status';
@@ -250,7 +255,8 @@ function Connected({ status }: { status: CloudStatus }) {
       <p className={styles.muted}>{strings.cloud.schedule}</p>
       <p className={styles.muted}>{strings.cloud.retention(status.backups_keep)}</p>
       <MusicLibrary status={status} />
-      <DisconnectButton />
+      <LocalBudget status={status} />
+      <DisconnectButton status={status} />
     </>
   );
 }
@@ -412,7 +418,7 @@ function NeedsReauth({ status }: { status: CloudStatus }) {
           {strings.cloud.connectAgain}
         </Button>
       </section>
-      <DisconnectButton />
+      <DisconnectButton status={status} />
     </>
   );
 }
@@ -432,17 +438,92 @@ function Paused({ status }: { status: CloudStatus }) {
         </div>
         <LastBackup status={status} />
       </section>
-      <DisconnectButton />
+      <DisconnectButton status={status} />
     </>
   );
 }
 
-function DisconnectButton() {
+/** O espaço das músicas no PC (#175): quanto usa do limite, o que só está na nuvem e o ajuste. */
+function LocalBudget({ status }: { status: CloudStatus }) {
+  const t = strings.cloud.budget;
+  const lib = status.library;
+  const disk = useDiskUsage(true);
+  const resume = useSetCloudBudget();
+  const navigate = useNavigate();
+  const used = disk.data?.local_bytes;
+  const pct = used === undefined ? 0 : (used / Math.max(1, lib.budget_bytes)) * 100;
+  const over = used !== undefined && used > lib.budget_bytes && !lib.budget_suspended;
+  return (
+    <section className={styles.card} aria-labelledby="cloud-budget">
+      <h2 id="cloud-budget" className={styles.sectionTitle}>
+        {t.title}
+      </h2>
+      <p className={styles.text}>{t.intro}</p>
+      <div className={styles.meter}>
+        <ProgressBar value={pct} tone={over ? 'warn' : 'accent'} label={t.usage} />
+        <p className={styles.muted}>
+          {t.usage}:{' '}
+          {used === undefined ? '…' : t.usageOf(formatBytes(used), formatBytes(lib.budget_bytes))}
+        </p>
+      </div>
+      {over && <p className={styles.muted}>{t.over}</p>}
+      <dl className={styles.facts}>
+        <div className={styles.fact}>
+          <dt>{t.cloudOnly}</dt>
+          <dd>{t.cloudOnlyValue(lib.cloud_only_sessions, formatBytes(lib.cloud_only_bytes))}</dd>
+        </div>
+      </dl>
+      {lib.fetching_sessions > 0 && (
+        <p className={styles.running} role="status">
+          <Spinner size={18} />
+          {t.fetching(lib.fetching_sessions)}
+        </p>
+      )}
+      {lib.budget_suspended && (
+        <div className={styles.warnBox} role="status">
+          <Icon name="pause_circle" size={20} />
+          <div>
+            <p className={styles.strong}>{t.suspended}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={resume.isPending}
+              onClick={() => {
+                resume.mutate(lib.budget_bytes);
+              }}
+            >
+              {t.resume}
+            </Button>
+          </div>
+        </div>
+      )}
+      <Button
+        variant="secondary"
+        size="lg"
+        icon="tune"
+        block
+        onClick={() => {
+          void navigate('/nuvem/orcamento');
+        }}
+      >
+        {t.change}
+      </Button>
+    </section>
+  );
+}
+
+function DisconnectButton({ status }: { status: CloudStatus }) {
   const disconnect = useDisconnectCloud();
+  const bring = useBringAllCloud();
+  const toast = useToast();
   const [confirming, setConfirming] = useState(false);
   const close = () => {
     setConfirming(false);
   };
+  // Regra 7 do ADR: com música só na nuvem não dá para desconectar; antes, traz tudo para o PC.
+  const remote = status.library.cloud_only_sessions;
+  const t = strings.cloud.remoteOnly;
+  const fetching = status.library.fetching_sessions > 0;
   return (
     <>
       <Button
@@ -457,25 +538,47 @@ function DisconnectButton() {
       <Dialog
         open={confirming}
         onClose={close}
-        title={strings.cloud.disconnectTitle}
+        title={remote > 0 ? t.title : strings.cloud.disconnectTitle}
         actions={
           <>
             <Button variant="ghost" onClick={close}>
               {strings.common.cancel}
             </Button>
-            <Button
-              variant="destructive"
-              disabled={disconnect.isPending}
-              onClick={() => {
-                disconnect.mutate(undefined, { onSettled: close });
-              }}
-            >
-              {strings.cloud.disconnect}
-            </Button>
+            {remote > 0 ? (
+              <Button
+                variant="primary"
+                disabled={bring.isPending || fetching}
+                onClick={() => {
+                  bring.mutate({
+                    onSuccess: () => {
+                      toast.show({ tone: 'good', message: t.brought });
+                    },
+                    onSettled: close,
+                  });
+                }}
+              >
+                {t.bring}
+              </Button>
+            ) : (
+              <Button
+                variant="destructive"
+                disabled={disconnect.isPending}
+                onClick={() => {
+                  disconnect.mutate(undefined, { onSettled: close });
+                }}
+              >
+                {strings.cloud.disconnect}
+              </Button>
+            )}
           </>
         }
       >
-        <p>{strings.cloud.disconnectBody}</p>
+        <p>
+          {remote > 0
+            ? t.body(remote, formatBytes(status.library.cloud_only_bytes))
+            : strings.cloud.disconnectBody}
+        </p>
+        {remote > 0 && fetching && <p role="status">{t.bringing}</p>}
       </Dialog>
     </>
   );

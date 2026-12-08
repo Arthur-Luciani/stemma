@@ -326,3 +326,29 @@
     transform: translateX(100%);
   }
 }
+
+/* "Deixar o repertório no PC" (#175). */
+.keepLocal {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-top: var(--stroke) solid var(--ink);
+}
+
+.keepLocalText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.keepLocalLabel {
+  font-weight: 700;
+}
+
+.keepLocalHint {
+  font-size: var(--text-label-size);
+  color: var(--muted);
+}

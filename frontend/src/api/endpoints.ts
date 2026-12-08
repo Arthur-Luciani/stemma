@@ -62,6 +62,11 @@ export function patchSession(id: string, body: SessionPatch): Promise<Session> {
   return call(() => apiClient.PATCH('/api/sessions/{session_id}', { ...path(id), body }));
 }
 
+/** Abrir no mixer: renova o uso e, se a música só está na nuvem, enfileira o download. */
+export function openSession(id: string): Promise<Session> {
+  return call(() => apiClient.POST('/api/sessions/{session_id}/open', path(id)));
+}
+
 export async function deleteSession(id: string): Promise<void> {
   await call(() => apiClient.DELETE('/api/sessions/{session_id}', path(id)));
 }
@@ -160,6 +165,16 @@ export function backupCloud(): Promise<CloudStatus> {
 /** Confere a biblioteca no Drive e retoma os envios parados (Drive cheio, falha de rede). */
 export function syncCloud(): Promise<CloudStatus> {
   return call(() => apiClient.POST('/api/cloud/sync'));
+}
+
+/** Novo orçamento do disco local (originais + stems), em bytes; volta a usá-lo se estava suspenso. */
+export function setCloudBudget(bytes: number): Promise<CloudStatus> {
+  return call(() => apiClient.PUT('/api/cloud/budget', { body: { bytes } }));
+}
+
+/** "Trazer tudo para o PC": baixa o que só está na nuvem e suspende o orçamento. */
+export function bringAllCloud(): Promise<CloudStatus> {
+  return call(() => apiClient.POST('/api/cloud/bring-all'));
 }
 
 /** URL do MP3 do stem, para o `<audio>` do AudioEngine (o navegador faz os Range requests). */
@@ -417,6 +432,16 @@ export function saveSetlist(id: string, body: SetlistSave): Promise<Setlist> {
 export async function deleteSetlist(id: string): Promise<void> {
   await call(() =>
     apiClient.DELETE('/api/setlists/{setlist_id}', { params: { path: { setlist_id: id } } }),
+  );
+}
+
+/** "Deixar o repertório no PC": baixa e protege do orçamento todas as músicas dele. */
+export function setSetlistKeepLocal(id: string, keepLocal: boolean): Promise<Setlist> {
+  return call(() =>
+    apiClient.PUT('/api/setlists/{setlist_id}/keep-local', {
+      params: { path: { setlist_id: id } },
+      body: { keep_local: keepLocal },
+    }),
   );
 }
 

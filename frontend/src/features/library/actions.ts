@@ -1,9 +1,10 @@
 import type { Session } from '../../api/types';
+import { errorMessage } from '../../app/useErrorToast';
 import { sessionPath } from '../../lib/session';
 import { strings } from '../../strings';
 import type { MenuItem } from '../../ui/Menu';
 import { useToast } from '../../ui/toastContext';
-import { useReprocessSession } from '../session/hooks';
+import { usePatchSession, useReprocessSession } from '../session/hooks';
 
 export type SessionAct = 'menu' | 'edit' | 'cover' | 'setlists' | 'delete';
 
@@ -43,6 +44,8 @@ export function useMenuItems(
   onDone?: () => void,
 ): MenuItem[] {
   const reprocess = useReprocessWithToast();
+  const patch = usePatchSession();
+  const toast = useToast();
   const items: MenuItem[] = [
     {
       label: strings.setlists.addTo,
@@ -59,6 +62,31 @@ export function useMenuItems(
       },
     },
   ];
+  // "Manter no PC" (#175): a música não é liberada pelo orçamento; fixar baixa a que está na nuvem.
+  if (session.state === 'ready')
+    items.push({
+      label: session.pinned ? strings.library.actions.unpin : strings.library.actions.pin,
+      icon: session.pinned ? 'keep_off' : 'keep',
+      onSelect: () => {
+        patch.mutate(
+          { id: session.id, patch: { pinned: !session.pinned } },
+          {
+            onSuccess: () => {
+              toast.show({
+                tone: 'good',
+                message: session.pinned
+                  ? strings.library.unpinned(session.title)
+                  : strings.library.pinned(session.title),
+              });
+            },
+            onError: (error) => {
+              toast.show({ tone: 'bad', message: errorMessage(error) });
+            },
+            onSettled: onDone,
+          },
+        );
+      },
+    });
   if (canChangeCover(session))
     items.push({
       label: strings.library.actions.cover,

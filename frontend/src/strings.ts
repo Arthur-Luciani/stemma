@@ -132,6 +132,39 @@ export const strings = {
     disconnectTitle: 'Desconectar o Google Drive?',
     disconnectBody:
       'O Stemma para de fazer backup e esquece o acesso à conta. Os backups e as músicas que já estão no Drive continuam lá.',
+    // Desconectar com músicas só na nuvem (ADR 0030, regra 7): o PC não pode ficar sem elas.
+    remoteOnly: {
+      title: 'Há músicas só na nuvem',
+      body: (count: number, size: string) =>
+        `${plural(count, 'música está', 'músicas estão')} só no Google Drive (${size}). Sem a conta, o Stemma não consegue mais abri-${count === 1 ? 'la' : 'las'}. Traga tudo para o PC antes de desconectar.`,
+      bring: 'Trazer tudo para o PC',
+      bringing: 'Trazendo as músicas para o PC…',
+      brought: 'As músicas estão sendo baixadas. Desconecte quando terminar.',
+    },
+    // Orçamento do disco local (#175).
+    budget: {
+      title: 'Espaço no PC',
+      intro:
+        'O Stemma guarda no PC as músicas que você mais usa e libera as outras, que continuam no Google Drive e voltam quando você abrir. Só libera o que já tem cópia conferida na nuvem.',
+      usage: 'Usado no PC',
+      usageOf: (used: string, budget: string) => `${used} de ${budget}`,
+      cloudOnly: 'Só na nuvem',
+      cloudOnlyValue: (count: number, size: string) =>
+        `${plural(count, 'música', 'músicas')} · ${size}`,
+      fetching: (count: number) => `Baixando ${plural(count, 'música', 'músicas')}…`,
+      change: 'Alterar o limite',
+      over: 'Acima do limite: o Stemma libera as músicas menos usadas aos poucos.',
+      suspended: 'O limite está suspenso: nada é liberado do PC.',
+      resume: 'Voltar a usar o limite',
+      editTitle: 'Limite de espaço no PC',
+      editHint:
+        'Até este tamanho de originais e stems fica no PC. Músicas mantidas no PC e repertórios fixados não são liberados e podem passar do limite.',
+      preset: (gb: number) => `${String(gb)} GB`,
+      custom: 'Outro valor (GB)',
+      save: 'Salvar limite',
+      saved: 'Limite atualizado.',
+      invalid: 'Informe um número de GB, de 1 a 100000.',
+    },
     // Onde a música está (#174): marca na Biblioteca e no mixer.
     storage: {
       local: { short: 'Na nuvem', long: 'No PC e com cópia conferida no Google Drive' },
@@ -398,7 +431,11 @@ export const strings = {
       reprocess: 'Reprocessar',
       cover: 'Trocar capa',
       delete: 'Excluir…',
+      pin: 'Manter no PC',
+      unpin: 'Não manter no PC',
     },
+    pinned: (title: string) => `“${title}” fica sempre no PC.`,
+    unpinned: (title: string) => `“${title}” pode ser liberada do PC quando faltar espaço.`,
     emptyTitle: 'Nenhuma sessão ainda',
     emptyBody: 'Busque uma música para separar os primeiros stems.',
     emptyAction: 'Adicionar música',
@@ -414,6 +451,11 @@ export const strings = {
     deleteConfirm: 'Excluir',
   },
   setlists: {
+    keepLocal: 'Deixar o repertório no PC',
+    keepLocalHint:
+      'Baixa todas as músicas do repertório e não as libera do PC, mesmo com o limite de espaço.',
+    keepLocalOn: 'As músicas do repertório ficam no PC.',
+    keepLocalOff: 'O repertório volta a seguir o limite de espaço.',
     newTitle: 'Novo repertório',
     editTitle: 'Editar repertório',
     name: 'Nome',
@@ -499,6 +541,17 @@ export const strings = {
     optionAria: (name: string) => `Capa ${name}`,
   },
   session: {
+    cloudFetch: {
+      title: 'Trazendo da nuvem',
+      body: 'Esta música estava só no Google Drive. O mixer abre assim que terminar de baixar.',
+      progress: (pct: number) => `Baixando da nuvem · ${String(pct)}%`,
+      waiting: 'Na fila para baixar…',
+      reprocessing: 'Os stems não estavam na nuvem. Separando de novo a partir do original…',
+      failed: 'Não foi possível trazer a música da nuvem.',
+      notConnected: 'Conecte o Google Drive para trazer esta música de volta.',
+      openCloud: 'Abrir o armazenamento na nuvem',
+      retry: 'Tentar de novo',
+    },
     back: 'Biblioteca',
     draftHint: 'Esta sessão ainda não foi processada. Confira artista e título e mande separar.',
     source: 'Ver no YouTube',

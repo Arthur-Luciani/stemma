@@ -161,7 +161,9 @@ D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
 
 ## Armazenamento na nuvem (Google Drive)
 
-[ADR 0030](decisions/0030-biblioteca-na-nuvem.md), etapa 1 (#173): só o **backup do banco** vai para o Drive.
+[ADR 0030](decisions/0030-biblioteca-na-nuvem.md): o **backup do banco** (etapa 1, #173), as **músicas** (etapa 2, #174) e o **orçamento do disco local** (etapa 3, #175) vão para o Drive.
+
+- **Espaço no PC** (`/nuvem`, bloco "Espaço no PC"; limite padrão 2 GB, editável em `/nuvem/orcamento`): passando do limite, o Stemma libera do PC os originais e stems das músicas menos usadas, **só** das que têm cópia conferida (MD5) no Drive, não estão em "Manter no PC" nem em repertório "Deixar o repertório no PC", não têm job ativo e não foram usadas nos últimos 30 min (`CLOUD_EVICT_GRACE_S`). Abrir uma música só na nuvem baixa de volta (com barra de andamento) e pode passar do limite até o próximo ciclo. Sem conta conectada nada é liberado. Desconectar com música só na nuvem pede antes "Trazer tudo para o PC".
 
 - **Sobre o Stemma → Armazenamento na nuvem** (`/nuvem`): **Conectar Google Drive** mostra um código; abra `google.com/device` em qualquer aparelho (o link e o QR estão na tela), digite o código e autorize. Escopo único `drive.file`: o Stemma só enxerga a pasta `Stemma/` que ele mesmo cria.
 - **Credencial**: o `GOOGLE_OAUTH_CLIENT_ID` vem como padrão; o `GOOGLE_OAUTH_CLIENT_SECRET` vai no `C:\stemma\.env` (nunca no repositório). Sem ele, a tela mostra "indisponível nesta instalação". Reinicie o serviço depois de mudar.

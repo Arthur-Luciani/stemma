@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { isApiError } from '../../api/client';
 import {
@@ -7,6 +7,7 @@ import {
   getPeaks,
   getSession,
   getSourcePeaks,
+  openSession,
   patchSession,
   processSession,
   replaceSessionSource,
@@ -18,11 +19,16 @@ import { useErrorToast } from '../../app/useErrorToast';
 import { STEMS } from '../../audio/stems';
 import type { StemPeaksMap } from '../../ui/waveGrid';
 
+/** Enquanto a música baixa da nuvem (#175), confere o progresso também sem o `/ws`. */
+export const FETCH_POLL_MS = 3_000;
+
 export function useSession(id: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.session(id),
     queryFn: ({ signal }) => getSession(id, signal),
     enabled,
+    refetchInterval: (query) =>
+      query.state.data?.storage === 'downloading' ? FETCH_POLL_MS : false,
   });
 }
 
@@ -168,4 +174,24 @@ export function useDoneStemPeaks(sessionId: string, stemsDone: number): StemPeak
     if (other) out.other = other;
     return Object.keys(out).length > 0 ? out : null;
   }, [vocals, drums, bass, other]);
+}
+
+/**
+ * Abrir a música pronta no mixer (#175): renova o "último uso" e, se ela só está na nuvem, o
+ * servidor enfileira o download. Roda uma vez por música aberta; a resposta é a sessão já com
+ * `storage`/`fetch_progress`. `error` traz o 409 (`cloud_not_connected`) para a tela mostrar.
+ */
+export function useOpenSessionOnReady(id: string, ready: boolean) {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: openSession,
+    onSuccess: (session) => {
+      queryClient.setQueryData(queryKeys.session(session.id), session);
+    },
+  });
+  const { mutate } = mutation;
+  useEffect(() => {
+    if (ready) mutate(id);
+  }, [id, ready, mutate]);
+  return mutation;
 }

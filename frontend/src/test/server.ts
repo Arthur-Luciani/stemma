@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import {
+  makeCloudStatus,
   makeDefaultPresets,
   makeDiskUsage,
   makeHealth,
@@ -22,6 +23,7 @@ export const server = setupServer(
   http.get('*/api/system/disk', () => HttpResponse.json(makeDiskUsage())),
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
   http.get('*/health', () => HttpResponse.json(makeHealth())),
+  http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus())),
 );
 
 export function apiError(status: number, code: string, message: string) {

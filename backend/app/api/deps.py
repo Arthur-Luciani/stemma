@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.deps import get_db
 from app.pipeline.audio import Ffmpeg
+from app.pipeline.cloud.kit import CloudKit
 from app.pipeline.download import YtDlpClient
 from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobRunner
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
+from app.services.cloud import CloudService
 from app.services.covers import CoverService
 from app.services.disk import DiskUsageService
 from app.services.events import EventBus, EventPublisher
@@ -179,6 +181,16 @@ def get_ytdlp_update_service(request: Request, db: DbSession) -> YtDlpUpdateServ
     return YtDlpUpdateService(db, releases, task)
 
 
+def get_cloud_service(
+    request: Request,
+    events: Annotated[EventPublisher, Depends(get_event_publisher)],
+    runner: Annotated[JobRunner, Depends(get_job_runner)],
+) -> CloudService:
+    kit: CloudKit = request.app.state.cloud_kit
+    return CloudService(events.db, events, runner, kit)
+
+
+CloudServiceDep = Annotated[CloudService, Depends(get_cloud_service)]
 CoverServiceDep = Annotated[CoverService, Depends(get_cover_service)]
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]

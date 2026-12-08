@@ -6,7 +6,14 @@ import { Button } from '../../ui/Button';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import styles from './About.module.css';
 import { ABOUT_PARAM } from './AboutEntry';
-import { AppSection, DiskSection, GpuSection, ThemeSection, YtDlpSection } from './AboutSections';
+import {
+  AppSection,
+  CloudSection,
+  DiskSection,
+  GpuSection,
+  ThemeSection,
+  YtDlpSection,
+} from './AboutSections';
 
 /**
  * `/sobre` (#83): o Sobre em tela cheia no celular. No PC ele é um diálogo (`?sobre=1`) sobre a
@@ -32,6 +39,7 @@ export function AboutPage() {
         <AppSection />
         <GpuSection />
         <YtDlpSection />
+        <CloudSection />
         <DiskSection />
         <ThemeSection />
       </div>

@@ -1453,13 +1453,13 @@ source = { editable = "." }
 api = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "pydantic-settings" },
     { name = "sqlalchemy" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "yt-dlp", extra = ["default"] },
 ]
 dev = [
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "numpy" },
     { name = "pytest" },
@@ -1480,13 +1480,13 @@ pipeline = [
 api = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx2", specifier = ">=2.13" },
     { name = "pydantic-settings", specifier = ">=2.7" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
     { name = "yt-dlp", extras = ["default"], specifier = ">=2025.11.12" },
 ]
 dev = [
-    { name = "httpx2", specifier = ">=2.13" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "numpy", specifier = ">=2" },
     { name = "pytest", specifier = ">=8.3" },

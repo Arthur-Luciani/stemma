@@ -123,6 +123,7 @@ function Invoke-StemmaInstall {
     foreach ($dir in $Root, $DataRoot) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     Protect-StemmaDirectory -Path $Root
     Protect-StemmaDirectory -Path $DataRoot
+    Initialize-StemmaSecrets -DataRoot $DataRoot
     foreach ($dir in (Join-Path $Root 'releases'), (Join-Path $Root 'logs')) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     $paths = Get-StemmaPaths -Root $Root
 
@@ -242,6 +243,8 @@ function Invoke-StemmaUpdate {
     # Antes de criar qualquer coisa: o que vier depois já herda a ACL (rápido se já protegida).
     Protect-StemmaDirectory -Path $Root
     Protect-StemmaDirectory -Path $context.StorageRoot
+    # Instalações anteriores à nuvem (ADR 0030) ganham a pasta dos segredos aqui.
+    Initialize-StemmaSecrets -DataRoot $context.StorageRoot
     Enter-StemmaStage 'tools'
     # Com o serviço no ar, só o uv e o Python (o serviço usa FFmpeg e Deno; eles vêm depois de parar).
     Initialize-StemmaRuntime -Root $Root -Names @('uv')

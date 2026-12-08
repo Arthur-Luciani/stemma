@@ -121,4 +121,55 @@ Describe 'Protect-StemmaDirectory' {
         @($acl.Access | Where-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-11' }).Count | Should -Be 0
         (Get-Acl -LiteralPath $dir).AreAccessRulesProtected | Should -BeTrue
     }
+    It '-Private não dá nem leitura para Usuários (pasta secrets\ da nuvem)' -Skip:(-not $IsAdmin) {
+        $dir = Join-Path $TestDrive 'secreta'
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        Set-Content -LiteralPath (Join-Path $dir 'google-drive.bin') -Value 'x'
+        Mock -ModuleName StemmaDeploy Write-Step {}
+
+        Protect-StemmaDirectory -Path $dir -Private
+
+        foreach ($item in $dir, (Join-Path $dir 'google-drive.bin')) {
+            $acl = Get-Acl -LiteralPath $item
+            $sids = @($acl.Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })
+            $sids | Should -Contain 'S-1-5-18'
+            $sids | Should -Contain 'S-1-5-32-544'
+            foreach ($other in 'S-1-5-32-545', 'S-1-5-11', 'S-1-1-0') { $sids | Should -Not -Contain $other }
+            $acl.Access | ForEach-Object { $_.FileSystemRights.ToString() | Should -Match 'FullControl' }
+        }
+        (Get-Acl -LiteralPath $dir).AreAccessRulesProtected | Should -BeTrue
+    }
+
+    It 'pede ao icacls só SYSTEM e Administradores com -Private, e Usuários com leitura sem' -Skip:(-not $OnWindows) {
+        $dir = Join-Path $TestDrive 'icacls'
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        $script:grants = [Collections.Generic.List[string]]::new()
+        Mock -ModuleName StemmaDeploy Write-Step {}
+        Mock -ModuleName StemmaDeploy Invoke-Native {
+            if ($Arguments -contains '/inheritance:r') { $script:grants.Add(($Arguments -join ' ')) }
+        }
+
+        Protect-StemmaDirectory -Path $dir -Private
+        Protect-StemmaDirectory -Path $dir -Force
+
+        $script:grants[0] | Should -Match ([regex]::Escape('*S-1-5-18:(OI)(CI)F'))
+        $script:grants[0] | Should -Match ([regex]::Escape('*S-1-5-32-544:(OI)(CI)F'))
+        $script:grants[0] | Should -Not -Match 'S-1-5-32-545'
+        $script:grants[1] | Should -Match ([regex]::Escape('*S-1-5-32-545:(OI)(CI)RX'))
+    }
+}
+
+Describe 'Initialize-StemmaSecrets' {
+    It 'cria <dados>\secrets e protege com a ACL privada' {
+        $data = Join-Path $TestDrive 'dados-segredos'
+        New-Item -ItemType Directory -Force -Path $data | Out-Null
+        Mock -ModuleName StemmaDeploy Protect-StemmaDirectory {}
+
+        Initialize-StemmaSecrets -DataRoot $data | Should -BeNullOrEmpty
+
+        Test-Path -LiteralPath (Join-Path $data 'secrets') -PathType Container | Should -BeTrue
+        Should -Invoke -ModuleName StemmaDeploy Protect-StemmaDirectory -Times 1 -Exactly -ParameterFilter {
+            $Private -and $Path -eq (Join-Path $data 'secrets')
+        }
+    }
 }

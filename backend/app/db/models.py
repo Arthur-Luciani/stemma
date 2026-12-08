@@ -9,6 +9,7 @@ from sqlalchemy import JSON, Enum, ForeignKey, Index, MetaData, String, Text, Uu
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.db.types import UTCDateTime, utcnow
+from app.domain.cloud import CloudProvider, CloudState
 from app.domain.enums import (
     CoverSource,
     ExportFormat,
@@ -132,7 +133,8 @@ class JobModel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     kind: Mapped[JobKind] = mapped_column(_enum(JobKind))
-    session_id: Mapped[uuid.UUID] = mapped_column(
+    # Nulo nos jobs sem música (nuvem: conexão, backup, reconciliação; ADR 0030).
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("sessions.id", ondelete="CASCADE"), index=True
     )
     export_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -145,6 +147,12 @@ class JobModel(Base):
     # Stems já gravados no fim da separação (0–4), na ordem de `STEMS` (ADR 0026).
     stems_done: Mapped[int] = mapped_column(default=0, server_default="0")
     attempt: Mapped[int] = mapped_column(default=0)
+    # Ordem dentro da lane (menor primeiro; ADR 0030). Os jobs de música ficam em 0.
+    priority: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Backoff dos erros transitórios: o claim só pega o job depois disso (nulo = já).
+    next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Erros transitórios seguidos (base do backoff); não gastam tentativa.
+    retries: Mapped[int] = mapped_column(default=0, server_default="0")
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
@@ -259,3 +267,51 @@ class SetlistItemModel(Base):
     )
     # 0, 1, 2… na ordem do show. Pode ter buracos depois de excluir uma música; a ordem vale.
     position: Mapped[int]
+
+
+class CloudAccountModel(Base):
+    """Conta da nuvem conectada (ADR 0030): no máximo uma linha, `id = 1`, criada pela migration.
+
+    O token **não** fica aqui (o banco vai para a nuvem como backup): só o estado da conexão.
+    O refresh token mora cifrado em `<STORAGE_ROOT>/secrets` (`TokenVault`)."""
+
+    __tablename__ = "cloud_accounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[CloudProvider] = mapped_column(
+        _enum(CloudProvider, 32), default=CloudProvider.GOOGLE_DRIVE
+    )
+    state: Mapped[CloudState] = mapped_column(_enum(CloudState), default=CloudState.DISCONNECTED)
+    account_email: Mapped[str | None] = mapped_column(String(320))
+    account_name: Mapped[str | None] = mapped_column(String(200))
+    # Pasta `Stemma/` no Drive (achada de novo por appProperties se sumir).
+    root_folder_id: Mapped[str | None] = mapped_column(String(128))
+    # UUID desta instalação, gravado no manifesto: um Drive, uma instalação (ADR 0030, regra 5).
+    install_id: Mapped[uuid.UUID] = mapped_column(Uuid, default=uuid.uuid4)
+    # Só durante o `connecting`: o `device_code` expira em minutos e é zerado ao terminar.
+    device_code: Mapped[str | None] = mapped_column(Text)
+    user_code: Mapped[str | None] = mapped_column(String(32))
+    verification_url: Mapped[str | None] = mapped_column(Text)
+    code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_interval_s: Mapped[int | None]
+    last_error_code: Mapped[str | None] = mapped_column(String(64))
+    last_error_message: Mapped[str | None] = mapped_column(Text)
+    connected_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_backup_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Impressão digital da biblioteca no último backup: sem mudança, o backup espera o diário.
+    last_backup_fingerprint: Mapped[str | None] = mapped_column(String(64))
+    last_backup_name: Mapped[str | None] = mapped_column(String(64))
+    last_backup_size: Mapped[int | None]
+    last_reconcile_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class AppSettingModel(Base):
+    """Ajustes do app guardados no banco (chave → valor JSON), como `local_budget_bytes`
+    (ADR 0030). Separados da conta para sobreviver a desconectar e reconectar."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)

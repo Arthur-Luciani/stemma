@@ -21,6 +21,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cloud": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cloud */
+        get: operations["get_cloud_api_cloud_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cloud/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Backup Cloud */
+        post: operations["backup_cloud_api_cloud_backup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cloud/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Cloud
+         * @description Pede o código do fluxo de dispositivo; a autorização chega pelo `cloud.updated`.
+         */
+        post: operations["connect_cloud_api_cloud_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cloud/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Cloud */
+        post: operations["disconnect_cloud_api_cloud_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/{export_id}/file": {
         parameters: {
             query?: never;
@@ -721,6 +792,64 @@ export interface components {
             /** Sessions */
             sessions: number;
         };
+        /**
+         * CloudProvider
+         * @enum {string}
+         */
+        CloudProvider: "google_drive";
+        /**
+         * CloudState
+         * @description Estado da conta conectada (linha única de `cloud_accounts`).
+         * @enum {string}
+         */
+        CloudState: "disconnected" | "connecting" | "connected" | "needs_reauth" | "paused";
+        /** CloudStatusOut */
+        CloudStatusOut: {
+            /** Account Email */
+            account_email: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /**
+             * Available
+             * @description Falso = 'indisponível nesta instalação' (sem cliente OAuth ou sem cofre).
+             */
+            available: boolean;
+            /** Backup Active */
+            backup_active: boolean;
+            /** Backups Keep */
+            backups_keep: number;
+            /** Code Expires At */
+            code_expires_at: string | null;
+            /** Connected At */
+            connected_at: string | null;
+            /** Last Backup At */
+            last_backup_at: string | null;
+            /** Last Backup Size */
+            last_backup_size: number | null;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Last Error Message */
+            last_error_message: string | null;
+            provider: components["schemas"]["CloudProvider"];
+            state: components["schemas"]["CloudState"];
+            /** User Code */
+            user_code: string | null;
+            /** Verification Url */
+            verification_url: string | null;
+        };
+        /** CloudUpdatedData */
+        CloudUpdatedData: {
+            cloud: components["schemas"]["CloudStatusOut"];
+        };
+        /** CloudUpdatedEvent */
+        CloudUpdatedEvent: {
+            data: components["schemas"]["CloudUpdatedData"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cloud.updated";
+        };
         /** CoverChoice */
         CoverChoice: {
             /**
@@ -936,7 +1065,7 @@ export interface components {
          * JobKind
          * @enum {string}
          */
-        JobKind: "process" | "export";
+        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile";
         /** JobListOut */
         JobListOut: {
             /** Items */
@@ -1004,7 +1133,7 @@ export interface components {
              */
             type: "job.updated";
         };
-        LiveEvent: components["schemas"]["SessionUpdatedEvent"] | components["schemas"]["SessionDeletedEvent"] | components["schemas"]["JobUpdatedEvent"] | components["schemas"]["ExportUpdatedEvent"];
+        LiveEvent: components["schemas"]["SessionUpdatedEvent"] | components["schemas"]["SessionDeletedEvent"] | components["schemas"]["JobUpdatedEvent"] | components["schemas"]["ExportUpdatedEvent"] | components["schemas"]["CloudUpdatedEvent"];
         /** MixStateIn */
         MixStateIn: {
             /** Stems */
@@ -1563,6 +1692,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtistOut"][];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_cloud_api_cloud_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    backup_cloud_api_cloud_backup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    connect_cloud_api_cloud_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    disconnect_cloud_api_cloud_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudStatusOut"];
                 };
             };
             /** @description Não encontrado */

@@ -8,7 +8,14 @@ import { Modal } from '../../ui/Modal';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import styles from './About.module.css';
 import { ABOUT_PARAM, LEGACY_UPDATE_PARAM } from './AboutEntry';
-import { AppSection, DiskSection, GpuSection, ThemeSection, YtDlpSection } from './AboutSections';
+import {
+  AppSection,
+  CloudSection,
+  DiskSection,
+  GpuSection,
+  ThemeSection,
+  YtDlpSection,
+} from './AboutSections';
 
 /**
  * PC (#83): o Sobre num diálogo de duas colunas em `?sobre=1`, sobre a tela aberta. À esquerda o
@@ -43,6 +50,7 @@ export function AboutDialog() {
         </div>
         <div className={styles.right}>
           <YtDlpSection />
+          <CloudSection />
           <DiskSection />
           <ThemeSection />
         </div>

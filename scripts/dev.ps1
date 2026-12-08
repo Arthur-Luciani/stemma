@@ -42,6 +42,11 @@ Write-Host '==> alembic upgrade head' -ForegroundColor Cyan
 uv run --project $backendDir --directory $backendDir alembic upgrade head
 if ($LASTEXITCODE -ne 0) { throw 'alembic upgrade head falhou.' }
 
+# Pasta dos segredos da nuvem (ADR 0030): em produção quem cria é o instalador, com ACL privada.
+# Em dev, a DPAPI usa a chave do seu usuário e o token fica nela.
+uv run --project $backendDir --directory $backendDir python -c "from app.config import get_settings; (get_settings().storage_root / 'secrets').mkdir(parents=True, exist_ok=True)"
+if ($LASTEXITCODE -ne 0) { throw 'Não deu para criar a pasta secrets.' }
+
 Write-Host '==> backend em http://127.0.0.1:8010' -ForegroundColor Cyan
 $backend = Start-Process -FilePath 'uv' -WorkingDirectory $backendDir -NoNewWindow -PassThru `
     -ArgumentList 'run', 'uvicorn', 'app.main:app', '--reload', '--host', '127.0.0.1', '--port', '8010'

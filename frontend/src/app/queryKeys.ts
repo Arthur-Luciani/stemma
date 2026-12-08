@@ -34,6 +34,8 @@ export const queryKeys = {
   ytdlp: ['system', 'ytdlp'] as const,
   diskUsage: ['system', 'disk'] as const,
   health: ['system', 'health'] as const,
+  /** Armazenamento na nuvem (ADR 0030); ao vivo pelo `cloud.updated`. */
+  cloud: ['system', 'cloud'] as const,
   search: (q: string) => ['search', q] as const,
   artists: (q: string) => ['artists', q] as const,
   /** Artista ▾ da Biblioteca (#78): mais opções que o autocomplete do Adicionar. */

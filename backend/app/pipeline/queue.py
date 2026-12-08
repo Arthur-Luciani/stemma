@@ -4,7 +4,10 @@ Cada worker é uma thread com um conjunto de kinds; o de GPU (`process`) roda um
 Toda escrita do runner é condicional a `state = 'running'`: se a API cancelou o job no meio,
 nada do runner sobrescreve o cancelamento.
 
-O job `process` espelha estado/progresso na sessão; o `export`, na linha de `exports`.
+O job `process` espelha estado/progresso na sessão; o `export`, na linha de `exports`. Os jobs
+de nuvem (ADR 0030) não têm sessão, rodam na lane `cloud` em ordem de `priority` e não
+aparecem no dock; um erro transitório (`RetryLaterError`) os devolve à fila com
+`next_attempt_at` em backoff, sem gastar tentativa.
 """
 
 import logging
@@ -13,15 +16,17 @@ import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import ExportModel, JobModel, SessionModel
 from app.db.types import utcnow
+from app.domain.cloud import backoff_seconds
 from app.domain.enums import (
+    CLOUD_JOB_KINDS,
     CoverSource,
     ExportFormat,
     ExportState,
@@ -39,6 +44,8 @@ logger = logging.getLogger(__name__)
 LANES: dict[str, tuple[JobKind, ...]] = {
     "gpu": (JobKind.PROCESS,),
     "light": (JobKind.EXPORT,),
+    # Rede (nuvem): thread própria para a primeira sincronia não segurar os exports.
+    "cloud": CLOUD_JOB_KINDS,
 }
 # Rede de segurança caso um aviso de "job novo" se perca.
 POLL_INTERVAL_S = 1.0
@@ -55,6 +62,16 @@ class CancellableTask(Protocol):
 
 class JobCancelledError(Exception):
     """O job foi cancelado (pela API ou pelo desligamento do servidor)."""
+
+
+class RetryLaterError(Exception):
+    """Erro transitório (rede fora, 429, 5xx): o job volta para a fila com `next_attempt_at` em
+    backoff exponencial, sem gastar tentativa e sem marcar falha (ADR 0030)."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
 
 
 @dataclass(frozen=True)
@@ -102,14 +119,14 @@ class JobContext:
         *,
         job_id: uuid.UUID,
         kind: JobKind,
-        session: SessionInfo,
+        session: SessionInfo | None,
         db: Session,
         bus: EventBus,
         export: ExportInfo | None = None,
     ) -> None:
         self.job_id = job_id
         self.kind = kind
-        self.session = session
+        self._session = session
         self.export = export
         self._db = db
         self._events = EventPublisher(db, bus)
@@ -118,6 +135,22 @@ class JobContext:
         self._task: CancellableTask | None = None
         self.shutting_down = False
         self._last_progress_at = 0.0
+
+    @property
+    def session(self) -> SessionInfo:
+        """A sessão do job. Jobs de nuvem não têm (use `session_id`)."""
+        if self._session is None:
+            raise RuntimeError(f"O job {self.kind} não tem sessão")
+        return self._session
+
+    @property
+    def session_id(self) -> uuid.UUID | None:
+        return self._session.id if self._session else None
+
+    @property
+    def label(self) -> str:
+        """Como o job aparece no log: o código da música ou o kind."""
+        return self._session.code if self._session else self.kind.value
 
     # --- cancelamento --------------------------------------------------------
 
@@ -228,17 +261,18 @@ class JobContext:
             self._db.rollback()
             self._cancel.set()
             raise JobCancelledError
-        if self.kind is JobKind.PROCESS and session:
+        if self.kind is JobKind.PROCESS and session and self._session is not None:
             self._db.execute(
-                update(SessionModel).where(SessionModel.id == self.session.id).values(**session)
+                update(SessionModel).where(SessionModel.id == self._session.id).values(**session)
             )
         if self.export is not None and export:
             self._db.execute(
                 update(ExportModel).where(ExportModel.id == self.export.id).values(**export)
             )
         self._db.commit()
-        _publish_target(self._events, self.kind, self.session.id, self.export_id)
-        self._events.jobs_changed(self.job_id)
+        _publish_target(self._events, self.kind, self.session_id, self.export_id)
+        if self.kind not in CLOUD_JOB_KINDS:
+            self._events.jobs_changed(self.job_id)
 
 
 class JobRunner:
@@ -365,8 +399,12 @@ class JobRunner:
             now = utcnow()
             next_id = (
                 select(JobModel.id)
-                .where(JobModel.state == JobState.QUEUED, JobModel.kind.in_(kinds))
-                .order_by(JobModel.created_at, JobModel.id)
+                .where(
+                    JobModel.state == JobState.QUEUED,
+                    JobModel.kind.in_(kinds),
+                    or_(JobModel.next_attempt_at.is_(None), JobModel.next_attempt_at <= now),
+                )
+                .order_by(JobModel.priority, JobModel.created_at, JobModel.id)
                 .limit(1)
                 .scalar_subquery()
             )
@@ -393,8 +431,11 @@ class JobRunner:
                 return None
             db.commit()
             job = db.get(JobModel, job_id, populate_existing=True)
-            session = db.get(SessionModel, job.session_id) if job else None
-            if job is None or session is None:
+            if job is None:
+                db.close()
+                return None
+            session = db.get(SessionModel, job.session_id) if job.session_id else None
+            if session is None and job.kind not in CLOUD_JOB_KINDS:
                 # Sessão excluída no meio (cascade); nada a fazer.
                 db.close()
                 return None
@@ -416,19 +457,7 @@ class JobRunner:
             ctx = JobContext(
                 job_id=job.id,
                 kind=job.kind,
-                session=SessionInfo(
-                    id=session.id,
-                    code=session.code,
-                    source_url=session.source_url,
-                    artist=session.artist,
-                    title=session.title,
-                    duration_s=session.duration_s,
-                    stems=dict(session.stems or {}),
-                    cover_manual=session.cover_manual,
-                    cover_album=session.cover_album,
-                    cover_source=session.cover_source,
-                    source_audio=session.source_audio,
-                ),
+                session=_session_info(session) if session is not None else None,
                 db=db,
                 bus=self._bus,
                 export=export,
@@ -440,10 +469,11 @@ class JobRunner:
             self._running[ctx.job_id] = ctx
         if self._stop.is_set():
             ctx.request_cancel(shutdown=True)
-        logger.info("Job %s (%s, %s) começou", ctx.job_id, ctx.kind, ctx.session.code)
+        logger.info("Job %s (%s, %s) começou", ctx.job_id, ctx.kind, ctx.label)
         if ctx.export_id is not None:
             ctx._events.export_updated(ctx.export_id)
-        ctx._events.jobs_changed(ctx.job_id)
+        if ctx.kind not in CLOUD_JOB_KINDS:
+            ctx._events.jobs_changed(ctx.job_id)
         return ctx
 
     def _execute(self, ctx: JobContext) -> None:
@@ -457,6 +487,11 @@ class JobRunner:
             ctx.check_cancelled()
         except JobCancelledError:
             self._finish_interrupted(ctx)
+        except RetryLaterError as exc:
+            if ctx.cancelled:
+                self._finish_interrupted(ctx)
+            else:
+                self._retry_later(ctx, exc)
         except AppError as exc:
             if ctx.cancelled:
                 self._finish_interrupted(ctx)
@@ -500,15 +535,18 @@ class JobRunner:
                 error_code=error_code,
                 error_message=error_message,
                 finished_at=now,
-                # Export encerrado não fica no dock; a lista de exports é o lugar dele.
-                dismissed_at=now if ctx.kind is JobKind.EXPORT else None,
+                # Export e nuvem encerrados não ficam no dock (a lista de exports e a tela de
+                # armazenamento são o lugar deles).
+                dismissed_at=now if ctx.kind is not JobKind.PROCESS else None,
+                retries=0,
+                next_attempt_at=None,
             )
             .returning(JobModel.id)
         )
         if updated is None:
             db.rollback()
             return
-        if ctx.kind is JobKind.PROCESS:
+        if ctx.kind is JobKind.PROCESS and ctx.session_id is not None:
             values: dict[str, Any] = (
                 {
                     "state": SessionState.READY,
@@ -524,7 +562,7 @@ class JobRunner:
                     "error_message": error_message,
                 }
             )
-            db.execute(update(SessionModel).where(SessionModel.id == ctx.session.id).values(values))
+            db.execute(update(SessionModel).where(SessionModel.id == ctx.session_id).values(values))
         if ctx.export_id is not None:
             done = state is JobState.DONE
             db.execute(
@@ -540,8 +578,39 @@ class JobRunner:
             )
         db.commit()
         logger.info("Job %s terminou: %s %s", ctx.job_id, state, error_code or "")
-        _publish_target(ctx._events, ctx.kind, ctx.session.id, ctx.export_id)
-        ctx._events.jobs_changed(ctx.job_id)
+        _publish_target(ctx._events, ctx.kind, ctx.session_id, ctx.export_id)
+        if ctx.kind not in CLOUD_JOB_KINDS:
+            ctx._events.jobs_changed(ctx.job_id)
+
+    def _retry_later(self, ctx: JobContext, exc: RetryLaterError) -> None:
+        """Erro transitório: volta para a fila com backoff, devolvendo a tentativa."""
+        db = ctx._db
+        db.rollback()
+        job = db.get(JobModel, ctx.job_id, populate_existing=True)
+        if job is None:
+            return
+        delay = backoff_seconds(job.retries)
+        if not _requeue(db, job, refund_attempt=True):
+            db.rollback()
+            return
+        db.execute(
+            update(JobModel)
+            .where(JobModel.id == ctx.job_id)
+            .values(
+                retries=JobModel.retries + 1,
+                next_attempt_at=utcnow() + timedelta(seconds=delay),
+                error_code=exc.code,
+                error_message=exc.message,
+            )
+        )
+        db.commit()
+        logger.warning(
+            "Job %s (%s): erro transitório (%s); nova tentativa em %.0f s",
+            ctx.job_id,
+            ctx.kind,
+            exc.code,
+            delay,
+        )
 
     def _finish_interrupted(self, ctx: JobContext) -> None:
         """Cancelado pela API (estado já gravado) ou desligamento (volta para a fila)."""
@@ -576,7 +645,7 @@ def _requeue(db: Session, job: JobModel, *, refund_attempt: bool = False) -> boo
     )
     if updated is None:
         return False
-    if job.kind is JobKind.PROCESS:
+    if job.kind is JobKind.PROCESS and job.session_id is not None:
         db.execute(
             update(SessionModel)
             .where(SessionModel.id == job.session_id)
@@ -596,14 +665,15 @@ def _fail(db: Session, job: JobModel, code: str, message: str) -> None:
     job.error_code = code
     job.error_message = message
     job.finished_at = utcnow()
-    if job.kind is JobKind.PROCESS:
+    if job.kind is JobKind.PROCESS and job.session_id is not None:
         db.execute(
             update(SessionModel)
             .where(SessionModel.id == job.session_id)
             .values(state=SessionState.FAILED, error_code=code, error_message=message)
         )
-    if job.export_id is not None:
+    if job.export_id is not None or job.kind in CLOUD_JOB_KINDS:
         job.dismissed_at = job.finished_at
+    if job.export_id is not None:
         db.execute(
             update(ExportModel)
             .where(ExportModel.id == job.export_id)
@@ -619,14 +689,31 @@ def _fail(db: Session, job: JobModel, code: str, message: str) -> None:
 def _publish_target(
     events: EventPublisher,
     kind: JobKind,
-    session_id: uuid.UUID,
+    session_id: uuid.UUID | None,
     export_id: uuid.UUID | None,
 ) -> None:
-    """Publica a entidade que o job espelha (sessão ou export)."""
-    if kind is JobKind.PROCESS:
+    """Publica a entidade que o job espelha (sessão ou export). Os jobs de nuvem publicam o
+    próprio `cloud.updated` pelo handler."""
+    if kind is JobKind.PROCESS and session_id is not None:
         events.session_updated(session_id)
     elif export_id is not None:
         events.export_updated(export_id)
+
+
+def _session_info(session: SessionModel) -> SessionInfo:
+    return SessionInfo(
+        id=session.id,
+        code=session.code,
+        source_url=session.source_url,
+        artist=session.artist,
+        title=session.title,
+        duration_s=session.duration_s,
+        stems=dict(session.stems or {}),
+        cover_manual=session.cover_manual,
+        cover_album=session.cover_album,
+        cover_source=session.cover_source,
+        source_audio=session.source_audio,
+    )
 
 
 def _seconds_since(start: datetime | None, end: datetime) -> float:

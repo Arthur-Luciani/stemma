@@ -43,6 +43,18 @@ ACTIVE_SESSION_STATES: tuple[SessionState, ...] = (SessionState.QUEUED, *PROCESS
 class JobKind(StrEnum):
     PROCESS = "process"
     EXPORT = "export"
+    # Nuvem (ADR 0030): jobs sem sessão, na lane `cloud`, fora do dock.
+    CLOUD_CONNECT = "cloud_connect"
+    CLOUD_BACKUP = "cloud_backup"
+    CLOUD_RECONCILE = "cloud_reconcile"
+
+
+# Jobs de nuvem: sem sessão, rodam na lane própria e nunca aparecem no dock (ADR 0030).
+CLOUD_JOB_KINDS: tuple[JobKind, ...] = (
+    JobKind.CLOUD_CONNECT,
+    JobKind.CLOUD_BACKUP,
+    JobKind.CLOUD_RECONCILE,
+)
 
 
 class JobState(StrEnum):
@@ -66,6 +78,7 @@ class EventType(StrEnum):
     SESSION_DELETED = "session.deleted"
     JOB_UPDATED = "job.updated"
     EXPORT_UPDATED = "export.updated"
+    CLOUD_UPDATED = "cloud.updated"
 
 
 class ExportState(StrEnum):

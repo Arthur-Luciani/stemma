@@ -95,6 +95,9 @@ export function createLiveEventHandler(
         }
         break;
       }
+      case 'cloud.updated':
+        queryClient.setQueryData(queryKeys.cloud, event.data.cloud);
+        break;
     }
   };
 

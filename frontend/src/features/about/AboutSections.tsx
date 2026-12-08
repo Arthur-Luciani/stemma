@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import type { SystemUpdate } from '../../api/types';
 import { formatAgo, formatBytes } from '../../lib/format';
 import { type ThemePreference, useThemePreference } from '../../lib/theme';
@@ -8,6 +10,8 @@ import { Icon } from '../../ui/Icon';
 import { LogoMark } from '../../ui/Logo';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Spinner } from '../../ui/Spinner';
+import { useCloud } from '../cloud/hooks';
+import { cloudSummary, cloudView } from '../cloud/status';
 import { useDiskUsage } from '../disk/hooks';
 import { useHealth } from '../health/hooks';
 import { useCheckUpdate, useStartUpdate, useSystemUpdate } from '../update/hooks';
@@ -249,6 +253,31 @@ export function YtDlpSection() {
           </Button>
         )}
       </div>
+    </section>
+  );
+}
+
+/** Armazenamento na nuvem (ADR 0030): o estado numa linha; a tela `/nuvem` tem o resto. */
+export function CloudSection() {
+  const { data } = useCloud();
+  if (!data) return null;
+  const view = cloudView(data);
+  const attention = view === 'needs_reauth' || view === 'paused';
+  return (
+    <section aria-labelledby="about-cloud" className={styles.section}>
+      <SectionHead id="about-cloud" title={strings.cloud.title} />
+      <Link
+        to="/nuvem"
+        className={cx(styles.card, styles.cloudLink)}
+        aria-label={`${strings.cloud.open}: ${cloudSummary(data)}`}
+      >
+        <Icon name={view === 'connected' ? 'cloud_done' : 'cloud'} size={22} />
+        <span className={styles.cloudText}>
+          <span className={styles.cloudProvider}>{strings.cloud.provider}</span>
+          <span className={attention ? styles.warn : styles.muted}>{cloudSummary(data)}</span>
+        </span>
+        <Icon name="chevron_right" size={22} />
+      </Link>
     </section>
   );
 }

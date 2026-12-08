@@ -19,6 +19,12 @@ def configure_logging(level: str) -> None:
                 "uvicorn": {"handlers": [], "propagate": True},
                 "uvicorn.error": {"handlers": [], "propagate": True},
                 "uvicorn.access": {"handlers": [], "propagate": True},
+                # Clientes HTTP (nuvem, ADR 0030): nada abaixo de WARNING, para nem URLs de
+                # upload nem detalhes de requisição chegarem ao log.
+                "httpx2": {"level": "WARNING"},
+                "httpcore2": {"level": "WARNING"},
+                "httpx": {"level": "WARNING"},
+                "httpcore": {"level": "WARNING"},
             },
         }
     )

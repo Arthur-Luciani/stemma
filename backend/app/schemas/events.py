@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from app.domain.enums import EventType
+from app.schemas.cloud import CloudStatusOut
 from app.schemas.exports import ExportOut
 from app.schemas.jobs import JobOut
 from app.schemas.sessions import SessionOut
@@ -47,7 +48,20 @@ class ExportUpdatedEvent(BaseModel):
     data: ExportUpdatedData
 
 
+class CloudUpdatedData(BaseModel):
+    cloud: CloudStatusOut
+
+
+class CloudUpdatedEvent(BaseModel):
+    type: Literal[EventType.CLOUD_UPDATED]
+    data: CloudUpdatedData
+
+
 LiveEvent = Annotated[
-    SessionUpdatedEvent | SessionDeletedEvent | JobUpdatedEvent | ExportUpdatedEvent,
+    SessionUpdatedEvent
+    | SessionDeletedEvent
+    | JobUpdatedEvent
+    | ExportUpdatedEvent
+    | CloudUpdatedEvent,
     Field(discriminator="type"),
 ]

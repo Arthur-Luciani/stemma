@@ -151,20 +151,39 @@ function Protect-StemmaDirectory {
       arquivo. Fica: SYSTEM e Administradores com controle total, Usuários só leitura (o ícone
       da bandeja lê o .env e o setup\). A troca propaga para os arquivos ligados por hardlink do
       cache do usuário, que passam a ser só leitura para ele também (o cache do uv é imutável).
+      -Private: nem leitura para Usuários, só SYSTEM e Administradores (a pasta secrets\ do token
+      da nuvem, ADR 0030).
     #>
-    param([Parameter(Mandatory)][string]$Path, [switch]$Force)
+    param([Parameter(Mandatory)][string]$Path, [switch]$Force, [switch]$Private)
     if (-not (Test-Path -LiteralPath $Path)) { return }
     if (-not $Force -and (Get-Acl -LiteralPath $Path).AreAccessRulesProtected) { return }
-    Write-Step "Protegendo $Path (só administradores alteram)"
+    if ($Private) {
+        Write-Step "Protegendo $Path (só o sistema e administradores leem)"
+    }
+    else {
+        Write-Step "Protegendo $Path (só administradores alteram)"
+    }
+    $grants = @('*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F')
+    if (-not $Private) { $grants += '*S-1-5-32-545:(OI)(CI)RX' }
     # 1) a pasta: sem herança de cima, com entradas que os filhos herdam;
-    Invoke-Native -FilePath 'icacls.exe' -Arguments @(
-        $Path, '/inheritance:r', '/grant:r',
-        '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '/Q'
-    )
+    Invoke-Native -FilePath 'icacls.exe' -Arguments (@($Path, '/inheritance:r', '/grant:r') + $grants + @('/Q'))
     if (Get-ChildItem -LiteralPath $Path -Force | Select-Object -First 1) {
         # 2) os filhos só herdam (some qualquer entrada explícita, como as do cache do usuário);
         Invoke-Native -FilePath 'icacls.exe' -Arguments @((Join-Path $Path '*'), '/reset', '/T', '/C', '/Q')
     }
     # 3) o dono pode reescrever a ACL sem elevação, e os arquivos ligados do cache são do usuário.
     Invoke-Native -FilePath 'icacls.exe' -Arguments @($Path, '/setowner', '*S-1-5-32-544', '/T', '/C', '/Q')
+}
+
+function Initialize-StemmaSecrets {
+    <#
+      Pasta dos segredos da nuvem (ADR 0030): <dados>\secrets, só SYSTEM e Administradores. O
+      refresh token do Google fica lá, cifrado com a DPAPI do SYSTEM; o backend recusa gravá-lo
+      se a pasta não existir. Uma pasta criada antes sem a ACL (herdando a da pasta de dados)
+      ganha a ACL privada aqui; uma já protegida não é tocada.
+    #>
+    param([Parameter(Mandatory)][string]$DataRoot)
+    $path = Join-Path $DataRoot 'secrets'
+    New-Item -ItemType Directory -Force -Path $path | Out-Null
+    Protect-StemmaDirectory -Path $path -Private
 }

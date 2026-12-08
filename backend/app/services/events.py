@@ -21,7 +21,10 @@ from app.db.models import ExportModel, JobModel, SessionModel
 from app.domain.enums import ACTIVE_JOB_STATES, EventType
 from app.domain.text import safe_filename
 from app.pipeline.eta import JobEstimate, QueueEstimator
+from app.schemas.cloud import CloudStatusOut
 from app.schemas.events import (
+    CloudUpdatedData,
+    CloudUpdatedEvent,
     ExportUpdatedData,
     ExportUpdatedEvent,
     JobUpdatedData,
@@ -201,6 +204,11 @@ class EventPublisher:
                 type=EventType.EXPORT_UPDATED,
                 data=ExportUpdatedData(export=build_export_out(*row)),
             )
+        )
+
+    def cloud_updated(self, status: CloudStatusOut) -> None:
+        self._publish(
+            CloudUpdatedEvent(type=EventType.CLOUD_UPDATED, data=CloudUpdatedData(cloud=status))
         )
 
     def jobs_changed(self, *job_ids: uuid.UUID) -> None:

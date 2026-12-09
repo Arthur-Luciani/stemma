@@ -22,16 +22,6 @@
   flex: none;
 }
 
-/* Deitado: a onda preenche a altura do visor. */
-.fill {
-  min-height: 0;
-}
-
-.fill .box {
-  flex: 1;
-  min-height: 0;
-}
-
 .wave {
   outline: var(--stroke) solid var(--ink);
   outline-offset: -1px;

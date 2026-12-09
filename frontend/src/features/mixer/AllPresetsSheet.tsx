@@ -8,15 +8,6 @@ import { PresetBars } from './PresetBars';
 import { mixingPresets } from './presets';
 import { usePresetsNav } from './presetsNav';
 
-/** "Todos · N" como tecla tracejada, no 4º lugar das teclas deitadas (#84). */
-export function AllPresetsKey({ count, onOpen }: { count: number; onOpen: () => void }) {
-  return (
-    <button type="button" className={styles.key} aria-haspopup="dialog" onClick={onOpen}>
-      {strings.mixer.mixing.all(count)}
-    </button>
-  );
-}
-
 interface AllPresetsProps {
   presets: readonly MixPreset[];
   active: MixPreset | null;

@@ -1,8 +1,8 @@
 import { STANDALONE_QUERY } from '../lib/standaloneMode';
-import { DESKTOP_QUERY, LANDSCAPE_QUERY, REDUCED_MOTION_QUERY } from '../ui/useMediaQuery';
+import { DESKTOP_QUERY, ROTATE_QUERY, REDUCED_MOTION_QUERY } from '../ui/useMediaQuery';
 
 let desktop = false;
-let landscape = false;
+let rotate = false;
 let standalone = false;
 let reducedMotion = false;
 const listeners = new Set<() => void>();
@@ -14,7 +14,7 @@ export function installMatchMedia(): void {
     ({
       matches:
         (query === DESKTOP_QUERY && desktop) ||
-        (query === LANDSCAPE_QUERY && landscape) ||
+        (query === ROTATE_QUERY && rotate) ||
         (query === STANDALONE_QUERY && standalone) ||
         (query === REDUCED_MOTION_QUERY && reducedMotion),
       media: query,
@@ -35,8 +35,8 @@ export function setDesktop(value: boolean): void {
 }
 
 /** Gira o celular (deitado ou em pé) e avisa quem escuta, como o `change` do navegador. */
-export function setLandscape(value: boolean): void {
-  landscape = value;
+export function setPhoneLandscape(value: boolean): void {
+  rotate = value;
   listeners.forEach((listener) => {
     listener();
   });
@@ -52,7 +52,7 @@ export function setReducedMotion(value: boolean): void {
 
 export function resetViewport(): void {
   desktop = false;
-  landscape = false;
+  rotate = false;
   standalone = false;
   reducedMotion = false;
 }

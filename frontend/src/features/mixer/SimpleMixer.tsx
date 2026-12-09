@@ -10,20 +10,17 @@ import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
 import { inertProps } from '../../ui/inert';
-import { Menu } from '../../ui/Menu';
-import { useIsLandscape, useMediaQuery } from '../../ui/useMediaQuery';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
 import { useShowStorage } from '../cloud/storage';
 import { StorageLink } from '../cloud/StorageMark';
 import { useAllPresets } from './allPresets';
-import { AllPresets, AllPresetsKey } from './AllPresetsSheet';
+import { AllPresets } from './AllPresetsSheet';
 import { useNudge, usePlayhead } from './hooks';
-import { JumpGrid, JumpList } from './JumpGrid';
-import l from './Landscape.module.css';
+import { JumpGrid } from './JumpGrid';
 import { MixLanes } from './MixLane';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
-import { usePresetsNav } from './presetsNav';
 import { formatSectionRange, useSectionsQuery } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
@@ -53,10 +50,6 @@ const ACTIONS_PARAM = 'acoes';
  * em 360 ms: o relógio encolhe para o lado do título, o visor fica mais baixo, as teclas baixam
  * de 92 para 64 px, "Mixagem" vira "Todos · N", o ⋯ vira "Salvar" e os 4 stems sobem no lugar do
  * "Ir para". A onda mostra a mixagem pelo brilho, ao vivo. Toda a troca é CSS (`data-view`).
- *
- * Deitado (#84), o mesmo componente troca de layout: "Trechos e loop", "Mixagem" e o ⋯ no topo;
- * o visor e o transporte à esquerda; os presets 2×2 com "Todos · N" e o "Ir para" em lista à
- * direita. As gavetas (⋯, Todos, Ir para) seguem na URL e continuam abertas ao girar.
  */
 export function SimpleMixer({
   session,
@@ -80,7 +73,6 @@ export function SimpleMixer({
   /** Preset de onde veio o Personalizado (a tecla tracejada na Mixagem). */
   origin?: MixPreset | null;
 }) {
-  const landscape = useIsLandscape();
   // Celular baixo (R19-Mixagem-Compacto): a onda cai de 8 para 6 linhas de LED.
   const low = useMediaQuery(LOW_QUERY);
   const goBack = useGoBack('/');
@@ -93,7 +85,6 @@ export function SimpleMixer({
   const { keys, aside } = simplePresets(presets, preset);
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
   const swap = useSwapUrlParam();
-  const nav = usePresetsNav();
   const all = useAllPresets();
   // Até o editor carregar a lista (busca nova ao abrir), o Ir para mostra a do cache.
   const cached = useSectionsQuery(session.id, { refetchOnMount: false }).data;
@@ -126,28 +117,18 @@ export function SimpleMixer({
     swap(ACTIONS_PARAM, COVER_PARAM, '1');
   };
 
-  const back = (
-    <Button
-      variant="ghost"
-      icon="chevron_left"
-      iconOnly
-      label={strings.mixer.back}
-      className={landscape ? l.back : undefined}
-      onClick={goBack}
-    />
-  );
   const clock = (
-    <span ref={time} className={landscape ? l.now : styles.now}>
+    <span ref={time} className={styles.now}>
       {formatShortClock(0)}
     </span>
   );
   const wave = (
     <VisorWave
-      className={landscape ? l.wave : styles.wave}
+      className={styles.wave}
       peaks={peaks}
       stems={state.stems}
       duration={duration}
-      rows={landscape ? undefined : low ? 6 : 8}
+      rows={low ? 6 : 8}
       lit={loop}
       lock={loop}
       onOutside={nudge}
@@ -166,100 +147,16 @@ export function SimpleMixer({
 
   const sheets = (
     <>
-      {/* Em pé, o ⋯ é uma gaveta; deitado, o menu do topo (mesmo `?acoes=1`). */}
-      {!landscape && (
-        <BottomSheet
-          open={actions !== null}
-          onClose={closeActions}
-          label={strings.mixer.simple.more}
-        >
-          <div className={styles.sheetActions}>
-            <SheetAction icon="ios_share" label={strings.exports.title} onSelect={toExport} />
-            <SheetAction icon="edit" label={strings.mixer.editIdentity} onSelect={toEdit} />
-            <SheetAction icon="image" label={strings.library.actions.cover} onSelect={toCover} />
-          </div>
-        </BottomSheet>
-      )}
+      <BottomSheet open={actions !== null} onClose={closeActions} label={strings.mixer.simple.more}>
+        <div className={styles.sheetActions}>
+          <SheetAction icon="ios_share" label={strings.exports.title} onSelect={toExport} />
+          <SheetAction icon="edit" label={strings.mixer.editIdentity} onSelect={toEdit} />
+          <SheetAction icon="image" label={strings.library.actions.cover} onSelect={toCover} />
+        </div>
+      </BottomSheet>
       <AllPresets presets={presets} active={preset} onApply={applyPreset} />
     </>
   );
-
-  if (landscape) {
-    return (
-      <div ref={root} className={l.screen} data-layout="wide">
-        <div className={l.top}>
-          {back}
-          <SessionCover session={session} size={32} doorTarget />
-          <div className={l.names}>
-            <h1 className={l.title}>{session.title}</h1>
-            <p className={l.meta}>{session.artist}</p>
-          </div>
-          {storageLink}
-          <button type="button" className={l.topButton} onClick={onOpenSections}>
-            {strings.mixer.simple.sectionsLink}
-          </button>
-          <button type="button" className={l.topButton} onClick={onOpenMixing}>
-            {strings.mixer.simple.mixing}
-          </button>
-          <Menu
-            icon="more_horiz"
-            label={strings.mixer.simple.more}
-            open={actions !== null}
-            onOpenChange={(open) => {
-              if (open) openActions('1');
-              else closeActions();
-            }}
-            items={[
-              { icon: 'ios_share', label: strings.exports.title, onSelect: toExport },
-              {
-                icon: 'tune',
-                label: strings.mixer.preset.manage,
-                onSelect: () => {
-                  nav.open(undefined, ACTIONS_PARAM);
-                },
-              },
-              { icon: 'edit', label: strings.mixer.editIdentity, onSelect: toEdit },
-              { icon: 'image', label: strings.library.actions.cover, onSelect: toCover },
-            ]}
-          />
-        </div>
-
-        <div className={l.body}>
-          <div className={l.main}>
-            <div className={l.visorWrap}>
-              <Frame className={l.visor}>
-                <div className={l.visorClock} aria-label={strings.mixer.time}>
-                  {clock}
-                  <span className={l.total}>/ {formatShortClock(duration)}</span>
-                  <span className={cx(l.dim, l.note)} role="status">
-                    {preset ? preset.name : strings.mixer.preset.custom}
-                  </span>
-                </div>
-                {wave}
-              </Frame>
-            </div>
-            <Transport engine={engine} variant="wide" />
-          </div>
-
-          <div className={l.side}>
-            <PresetKeys
-              size="sm"
-              keys={keys}
-              value={preset}
-              onChange={applyPreset}
-              extra={<AllPresetsKey count={presets.length} onOpen={all.open} />}
-            />
-            <div className={l.sideHead}>
-              <h2 className={l.label}>{strings.mixer.simple.jumpTo}</h2>
-              <span className={l.dim}>{strings.mixer.simple.jumpCount(sections.length)}</span>
-            </div>
-            <JumpList className={l.jumps} {...jumps} />
-          </div>
-        </div>
-        {sheets}
-      </div>
-    );
-  }
 
   const custom = preset === null;
   const tagText = aside
@@ -271,12 +168,7 @@ export function SimpleMixer({
     : null;
 
   return (
-    <div
-      ref={root}
-      className={styles.screen}
-      data-layout="wide"
-      data-view={mixing ? 'mixagem' : 'mixer'}
-    >
+    <div ref={root} className={styles.screen} data-view={mixing ? 'mixagem' : 'mixer'}>
       <div className={styles.top}>
         <Button
           variant="ghost"

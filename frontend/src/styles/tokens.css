@@ -120,8 +120,6 @@
   --foot-row-height: 56px;
   --foot-gap: 12px;
   --content-max: 1200px;
-  /* Celular deitado (#84): a coluna em pé das telas só adaptadas, centralizada. */
-  --landscape-column: 390px;
   --z-player: 20;
   --z-dock: 21;
   --z-nav: 30;

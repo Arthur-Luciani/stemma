@@ -108,53 +108,6 @@
   font-size: 48px;
 }
 
-/* Mixer deitado (#84): −5 e +5 de 76×56 com borda, play em tinta ocupando o resto. */
-.wide {
-  gap: var(--space-2);
-}
-
-.wide .skip,
-.slim .skip {
-  background: transparent;
-  border: var(--stroke) solid var(--ink);
-  font-weight: 900;
-}
-
-.wide .skip {
-  width: 76px;
-  height: 56px;
-  font-size: 20px;
-}
-
-.wide .play {
-  flex: 1;
-  height: 56px;
-}
-
-.wide .play span {
-  font-size: 36px;
-}
-
-/* Topo dos Trechos deitado: 52×44 / 64×44 / 52×44. */
-.slim {
-  gap: 6px;
-}
-
-.slim .skip {
-  width: 52px;
-  height: var(--touch-min);
-  font-size: 16px;
-}
-
-.slim .play {
-  width: 64px;
-  height: var(--touch-min);
-}
-
-.slim .play span {
-  font-size: 28px;
-}
-
 @media (hover: hover) {
   .bar .skip:not(:disabled):hover {
     background: var(--paper);

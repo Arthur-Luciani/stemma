@@ -10,10 +10,8 @@ import { cx } from '../../ui/cx';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
-import { useIsLandscape } from '../../ui/useMediaQuery';
 import { usePlaybackState } from './hooks';
-import l from './Landscape.module.css';
-import { MixLanes, MixStrips } from './MixLane';
+import { MixLanes } from './MixLane';
 import { applyPreset, mixerReducer, type StemsMix } from './mixState';
 import { PresetBars } from './PresetBars';
 import {
@@ -32,8 +30,7 @@ type PresetsScreenProps = Pick<MixerViewProps, 'session' | 'engine' | 'mixer'>;
 
 /**
  * Gerenciar presets no celular (`?view=presets`, painel "Telas · Impresso", ADR 0023): a lista
- * (Na Mixagem / Outros) e, com `&preset=<id|novo|atual>`, a tela de criar ou editar. Deitado
- * (#84), a lista fica na coluna em pé centralizada e o editor usa as faixas verticais.
+ * (Na Mixagem / Outros) e, com `&preset=<id|novo|atual>`, a tela de criar ou editar.
  */
 export function PresetsScreen({ session, engine, mixer }: PresetsScreenProps) {
   const [params] = useSearchParams();
@@ -343,7 +340,6 @@ function PresetEditor(props: PresetEditorProps) {
   const { save, pending, error: failure } = useSavePreset();
   const playback = usePlaybackState(engine);
   const playing = playback === 'playing' || playback === 'buffering';
-  const landscape = useIsLandscape();
 
   // O rascunho toca ao vivo; ao sair, o áudio volta ao mix do mixer (que não muda aqui).
   const mixRef = useRef(mixStems);
@@ -371,7 +367,7 @@ function PresetEditor(props: PresetEditorProps) {
   };
 
   const header = (
-    <header className={cx(styles.top, landscape && styles.lTop)}>
+    <header className={styles.top}>
       <Button
         variant="ghost"
         icon="close"
@@ -411,7 +407,7 @@ function PresetEditor(props: PresetEditorProps) {
     </>
   );
   const foot = (
-    <footer className={cx(styles.editFoot, landscape && styles.lFoot)}>
+    <footer className={styles.editFoot}>
       <button
         type="button"
         className={styles.listen}
@@ -441,23 +437,6 @@ function PresetEditor(props: PresetEditorProps) {
       </Button>
     </footer>
   );
-
-  // Deitado (#84): as 4 faixas verticais da Mixagem à esquerda; o nome, Ouvir e Salvar à
-  // direita. O rascunho (nome e faixas) fica acima dos dois layouts: girar não o perde.
-  if (landscape) {
-    return (
-      <div className={cx(l.screen, l.row, styles.lScreen)} data-layout="wide">
-        <MixStrips className={styles.lStrips} stems={draft.stems} dispatch={dispatch} />
-        <div className={styles.lSide}>
-          {header}
-          <form id={FORM_ID} className={styles.lForm} onSubmit={submit} noValidate>
-            {nameField}
-          </form>
-          {foot}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={styles.screen}>

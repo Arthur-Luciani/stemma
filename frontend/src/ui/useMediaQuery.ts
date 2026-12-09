@@ -26,17 +26,10 @@ export function useIsDesktop(): boolean {
 }
 
 /**
- * Celular deitado (#84): mixer, Trechos e Mixagem com desenho próprio; as outras telas viram a
- * coluna em pé centralizada e as gavetas, painéis laterais. Não se sobrepõe ao `DESKTOP_QUERY`
- * (que pede 600px de altura): tablets deitados ficam no PC. Os `@media` dos CSS Modules repetem
- * esta mesma query: mude junto.
+ * Celular deitado (#201): o app é só em pé e pede para girar. Não se sobrepõe ao `DESKTOP_QUERY`
+ * (que pede 600px de altura): desktop e tablet deitados não são afetados.
  */
-export const LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 599px)';
-
-/** Celular deitado; ver `LANDSCAPE_QUERY`. Girar troca só o layout, nunca a URL ou a tela. */
-export function useIsLandscape(): boolean {
-  return useMediaQuery(LANDSCAPE_QUERY);
-}
+export const ROTATE_QUERY = '(orientation: landscape) and (max-height: 599px)';
 
 /** Quem pediu menos movimento no sistema: animações viram troca direta. */
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';

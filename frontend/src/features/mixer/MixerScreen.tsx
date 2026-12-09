@@ -4,14 +4,13 @@ import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { ErrorState } from '../../ui/EmptyState';
-import { useIsDesktop, useIsLandscape } from '../../ui/useMediaQuery';
+import { useIsDesktop } from '../../ui/useMediaQuery';
 import { ChangeCover } from '../cover/ChangeCover';
 import { EditSessionDialog } from '../library/SessionDialogs';
 import { DesktopMixer } from './DesktopMixer';
 import { ExportSheet } from './ExportPanel';
 import { useAudioEngine, usePeaks } from './hooks';
 import styles from './MixerScreen.module.css';
-import { MixingScreen } from './MixingScreen';
 import { nextPinnedPreset } from './presets';
 import { usePresetOrigin } from './presetOrigin';
 import { usePresetsNav } from './presetsNav';
@@ -41,12 +40,10 @@ import {
  * player (o engine nasce aqui, sem tocar sozinho) e mostra o `fallback` (a tela de acompanhamento na pronta, ou o cabeçalho mínimo)
  * até o mix carregar, para a virada do processando não piscar um "carregando".
  *
- * No celular, a tela sai só da `view` (#84): em pé e deitado é o mesmo componente, que troca só o
- * layout. Girar não perde o trecho ativo, o rascunho do editor nem a gaveta aberta.
+ * No celular, a tela sai só da `view`.
  */
 export function MixerScreen({ session, fallback }: { session: Session; fallback: ReactNode }) {
   const isDesktop = useIsDesktop();
-  const landscape = useIsLandscape();
   const [view, setView, clearView] = useUrlParam('view');
   const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
@@ -171,10 +168,8 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         <SectionsScreen {...props} onBack={clearView} />
       ) : view === PRESETS_VIEW ? (
         <PresetsScreen session={session} engine={engine} mixer={props.mixer} />
-      ) : view === MIXING_VIEW && landscape ? (
-        <MixingScreen {...props} origin={origin} onBack={clearView} />
       ) : (
-        // Em pé, a Mixagem é o mixer simples com uma parte trocada (R19, ADR 0026).
+        // A Mixagem é o mixer simples com uma parte trocada (R19, ADR 0026).
         <SimpleMixer
           {...props}
           mixing={view === MIXING_VIEW}

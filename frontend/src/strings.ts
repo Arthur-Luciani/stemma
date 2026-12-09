@@ -287,6 +287,10 @@ export const strings = {
     localOnly:
       'Este endereço só funciona neste PC. Para abrir no celular, use o endereço do Tailscale (https://<pc>.<tailnet>.ts.net) — o QR aparece aqui quando o Stemma é aberto por ele.',
   },
+  rotate: {
+    title: 'Gire o celular',
+    text: 'O Stemma funciona com o celular em pé.',
+  },
   common: {
     cancel: 'Cancelar',
     close: 'Fechar',
@@ -772,7 +776,6 @@ export const strings = {
       silenced: 'calado',
       panShort: 'pan',
       panOpen: (stem: string, value: string) => `Pan de ${stem}: ${value}. Toque para ajustar`,
-      panStrip: (value: string) => `Pan ${value}`,
       panLeft: 'Esquerda',
       panMid: 'Centro',
       panRight: 'Direita',

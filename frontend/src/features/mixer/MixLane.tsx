@@ -63,33 +63,6 @@ export function MixLanes({ stems, dispatch, dense = false, className }: MixLanes
   );
 }
 
-/**
- * As 4 faixas verticais da Mixagem deitada e do editor de presets deitado (#84): cor e nome, o
- * pan (abre a mesma gaveta `?pan=`, que deitado é um painel lateral), o fader vertical, o valor
- * e M · S. É a mesma URL de em pé: girar com o pan aberto não fecha nada.
- */
-export function MixStrips({ stems, dispatch, className }: MixLanesProps) {
-  const { openPan } = usePanParam();
-  const anySolo = STEMS.some((stem) => stems[stem].solo);
-
-  return (
-    <>
-      <div className={cx(styles.strips, className)}>
-        {STEMS.map((stem) => (
-          <Strip
-            key={stem}
-            stem={stem}
-            control={stems[stem]}
-            silent={anySolo && !stems[stem].solo}
-            {...laneHandlers(stem, dispatch, openPan)}
-          />
-        ))}
-      </div>
-      <PanSheet stems={stems} dispatch={dispatch} />
-    </>
-  );
-}
-
 function laneHandlers(
   stem: Stem,
   dispatch: (action: LaneAction) => void,
@@ -232,58 +205,6 @@ function Lane({ stem, control, silent, onVolume, onMute, onSolo, onOpenPan }: La
           onVolume(Math.round(value));
         }}
       />
-    </section>
-  );
-}
-
-/** Uma faixa vertical (deitado): cor e nome, pan, fader vertical, valor e M · S. */
-function Strip({ stem, control, silent, onVolume, onMute, onSolo, onOpenPan }: LaneProps) {
-  const name = stemLabel(stem);
-  const quiet = control.mute || silent;
-  const pan = formatPan(control.pan);
-  return (
-    <section className={cx(styles.strip, quiet && styles.quiet)} aria-label={name}>
-      <div className={styles.stripHead}>
-        <span className={styles.chip} style={{ '--stem': stemColorVar(stem) } as never} />
-        <h3 className={styles.stemName}>{name}</h3>
-      </div>
-      <button
-        type="button"
-        className={styles.stripPan}
-        aria-label={strings.mixer.mixing.panOpen(name, pan)}
-        aria-haspopup="dialog"
-        onClick={onOpenPan}
-      >
-        {strings.mixer.mixing.panStrip(pan)}
-      </button>
-      <Fader
-        orientation="vertical"
-        size="strip"
-        value={control.volume}
-        label={strings.mixer.volume(name)}
-        color={stemColorVar(stem)}
-        silent={quiet}
-        onChange={(value) => {
-          onVolume(Math.round(value));
-        }}
-      />
-      <span className={styles.stripValue}>{levelText(control, silent)}</span>
-      <div className={styles.stripButtons}>
-        <MuteSoloButton
-          kind="mute"
-          size="strip"
-          stem={name}
-          active={control.mute}
-          onToggle={onMute}
-        />
-        <MuteSoloButton
-          kind="solo"
-          size="strip"
-          stem={name}
-          active={control.solo}
-          onToggle={onSolo}
-        />
-      </div>
     </section>
   );
 }

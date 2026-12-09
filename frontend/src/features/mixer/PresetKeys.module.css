@@ -86,38 +86,6 @@
   font-size: 15px;
 }
 
-/* Deitado (#84): 2×2 de 52px; as mini-barras de 24px ao lado do nome, numa linha. */
-.sm {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.sm .key,
-.sm .free {
-  height: 52px;
-}
-
-.sm .key {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 0 8px;
-}
-
-.sm .name {
-  display: block;
-  min-width: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 14px;
-}
-
-/* Com a tecla extra, o grupo de rádio não cria caixa: as teclas entram na grade de fora. */
-.contents {
-  display: contents;
-}
-
 /* Origem do Personalizado: tracejada ("ainda não"), como no painel. */
 .origin {
   border-style: dashed;

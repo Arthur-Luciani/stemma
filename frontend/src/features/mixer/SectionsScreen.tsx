@@ -2,12 +2,9 @@ import { useCallback, useRef } from 'react';
 
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
-import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
-import { useIsLandscape } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
 import { usePlayhead } from './hooks';
-import l from './Landscape.module.css';
 import {
   EdgeButtons,
   FineTransport,
@@ -31,7 +28,7 @@ import { formatShortClock, type MixerViewProps } from './views';
  * onda move só ele, e o trecho selecionado nunca muda sozinho.
  *
  * O editor (e o loop) é da tela da música (`MixerScreen`): sair daqui (‹ ou o back do Android)
- * mantém o loop; só o rascunho é descartado (ADR 0027). Em pé e deitado é o mesmo componente.
+ * mantém o loop; só o rascunho é descartado (ADR 0027).
  */
 export function SectionsScreen({
   session,
@@ -44,8 +41,6 @@ export function SectionsScreen({
 }: Pick<MixerViewProps, 'session' | 'engine' | 'peaks' | 'mixer' | 'duration' | 'sections'> & {
   onBack: () => void;
 }) {
-  const landscape = useIsLandscape();
-  const variant = landscape ? 'slim' : 'phone';
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   const scrubbing = useRef(false);
@@ -66,7 +61,6 @@ export function SectionsScreen({
       icon="chevron_left"
       iconOnly
       label={strings.sections.back}
-      className={landscape ? l.back : undefined}
       onClick={onBack}
     />
   );
@@ -103,7 +97,7 @@ export function SectionsScreen({
         engine={engine}
         peaks={peaks}
         duration={duration}
-        variant={variant}
+        variant="phone"
       />
     </div>
   );
@@ -111,52 +105,22 @@ export function SectionsScreen({
     <SectionSummary
       editor={editor}
       engine={engine}
-      variant={variant}
+      variant="phone"
       onEdit={dialogs.openEdit}
-      className={landscape ? undefined : styles.summary}
+      className={styles.summary}
     />
   );
   const edges = (
     <EdgeButtons
       editor={editor}
-      variant={variant}
+      variant="phone"
       onName={dialogs.openNew}
-      className={landscape ? undefined : styles.edges}
+      className={styles.edges}
     />
   );
 
-  if (landscape) {
-    return (
-      <div ref={root} className={cx(l.screen, styles.lScreen)} data-layout="wide">
-        <div className={l.top}>
-          {back}
-          <h1 className={l.heading}>{strings.sections.title}</h1>
-          <div className={l.spacer} />
-          {clock}
-          <FineTransport editor={editor} engine={engine} variant="slim" />
-        </div>
-
-        <Frame className={styles.lVisor}>{wave}</Frame>
-
-        <div className={styles.lBottom}>
-          <div className={styles.lList}>
-            <SectionListHead editor={editor} variant="slim" />
-            {list}
-          </div>
-          <div className={styles.lPanel}>
-            {summary}
-            <div className={l.spacer} />
-            <SectionHint editor={editor} />
-            {edges}
-          </div>
-        </div>
-        <SectionDialogs editor={editor} />
-      </div>
-    );
-  }
-
   return (
-    <div ref={root} className={styles.screen} data-layout="wide">
+    <div ref={root} className={styles.screen}>
       <div className={styles.top}>
         {back}
         <h1 className={styles.title}>{strings.sections.title}</h1>

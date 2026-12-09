@@ -72,8 +72,8 @@ export function usePlayhead(
     if (!engine) return;
     let frame = 0;
     let last = -1;
-    // Girar o celular (#84) troca o layout e os elementos: os novos recebem a posição mesmo
-    // com a música pausada.
+    // Trocar de tela (mixer, Mixagem, Trechos) troca os elementos: os novos recebem a posição
+    // mesmo com a música pausada.
     let lastContainer: HTMLElement | null = null;
     let lastTime: HTMLElement | null = null;
     const tick = () => {

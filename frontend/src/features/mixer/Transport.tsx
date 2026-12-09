@@ -13,10 +13,8 @@ interface TransportProps {
    * gaveta do 1e (play 68).
    * `simple`: mixer simples (−5 e +5 de 84×80 com borda, play ocupando o resto).
    * `compact`: Trechos e Mixagem (−5 e +5 de 52 com borda, play 72×52).
-   * Deitado (#84): `wide`, o mixer (−5 e +5 de 76×56, play ocupando o resto); `slim`, o topo dos
-   * Trechos (52×44, play 64×44).
    */
-  variant: 'pc' | 'drawer' | 'simple' | 'compact' | 'wide' | 'slim';
+  variant: 'pc' | 'drawer' | 'simple' | 'compact';
   className?: string;
 }
 

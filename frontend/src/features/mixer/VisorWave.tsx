@@ -27,8 +27,8 @@ interface VisorWaveProps {
   onOutside?: () => void;
   /** Rótulo da onda para o leitor de tela. */
   label?: string;
-  /** Linhas de LED; sem elas, a onda preenche a altura que sobra (deitado). */
-  rows?: number;
+  /** Linhas de LED. */
+  rows: number;
   onSeek: (seconds: number) => void;
   /** Posição sob o dedo enquanto arrasta (`null` ao soltar). */
   onScrub?: (seconds: number | null) => void;
@@ -86,7 +86,7 @@ export function VisorWave({
   return (
     <div
       ref={root}
-      className={cx(styles.visorWave, rows === undefined && styles.fill, className)}
+      className={cx(styles.visorWave, className)}
       role="group"
       aria-label={label}
       data-visor-wave

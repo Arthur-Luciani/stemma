@@ -31,6 +31,8 @@ export default defineConfig({
         display: 'standalone',
         background_color: BG_BASE,
         theme_color: BG_BASE,
+        // Trava em pé no Android com o app instalado; o aviso de girar cobre o resto (#201).
+        orientation: 'portrait',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

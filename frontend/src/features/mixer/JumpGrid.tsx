@@ -145,7 +145,7 @@ export function JumpGrid({
 
 /**
  * `?ir=todos`: a lista inteira em gaveta (em pé, com mais de 4 trechos). Fica montada nas duas
- * orientações: girar com ela aberta a mantém aberta (deitado, como painel lateral).
+ * orientações: girar com ela aberta a mantém aberta.
  */
 function JumpAllSheet({
   sections,
@@ -200,61 +200,5 @@ function JumpAllSheet({
         })}
       </div>
     </BottomSheet>
-  );
-}
-
-/**
- * "Ir para" deitado (#84): todos os trechos numa lista com rolagem (linhas de 44px), o atual em
- * papel com o número em laranja, o em loop em tinta. Tocar faz o mesmo que na grade.
- */
-export function JumpList({
-  sections,
-  engine,
-  loopId,
-  nudging = false,
-  onPick,
-  className,
-}: JumpGridProps) {
-  const current = useSectionsHere(engine, sections);
-  if (sections.length === 0) return <JumpPlaceholder className={cx(styles.listEmpty, className)} />;
-  return (
-    <>
-      <ul className={cx(styles.list, className)} aria-label={strings.sections.jumpAllTitle}>
-        {sections.map((section, index) => {
-          const looping = section.id === loopId;
-          const parts = keyParts(section, {
-            index,
-            here: !looping && current.includes(index),
-            looping,
-            nudging,
-          });
-          return (
-            <li key={section.id}>
-              <button
-                type="button"
-                aria-label={parts.label}
-                aria-pressed={parts.pressed}
-                aria-current={current.includes(index) && !looping ? 'true' : undefined}
-                className={cx(styles.row, parts.className)}
-                onClick={() => {
-                  onPick(section.id);
-                }}
-              >
-                <span className={cx(styles.num, styles.rowNum)} aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span className={styles.rowName} aria-hidden="true">
-                  {section.name}
-                </span>
-                <span className={styles.time} aria-hidden="true">
-                  {looping ? parts.time : formatShortClock(section.start_s)}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <JumpAllSheet sections={sections} current={current} loopId={loopId} onPick={onPick} />
-    </>
   );
 }

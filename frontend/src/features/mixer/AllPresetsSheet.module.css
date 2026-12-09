@@ -1,4 +1,4 @@
-/* Gaveta "Todos os presets" (`?todos=1`): em pé sobe de baixo; deitado, painel lateral (#84). */
+/* Gaveta "Todos os presets" (`?todos=1`): sobe de baixo. */
 
 .sheetTitle {
   margin: 0;
@@ -106,24 +106,9 @@
   cursor: pointer;
 }
 
-.link:focus-visible,
-.key:focus-visible {
+.link:focus-visible {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
-}
-
-/* "Todos · N" como tecla tracejada, no 4º lugar das teclas deitadas (#84). */
-.key {
-  height: 52px;
-  min-width: 0;
-  padding: 0 var(--space-2);
-  border: var(--divider) dashed var(--muted);
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: var(--text-strong-weight);
-  cursor: pointer;
 }
 
 .row:active {

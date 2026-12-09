@@ -11,14 +11,11 @@ interface FaderProps {
   label: string;
   /** Cor do preenchimento (token, ex.: `var(--stem-vocals)`). */
   color: string;
-  orientation?: 'horizontal' | 'vertical';
   /**
    * `compact`: trilho 4px e thumb 16px (desktop); `touch`: trilho 8px e thumb 28px;
-   * `lane`: Mixagem, trilho de 12px com borda, polegar 20×36 e folga de 14px nas bordas;
-   * `strip`: a faixa vertical da Mixagem deitada (#84), trilho de 14px com borda, polegar 44×20
-   * e folga de 14px em cima e embaixo.
+   * `lane`: Mixagem, trilho de 12px com borda, polegar 20×36 e folga de 14px nas bordas.
    */
-  size?: 'compact' | 'touch' | 'lane' | 'strip';
+  size?: 'compact' | 'touch' | 'lane';
   /** Stem que não sai (mudo ou fora de um solo): preenchimento hachurado, polegar apagado. */
   silent?: boolean;
   /** Duplo toque/clique volta para cá. */
@@ -34,7 +31,6 @@ export function Fader({
   onChange,
   label,
   color,
-  orientation = 'horizontal',
   size = 'compact',
   defaultValue = 100,
   silent = false,
@@ -49,10 +45,7 @@ export function Fader({
     const el = event.currentTarget;
     const rect = el.getBoundingClientRect();
     const thumb = parseFloat(getComputedStyle(el).getPropertyValue('--thumb-travel')) || 0;
-    const ratio =
-      orientation === 'horizontal'
-        ? (event.clientX - rect.left - thumb / 2) / (rect.width - thumb)
-        : (rect.bottom - event.clientY - thumb / 2) / (rect.height - thumb);
+    const ratio = (event.clientX - rect.left - thumb / 2) / (rect.width - thumb);
     return Number.isFinite(ratio) ? Math.min(Math.max(ratio, 0), 1) * 100 : value;
   };
 
@@ -74,14 +67,14 @@ export function Fader({
       role="slider"
       tabIndex={0}
       aria-label={label}
-      aria-orientation={orientation}
+      aria-orientation="horizontal"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
       aria-valuetext={`${String(value)}%`}
       className={cx(
         styles.fader,
-        styles[orientation],
+        styles.horizontal,
         styles[size],
         silent && styles.silent,
         className,

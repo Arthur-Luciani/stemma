@@ -1,6 +1,5 @@
 /* Peças dos Trechos (R20, #138): a lista com a mini onda, o trecho, Começo/Fim aqui, o
-   transporte fino e o diálogo do nome. Celular em pé (`phone`), deitado (`slim`) e a coluna do
-   PC (`pc`). */
+   transporte fino e o diálogo do nome. Celular (`phone`) e a coluna do PC (`pc`). */
 
 /* --- Cabeçalho da lista ---------------------------------------------------------------- */
 
@@ -12,10 +11,6 @@
   gap: var(--space-2);
   height: 32px;
   border-bottom: var(--stroke) solid var(--ink);
-}
-
-.slim.listHead {
-  height: 30px;
 }
 
 .pc.listHead {
@@ -71,10 +66,6 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
-}
-
-.slim .link {
-  font-size: 14px;
 }
 
 .pc .link {
@@ -242,7 +233,6 @@
   font-weight: var(--text-strong-weight);
 }
 
-.slim .name,
 .pc .name {
   font-size: 15px;
 }
@@ -431,10 +421,6 @@
   transition: transform var(--dur-press-out) var(--ease-out);
 }
 
-.slim .edgeButton {
-  height: 52px;
-}
-
 .pc .edgeButton {
   gap: 5px;
   height: 44px;
@@ -548,22 +534,6 @@
 
 .play .playIcon {
   font-size: 40px;
-}
-
-.slim .fine {
-  width: 60px;
-  height: 44px;
-  font-size: 16px;
-}
-
-.slim .play {
-  flex: none;
-  width: 72px;
-  height: 44px;
-}
-
-.slim .play .playIcon {
-  font-size: 28px;
 }
 
 .pc .fine {

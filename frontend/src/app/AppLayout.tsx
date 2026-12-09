@@ -11,6 +11,7 @@ import { useIsDesktop } from '../ui/useMediaQuery';
 import styles from './AppLayout.module.css';
 import { AddButton, Topbar } from './Navigation';
 import type { RouteHandle } from './routes';
+import { RotateNotice } from './RotateNotice';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useLiveEvents } from './useLiveEvents';
 
@@ -63,6 +64,7 @@ export function AppLayout() {
         <MiniPlayer hidden={inMixer} />
         <AboutDialog />
         <DoorLayer />
+        <RotateNotice />
       </ToastProvider>
     </div>
   );

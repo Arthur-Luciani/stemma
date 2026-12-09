@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { strings } from '../../strings';
@@ -16,13 +16,10 @@ interface PresetKeysProps {
   /** Preset de onde veio o Personalizado: a tecla dele fica tracejada (Mixagem). */
   origin?: MixPreset | null;
   /**
-   * `lg`: 92px (mixer A). `md`: 64px (Mixagem). `sm`: 52px em 2×2, nome numa linha (deitado,
-   * #84), com a tecla `extra` ("Todos · N") no 4º lugar. `pc`: 60px numa linha, no cabeçalho do
-   * mixer do PC (#116).
+   * `lg`: 92px (mixer A). `md`: 64px (Mixagem). `pc`: 60px numa linha, no cabeçalho do mixer do
+   * PC (#116).
    */
-  size?: 'lg' | 'md' | 'sm' | 'pc';
-  /** Tecla que fecha a grade (deitado: "Todos · N"). Fica fora do grupo de rádio. */
-  extra?: ReactNode;
+  size?: 'lg' | 'md' | 'pc';
   className?: string;
 }
 
@@ -37,7 +34,6 @@ export function PresetKeys({
   onChange,
   origin = null,
   size = 'lg',
-  extra,
   className,
 }: PresetKeysProps) {
   const free = Math.max(SIMPLE_PRESET_SLOTS - keys.length, 0);
@@ -47,40 +43,6 @@ export function PresetKeys({
     </span>
   ));
 
-  const radios = (
-    <PresetRadios
-      keys={keys}
-      value={value}
-      onChange={onChange}
-      origin={origin}
-      size={size}
-      className={extra ? styles.contents : className}
-    >
-      {freeSlots}
-    </PresetRadios>
-  );
-  if (!extra) return radios;
-  return (
-    <div className={cx(styles.keys, styles[size], className)}>
-      {radios}
-      {extra}
-    </div>
-  );
-}
-
-function PresetRadios({
-  keys,
-  value,
-  onChange,
-  origin,
-  size,
-  className,
-  children,
-}: Required<Pick<PresetKeysProps, 'keys' | 'value' | 'onChange' | 'size'>> & {
-  origin: MixPreset | null;
-  className?: string;
-  children: ReactNode;
-}) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIndex = keys.findIndex((p) => p.id === value?.id);
 
@@ -128,12 +90,12 @@ function PresetRadios({
               onKeyDown(event, index);
             }}
           >
-            <PresetBars preset={preset} size={size === 'sm' || size === 'pc' ? 'sm' : 'md'} />
+            <PresetBars preset={preset} size={size === 'pc' ? 'sm' : 'md'} />
             <span className={styles.name}>{preset.name}</span>
           </button>
         );
       })}
-      {children}
+      {freeSlots}
     </div>
   );
 }

@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { strings } from '../strings';
 import styles from './BottomSheet.module.css';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
-import { useIsLandscape } from './useMediaQuery';
 
 interface BottomSheetProps {
   open: boolean;
@@ -17,12 +15,9 @@ interface BottomSheetProps {
 }
 
 /**
- * Gaveta do celular: sobe de baixo, com a alça. Deitado (#84), vira um painel lateral à direita,
- * na altura toda, com ✕ no lugar da alça. É o mesmo componente: girar com ela aberta não fecha.
+ * Gaveta do celular: sobe de baixo, com a alça.
  */
 export function BottomSheet({ open, onClose, label, children, tall }: BottomSheetProps) {
-  // Só deitado: em pé o ✕ não existe (nem para o foco preso do Modal).
-  const landscape = useIsLandscape();
   return (
     <Modal
       open={open}
@@ -33,16 +28,6 @@ export function BottomSheet({ open, onClose, label, children, tall }: BottomShee
       panelClassName={cx(styles.panel, tall && styles.tall)}
     >
       <div className={styles.handle} aria-hidden="true" />
-      {landscape && (
-        <button
-          type="button"
-          className={styles.close}
-          aria-label={strings.common.close}
-          onClick={onClose}
-        >
-          <Icon name="close" />
-        </button>
-      )}
       <div className={styles.content}>{children}</div>
     </Modal>
   );

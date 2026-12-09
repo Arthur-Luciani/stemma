@@ -1,6 +1,6 @@
 import { useUrlParam } from '../../app/useUrlParam';
 
-/** `?todos=1`: a gaveta com todos os presets (mixer A deitado e Mixagem). */
+/** `?todos=1`: a gaveta com todos os presets (mixer A e Mixagem). */
 export const ALL_PRESETS_PARAM = 'todos';
 
 /** A gaveta Todos na URL: o back do Android a fecha. */

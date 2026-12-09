@@ -190,19 +190,3 @@
     width: var(--player-width, 360px);
   }
 }
-
-/* Celular deitado (#84): compacta, na largura da coluna em pé centralizada (AppLayout). */
-@media (orientation: landscape) and (max-height: 599px) {
-  .bar {
-    left: calc(50% - var(--landscape-column) / 2 + var(--space-3));
-    right: auto;
-    width: calc(var(--landscape-column) - 2 * var(--space-3));
-    height: 52px;
-    padding: 0 var(--space-2) 0 var(--space-2);
-    gap: 4px;
-  }
-
-  .cover {
-    --led-size: 36px;
-  }
-}

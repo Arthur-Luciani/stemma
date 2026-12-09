@@ -24,8 +24,8 @@ import { useSectionDialogs } from './sectionDialogs';
 import { SECTION_CREATE, SECTION_EDIT } from './views';
 import { stemPeaksMap } from './waveBrightness';
 
-/** Celular em pé (`phone`), deitado (`slim`) ou a coluna do mixer do PC (`pc`). */
-export type SectionsVariant = 'phone' | 'slim' | 'pc';
+/** Celular (`phone`) ou a coluna do mixer do PC (`pc`). */
+export type SectionsVariant = 'phone' | 'pc';
 
 interface SectionListProps {
   editor: SectionEditor;

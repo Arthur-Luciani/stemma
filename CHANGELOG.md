@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.0](https://github.com/Arthur-Luciani/stemma/compare/v1.25.0...v1.26.0) (2026-12-09)
+
+
+### Features
+
+* trava o celular em modo retrato e remove o modo deitado ([#202](https://github.com/Arthur-Luciani/stemma/issues/202)) ([e7da837](https://github.com/Arthur-Luciani/stemma/commit/e7da83784461e2333cdde63af67b736138f974d4)), closes [#201](https://github.com/Arthur-Luciani/stemma/issues/201)
+
 ## [1.25.0](https://github.com/Arthur-Luciani/stemma/compare/v1.24.0...v1.25.0) (2026-12-09)
 
 

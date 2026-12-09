@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/Arthur-Luciani/stemma/compare/v1.24.0...v1.25.0) (2026-12-09)
+
+
+### Features
+
+* capa em LED na notificação e na tela de bloqueio ([#196](https://github.com/Arthur-Luciani/stemma/issues/196)) ([9fe4cb2](https://github.com/Arthur-Luciani/stemma/commit/9fe4cb2e89a257a9a0eaaf013a1126770ae8553b)), closes [#195](https://github.com/Arthur-Luciani/stemma/issues/195)
+
 ## [1.24.0](https://github.com/Arthur-Luciani/stemma/compare/v1.23.0...v1.24.0) (2026-12-09)
 
 

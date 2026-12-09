@@ -275,6 +275,15 @@ def test_fixar_musica_so_na_nuvem_baixa(connected: CloudApp, migrated: Settings)
     assert response.status_code == 200 and response.json()["pinned"] is True
     fetch_done(connected, sid)
     assert storage_of(connected, sid) == "local"
+    # O fetch enfileira o próprio evict ao terminar: espera ele acabar antes de soltar, senão a
+    # fila (um job ativo por tipo) não duplica e a contagem não sobe.
+    wait_until(lambda: jobs_of(connected, JobKind.CLOUD_EVICT))
+    wait_until(
+        lambda: all(
+            j.state in (JobState.DONE, JobState.FAILED)
+            for j in jobs_of(connected, JobKind.CLOUD_EVICT)
+        )
+    )
     # E soltar devolve ao orçamento: o evict confere de novo.
     before = len(jobs_of(connected, JobKind.CLOUD_EVICT))
     connected.client.patch(f"/api/sessions/{sid}", json={"pinned": False})

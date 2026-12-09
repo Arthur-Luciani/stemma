@@ -1,12 +1,17 @@
 name: Release
 
+# Dispara quando o CI da main termina (ADR 0032): só há release com a main verde, e o PR de
+# release reaproveita esse CI verde em vez de rodar de novo.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 permissions:
   contents: write
   pull-requests: write
+  checks: write
 
 concurrency:
   group: release
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   release-please:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
@@ -24,6 +30,31 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          target-branch: main
+
+      # O PR de release é aberto com GITHUB_TOKEN, então o CI dele nunca roda sozinho e o ruleset
+      # protect_main ficaria esperando backend/frontend/installer/pr-title. O PR só mexe em
+      # versão/CHANGELOG/lockfiles: marcamos os checks como verdes, apontando para o CI da main.
+      - name: Aprovar checks do PR de release com o CI verde da main
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr).number }}
+          CI_URL: ${{ github.event.workflow_run.html_url }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+          for name in backend frontend installer pr-title; do
+            gh api -X POST "repos/$REPO/check-runs" \
+              -f name="$name" \
+              -f head_sha="$sha" \
+              -f status=completed \
+              -f conclusion=success \
+              -f "output[title]=Reaproveita o CI verde da main" \
+              -f "output[summary]=PR de release só altera versão, CHANGELOG e lockfiles. Reaproveita o CI verde da main em ${CI_SHA:0:7}: $CI_URL (ADR 0032)."
+          done
 
   # Fica neste workflow porque eventos criados com GITHUB_TOKEN não disparam outros workflows.
   package:

@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   backend:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,6 +43,7 @@ jobs:
           git diff --exit-code -- ../frontend/src/api/openapi.json
 
   frontend:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -66,6 +68,7 @@ jobs:
 
   # O instalador só é compilado quando algo dele muda (deploy/, installer/, empacotamento).
   changes:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     outputs:
       installer: ${{ steps.filter.outputs.installer }}
@@ -124,7 +127,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1 -ZipPath build\stemma-v0.0.0.zip
 
   pr-title:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read

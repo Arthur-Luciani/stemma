@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.0](https://github.com/Arthur-Luciani/stemma/compare/v1.23.0...v1.24.0) (2026-12-09)
+
+
+### Features
+
+* painel único, Armazenamento unificado e animações na nuvem (Google Drive) ([#191](https://github.com/Arthur-Luciani/stemma/issues/191)) ([a84e4f7](https://github.com/Arthur-Luciani/stemma/commit/a84e4f77ea39604d66c65338f057873e6efac0c4))
+* restaurar a biblioteca do Google Drive num PC novo (etapa 4 da nuvem) ([#193](https://github.com/Arthur-Luciani/stemma/issues/193)) ([e65e0e1](https://github.com/Arthur-Luciani/stemma/commit/e65e0e16ce516ec13d58df98808904e53a3b372d))
+
 ## [1.23.0](https://github.com/Arthur-Luciani/stemma/compare/v1.22.0...v1.23.0) (2026-12-08)
 
 

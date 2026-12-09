@@ -36,16 +36,21 @@ jobs:
       # protect_main ficaria esperando backend/frontend/installer/pr-title. O PR só mexe em
       # versão/CHANGELOG/lockfiles: marcamos os checks como verdes, apontando para o CI da main.
       - name: Aprovar checks do PR de release com o CI verde da main
-        if: steps.release.outputs.prs_created == 'true'
+        # Busca o PR aberto pela branch em vez de `fromJSON(outputs.pr)`: o output pode vir vazio
+        # mesmo com `prs_created`, e aí a expressão quebra o template do passo.
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr).number }}
           CI_URL: ${{ github.event.workflow_run.html_url }}
           CI_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          sha=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+          sha=$(gh pr list --repo "$REPO" --state open --json headRefName,headRefOid \
+            --jq '[.[] | select(.headRefName | startswith("release-please--"))][0].headRefOid // empty')
+          if [ -z "$sha" ]; then
+            echo "Nenhum PR de release aberto; nada a aprovar."
+            exit 0
+          fi
           for name in backend frontend installer pr-title; do
             gh api -X POST "repos/$REPO/check-runs" \
               -f name="$name" \

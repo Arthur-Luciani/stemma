@@ -246,11 +246,11 @@ function Progress({
       {phase === 'finishing' && (
         <>
           <ProgressBar value={finishingPct(restore)} tone="accent" label={t.steps.finishing} grow />
-          <p className={styles.muted}>
-            {restore && restore.files_total > 0
-              ? t.finishingValue(restore.files_done, restore.files_total)
-              : t.finishingHint}
-          </p>
+          {restore && restore.files_total > 0 && (
+            <p className={styles.muted}>
+              {t.finishingValue(restore.files_done, restore.files_total)}
+            </p>
+          )}
           <p className={styles.muted}>{t.finishingHint}</p>
         </>
       )}

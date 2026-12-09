@@ -88,6 +88,7 @@ class Pcs:
     vault: MemoryVault
     exits: list[int]
     new: CloudApp
+    new_gen: Iterator[CloudApp]
 
 
 def start_new(
@@ -120,7 +121,7 @@ def pcs(tmp_path: Path) -> Iterator[Pcs]:
     new.connect()
     wait_idle(new)
     try:
-        yield Pcs(google, old, old_sid, new_settings, vault, exits, new)
+        yield Pcs(google, old, old_sid, new_settings, vault, exits, new, new_gen)
     finally:
         for gen in (new_gen, old_gen):
             next(gen, None)
@@ -147,6 +148,16 @@ def test_pc_novo_com_biblioteca_vazia_recebe_a_oferta_sem_pausar(pcs: Pcs) -> No
     manifest = json.loads(pcs.google.live(kind="manifest")[0].content)
     assert manifest["install_id"] == str(pcs.old.account().install_id)
     assert jobs_of(pcs.new, JobKind.CLOUD_BACKUP) == []
+
+
+def test_com_oferta_pendente_a_conferencia_conta_e_nao_se_repete(pcs: Pcs) -> None:
+    scheduler = pcs.new.client.app.state.cloud_scheduler  # type: ignore[attr-defined]
+    # A primeira conferência depois de subir é do startup; a seguinte não pode repetir (antes,
+    # o caminho da oferta saía sem gravar `last_reconcile_at` e o agendador a punha a cada minuto).
+    scheduler.tick()
+    wait_idle(pcs.new)
+    assert pcs.new.account().last_reconcile_at is not None
+    assert scheduler.tick() == []
 
 
 def test_sem_backup_no_drive_nao_ha_oferta(tmp_path: Path) -> None:
@@ -220,12 +231,17 @@ def test_restaurar_ponta_a_ponta(pcs: Pcs) -> None:
     [job] = jobs_of(pcs.new, JobKind.CLOUD_RESTORE)
     assert job.state is JobState.DONE and job.dismissed_at is not None
     assert len(pcs.exits) == 1
+    # Entre o fim do download e a saída a tela continua em "restaurando", nunca de volta à oferta;
+    # e pedir de novo não apaga o pedido de troca.
+    assert restore_state(pcs.new)["state"] == "downloading"
+    assert pcs.new.client.post("/api/cloud/restore").status_code == 200
+    assert pending.is_file() and staged.is_file()
 
-    # --- reinício: o `lifespan` troca o banco antes do engine ---
-    gen_before = pcs.new.client  # o app antigo é fechado pelo fixture ao fim
+    # --- reinício: o app de antes é fechado (runner, conexões) e o `lifespan` do novo troca o
+    # banco antes do engine ---
+    next(pcs.new_gen, None)
     gen, again = restart(pcs)
     try:
-        assert gen_before is not again.client
         wait_until(lambda: restore_state(again)["state"] == "none", timeout=15)
         wait_idle(again)
 
@@ -285,6 +301,7 @@ def test_restaurar_ponta_a_ponta(pcs: Pcs) -> None:
 def test_depois_de_restaurar_o_pc_novo_volta_a_fazer_backup(pcs: Pcs) -> None:
     pcs.new.client.post("/api/cloud/restore")
     wait_until(lambda: pcs.exits == [RESTORE_EXIT_CODE])
+    next(pcs.new_gen, None)
     gen, again = restart(pcs)
     try:
         wait_until(lambda: restore_state(again)["state"] == "none", timeout=15)
@@ -621,3 +638,36 @@ def test_o_startup_aplica_o_pedido_antes_de_qualquer_job(tmp_path: Path) -> None
                 )
             }
             assert JobKind.CLOUD_UPLOAD not in kinds
+
+
+def test_musica_pronta_que_nunca_chegou_ao_drive_volta_como_falhou(tmp_path: Path) -> None:
+    backup, sid = make_backup(tmp_path)
+    settings = new_pc(tmp_path)
+    stage(settings, backup)
+    # Uma segunda música pronta, sem nenhuma linha de arquivo na nuvem, no mesmo backup.
+    source = tmp_path / "origem" / "stemma.db"
+    with TestClient(
+        create_app(Settings(_env_file=None, storage_root=source.parent), job_handlers={})
+    ) as client:
+        other = uuid.UUID(str(create_session(client, title="Sem nuvem")["id"]))
+        with open_db(client) as db:
+            db.execute(
+                update(SessionModel)
+                .where(SessionModel.id == other)
+                .values(state=SessionState.READY, stems={"vocals": "x"})
+            )
+            db.commit()
+    backup2 = tmp_path / "backup-2.db"
+    backup_database(f"sqlite:///{source.as_posix()}", backup2)
+    stage(settings, backup2)
+
+    result = swap(settings)
+
+    assert result is not None and result.applied  # type: ignore[attr-defined]
+    states = dict(text_rows(settings, "SELECT title, state FROM sessions"))
+    assert states["Sem nuvem"] == "failed"
+    assert (
+        live_value(settings, "SELECT error_code FROM sessions WHERE title = 'Sem nuvem'")
+        == "restore_missing_audio"
+    )
+    assert sid

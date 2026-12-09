@@ -16,6 +16,7 @@ from app.db.models import AppSettingModel, CloudFileModel, JobModel, SessionMode
 from app.domain.cloud import (
     CLOUD_PRIORITIES,
     LIGHT_FILE_KINDS,
+    RESTORE_PENDING_NAME,
     SETTING_RESTORE_CLAIM,
     SETTING_RESTORE_ERROR,
     SETTING_RESTORE_OFFER,
@@ -31,7 +32,12 @@ from app.schemas.cloud import CloudRestoreOut
 from app.services.app_settings import get_setting
 from app.services.cloud import enqueue_cloud_job, get_account, publish_cloud
 from app.services.events import EventBus
-from app.services.restore_swap import NEEDS_UPDATE_MESSAGE, NOT_EMPTY_MESSAGE, clear_restore_dir
+from app.services.restore_swap import (
+    NEEDS_UPDATE_MESSAGE,
+    NOT_EMPTY_MESSAGE,
+    clear_restore_dir,
+    restore_dir,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +64,12 @@ def _parse_when(value: object) -> datetime | None:
         return None
 
 
-def restore_status(db: Session) -> CloudRestoreOut:
+def restore_pending(storage_root: Path) -> bool:
+    """O backup já foi baixado e o pedido de troca espera o serviço reiniciar."""
+    return (restore_dir(storage_root) / RESTORE_PENDING_NAME).is_file()
+
+
+def restore_status(db: Session, storage_root: Path) -> CloudRestoreOut:
     account = get_account(db)
     offer = get_setting(db, SETTING_RESTORE_OFFER)
     offer = offer if isinstance(offer, dict) else {}
@@ -88,9 +99,11 @@ def restore_status(db: Session) -> CloudRestoreOut:
         if claim:
             # Vinda do backup: a oferta já foi consumida; o total de músicas é o do banco novo.
             sessions = db.scalar(select(func.count()).select_from(SessionModel))
-    elif download is not None:
+    elif download is not None or restore_pending(storage_root):
+        # Do fim do download até o processo sair (e o WinSW subir de novo), o pedido de troca já
+        # existe: ainda é restaurando, nunca de volta à oferta.
         state = RestoreState.DOWNLOADING
-        progress = float(download.progress)
+        progress = 100.0 if download is None else float(download.progress)
     elif error:
         state = RestoreState.FAILED
     elif account.state is CloudState.CONNECTED and offer and library_is_empty(db):
@@ -127,7 +140,7 @@ class CloudRestoreService:
         self.storage_root = storage_root
 
     def status(self) -> CloudRestoreOut:
-        return restore_status(self.db)
+        return restore_status(self.db, self.storage_root)
 
     def start(self) -> CloudRestoreOut:
         """Põe o `cloud_restore` na fila. Recusa (409) sem conta, com músicas na biblioteca (o
@@ -137,7 +150,9 @@ class CloudRestoreService:
             raise ConflictError("cloud_not_connected", "Conecte uma conta antes de restaurar.")
         if not library_is_empty(self.db):
             raise ConflictError("restore_library_not_empty", NOT_EMPTY_MESSAGE)
-        if _active_job(self.db, JobKind.CLOUD_RESTORE, with_session=False) is not None:
+        if _active_job(
+            self.db, JobKind.CLOUD_RESTORE, with_session=False
+        ) is not None or restore_pending(self.storage_root):
             return self.status()
         offer = get_setting(self.db, SETTING_RESTORE_OFFER)
         if not isinstance(offer, dict):

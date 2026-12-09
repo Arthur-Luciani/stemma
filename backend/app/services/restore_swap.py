@@ -84,6 +84,9 @@ NOT_CONNECTED_MESSAGE = (
 )
 INVALID_MESSAGE = "O pedido de restauração estava incompleto. Tente restaurar de novo."
 FAILED_MESSAGE = "Não deu para trocar a biblioteca. Nada foi alterado; tente restaurar de novo."
+NOT_UPLOADED_MESSAGE = (
+    "O áudio desta música não estava no Google Drive quando o backup foi feito. Processe de novo."
+)
 INTERRUPTED_MESSAGE = (
     "Esta música estava sendo processada quando o backup foi feito. Processe de novo."
 )
@@ -144,8 +147,10 @@ def is_newer_revision(revision: str | None) -> bool:
 
 def sqlite_revision(path: Path) -> str | None:
     """`alembic_version` de um arquivo SQLite (nulo se não for um banco do Stemma)."""
+    if not path.is_file():
+        return None
     try:
-        with closing(sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             row = conn.execute("SELECT version_num FROM alembic_version").fetchone()
     except sqlite3.Error:
         return None
@@ -326,6 +331,20 @@ def _fix_library(db: Session, pending: PendingRestore) -> int:
     db.execute(delete(CloudFileModel).where(*light, lost))
     db.execute(update(CloudFileModel).where(*light).values(local_state=LocalState.ABSENT))
     db.execute(update(CloudFileModel).values(upload_uri=None, upload_offset=0))
+    # Música pronta que nunca chegou ao Drive (sem linha de áudio): não há de onde voltar. Em vez
+    # de parecer local sem áudio, volta como "falhou" e se processa de novo a partir do vídeo.
+    with_audio = select(CloudFileModel.session_id).where(
+        CloudFileModel.kind.in_(AUDIO_FILE_KINDS), CloudFileModel.session_id.is_not(None)
+    )
+    db.execute(
+        update(SessionModel)
+        .where(SessionModel.state == SessionState.READY, SessionModel.id.not_in(with_audio))
+        .values(
+            state=SessionState.FAILED,
+            error_code="restore_missing_audio",
+            error_message=NOT_UPLOADED_MESSAGE,
+        )
+    )
     # Os jobs são do PC antigo: arquivos que não existem aqui. Quem estava processando falha.
     db.execute(
         update(SessionModel)

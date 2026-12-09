@@ -467,6 +467,10 @@ class CloudReconcileHandler:
         if root_id is not None:
             _, manifest = jobs.read_manifest(root_id)
             if not jobs.check_install(account, manifest):
+                # Pausou (o update é ignorado) ou é só uma oferta de restauro (#176): a
+                # conferência conta, senão o agendador a repetiria a cada minuto.
+                values["last_reconcile_at"] = utcnow()
+                jobs.update_account(values, only_if=CloudState.CONNECTED)
                 return
             backups_id = jobs.find_backups_folder(root_id, create=False)
             if backups_id is not None:

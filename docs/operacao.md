@@ -163,7 +163,7 @@ D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
 
 ## Armazenamento na nuvem (Google Drive)
 
-[ADR 0030](decisions/0030-biblioteca-na-nuvem.md): o **backup do banco** (etapa 1, #173), as **músicas** (etapa 2, #174) e o **orçamento do disco local** (etapa 3, #175) vão para o Drive.
+[ADR 0030](decisions/0030-biblioteca-na-nuvem.md): o **backup do banco** (etapa 1, #173), as **músicas** (etapa 2, #174) e o **orçamento do disco local** (etapa 3, #175) vão para o Drive, e a **restauração num PC novo** (etapa 4, #176) traz tudo de volta (seção [Trocar de PC](#trocar-de-pc)).
 
 - **Espaço no PC** (`/nuvem`, bloco "Espaço no PC"; limite padrão 2 GB, editável em `/nuvem/orcamento`): passando do limite, o Stemma libera do PC os originais e stems das músicas menos usadas, **só** das que têm cópia conferida (MD5) no Drive, não estão em "Manter no PC" nem em repertório "Deixar o repertório no PC", não têm job ativo e não foram usadas nos últimos 30 min (`CLOUD_EVICT_GRACE_S`). Abrir uma música só na nuvem baixa de volta (com barra de andamento) e pode passar do limite até o próximo ciclo. Sem conta conectada nada é liberado. Desconectar com música só na nuvem pede antes "Trazer tudo para o PC".
 
@@ -174,6 +174,24 @@ D:\stemma-data\         STORAGE_ROOT: banco, stems, exports, cache do torch
 - **Quando**: 10 min depois da última mudança na biblioteca (no máximo um por hora), uma vez por dia em todo caso, e no **Fazer backup agora**. Sem internet, o backup espera em fila (30 s, 1 min, 2 min… até 1 h) e volta sozinho; o app segue normal.
 - **Estados**: "Precisa conectar de novo" = o Google recusou o token (revogado em myaccount.google.com, por exemplo): use **Conectar de novo**. "Pausado" = o manifesto do Drive é de outra instalação (o Drive passou para outro PC): este PC não sobrescreve.
 - **Desconectar** revoga o acesso no Google e apaga o token. Sem internet, apaga só aqui e avisa para remover o acesso em myaccount.google.com/permissions.
+
+## Trocar de PC
+
+Reinstalar o Stemma ou passar a biblioteca para outro PC ([ADR 0030](decisions/0030-biblioteca-na-nuvem.md), seção 8; #176). Pré-condição: o PC antigo já fez backup (`Stemma/manifest.json` no Drive; **Fazer backup agora** antes de sair dele).
+
+1. **No PC novo**, instale o Stemma (o `Stemma-Setup-vX.Y.Z.exe`), abra o **Sobre o Stemma → Armazenamento na nuvem** e conecte a **mesma conta do Google**.
+2. Com a biblioteca **vazia** e um backup no Drive, o topo da tela mostra **Restaurar da nuvem** (com a data da cópia e quantas músicas ela tem). Toque nele e depois em **Restaurar agora**. Com **uma música que seja** na biblioteca a oferta some, e a API recusa (`409 restore_library_not_empty`): nunca se restaura por cima de uma biblioteca com músicas.
+3. A tela acompanha: **baixando a cópia** → **reiniciando o Stemma** (o serviço sai de propósito com código 75 e o WinSW o sobe de novo em 10 s; a tela espera o `/health` voltar e continua sozinha, uns 30 s a 1 min) → **trazendo capas e ondas** (a Biblioteca já aparece e se completa) → **Biblioteca restaurada**. O áudio de cada música (original e faixas) fica na nuvem e baixa quando você a abre, ou dentro do limite de espaço do PC.
+4. **O PC antigo, se ainda estiver ligado, pausa** ("Esta biblioteca na nuvem passou para outro PC"): o Drive passa a ser deste PC (um `install_id` novo é gravado no `manifest.json`). Para voltar a usar o Drive naquele PC, desconecte e conecte de novo; ele só deve ser reconectado se for para ser **o** PC da biblioteca, ou o contrário.
+5. A conexão com o Google continua a **deste PC** (o token fica fora do banco), e o banco que havia aqui é guardado em `<dados>\backups\pre-restauro-AAAAMMDD-HHMMSS.db`.
+
+**Backup de uma versão mais nova do Stemma** (a cópia foi feita com um app mais novo que este): a tela diz "Atualize o Stemma antes de restaurar" e nada é baixado. Atualize (**Sobre → Atualizar**) e tente de novo. Um backup de uma versão **anterior** sobe sozinho para o formato atual na troca.
+
+**Se algo falhar** (cópia baixada com defeito, pedido ilegível, conta desconectada no meio): nada é trocado, o banco daqui fica como estava e a tela mostra o motivo com **Tentar de novo**. O pedido de troca (`<dados>\restore\pending.json`) é consumido no startup, falhe ou não: ele nunca se repete sozinho.
+
+**Em dev (sem WinSW, `scripts/dev.ps1` ou `uvicorn` à mão): o reinício é manual.** O backend sai com código 75 depois de baixar a cópia (a tela fica em "Reiniciando o Stemma" e, passado um minuto e meio, sugere abrir o Stemma de novo). Suba o backend de novo (`scripts/dev.ps1` ou `uv run uvicorn app.main:app --port 8010`): o `lifespan` encontra o `restore\pending.json` e troca o banco antes de abrir o engine. O `--reload` do uvicorn **não** reinicia um processo que saiu sozinho.
+
+**Ensaio sem mexer no PC de produção** (critério de pronto da #176): instale numa pasta de ensaio (`Stemma-Setup.exe /ROOT=D:\ensaio\stemma /DATAROOT=D:\ensaio\dados`, com outra porta), conecte e restaure como acima. Confira: Biblioteca com capas e ondas, abrir uma música baixa e toca, e a instalação de produção ainda ligada pausa com "passou para outro PC".
 
 ## Voltar versão (rollback manual)
 

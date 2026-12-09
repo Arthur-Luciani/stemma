@@ -99,6 +99,8 @@ export function createLiveEventHandler(
         queryClient.setQueryData(queryKeys.cloud, event.data.cloud);
         // O uso no PC muda quando um download ou uma liberação termina (só refaz se estiver aberto).
         void queryClient.invalidateQueries({ queryKey: queryKeys.diskUsage });
+        // A oferta de restauro e o andamento dela acompanham a nuvem (#176).
+        void queryClient.invalidateQueries({ queryKey: queryKeys.cloudRestore });
         break;
     }
   };

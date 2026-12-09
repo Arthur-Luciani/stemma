@@ -4,6 +4,7 @@ import { AboutPage } from '../features/about/AboutPage';
 import { AddPage } from '../features/add/AddPage';
 import { BudgetPage } from '../features/cloud/BudgetPage';
 import { CloudLayout, CloudPage } from '../features/cloud/CloudPage';
+import { RestorePage } from '../features/cloud/RestorePage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { SessionPage } from '../features/session/SessionPage';
 import { AppLayout } from './AppLayout';
@@ -50,8 +51,8 @@ export const routes: RouteObject[] = [
           // Sobre o Stemma (#83): tela cheia no celular; no PC vira o diálogo `?sobre=1`.
           { path: 'sobre', element: <AboutPage />, handle: { fullscreen: true } },
           // Armazenamento na nuvem (ADR 0030): sai do Sobre; tela cheia no celular e, no PC,
-          // painel sobre a Biblioteca (o diálogo do Sobre, #190). O limite de espaço (#175) tem
-          // URL própria: o back do Android volta para /nuvem.
+          // painel sobre a Biblioteca (o diálogo do Sobre, #190). O limite de espaço (#175) e a
+          // restauração (#176) têm URL própria: o back do Android volta para /nuvem.
           {
             path: 'nuvem',
             element: <CloudLayout />,
@@ -59,6 +60,8 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <CloudPage /> },
               { path: 'orcamento', element: <BudgetPage /> },
+              // Restaurar a biblioteca da nuvem num PC novo (#176): o andamento tem URL própria.
+              { path: 'restaurar', element: <RestorePage /> },
             ],
           },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },

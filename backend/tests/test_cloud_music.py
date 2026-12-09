@@ -625,8 +625,11 @@ def test_upload_retomado_pela_sessao_gravada(cloud: CloudApp, writer: WritingPro
 
 def test_outra_instalacao_pausa_e_nada_mais_sobe(cloud: CloudApp) -> None:
     cloud.connect()
+    # Com músicas na biblioteca (vazia, o Drive de outro PC é uma oferta de restauro, #176).
+    first = process(cloud)
     assert cloud.client.post("/api/cloud/backup").status_code == 200
     wait_idle(cloud)
+    uploads_before = len(jobs_of(cloud, JobKind.CLOUD_UPLOAD))
     [manifest] = cloud.google.live(kind="manifest")
     data = json.loads(manifest.content)
     data["install_id"] = str(uuid.uuid4())
@@ -635,8 +638,9 @@ def test_outra_instalacao_pausa_e_nada_mais_sobe(cloud: CloudApp) -> None:
     reconcile(cloud)
     cloud.wait_state(CloudState.PAUSED)
 
-    sid = process(cloud)
-    assert jobs_of(cloud, JobKind.CLOUD_UPLOAD) == []
+    sid = process(cloud, title="Outra")
+    assert len(jobs_of(cloud, JobKind.CLOUD_UPLOAD)) == uploads_before
+    assert first != sid
     assert files_of(cloud, sid) == []
     assert live_for(cloud.google, sid) == []
     # Pausado ainda é "conta": a música está só no PC.

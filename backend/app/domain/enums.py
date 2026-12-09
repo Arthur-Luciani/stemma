@@ -55,6 +55,9 @@ class JobKind(StrEnum):
     CLOUD_FETCH = "cloud_fetch"
     # Sem sessão (#175): libera do PC as músicas menos usadas quando o uso passa do orçamento.
     CLOUD_EVICT = "cloud_evict"
+    # Sem sessão (#176): baixa o backup do banco para restaurar num PC novo e, depois da troca
+    # do banco no startup, assume o Drive (manifesto) e põe na fila as capas e ondas.
+    CLOUD_RESTORE = "cloud_restore"
 
 
 # Jobs de nuvem: rodam na lane própria e nunca aparecem no dock (ADR 0030). Os de música
@@ -67,6 +70,7 @@ CLOUD_JOB_KINDS: tuple[JobKind, ...] = (
     JobKind.CLOUD_TRASH,
     JobKind.CLOUD_FETCH,
     JobKind.CLOUD_EVICT,
+    JobKind.CLOUD_RESTORE,
 )
 # Jobs de nuvem de uma música (com `session_id`).
 SESSION_CLOUD_JOB_KINDS: tuple[JobKind, ...] = (JobKind.CLOUD_UPLOAD, JobKind.CLOUD_FETCH)

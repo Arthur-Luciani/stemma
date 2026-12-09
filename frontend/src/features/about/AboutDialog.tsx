@@ -10,6 +10,7 @@ import { Modal } from '../../ui/Modal';
 import { cx } from '../../ui/cx';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { BudgetContent } from '../cloud/BudgetPage';
+import { RestoreContent } from '../cloud/RestorePage';
 import { CloudContent } from '../cloud/CloudPage';
 import { useClosePanel } from '../cloud/panel';
 import cloudStyles from '../cloud/Cloud.module.css';
@@ -23,10 +24,13 @@ import {
   YtDlpSection,
 } from './AboutSections';
 
-/** As telas do painel do PC: o Sobre e, dentro dele, o Google Drive e o limite de espaço (#190). */
-type View = 'about' | 'cloud' | 'budget';
+/**
+ * As telas do painel do PC: o Sobre e, dentro dele, o Google Drive, o limite de espaço (#190) e a
+ * restauração da biblioteca (#176).
+ */
+type View = 'about' | 'cloud' | 'budget' | 'restore';
 
-const DEPTH: Record<View, number> = { about: 0, cloud: 1, budget: 2 };
+const DEPTH: Record<View, number> = { about: 0, cloud: 1, budget: 2, restore: 2 };
 
 /** Qual tela o painel mostra: `/nuvem` e `/nuvem/orcamento` têm URL própria; o Sobre é `?sobre=1`. */
 function useView(): View | null {
@@ -34,6 +38,7 @@ function useView(): View | null {
   const [param] = useUrlParam(ABOUT_PARAM);
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
   if (path === '/nuvem/orcamento') return 'budget';
+  if (path === '/nuvem/restaurar') return 'restore';
   if (path === '/nuvem') return 'cloud';
   return param === '1' ? 'about' : null;
 }
@@ -72,15 +77,18 @@ export function AboutDialog() {
   }, [open, current]);
 
   // ‹ e o back sobem um nível; ✕, Esc e o véu saem do painel de uma vez.
-  const up = current === 'budget' ? backToCloud : current === 'cloud' ? backToAbout : closeAbout;
+  const up = current === 'about' ? closeAbout : current === 'cloud' ? backToAbout : backToCloud;
   const close = current === 'about' ? closeAbout : closePanel;
   const title =
     current === 'about'
       ? strings.about.title
       : current === 'cloud'
         ? strings.cloud.title
-        : strings.cloud.budget.editTitle;
-  const parent = current === 'budget' ? strings.cloud.title : strings.about.title;
+        : current === 'restore'
+          ? strings.cloud.restore.title
+          : strings.cloud.budget.editTitle;
+  const parent =
+    current === 'budget' || current === 'restore' ? strings.cloud.title : strings.about.title;
 
   return (
     <Modal
@@ -126,7 +134,13 @@ export function AboutDialog() {
         ) : (
           <div className={styles.subBody}>
             <div className={cx(cloudStyles.content, styles.subContent)}>
-              {current === 'cloud' ? <CloudContent /> : <BudgetContent />}
+              {current === 'cloud' ? (
+                <CloudContent />
+              ) : current === 'restore' ? (
+                <RestoreContent />
+              ) : (
+                <BudgetContent />
+              )}
             </div>
           </div>
         )}

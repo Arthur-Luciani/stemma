@@ -11,15 +11,13 @@ desconectada no meio da fila). Os erros do Google viram:
 import json
 import logging
 from collections.abc import Callable
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app import __version__
-from app.db.models import CloudAccountModel, SessionModel
+from app.db.models import AppSettingModel, CloudAccountModel, SessionModel
 from app.db.types import utcnow
 from app.domain.cloud import (
     BACKUP_PREFIX,
@@ -28,12 +26,13 @@ from app.domain.cloud import (
     KIND_BACKUPS_FOLDER,
     KIND_DB_BACKUP,
     KIND_MANIFEST,
-    MANIFEST_FORMAT,
     MANIFEST_NAME,
     PROP_APP,
     PROP_KIND,
     PROP_ROOT,
     ROOT_FOLDER_NAME,
+    SETTING_RESTORE_CLAIM,
+    SETTING_RESTORE_OFFER,
     SYNC_UPLOAD_PRIORITY,
     CloudState,
 )
@@ -56,9 +55,12 @@ from app.pipeline.cloud.errors import (
 from app.pipeline.cloud.evict import EvictSync
 from app.pipeline.cloud.fetch import FetchSync
 from app.pipeline.cloud.kit import CloudKit
+from app.pipeline.cloud.manifest import build_manifest
 from app.pipeline.cloud.music import MusicSync
 from app.pipeline.cloud.oauth import DeviceCode, DeviceFlowError
+from app.pipeline.cloud.restore import RestoreSync
 from app.pipeline.queue import JobContext, JobHandler, RetryLaterError
+from app.services.app_settings import get_setting, set_setting
 from app.services.backup import backup_database
 from app.services.cloud import (
     enqueue_cloud_job,
@@ -68,6 +70,7 @@ from app.services.cloud import (
     publish_cloud,
 )
 from app.services.events import EventBus
+from app.services.restore_swap import is_newer_revision
 from app.storage import BACKUPS_DIR, Storage
 
 logger = logging.getLogger(__name__)
@@ -104,6 +107,7 @@ class CloudJobs:
         self.music = MusicSync(self)
         self.evict = EvictSync(self)
         self.fetch = FetchSync(self)
+        self.restore = RestoreSync(self)
 
     @property
     def drive(self) -> DriveClient:
@@ -120,6 +124,7 @@ class CloudJobs:
             JobKind.CLOUD_TRASH: CloudTrashHandler(self),
             JobKind.CLOUD_FETCH: CloudFetchHandler(self),
             JobKind.CLOUD_EVICT: CloudEvictHandler(self),
+            JobKind.CLOUD_RESTORE: CloudRestoreHandler(self),
         }
 
     # --- conta -------------------------------------------------------------------
@@ -223,12 +228,28 @@ class CloudJobs:
         return found[0].id, data if isinstance(data, dict) else None
 
     def check_install(self, account: CloudAccountModel, manifest: dict[str, Any] | None) -> bool:
-        """Uma instalação por Drive (ADR 0030, regra 5): outro `install_id` pausa esta."""
+        """Uma instalação por Drive (ADR 0030, regra 5): outro `install_id` pausa esta.
+
+        Duas exceções, para o PC novo (#176): com a biblioteca vazia, o Drive de outro PC é uma
+        **oferta de restauro**, não um motivo para pausar (e não se faz backup por cima dele); e
+        entre a troca do banco e a reescrita do manifesto, o `install_id` do manifesto ainda é o
+        do PC antigo. Nos dois casos devolve falso (nada de backup nem de sincronia) sem pausar."""
         if manifest is None:
+            self._set_offer(None)
             return True
         other = manifest.get("install_id")
         if other is None or str(other) == str(account.install_id):
+            self._set_offer(None)
             return True
+        with self.sessionmaker() as db:
+            claiming = get_setting(db, SETTING_RESTORE_CLAIM) is not None
+            empty = (db.scalar(select(func.count()).select_from(SessionModel)) or 0) == 0
+        if claiming:
+            return False
+        if empty:
+            self._set_offer(_offer(manifest))
+            return False
+        self._set_offer(None)
         self.update_account(
             {
                 "state": CloudState.PAUSED,
@@ -239,6 +260,21 @@ class CloudJobs:
         )
         logger.warning("Nuvem: o manifesto é de outra instalação; sincronia pausada")
         return False
+
+    def _set_offer(self, offer: dict[str, Any] | None) -> None:
+        """Guarda (ou tira) o backup que o Drive oferece para restaurar neste PC."""
+        with self.sessionmaker() as db:
+            current = get_setting(db, SETTING_RESTORE_OFFER)
+            if current == offer:
+                return
+            if offer is None:
+                db.execute(
+                    delete(AppSettingModel).where(AppSettingModel.key == SETTING_RESTORE_OFFER)
+                )
+            else:
+                set_setting(db, SETTING_RESTORE_OFFER, offer)
+            db.commit()
+            publish_cloud(db, self.bus, self.kit)
 
     def prune_backups(self, backups_id: str) -> int:
         """Manda para a lixeira do Drive os backups além de `CLOUD_BACKUPS_KEEP` (os mais
@@ -373,7 +409,16 @@ class CloudBackupHandler:
                 raise
             drive.upload_bytes(
                 manifest_bytes(
-                    _manifest(account, revision, now, uploaded.id, name, md5, size, sessions)
+                    build_manifest(
+                        install_id=str(account.install_id),
+                        revision=revision,
+                        now=now,
+                        file_id=uploaded.id,
+                        name=name,
+                        md5=md5,
+                        size=size,
+                        sessions=sessions,
+                    )
                 ),
                 name=MANIFEST_NAME,
                 mime="application/json",
@@ -469,6 +514,16 @@ class CloudFetchHandler:
         self.jobs.guarded(ctx, lambda account: self.jobs.fetch.run(ctx, account))
 
 
+class CloudRestoreHandler:
+    """Restaurar num PC novo (#176): baixa o backup e, depois da troca do banco, assume o Drive."""
+
+    def __init__(self, jobs: CloudJobs) -> None:
+        self.jobs = jobs
+
+    def run(self, ctx: JobContext) -> None:
+        self.jobs.guarded(ctx, lambda account: self.jobs.restore.run(ctx, account))
+
+
 class CloudEvictHandler:
     """Libera do PC as músicas menos usadas quando o uso passa do orçamento (#175)."""
 
@@ -477,6 +532,17 @@ class CloudEvictHandler:
 
     def run(self, ctx: JobContext) -> None:
         self.jobs.guarded(ctx, lambda account: self.jobs.evict.run(ctx, account))
+
+
+def _offer(manifest: dict[str, Any]) -> dict[str, Any]:
+    """O que a tela mostra do backup do Drive: a data, quantas músicas e se este app dá conta."""
+    sessions = manifest.get("sessions")
+    revision = manifest.get("alembic_revision")
+    return {
+        "backup_at": manifest.get("generated_at"),
+        "sessions": sessions if isinstance(sessions, int) and not isinstance(sessions, bool) else 0,
+        "needs_update": isinstance(revision, str) and is_newer_revision(revision),
+    }
 
 
 def _has_room(usage: int | None, limit: int | None) -> bool:
@@ -493,27 +559,6 @@ def _cleared_code() -> dict[str, Any]:
         "verification_url": None,
         "code_expires_at": None,
         "code_interval_s": None,
-    }
-
-
-def _manifest(
-    account: CloudAccountModel,
-    revision: object,
-    now: datetime,
-    file_id: str,
-    name: str,
-    md5: str,
-    size: int,
-    sessions: int,
-) -> dict[str, Any]:
-    return {
-        "format": MANIFEST_FORMAT,
-        "app_version": __version__,
-        "alembic_revision": str(revision) if revision else None,
-        "install_id": str(account.install_id),
-        "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "backup": {"file_id": file_id, "name": name, "md5": md5, "size": size},
-        "sessions": sessions,
     }
 
 

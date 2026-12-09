@@ -6,6 +6,10 @@ só está na nuvem. Prioridade alta: alguém abriu a música e espera para tocar
 - o progresso (0–100, em bytes) chega ao mixer pelo `session.updated` (`fetch_progress`);
 - o orçamento pode estourar por um tempo: tocar vence o orçamento (regra 6), e o `cloud_evict`
   que o fim do job põe na fila corrige depois;
+- sem música (`session_id` nulo) é o `cloud_fetch` da **biblioteca** (#176, depois de restaurar
+  num PC novo): traz capas e ondas de todas as músicas, para a Biblioteca aparecer completa, e
+  deixa originais e stems para quando alguém abrir a música ou o orçamento permitir. O download
+  de uma música também traz as capas e ondas que faltarem dela;
 - se algum stem não tem mais cópia no Drive mas o original está (ou veio agora), a música é
   reprocessada a partir dele (`process`, ADR 0010). Sem nada para reprocessar, o job falha com
   `cloud_missing` e a tela de armazenamento acusa.
@@ -21,7 +25,13 @@ from sqlalchemy.orm import Session
 
 from app.db.models import CloudAccountModel, CloudFileModel, SessionModel
 from app.db.types import utcnow
-from app.domain.cloud import AUDIO_FILE_KINDS, CloudFileKind, LocalState, RemoteState
+from app.domain.cloud import (
+    AUDIO_FILE_KINDS,
+    LIGHT_FILE_KINDS,
+    CloudFileKind,
+    LocalState,
+    RemoteState,
+)
 from app.domain.enums import SessionState
 from app.domain.errors import AppError
 from app.pipeline.cloud.drive import Md5MismatchError
@@ -52,6 +62,19 @@ class FetchItem:
     size: int
 
 
+def _item(row: CloudFileModel) -> FetchItem | None:
+    """O arquivo a baixar, se a linha tem cópia conferida no Drive."""
+    if (
+        row.remote_state is RemoteState.VERIFIED
+        and row.remote_id is not None
+        and row.remote_md5 is not None
+    ):
+        return FetchItem(
+            row.id, row.kind, row.rel_path, row.remote_id, row.remote_md5, row.size_bytes or 0
+        )
+    return None
+
+
 class FetchSync:
     def __init__(self, jobs: "CloudJobs") -> None:
         self.jobs = jobs
@@ -59,6 +82,7 @@ class FetchSync:
     def run(self, ctx: JobContext, account: CloudAccountModel) -> None:
         session_id = ctx.session_id
         if session_id is None:
+            self._run_library(ctx)
             return
         absent, fetchable = self._plan(session_id)
         total = sum(item.size for item in fetchable) or 1
@@ -70,34 +94,63 @@ class FetchSync:
                 done += item.size
         self._finish(session_id, absent)
 
+    # --- biblioteca (capas e ondas, #176) --------------------------------------------
+
+    def _run_library(self, ctx: JobContext) -> None:
+        """Capas e ondas de todas as músicas que ainda não estão no PC. Um arquivo que o Drive
+        recusa (MD5) fica com o erro na linha e não para os outros; se o job cair, o próximo
+        recomeça do que falta (o plano sai das linhas `absent`)."""
+        plan = self._library_plan()
+        total = sum(item.size for _, item in plan) or 1
+        done = 0
+        touched: dict[uuid.UUID, int] = {}
+        for session_id, item in plan:
+            ctx.check_cancelled()
+            try:
+                fetched = self._fetch_file(ctx, item, done, total)
+            except Md5MismatchError:
+                fetched = False
+            done += item.size
+            touched[session_id] = touched.get(session_id, 0) + int(fetched)
+        with self.jobs.sessionmaker() as db:
+            publisher = EventPublisher(db, self.jobs.bus)
+            for session_id, count in touched.items():
+                if count:
+                    publisher.session_updated(session_id)
+            publish_cloud(db, self.jobs.bus, self.jobs.kit)
+        logger.info("Nuvem: capas e ondas de %d música(s) conferidas", len(touched))
+
+    def _library_plan(self) -> list[tuple[uuid.UUID, FetchItem]]:
+        with self.jobs.sessionmaker() as db:
+            rows = db.scalars(
+                select(CloudFileModel)
+                .where(
+                    CloudFileModel.session_id.is_not(None),
+                    CloudFileModel.kind.in_(LIGHT_FILE_KINDS),
+                    CloudFileModel.local_state == LocalState.ABSENT,
+                )
+                .order_by(CloudFileModel.session_id, CloudFileModel.kind, CloudFileModel.name)
+            )
+            return [
+                (row.session_id, item) for row in rows if (item := _item(row)) and row.session_id
+            ]
+
     # --- plano -----------------------------------------------------------------------
 
     def _plan(self, session_id: uuid.UUID) -> tuple[list[CloudFileModel], list[FetchItem]]:
-        """O que está fora do PC (original e stems) e, desses, o que tem cópia conferida."""
+        """O que está fora do PC (original, stems, e capas e ondas que faltem) e, desses, o que
+        tem cópia conferida."""
         with self.jobs.sessionmaker() as db:
             rows = list(
                 db.scalars(
                     select(CloudFileModel).where(
                         CloudFileModel.session_id == session_id,
-                        CloudFileModel.kind.in_(AUDIO_FILE_KINDS),
+                        CloudFileModel.kind.in_(AUDIO_FILE_KINDS | LIGHT_FILE_KINDS),
                         CloudFileModel.local_state == LocalState.ABSENT,
                     )
                 )
             )
-            fetchable = [
-                FetchItem(
-                    row.id,
-                    row.kind,
-                    row.rel_path,
-                    row.remote_id,
-                    row.remote_md5,
-                    row.size_bytes or 0,
-                )
-                for row in rows
-                if row.remote_state is RemoteState.VERIFIED
-                and row.remote_id is not None
-                and row.remote_md5 is not None
-            ]
+            fetchable = [item for row in rows if (item := _item(row)) is not None]
             for row in rows:
                 db.expunge(row)
         return rows, fetchable

@@ -167,6 +167,56 @@ export const strings = {
       saved: 'Limite atualizado.',
       invalid: 'Informe um número de GB, de 1 a 100000.',
     },
+    // Restaurar a biblioteca da nuvem num PC novo (#176). Linguagem de gente: sem "banco",
+    // "MD5" ou "manifesto".
+    restore: {
+      title: 'Restaurar da nuvem',
+      offerTitle: 'Há uma cópia da sua biblioteca no Google Drive',
+      offerHint: 'Este PC ainda não tem músicas. Dá para trazer tudo de volta.',
+      backupAt: 'Cópia feita em',
+      songs: 'Músicas na cópia',
+      songsValue: (count: number) => plural(count, 'música', 'músicas'),
+      open: 'Restaurar da nuvem',
+      openBusy: 'Ver o andamento',
+      intro:
+        'O Stemma traz de volta suas músicas, mixes, presets, trechos e repertórios. As capas e as ondas voltam primeiro; o áudio de cada música baixa quando você abrir.',
+      restartNote:
+        'No meio do caminho o Stemma reinicia sozinho, o que leva cerca de um minuto. Esta tela volta sozinha.',
+      otherPc:
+        'Se o outro PC ainda estiver ligado, ele para de sincronizar com o Drive: a biblioteca passa a ser deste PC.',
+      start: 'Restaurar agora',
+      needsUpdateTitle: 'Atualize o Stemma antes de restaurar',
+      needsUpdateHint:
+        'A cópia no Drive foi feita numa versão mais nova do Stemma que esta. Atualize e volte aqui.',
+      steps: {
+        downloading: 'Baixando a cópia da nuvem',
+        restarting: 'Reiniciando o Stemma',
+        finishing: 'Trazendo capas e ondas',
+        done: 'Biblioteca restaurada',
+      },
+      downloadingHint: 'Não feche o Stemma nem desligue o PC.',
+      restartingHint: 'Isso leva cerca de um minuto. Quando o Stemma voltar, esta tela continua.',
+      restartingSlow:
+        'Está demorando mais que o normal. Se o Stemma não voltar sozinho, abra-o de novo.',
+      finishingValue: (done: number, total: number) =>
+        `${String(done)} de ${plural(total, 'arquivo', 'arquivos')}`,
+      finishingHint: 'Você já pode usar a Biblioteca; as capas aparecem conforme chegam.',
+      doneBody: (count: number | null) =>
+        count === null
+          ? 'A biblioteca voltou. Abra uma música para ela baixar e tocar.'
+          : `${plural(count, 'música voltou', 'músicas voltaram')} para a Biblioteca. Abra uma música para ela baixar e tocar.`,
+      library: 'Ver a biblioteca',
+      failedTitle: 'Não deu para restaurar',
+      failedFallback: 'Algo deu errado e nada foi trocado. Tente de novo.',
+      retry: 'Tentar de novo',
+      dismiss: 'Entendi',
+      nothing: 'Não há nada para restaurar',
+      nothingHint:
+        'A restauração só aparece quando este PC não tem músicas e o Google Drive tem uma cópia da biblioteca.',
+      back: 'Voltar ao armazenamento',
+      progressLabel: 'Andamento da restauração',
+      startError: 'Não deu para começar a restauração.',
+    },
     // Onde a música está (#174): marca na Biblioteca e no mixer.
     storage: {
       local: { short: 'Na nuvem', long: 'No PC e com cópia conferida no Google Drive' },

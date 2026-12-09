@@ -25,6 +25,7 @@ import {
   useDisconnectCloud,
   useSetCloudBudget,
 } from './hooks';
+import { RestoreOffer } from './RestorePage';
 import { StorageMark } from './StorageMark';
 import { cloudView, deviceLabel, formatTime } from './status';
 import { UsageMeter } from './UsageMeter';
@@ -273,6 +274,8 @@ function Connected({ status }: { status: CloudStatus }) {
   const busy = status.backup_active || backup.isPending;
   return (
     <>
+      {/* Com a biblioteca vazia e uma cópia no Drive (outro PC): restaurar vem primeiro (#176). */}
+      <RestoreOffer />
       <section className={styles.card} aria-label={strings.cloud.provider}>
         <ProviderRow aside={strings.cloud.summary.connected} />
         <Account status={status} />

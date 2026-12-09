@@ -1,7 +1,7 @@
 """App com o Google falso e o cofre em memória, para os testes da nuvem."""
 
 import sys
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 import pytest
@@ -69,10 +69,14 @@ def make_cloud_app(
     google: FakeGoogle | None = None,
     *,
     job_handlers: Mapping[JobKind, JobHandler] | None = None,
+    vault: MemoryVault | None = None,
+    exit_fn: Callable[[int], None] | None = None,
 ) -> Iterator[CloudApp]:
+    """`vault` e `exit_fn` para simular o reinício do mesmo PC (restaurar, #176): o novo app
+    herda o cofre (o token fica fora do banco) e a saída do processo é só registrada."""
     google = google or FakeGoogle()
-    vault = MemoryVault()
+    vault = vault or MemoryVault()
     kit = make_cloud_kit(settings, vault=vault, transport=google.transport(), slow_down_step_s=0.01)
-    app = create_app(settings, job_handlers=job_handlers or {}, cloud_kit=kit)
+    app = create_app(settings, job_handlers=job_handlers or {}, cloud_kit=kit, exit_fn=exit_fn)
     with TestClient(app) as client:
         yield CloudApp(client, google, vault, kit)

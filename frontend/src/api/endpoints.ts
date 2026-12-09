@@ -1,6 +1,7 @@
 import { apiClient, call, isApiError, toApiError } from './client';
 import type {
   Artist,
+  CloudRestore,
   CloudStatus,
   CoverChoice,
   CoverOption,
@@ -175,6 +176,21 @@ export function setCloudBudget(bytes: number): Promise<CloudStatus> {
 /** "Trazer tudo para o PC": baixa o que só está na nuvem e suspende o orçamento. */
 export function bringAllCloud(): Promise<CloudStatus> {
   return call(() => apiClient.POST('/api/cloud/bring-all'));
+}
+
+/** Restaurar a biblioteca da nuvem num PC novo (#176): a oferta e o andamento (só lê o banco). */
+export function getCloudRestore(signal?: AbortSignal): Promise<CloudRestore> {
+  return call(() => apiClient.GET('/api/cloud/restore', { signal }));
+}
+
+/** Baixa o backup e reinicia o serviço para trocar o banco (409 se a biblioteca tem músicas). */
+export function startCloudRestore(): Promise<CloudRestore> {
+  return call(() => apiClient.POST('/api/cloud/restore'));
+}
+
+/** Tira o aviso da última tentativa de restaurar que não deu certo. */
+export function dismissCloudRestoreError(): Promise<CloudRestore> {
+  return call(() => apiClient.DELETE('/api/cloud/restore/error'));
 }
 
 /** URL do MP3 do stem, para o `<audio>` do AudioEngine (o navegador faz os Range requests). */

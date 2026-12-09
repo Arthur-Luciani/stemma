@@ -36,6 +36,8 @@ from app.domain.cloud import (
     CLOUD_PRIORITIES,
     SETTING_BUDGET_SUSPENDED,
     SETTING_LOCAL_BUDGET,
+    SETTING_RESTORE_CLAIM,
+    SETTING_RESTORE_OFFER,
     CloudFileKind,
     CloudProvider,
     CloudState,
@@ -53,7 +55,7 @@ from app.domain.errors import AppError, ConflictError
 from app.pipeline.cloud.kit import CloudKit
 from app.pipeline.queue import JobRunner
 from app.schemas.cloud import CloudFileIssueOut, CloudLibraryOut, CloudStatusOut
-from app.services.app_settings import budget_suspended, local_budget, set_setting
+from app.services.app_settings import budget_suspended, get_setting, local_budget, set_setting
 from app.services.events import EventBus, EventPublisher
 
 logger = logging.getLogger(__name__)
@@ -139,7 +141,11 @@ def library_status(db: Session, account: CloudAccountModel) -> CloudLibraryOut:
     fetching = db.scalar(
         select(func.count())
         .select_from(JobModel)
-        .where(JobModel.kind == JobKind.CLOUD_FETCH, JobModel.state.in_(ACTIVE_JOB_STATES))
+        .where(
+            JobModel.kind == JobKind.CLOUD_FETCH,
+            JobModel.session_id.is_not(None),
+            JobModel.state.in_(ACTIVE_JOB_STATES),
+        )
     )
     issues_total = db.scalar(select(func.count()).select_from(files).where(problem)) or 0
     rows = db.execute(
@@ -484,12 +490,18 @@ def backup_due(
 
 def cloud_after_job(
     bus: EventBus,
+    *,
+    restore_ready: Callable[[], bool] | None = None,
+    on_restore_ready: Callable[[], None] | None = None,
 ) -> Callable[[Session, JobKind, uuid.UUID | None, JobState], None]:
     """Gancho do `JobRunner`: o que vem depois de cada job.
 
     - fim do `process` (#174): a música vai para a nuvem;
     - fim de um envio ou de um download (#175): o orçamento é conferido, porque o que acabou de
-      ser conferido no Drive pode ser liberado e o que chegou pode ter estourado o orçamento."""
+      ser conferido no Drive pode ser liberado e o que chegou pode ter estourado o orçamento;
+    - fim do `cloud_restore` com o `pending.json` gravado (#176): o job já está como feito no
+      banco (o runner grava antes de chamar o gancho), então o processo pode sair para o WinSW
+      subir o serviço e o `lifespan` trocar o banco. Sem isso, o job voltaria à fila."""
 
     def hook(db: Session, kind: JobKind, session_id: uuid.UUID | None, state: JobState) -> None:
         if state is not JobState.DONE:
@@ -502,6 +514,13 @@ def cloud_after_job(
                 EventPublisher(db, bus).session_updated(session_id)
         elif kind in (JobKind.CLOUD_UPLOAD, JobKind.CLOUD_FETCH) and enqueue_evict(db):
             db.commit()
+        elif (
+            kind is JobKind.CLOUD_RESTORE
+            and on_restore_ready is not None
+            and restore_ready is not None
+            and restore_ready()
+        ):
+            on_restore_ready()
 
     return hook
 
@@ -756,7 +775,13 @@ class CloudScheduler:
                 min_interval_s=self._min_interval_s,
                 max_age_s=self._max_age_s,
             )
-            if due and enqueue_cloud_job(db, JobKind.CLOUD_BACKUP):
+            # Com um backup de outro PC à espera de restauro (ou a troca por terminar), a
+            # biblioteca daqui não pode sobrescrever o manifesto (#176).
+            holding = (
+                get_setting(db, SETTING_RESTORE_OFFER) is not None
+                or get_setting(db, SETTING_RESTORE_CLAIM) is not None
+            )
+            if due and not holding and enqueue_cloud_job(db, JobKind.CLOUD_BACKUP):
                 created.append(JobKind.CLOUD_BACKUP)
             reconcile = not self._reconciled_since_start or (
                 account.last_reconcile_at is None

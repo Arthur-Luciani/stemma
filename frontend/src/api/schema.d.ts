@@ -135,6 +135,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cloud/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restore
+         * @description Restaurar a biblioteca da nuvem num PC novo (#176). Só lê o banco: a oferta é a da última
+         *     conferência do Drive.
+         */
+        get: operations["get_restore_api_cloud_restore_get"];
+        put?: never;
+        /**
+         * Start Restore
+         * @description Baixa o backup e reinicia o serviço para trocar o banco. 409 `restore_library_not_empty`
+         *     com músicas na biblioteca, `restore_needs_update` se o backup é de uma versão mais nova e
+         *     `restore_no_backup` sem backup no Drive.
+         */
+        post: operations["start_restore_api_cloud_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cloud/restore/error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Dismiss Restore Error
+         * @description Tira o aviso da última tentativa de restaurar que não deu certo.
+         */
+        delete: operations["dismiss_restore_error_api_cloud_restore_error_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cloud/sync": {
         parameters: {
             query?: never;
@@ -982,6 +1029,29 @@ export interface components {
          */
         CloudProvider: "google_drive";
         /**
+         * CloudRestoreOut
+         * @description Restaurar a biblioteca do Google Drive num PC novo (ADR 0030, seção 8; #176).
+         *
+         *     Lido só do banco (nunca consulta o Drive): a oferta vem da última conferência do Drive.
+         */
+        CloudRestoreOut: {
+            /** Backup At */
+            backup_at: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Files Done */
+            files_done: number;
+            /** Files Total */
+            files_total: number;
+            /** Progress */
+            progress: number;
+            /** Sessions */
+            sessions: number | null;
+            state: components["schemas"]["RestoreState"];
+        };
+        /**
          * CloudState
          * @description Estado da conta conectada (linha única de `cloud_accounts`).
          * @enum {string}
@@ -1260,7 +1330,7 @@ export interface components {
          * JobKind
          * @enum {string}
          */
-        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile" | "cloud_upload" | "cloud_trash" | "cloud_fetch" | "cloud_evict";
+        JobKind: "process" | "export" | "cloud_connect" | "cloud_backup" | "cloud_reconcile" | "cloud_upload" | "cloud_trash" | "cloud_fetch" | "cloud_evict" | "cloud_restore";
         /** JobListOut */
         JobListOut: {
             /** Items */
@@ -1455,6 +1525,12 @@ export interface components {
          * @enum {string}
          */
         RemoteState: "none" | "uploading" | "verified" | "stale" | "trashed" | "missing";
+        /**
+         * RestoreState
+         * @description Onde está o restauro da biblioteca (`GET /api/cloud/restore`; #176).
+         * @enum {string}
+         */
+        RestoreState: "none" | "offer" | "needs_update" | "downloading" | "finishing" | "failed";
         /** SearchOut */
         SearchOut: {
             /** Items */
@@ -2209,6 +2285,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CloudStatusOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_restore_api_cloud_restore_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudRestoreOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    start_restore_api_cloud_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudRestoreOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    dismiss_restore_error_api_cloud_restore_error_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudRestoreOut"];
                 };
             };
             /** @description Não encontrado */

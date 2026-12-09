@@ -12,6 +12,7 @@ from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobRunner
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
 from app.services.cloud import CloudService
+from app.services.cloud_restore import CloudRestoreService
 from app.services.covers import CoverService
 from app.services.disk import DiskUsageService
 from app.services.events import EventBus, EventPublisher
@@ -194,7 +195,23 @@ def get_cloud_service(
     return CloudService(events.db, events, runner, kit)
 
 
+def get_cloud_restore_service(
+    request: Request,
+    events: Annotated[EventPublisher, Depends(get_event_publisher)],
+    runner: Annotated[JobRunner, Depends(get_job_runner)],
+) -> CloudRestoreService:
+    settings: Settings = request.app.state.settings
+    return CloudRestoreService(
+        events.db,
+        request.app.state.event_bus,
+        runner,
+        request.app.state.cloud_kit,
+        settings.storage_root,
+    )
+
+
 CloudServiceDep = Annotated[CloudService, Depends(get_cloud_service)]
+CloudRestoreServiceDep = Annotated[CloudRestoreService, Depends(get_cloud_restore_service)]
 CoverServiceDep = Annotated[CoverService, Depends(get_cover_service)]
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]

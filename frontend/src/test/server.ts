@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import {
+  makeCloudRestore,
   makeCloudStatus,
   makeDefaultPresets,
   makeDiskUsage,
@@ -24,6 +25,8 @@ export const server = setupServer(
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
   http.get('*/health', () => HttpResponse.json(makeHealth())),
   http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus())),
+  // Restaurar da nuvem (#176): sem oferta por padrão.
+  http.get('*/api/cloud/restore', () => HttpResponse.json(makeCloudRestore())),
   // Abrir a música pronta (#175): sem resposta útil por padrão; o teste que depende dela a define.
   http.post('*/api/sessions/:id/open', () =>
     HttpResponse.json({ error: { code: 'not_mocked', message: 'sem mock' } }, { status: 404 }),

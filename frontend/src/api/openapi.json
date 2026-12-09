@@ -234,6 +234,83 @@
         "title": "CloudProvider",
         "type": "string"
       },
+      "CloudRestoreOut": {
+        "description": "Restaurar a biblioteca do Google Drive num PC novo (ADR 0030, seção 8; #176).\n\nLido só do banco (nunca consulta o Drive): a oferta vem da última conferência do Drive.",
+        "properties": {
+          "backup_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "files_done": {
+            "title": "Files Done",
+            "type": "integer"
+          },
+          "files_total": {
+            "title": "Files Total",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "sessions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessions"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RestoreState"
+          }
+        },
+        "required": [
+          "state",
+          "backup_at",
+          "sessions",
+          "progress",
+          "files_done",
+          "files_total",
+          "error_code",
+          "error_message"
+        ],
+        "title": "CloudRestoreOut",
+        "type": "object"
+      },
       "CloudState": {
         "description": "Estado da conta conectada (linha única de `cloud_accounts`).",
         "enum": [
@@ -1073,7 +1150,8 @@
           "cloud_upload",
           "cloud_trash",
           "cloud_fetch",
-          "cloud_evict"
+          "cloud_evict",
+          "cloud_restore"
         ],
         "title": "JobKind",
         "type": "string"
@@ -1645,6 +1723,19 @@
           "missing"
         ],
         "title": "RemoteState",
+        "type": "string"
+      },
+      "RestoreState": {
+        "description": "Onde está o restauro da biblioteca (`GET /api/cloud/restore`; #176).",
+        "enum": [
+          "none",
+          "offer",
+          "needs_update",
+          "downloading",
+          "finishing",
+          "failed"
+        ],
+        "title": "RestoreState",
         "type": "string"
       },
       "SearchOut": {
@@ -3318,6 +3409,160 @@
           }
         },
         "summary": "Disconnect Cloud",
+        "tags": [
+          "cloud"
+        ]
+      }
+    },
+    "/api/cloud/restore": {
+      "get": {
+        "description": "Restaurar a biblioteca da nuvem num PC novo (#176). Só lê o banco: a oferta é a da última\nconferência do Drive.",
+        "operationId": "get_restore_api_cloud_restore_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudRestoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Get Restore",
+        "tags": [
+          "cloud"
+        ]
+      },
+      "post": {
+        "description": "Baixa o backup e reinicia o serviço para trocar o banco. 409 `restore_library_not_empty`\ncom músicas na biblioteca, `restore_needs_update` se o backup é de uma versão mais nova e\n`restore_no_backup` sem backup no Drive.",
+        "operationId": "start_restore_api_cloud_restore_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudRestoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Start Restore",
+        "tags": [
+          "cloud"
+        ]
+      }
+    },
+    "/api/cloud/restore/error": {
+      "delete": {
+        "description": "Tira o aviso da última tentativa de restaurar que não deu certo.",
+        "operationId": "dismiss_restore_error_api_cloud_restore_error_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudRestoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Dismiss Restore Error",
         "tags": [
           "cloud"
         ]

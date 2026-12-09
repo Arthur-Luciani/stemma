@@ -1,6 +1,7 @@
 import type { CoverPanel } from '../api/endpoints';
 import type {
   CloudLibrary,
+  CloudRestore,
   CloudStatus,
   DiskUsage,
   Health,
@@ -281,6 +282,20 @@ export function makeCloudStatus(overrides: Partial<CloudStatus> = {}): CloudStat
     last_error_code: null,
     last_error_message: null,
     library: makeCloudLibrary(),
+    ...overrides,
+  };
+}
+
+export function makeCloudRestore(overrides: Partial<CloudRestore> = {}): CloudRestore {
+  return {
+    state: 'none',
+    backup_at: null,
+    sessions: null,
+    progress: 0,
+    files_done: 0,
+    files_total: 0,
+    error_code: null,
+    error_message: null,
     ...overrides,
   };
 }

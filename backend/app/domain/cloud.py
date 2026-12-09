@@ -68,6 +68,18 @@ NO_ACCOUNT_STATES: frozenset[CloudState] = frozenset(
     {CloudState.DISCONNECTED, CloudState.CONNECTING}
 )
 
+
+class RestoreState(StrEnum):
+    """Onde está o restauro da biblioteca (`GET /api/cloud/restore`; #176)."""
+
+    NONE = "none"  # nada a oferecer (sem conta, biblioteca com músicas, sem backup no Drive)
+    OFFER = "offer"  # o Drive tem um backup e a biblioteca daqui está vazia
+    NEEDS_UPDATE = "needs_update"  # o backup é de uma versão mais nova do app
+    DOWNLOADING = "downloading"  # baixando o backup (antes de reiniciar)
+    FINISHING = "finishing"  # banco trocado: assumindo o Drive e trazendo capas e ondas
+    FAILED = "failed"  # a última tentativa não deu certo (motivo em `error_message`)
+
+
 # Prioridade dentro da lane `cloud` (menor roda antes; ADR 0030, seção 5).
 CLOUD_PRIORITIES: dict[JobKind, int] = {
     JobKind.CLOUD_CONNECT: 0,
@@ -77,6 +89,7 @@ CLOUD_PRIORITIES: dict[JobKind, int] = {
     JobKind.CLOUD_TRASH: 40,
     JobKind.CLOUD_EVICT: 40,
     JobKind.CLOUD_RECONCILE: 50,
+    JobKind.CLOUD_RESTORE: 0,
 }
 # Envio da biblioteca inteira (primeira sincronia e o que a reconciliação acha): depois das
 # músicas recém-processadas e da lixeira, um arquivo por vez na lane `cloud`.
@@ -95,6 +108,26 @@ LAST_USED_RENEW_S = 60.0
 # Onde o `cloud_evict` guarda o que vai apagar até o commit (a lixeira da exclusão de música
 # usa `.trash/{session_id}`: caminhos diferentes, nunca se misturam).
 EVICT_TRASH_DIR = ".trash/evict"
+
+# Restaurar num PC novo (ADR 0030, seção 8; #176).
+# Oferta guardada pela reconciliação: o backup que o Drive tem e esta instalação pode restaurar.
+SETTING_RESTORE_OFFER = "cloud_restore_offer"
+# Presente entre a troca do banco e a reescrita do manifesto: esta instalação ainda vai assumir o
+# Drive, então o `install_id` diferente do manifesto não pausa (é o do PC antigo).
+SETTING_RESTORE_CLAIM = "cloud_restore_claim"
+# Último restauro que não deu certo (a tela explica); some ao tentar de novo.
+SETTING_RESTORE_ERROR = "cloud_restore_error"
+# Pasta (em `STORAGE_ROOT`) do banco baixado e do pedido de troca para o próximo startup.
+RESTORE_DIR = "restore"
+RESTORE_DB_NAME = "stemma.db"
+RESTORE_PENDING_NAME = "pending.json"
+# Código de saída do backend depois de preparar o restauro: diferente de zero para o WinSW
+# (`onfailure restart`) subir o serviço de novo, que então troca o banco.
+RESTORE_EXIT_CODE = 75
+# Tempo para o `cloud.updated` chegar às telas antes de o processo sair.
+RESTORE_EXIT_DELAY_S = 1.5
+# Tipos que ficam sempre no PC e voltam primeiro no restauro (a Biblioteca aparece completa).
+LIGHT_FILE_KINDS: frozenset[CloudFileKind] = frozenset({CloudFileKind.PEAKS, CloudFileKind.COVER})
 
 # Backoff dos erros transitórios (rede, 429, 5xx): 30 s, 1 min, 2 min… até 1 h, sem gastar
 # tentativa (ADR 0030, seção 2).

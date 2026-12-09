@@ -1,5 +1,7 @@
 import logging
-from collections.abc import AsyncIterator, Mapping
+import os
+import threading
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -27,6 +29,12 @@ from app.api import (
 from app.api.errors import install_error_handlers
 from app.config import Settings, get_settings
 from app.db.engine import make_engine, make_sessionmaker
+from app.domain.cloud import (
+    RESTORE_DIR,
+    RESTORE_EXIT_CODE,
+    RESTORE_EXIT_DELAY_S,
+    RESTORE_PENDING_NAME,
+)
 from app.domain.enums import JobKind
 from app.logging_setup import configure_logging
 from app.pipeline.album import AlbumCovers
@@ -44,6 +52,7 @@ from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
 from app.services.cloud import CloudScheduler, cloud_after_job
 from app.services.events import EventBus
 from app.services.previews import PreviewDownloader, PreviewJanitor, PreviewService
+from app.services.restore_swap import apply_pending_restore
 from app.spa import install_spa
 from app.storage import Storage
 
@@ -92,11 +101,21 @@ def album_covers(settings: Settings) -> AlbumCovers:
     )
 
 
+def exit_process(code: int) -> None:
+    """Sai do processo de verdade, com código ≠ 0, para o WinSW (`onfailure restart`) subir o
+    serviço de novo (restaurar a biblioteca, #176). `sys.exit` numa thread só encerraria a
+    thread; `os._exit` pula o desligamento limpo, então o log é descarregado antes."""
+    logger.warning("Saindo com código %d para reiniciar o serviço", code)
+    logging.shutdown()
+    os._exit(code)
+
+
 def create_app(
     settings: Settings | None = None,
     *,
     job_handlers: Mapping[JobKind, JobHandler] | None = None,
     cloud_kit: CloudKit | None = None,
+    exit_fn: Callable[[int], None] | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
@@ -120,12 +139,24 @@ def create_app(
         **cloud_jobs.handlers(),
         **(default_job_handlers(settings, storage) if job_handlers is None else job_handlers),
     }
+    pending_restore = storage.root / RESTORE_DIR / RESTORE_PENDING_NAME
+
+    def restart_for_restore() -> None:
+        """Dá um instante para o `cloud.updated` chegar às telas e sai (#176)."""
+        timer = threading.Timer(RESTORE_EXIT_DELAY_S, exit_fn or exit_process, (RESTORE_EXIT_CODE,))
+        timer.daemon = True
+        timer.start()
+
     job_runner = JobRunner(
         sessionmaker,
         event_bus,
         handlers,
         max_attempts=settings.job_max_attempts,
-        on_finished=cloud_after_job(event_bus),
+        on_finished=cloud_after_job(
+            event_bus,
+            restore_ready=pending_restore.is_file,
+            on_restore_ready=restart_for_restore,
+        ),
     )
     cloud_scheduler = CloudScheduler(
         sessionmaker,
@@ -153,6 +184,8 @@ def create_app(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         settings.storage_root.mkdir(parents=True, exist_ok=True)
         logger.info("Stemma %s — dados em %s", __version__, settings.storage_root)
+        # Restaurar a biblioteca da nuvem (#176): a troca do banco vem antes de tudo que o usa.
+        apply_pending_restore(settings, engine)
         gpu_probe.start()
         job_runner.start()
         preview_janitor.start()

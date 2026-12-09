@@ -47,6 +47,8 @@ export type CloudStatus = Schemas['CloudStatusOut'];
 export type CloudState = Schemas['CloudState'];
 export type CloudLibrary = Schemas['CloudLibraryOut'];
 export type CloudFileIssue = Schemas['CloudFileIssueOut'];
+export type CloudRestore = Schemas['CloudRestoreOut'];
+export type RestoreState = Schemas['RestoreState'];
 export type SessionStorage = Schemas['SessionStorage'];
 
 /** `GET /peaks/{stem}.json` (o OpenAPI não tipa: é um arquivo servido como está). */

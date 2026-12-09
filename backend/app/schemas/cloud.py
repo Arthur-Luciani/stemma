@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.cloud import CloudFileKind, CloudProvider, CloudState, RemoteState
+from app.domain.cloud import CloudFileKind, CloudProvider, CloudState, RemoteState, RestoreState
 
 
 class CloudBudgetIn(BaseModel):
@@ -85,3 +85,21 @@ class CloudStatusOut(BaseModel):
     last_error_code: str | None
     last_error_message: str | None
     library: CloudLibraryOut
+
+
+class CloudRestoreOut(BaseModel):
+    """Restaurar a biblioteca do Google Drive num PC novo (ADR 0030, seção 8; #176).
+
+    Lido só do banco (nunca consulta o Drive): a oferta vem da última conferência do Drive."""
+
+    state: RestoreState
+    # Do backup oferecido (data em que foi feito e quantas músicas tem).
+    backup_at: datetime | None
+    sessions: int | None
+    # `downloading`: andamento do download do backup, 0–100.
+    progress: float
+    # `finishing`: capas e ondas já no PC e quantas existem no total.
+    files_done: int
+    files_total: int
+    error_code: str | None
+    error_message: str | None

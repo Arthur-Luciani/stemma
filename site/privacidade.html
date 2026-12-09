@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidade · Stemma</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <p><a href="./">← Stemma</a></p>
+  <h1>Política de Privacidade</h1>
+  <p class="meta">Última atualização: 9 de dezembro de 2026 · <a href="#english">English version below</a></p>
+
+  <h2>Resumo</h2>
+  <ul>
+    <li>O Stemma é um app que você instala e roda <strong>no seu próprio PC</strong> com Windows.</li>
+    <li><strong>Não há servidor do Stemma.</strong> O mantenedor não recebe, não guarda e não vê nenhum dado seu.</li>
+    <li>A conexão com o Google Drive é <strong>opcional</strong> e serve só para guardar a <em>sua</em> biblioteca no <em>seu</em> Drive.</li>
+    <li>O app <strong>só acessa os arquivos que ele mesmo criou</strong> no seu Drive. Seus outros arquivos ficam invisíveis para ele.</li>
+    <li>Nenhum dado é vendido, compartilhado ou usado para publicidade.</li>
+  </ul>
+
+  <h2>Quais dados o Stemma usa e onde ficam</h2>
+  <h3>No seu PC</h3>
+  <p>As músicas que você adiciona, as faixas separadas (voz, bateria, baixo, outros), capas, formas de onda,
+    presets, repertórios e configurações ficam numa pasta de dados no seu computador. Você pode apagá-las a qualquer
+    momento pelo app ou desinstalando o Stemma.</p>
+
+  <h3>No seu Google Drive (só se você conectar)</h3>
+  <p>Ao conectar, você autoriza o Stemma com a permissão
+    <code>https://www.googleapis.com/auth/drive.file</code>, a mais restrita do Google Drive. Com ela, o app:</p>
+  <ul>
+    <li>cria uma pasta do Stemma no seu Drive e envia para lá o original de cada música, as faixas separadas,
+      as capas, as formas de onda e uma cópia de segurança do banco de dados da biblioteca;</li>
+    <li>lê e baixa de volta <strong>somente</strong> esses arquivos, para tocar uma música que só está na nuvem
+      ou restaurar a biblioteca num PC novo;</li>
+    <li>consulta o nome e o e-mail da conta e o espaço livre do Drive, para mostrar no app qual conta está
+      conectada e avisar quando o Drive encher;</li>
+    <li>manda para a lixeira do seu Drive a cópia de uma música que você excluir no app.</li>
+  </ul>
+  <p>O Stemma <strong>não</strong> lê, lista, altera ou apaga nenhum outro arquivo do seu Drive.</p>
+
+  <h3>A chave de acesso ao Google</h3>
+  <p>O código de acesso que o Google entrega ao app fica guardado <strong>só no seu PC</strong>, cifrado pelo
+    próprio Windows (DPAPI), numa pasta protegida. Ele nunca é enviado para o Drive nem para ninguém.</p>
+
+  <h2>Uso Limitado dos dados do Google</h2>
+  <p>O uso e a transferência, pelo Stemma, de informações recebidas das APIs do Google seguem a
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Usuário dos Serviços de API do Google</a>,
+    incluindo os requisitos de Uso Limitado. Os dados do Google Drive são usados apenas para oferecer a biblioteca
+    na nuvem descrita acima, não são transferidos a terceiros, não são usados para publicidade e não são usados
+    para treinar modelos de inteligência artificial.</p>
+
+  <h2>Outros serviços que o app acessa</h2>
+  <p>Para funcionar, o app do seu PC pode se conectar diretamente a serviços de terceiros, que têm suas próprias políticas:</p>
+  <ul>
+    <li><strong>Sites de vídeo e música</strong> (por exemplo, o YouTube), quando você busca ou importa uma música por link;</li>
+    <li><strong>MusicBrainz e Cover Art Archive</strong>, para achar nome do artista, álbum e capa;</li>
+    <li><strong>GitHub</strong>, para verificar e baixar atualizações do Stemma.</li>
+  </ul>
+  <p>Essas consultas saem do seu PC para esses serviços; nada passa por servidores do Stemma.</p>
+
+  <h2>Como desconectar e apagar</h2>
+  <ul>
+    <li><strong>Desconectar o Drive:</strong> pelo painel de Armazenamento do app. A chave de acesso é apagada do PC.</li>
+    <li><strong>Revogar o acesso no Google:</strong> em
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+    <li><strong>Apagar os arquivos da nuvem:</strong> exclua a pasta do Stemma no seu Google Drive.</li>
+    <li><strong>Apagar os dados do PC:</strong> exclua as músicas no app ou desinstale o Stemma.</li>
+  </ul>
+
+  <h2>Crianças</h2>
+  <p>O Stemma não é direcionado a menores de 13 anos e não coleta dados de ninguém.</p>
+
+  <h2>Mudanças nesta política</h2>
+  <p>Se algo mudar, esta página será atualizada com a nova data no topo. O histórico completo fica no
+    <a href="https://github.com/Arthur-Luciani/stemma/commits/main/site/privacidade.html">repositório do projeto</a>.</p>
+
+  <h2>Contato</h2>
+  <p>Dúvidas ou pedidos: abra uma conversa em
+    <a href="https://github.com/Arthur-Luciani/stemma/issues">github.com/Arthur-Luciani/stemma/issues</a>.</p>
+
+  <h2 id="english">Privacy Policy (English)</h2>
+  <p class="meta">Last updated: December 9, 2026</p>
+  <ul>
+    <li>Stemma is a desktop app that runs entirely <strong>on your own Windows PC</strong>. There is no Stemma server
+      and the maintainer never receives any of your data.</li>
+    <li>Connecting Google Drive is <strong>optional</strong>. Stemma requests only the
+      <code>drive.file</code> scope, so it can access <strong>only the files and folders it created</strong>.
+      It uses them to store your songs, separated stems, covers, waveforms and a backup of the library database in your own Drive,
+      to download them back when needed, and to move a song's copy to your Drive trash when you delete it in the app.
+      It also reads your account name, email and storage quota to show the connected account and warn when Drive is full.</li>
+    <li>The Google access token is stored only on your PC, encrypted with Windows DPAPI, and is never uploaded.</li>
+    <li>Stemma's use and transfer of information received from Google APIs adheres to the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+      including the Limited Use requirements. Google user data is not sold, shared with third parties, used for advertising
+      or used to train AI models.</li>
+    <li>You can disconnect inside the app, revoke access at
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>,
+      and delete the Stemma folder from your Drive at any time.</li>
+    <li>Contact: <a href="https://github.com/Arthur-Luciani/stemma/issues">github.com/Arthur-Luciani/stemma/issues</a>.</li>
+  </ul>
+
+  <footer>
+    <p><a href="./">Stemma</a> · <a href="https://github.com/Arthur-Luciani/stemma">GitHub</a></p>
+  </footer>
+</main>
+</body>
+</html>

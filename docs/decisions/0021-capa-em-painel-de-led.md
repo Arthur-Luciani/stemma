@@ -1,6 +1,6 @@
 # 0021: Capa em painel de LED: grade gerada no pipeline, desenhada no app
 
-- **Status:** aceita (2026-11-30); a origem da imagem e o backfill foram revistos pela [0025](0025-origem-da-capa-e-capa-gerada.md) (2026-12-02)
+- **Status:** aceita (2026-11-30); o Media Session passou à capa em LED na #195 (2026-12-09); a origem da imagem e o backfill foram revistos pela [0025](0025-origem-da-capa-e-capa-gerada.md) (2026-12-02)
 - Issue [#80](https://github.com/Arthur-Luciani/stemma/issues/80), item 3 da [F7](../plan/F7-impresso.md). Desenho: painel Impresso, componente "Capa em LED" (Telas), "Acender a capa" (Movimento) e PC; porquês em [`exploracao-identidade.md`](../design/exploracao-identidade.md), seção "Capa em painel de LED".
 - Segue a [0004](0004-pipeline-via-subprocess.md) (trabalho pesado via subprocess) e a [0010](0010-pipeline-de-audio.md) (layout do `STORAGE_ROOT`). A capa do álbum, a capa gerada e "Trocar capa" são da #81; o painel grande na porta é da #68.
 
@@ -45,7 +45,7 @@ Migration não usa rede. A `0007` só cria a coluna, e as sessões antigas ficam
 - **Estado → capa** (`coverProps`): `ready` em cor; `separating` em cinza com `progress/100` dos LEDs acesos; o resto em cinza. Download e preparo do mixer não acendem.
 - **Ordem de acender**: Fisher–Yates com mulberry32, semeado pelo hash (FNV-1a) do próprio ícone. A mesma capa acende sempre na mesma ordem, sem guardar nada.
 - **O React não anima**: o canvas só redesenha quando as props mudam. Quando o progresso sobe, um `requestAnimationFrame` de ~400 ms leva a contagem do valor na tela ao novo e para. Ao abrir uma tela, o ícone já aparece no progresso atual. Os últimos 4% acesos clareiam até 45%. Com `prefers-reduced-motion`, a troca é direta e sem brilho.
-- O Adicionar (resultados da busca) e o Media Session (tela de bloqueio) continuam com a thumb crua (`thumbnail_url`).
+- O Adicionar (resultados da busca) ~~e o Media Session (tela de bloqueio)~~ continua com a thumb crua (`thumbnail_url`). Desde a [#195](https://github.com/Arthur-Luciani/stemma/issues/195), o **Media Session** (notificação do Android e tela de bloqueio) mostra a **capa grande em LED** (48×48, a do acompanhamento) com moldura de tinta e trama, desenhada no app num canvas de 512 px (`ui/ledArtwork.ts`) e passada como PNG (`data:`); sem painel, o ícone em blocos; sem capa, o ícone do app (`pwa-512x512.png`). Assim ela acompanha a capa escolhida no Trocar capa.
 
 ## Consequências
 - Cada job de processamento faz duas chamadas curtas a mais ao ffmpeg e grava ~7 KB a mais no disco.

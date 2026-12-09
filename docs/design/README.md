@@ -369,7 +369,7 @@ Feitos na #80 (capa em painel de LED, [ADR 0021](../decisions/0021-capa-em-paine
 - ~~**Mixer do PC com 44px**, e não os 72 do painel: o cabeçalho novo do PC é da #85.~~ 72px desde a #116.
 - **Fila e dock**: a capa entra no lugar do ✓ (pronta) e do ! (falhou) e do spinner do dock recolhido; o estado continua no texto e na cor. O ícone do celular mostra o estado no anel e no selo.
 - **Sem capa** (vídeo sem thumb antes da separação terminar, música antiga sem capa): o ícone do app (papel + 4 barras dos stems), como o "logo" do componente do painel.
-- **Adicionar** continua com a thumb crua do YouTube (resultados da busca), e o **Media Session** (tela de bloqueio) também.
+- **Adicionar** continua com a thumb crua do YouTube (resultados da busca). ~~O **Media Session** (tela de bloqueio) também.~~ Desde a #195, o **Media Session** (notificação do Android e tela de bloqueio) mostra a capa grande em LED (48×48) em 512 px: moldura de tinta de 16 px (`--ink`, segue o tema), LEDs de 10 px sobre `--led-back` e a trama de 1 px em `--led-grid-strong`, como a `LedFrame` grande; sem capa, o ícone do app.
 - **Acender**: anima ~400 ms entre dois avisos de progresso (chegam a cada ~0,5 s); ao abrir uma tela, a capa já aparece no progresso atual, sem animar do zero.
 
 Feitos na #74 (mixer simples no celular em pé), de propósito. Recorte da F7, que tem a #74 antes da #73 (trechos) e da #76 (Na Mixagem):

@@ -1,5 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import {
   applyTheme,
   readThemePreference,
@@ -20,8 +23,13 @@ function addMeta(media: string): HTMLMetaElement {
 describe('tema', () => {
   let light: HTMLMetaElement;
   let dark: HTMLMetaElement;
+  let scheme: HTMLMetaElement;
 
   beforeEach(() => {
+    scheme = document.createElement('meta');
+    scheme.name = 'color-scheme';
+    scheme.content = 'light dark';
+    document.head.append(scheme);
     light = addMeta('(prefers-color-scheme: light)');
     dark = addMeta('(prefers-color-scheme: dark)');
   });
@@ -29,6 +37,21 @@ describe('tema', () => {
   afterEach(() => {
     light.remove();
     dark.remove();
+    scheme.remove();
+  });
+
+  it('o fundo do <html> usa o token --bg, que segue o data-theme (faixa de gestos do Android)', () => {
+    const globalCss = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    expect(globalCss).toMatch(/\nhtml \{[^}]*background: var\(--bg\);/);
+  });
+
+  it('o color-scheme da página acompanha o tema fixado no app', () => {
+    setThemePreference('dark');
+    expect(scheme.content).toBe('dark');
+    setThemePreference('light');
+    expect(scheme.content).toBe('light');
+    setThemePreference('auto');
+    expect(scheme.content).toBe('light dark');
   });
 
   it('sem nada salvo segue o sistema', () => {

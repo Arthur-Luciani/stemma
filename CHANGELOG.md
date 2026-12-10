@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.1](https://github.com/Arthur-Luciani/stemma/compare/v1.26.0...v1.26.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* faixa da barra de navegação do Android segue o tema ativo ([#208](https://github.com/Arthur-Luciani/stemma/issues/208)) ([a9d808f](https://github.com/Arthur-Luciani/stemma/commit/a9d808f88e3511670e425dfbe63d0a2fe52676d0)), closes [#207](https://github.com/Arthur-Luciani/stemma/issues/207)
+
 ## [1.26.0](https://github.com/Arthur-Luciani/stemma/compare/v1.25.0...v1.26.0) (2026-12-09)
 
 

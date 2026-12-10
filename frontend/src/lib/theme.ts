@@ -37,6 +37,10 @@ export function applyTheme(preference: ThemePreference): void {
     const own = meta.media.includes('dark') ? THEME_BG.dark : THEME_BG.light;
     meta.content = preference === 'auto' ? own : THEME_BG[preference];
   }
+  // O Chrome do Android decide o esquema da barra de navegação/gestos (e o fundo atrás dela)
+  // pelo color-scheme da página; fixar o tema no app tem que valer aqui também (#207).
+  const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (scheme) scheme.content = preference === 'auto' ? 'light dark' : preference;
 }
 
 export function setThemePreference(preference: ThemePreference): void {

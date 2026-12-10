@@ -10,6 +10,13 @@ body {
   min-height: 100%;
 }
 
+/* Fundo do documento no <html>, com o mesmo token do tema ativo (data-theme). Com
+   viewport-fit=cover o app vai até a borda e o Android pinta a faixa da barra de navegação/
+   gestos com o que estiver atrás: sem isso ela cai no fundo padrão do navegador (#207). */
+html {
+  background: var(--bg);
+}
+
 /* Sem zoom por duplo toque (atrapalha o duplo toque dos faders) nem o atraso dele. */
 html {
   touch-action: manipulation;

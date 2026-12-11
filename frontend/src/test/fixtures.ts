@@ -51,6 +51,8 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     fetch_progress: null,
     pinned: false,
     last_used_at: null,
+    bpm: null,
+    bpm_status: null,
     error_code: null,
     error_message: null,
     created_at: new Date().toISOString(),

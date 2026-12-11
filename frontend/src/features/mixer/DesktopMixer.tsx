@@ -31,6 +31,8 @@ import { formatSectionTime } from './sections';
 import { SectionsPanel } from './SectionsPanel';
 import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
+import { TrainingPopover } from '../training/TrainingDialogs';
+import { TRAINING_PARAM } from '../training/training';
 import { Transport } from './Transport';
 import { PANEL_PARAM, PRESETS_PANEL, stemLabel, type MixerViewProps } from './views';
 import { stemPeaksMap, waveBrightness } from './waveBrightness';
@@ -71,6 +73,7 @@ export function DesktopMixer({
   };
 
   const [panel] = useUrlParam(PANEL_PARAM);
+  const [training, openTraining, closeTraining] = useUrlParam(TRAINING_PARAM);
   const { active, draft } = editor;
   const loop = active ? { a: active.start_s, b: active.end_s } : null;
   // O que acende nas faixas: o loop, ou o rascunho do começo até o cursor (ADR 0027).
@@ -169,6 +172,15 @@ export function DesktopMixer({
           </span>
           <span className={styles.total}> / {formatSectionTime(duration)}</span>
         </div>
+        <TrainingPopover
+          session={session}
+          engine={engine}
+          open={training !== null}
+          onOpen={() => {
+            openTraining('1');
+          }}
+          onClose={closeTraining}
+        />
         <span className={styles.spacer} />
         <MetricsBadge metrics={session.metrics} className={styles.metrics} />
         <ExportPopover

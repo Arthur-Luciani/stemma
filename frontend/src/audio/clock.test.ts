@@ -44,4 +44,25 @@ describe('MasterClock', () => {
     expect(c.position).toBeCloseTo(31);
     expect(c.running).toBe(true);
   });
+
+  it('com taxa, a posição anda taxa × relógio e mudar a taxa não dá salto', () => {
+    const c = clock();
+    c.start(0);
+    c.setRate(0.5);
+    now = 14;
+    expect(c.position).toBeCloseTo(2);
+    c.setRate(2);
+    expect(c.position).toBeCloseTo(2);
+    now = 15;
+    expect(c.position).toBeCloseTo(4);
+    expect(c.rate).toBe(2);
+  });
+
+  it('parado, mudar a taxa não mexe na posição', () => {
+    const c = clock();
+    c.seek(7);
+    c.setRate(1.5);
+    now = 99;
+    expect(c.position).toBe(7);
+  });
 });

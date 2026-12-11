@@ -34,6 +34,7 @@ from app.domain.enums import (
     JobKind,
     JobState,
     SessionState,
+    TempoStatus,
 )
 from app.domain.errors import AppError
 from app.pipeline.eta import RUN_STAGE
@@ -95,6 +96,8 @@ class SessionInfo:
     cover_source: CoverSource | None = None
     # Áudio original guardado (#153), relativo ao STORAGE_ROOT; nulo = baixar.
     source_audio: str | None = None
+    # Andamento (#212): `manual` (informado à mão) não é trocado ao reprocessar.
+    bpm_status: TempoStatus | None = None
 
 
 @dataclass(frozen=True)
@@ -742,6 +745,7 @@ def _session_info(session: SessionModel) -> SessionInfo:
         cover_album=session.cover_album,
         cover_source=session.cover_source,
         source_audio=session.source_audio,
+        bpm_status=session.bpm_status,
     )
 
 

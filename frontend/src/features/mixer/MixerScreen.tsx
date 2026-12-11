@@ -107,6 +107,9 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         case 'loop':
           sections.toggleLoop();
           break;
+        case 'resetSpeed':
+          engine?.setSpeed(1);
+          break;
         case 'nextPreset': {
           const next = nextPinnedPreset(presets, preset);
           if (next) dispatch({ type: 'preset', preset: next });

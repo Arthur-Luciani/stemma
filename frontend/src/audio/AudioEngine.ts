@@ -11,6 +11,7 @@ import {
   type ResyncConfig,
   type StemControl,
 } from './mixLogic';
+import { pctToRate } from './speed';
 import { STEMS } from './stems';
 
 /**
@@ -44,6 +45,8 @@ export interface EngineEvents {
   ended: undefined;
   error: { stem: Stem; message: string };
   stats: EngineStats;
+  /** Velocidade de treino (taxa: 1 = original). */
+  speed: number;
 }
 
 type Listener<T> = (payload: T) => void;
@@ -83,6 +86,17 @@ const CLOCK_TOLERANCE = 0.05;
 
 const defaultControl = (): StemControl => ({ volume: 100, pan: 0, mute: false, solo: false });
 
+/** `preservesPitch` com os prefixos antigos (Safari, Firefox); o padrão já é `true`. */
+function setPreservesPitch(el: HTMLAudioElement): void {
+  const media = el as HTMLAudioElement & {
+    webkitPreservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+  };
+  media.preservesPitch = true;
+  if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = true;
+  if ('mozPreservesPitch' in media) media.mozPreservesPitch = true;
+}
+
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -105,10 +119,13 @@ export class AudioEngine {
     ended: new Set(),
     error: new Set(),
     stats: new Set(),
+    speed: new Set(),
   };
 
   private _state: PlaybackState = 'idle';
   private _duration = 0;
+  /** Velocidade de treino (#212): a taxa-base de todos os `<audio>`; a correção de deriva multiplica. */
+  private _speed = 1;
   private loop: Loop | null = null;
   /** A última posição vista (tick, seek, play): o loop só volta ao A ao cruzar o B a partir dela. */
   private lastPosition = 0;
@@ -150,6 +167,11 @@ export class AudioEngine {
 
   get duration(): number {
     return this._duration;
+  }
+
+  /** Taxa de reprodução (1 = original), com o tom preservado. */
+  get speed(): number {
+    return this._speed;
   }
 
   get stats(): EngineStats {
@@ -268,6 +290,25 @@ export class AudioEngine {
     this.emit('timeupdate', position);
   }
 
+  /**
+   * Velocidade de treino (#212, ADR 0033), em taxa (0,5–1,5): os quatro `<audio>` tocam na
+   * mesma taxa com o tom preservado (time-stretch do navegador) e o relógio mestre acompanha.
+   * Tocando, mede o desvio logo depois: as quatro escritas não são atômicas.
+   */
+  setSpeed(rate: number): void {
+    if (this.disposed) return;
+    const next = pctToRate(rate * 100);
+    if (next === this._speed) return;
+    this._speed = next;
+    this.clock.setRate(next);
+    for (const ch of this.channels) {
+      ch.correcting = false;
+      ch.el.playbackRate = next;
+    }
+    this.emit('speed', next);
+    if (this._state === 'playing') this.resync();
+  }
+
   // ---------------------------------------------------------------- mix
 
   setControl(stem: Stem, patch: Partial<StemControl>): void {
@@ -335,11 +376,11 @@ export class AudioEngine {
       const action = resyncAction(d, ch.correcting, this.cfg);
       if (action.kind === 'rate') {
         if (!ch.correcting && action.rate !== 1) rateCorrections += 1;
-        ch.el.playbackRate = action.rate;
+        ch.el.playbackRate = this._speed * action.rate;
         ch.correcting = action.rate !== 1;
       } else if (action.kind === 'seek') {
         seekCorrections += 1;
-        ch.el.playbackRate = 1;
+        ch.el.playbackRate = this._speed;
         ch.correcting = false;
         ch.el.currentTime = reference;
       }
@@ -364,6 +405,9 @@ export class AudioEngine {
   // ---------------------------------------------------------------- interno
 
   private createChannel(stem: Stem, el: HTMLAudioElement): Channel {
+    // O tom não muda com a velocidade (o padrão dos navegadores atuais; explícito por segurança).
+    setPreservesPitch(el);
+    el.playbackRate = this._speed;
     const source = this.ctx.createMediaElementSource(el);
     const gain = this.ctx.createGain();
     const pan = this.ctx.createStereoPanner();
@@ -445,7 +489,7 @@ export class AudioEngine {
 
   private alignTo(position: number, tolerance: number): void {
     for (const ch of this.channels) {
-      ch.el.playbackRate = 1;
+      ch.el.playbackRate = this._speed;
       ch.correcting = false;
       if (Math.abs(ch.el.currentTime - position) > tolerance) ch.el.currentTime = position;
     }
@@ -467,7 +511,7 @@ export class AudioEngine {
 
   private pauseElements(): void {
     for (const ch of this.channels) {
-      ch.el.playbackRate = 1;
+      ch.el.playbackRate = this._speed;
       ch.correcting = false;
       if (!ch.el.paused) {
         ch.pausing = true;

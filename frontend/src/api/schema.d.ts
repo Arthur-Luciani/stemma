@@ -758,6 +758,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/tempo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Tempo
+         * @description O BPM informado pelo usuário: fica como `manual` e a detecção não o troca.
+         */
+        put: operations["set_tempo_api_sessions__session_id__tempo_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/tempo/measure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Measure Tempo
+         * @description Mede o andamento (BPM) de uma música que nunca foi medida (#212). Se já foi, devolve a
+         *     música como está. Roda na thread da rota: decodifica a bateria e analisa em ~2 s.
+         */
+        post: operations["measure_tempo_api_sessions__session_id__tempo_measure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/setlists": {
         parameters: {
             query?: never;
@@ -1676,6 +1717,9 @@ export interface components {
         SessionOut: {
             /** Artist */
             artist: string;
+            /** Bpm */
+            bpm: number | null;
+            bpm_status: components["schemas"]["TempoStatus"] | null;
             /** Code */
             code: string;
             /** Cover */
@@ -1909,6 +1953,21 @@ export interface components {
             /** Notes */
             notes: components["schemas"]["ReleaseNotes"][];
         };
+        /**
+         * TempoIn
+         * @description O BPM que o usuário informa quando a detecção não achou (ou errou) o andamento.
+         */
+        TempoIn: {
+            /** Bpm */
+            bpm: number;
+        };
+        /**
+         * TempoStatus
+         * @description Como o BPM de uma música foi obtido (#212, ADR 0033). `sessions.bpm_status` nulo = a
+         *     análise nunca rodou; `NONE` = rodou e não achou batida clara (então `bpm` é nulo).
+         * @enum {string}
+         */
+        TempoStatus: "high" | "medium" | "none" | "manual";
         /**
          * UpdateRunOut
          * @description Uma atualização (do Stemma ou do yt-dlp) pedida pelo app ou pela tarefa diária.
@@ -4379,6 +4438,108 @@ export interface operations {
                 content: {
                     "audio/mpeg": unknown;
                     "audio/webm": unknown;
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_tempo_api_sessions__session_id__tempo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TempoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    measure_tempo_api_sessions__session_id__tempo_measure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Não encontrado */

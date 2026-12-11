@@ -68,6 +68,18 @@ export function openSession(id: string): Promise<Session> {
   return call(() => apiClient.POST('/api/sessions/{session_id}/open', path(id)));
 }
 
+/** Mede o andamento (BPM) de uma música que nunca foi medida; se já foi, devolve como está. */
+export function measureTempo(id: string): Promise<Session> {
+  return call(() => apiClient.POST('/api/sessions/{session_id}/tempo/measure', path(id)));
+}
+
+/** O BPM que o usuário informa (fica como "manual"; a detecção não o troca). */
+export function setTempo(id: string, bpm: number): Promise<Session> {
+  return call(() =>
+    apiClient.PUT('/api/sessions/{session_id}/tempo', { ...path(id), body: { bpm } }),
+  );
+}
+
 export async function deleteSession(id: string): Promise<void> {
   await call(() => apiClient.DELETE('/api/sessions/{session_id}', path(id)));
 }

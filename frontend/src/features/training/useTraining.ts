@@ -1,0 +1,74 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useSyncExternalStore } from 'react';
+
+import { measureTempo, setTempo } from '../../api/endpoints';
+import type { Session, TempoStatus } from '../../api/types';
+import { queryKeys } from '../../app/queryKeys';
+import { useErrorToast } from '../../app/useErrorToast';
+import type { AudioEngine } from '../../audio/AudioEngine';
+import { trainingSummary } from './training';
+
+const noop = () => undefined;
+const unsubscribed = () => noop;
+
+/** Velocidade do player em % do original (100 = original); 100 sem engine. */
+export function useSpeedPct(engine: AudioEngine | null): number {
+  const rate = useSyncExternalStore(
+    engine ? (onChange) => engine.on('speed', onChange) : unsubscribed,
+    () => engine?.speed ?? 1,
+  );
+  return rate * 100;
+}
+
+export interface Tempo {
+  /** O BPM medido ou informado; `null` quando não há (ainda ou "não consegui"). */
+  bpm: number | null;
+  /** `null` = ainda sem resposta (medindo, ou a música não está pronta). */
+  status: TempoStatus | null;
+  measuring: boolean;
+  /** Grava o BPM informado pelo usuário. */
+  save: (bpm: number) => void;
+  saving: boolean;
+}
+
+/**
+ * O andamento da música no painel Treino (#212). Músicas de antes da medição (`bpm_status`
+ * nulo) são medidas uma vez, na primeira vez que o painel abre; o resultado fica no servidor.
+ * Se a medição falhar agora, o painel segue como "não consegui medir" (sem gravar nada).
+ */
+export function useTempo(session: Session, active: boolean): Tempo {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  const put = (next: Session) => {
+    queryClient.setQueryData(queryKeys.session(next.id), next);
+  };
+  const measure = useMutation({ mutationFn: () => measureTempo(session.id), onSuccess: put });
+  const save = useMutation({
+    mutationFn: (bpm: number) => setTempo(session.id, bpm),
+    onSuccess: put,
+    onError,
+  });
+
+  const needsMeasure =
+    active && session.state === 'ready' && session.bpm_status === null && session.stems.length > 0;
+  const { mutate, isIdle } = measure;
+  useEffect(() => {
+    if (needsMeasure && isIdle) mutate();
+  }, [needsMeasure, isIdle, mutate]);
+
+  const failed = measure.isError && session.bpm_status === null;
+  return {
+    bpm: session.bpm,
+    status: session.bpm_status ?? (failed ? 'none' : null),
+    measuring: needsMeasure && !failed,
+    save: (bpm) => {
+      save.mutate(bpm);
+    },
+    saving: save.isPending,
+  };
+}
+
+/** O resumo do botão Treino a partir da velocidade do player e do BPM guardado na música. */
+export function useTrainingSummary(session: Session, engine: AudioEngine | null): string | null {
+  return trainingSummary(useSpeedPct(engine), session.bpm);
+}

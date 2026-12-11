@@ -1,6 +1,6 @@
 # 0035 — Esticador Signalsmith em modo ao vivo (bateria lenta sem o "picotado" do navegador)
 
-- **Status:** aceita (2026-12-11) — #224, refina o [0033](0033-velocidade-de-treino.md) (a alternativa "stretcher em worklet" ali descartada volta, numa forma que não custa memória)
+- **Status:** aceita (2026-12-11) — #224 (PR #226), refina o [0033](0033-velocidade-de-treino.md) (a alternativa "stretcher em worklet" ali descartada volta, numa forma que não custa memória)
 
 ## Contexto
 

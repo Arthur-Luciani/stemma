@@ -1,11 +1,12 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { pwaManifest } from './src/lib/pwaManifest.ts';
 
 const BACKEND = 'http://127.0.0.1:8010';
-// Igual ao --bg do tema claro: fundo da splash do Android e cor da barra de status.
-const BG_BASE = '#f6f1e4';
 
 export default defineConfig({
   plugins: [
@@ -20,30 +21,7 @@ export default defineConfig({
         'favicon-16x16.png',
         'apple-touch-icon-180x180.png',
       ],
-      manifest: {
-        id: '/',
-        name: 'Stemma',
-        short_name: 'Stemma',
-        description: 'Separe músicas em voz, bateria, baixo e outros, e mixe cada parte.',
-        lang: 'pt-BR',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        background_color: BG_BASE,
-        theme_color: BG_BASE,
-        // Trava em pé no Android com o app instalado; o aviso de girar cobre o resto (#201).
-        orientation: 'portrait',
-        icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          {
-            src: 'maskable-icon-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
+      manifest: pwaManifest,
       workbox: {
         // Só o app shell. Stems, peaks, exports e API nunca passam pelo cache do SW.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
@@ -53,6 +31,18 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
     }),
+    {
+      // Guarda do manifest GERADO (o vite-plugin-pwa põe `theme_color` padrão se faltar; #207).
+      name: 'stemma:manifest-sem-theme-color',
+      enforce: 'post',
+      writeBundle(options) {
+        const file = join(options.dir ?? 'dist', 'manifest.webmanifest');
+        const manifest = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+        if ('theme_color' in manifest) {
+          throw new Error('manifest.webmanifest não pode ter theme_color (#207).');
+        }
+      },
+    },
   ],
   server: {
     port: 5183,

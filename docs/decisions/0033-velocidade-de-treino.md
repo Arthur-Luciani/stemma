@@ -26,3 +26,9 @@ O modo Treino toca a música de 50% a 150% da velocidade sem mudar o tom, mostra
 - Sem BPM a barra funciona em %; com BPM mostra BPM e a linha "110% · original 120".
 - Limite conhecido: ambiguidade de oitava (170 → 85, 70 → 140). É o motivo do "Corrigir" manual.
 - Os ganchos para "subir aos poucos" (#213), clique (#214) e a versão PC completa (#215) ficam fora deste ADR.
+
+## Subir aos poucos (#213)
+- **Dono da rampa: o `AudioEngine`** (`setRamp`, evento `ramp`; a conta é pura em `audio/ramp.ts`). Ele já enxerga a volta do loop (`tick`), então o passo acontece **logo depois do `seek` ao A**: o relógio mestre reancora na posição nova já com a taxa nova, sem salto nem dessincronia. A rampa sobrevive ao painel fechado e morre com o engine (trocar de música volta ao original).
+- **Só vale com loop.** `setLoop(null)` desliga a rampa e mantém a velocidade de agora; o evento `loop` deixa o painel habilitar/desabilitar a opção. Trocar de trecho passa por `setLoop(null)` e, portanto, também desliga a rampa.
+- **Conta em BPM** (ou em %, sem BPM): a cada volta, `min(alvo, BPM de agora + passo)`. Parte do que está tocando, então ajustar a velocidade à mão no meio da rampa vale na volta seguinte; no alvo (ou acima dele) fica onde está. Corrigir o BPM da música com a rampa ligada a desliga (a régua mudou).
+- Padrão do protótipo: 100 → 135 BPM, +5 por volta (70 → 110%, sem BPM), encaixado em 50–150% do original da música. O botão Treino mostra a velocidade de agora com "↑" ("132 BPM ↑").

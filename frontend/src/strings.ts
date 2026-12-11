@@ -729,7 +729,9 @@ export const strings = {
   training: {
     button: 'Treino',
     buttonAria: (summary: string | null) =>
-      summary ? `Treino: ${summary}. Abrir o painel.` : 'Treino. Abrir o painel.',
+      summary
+        ? `Treino: ${summary.replace('↑', 'subindo aos poucos')}. Abrir o painel.`
+        : 'Treino. Abrir o painel.',
     panelTitle: 'Treino',
     close: 'Fechar',
     rhythm: 'Ritmo',
@@ -777,6 +779,24 @@ export const strings = {
     hintTouch: 'Toque duas vezes na barra para voltar ao original',
     hintPc: 'Clique duas vezes na barra ou aperte 0 para voltar ao original',
     warnFast: 'Acima de 130% o som pode ficar menos limpo.',
+    // Subir aos poucos (#213).
+    ramp: 'Subir aos poucos',
+    rampNeedsLoop: 'Só com um trecho em loop. Toque num trecho em Ir para.',
+    rampNeedsLoopPc: 'Só com um trecho em loop. Ligue o loop de um trecho em Trechos.',
+    rampOff: (bpm: boolean) => `Sobe o ${bpm ? 'BPM' : 'ritmo'} a cada volta do loop.`,
+    // "100 → 135 BPM · +5 por volta · 7 voltas"
+    rampOn: (start: number, end: number, step: number, laps: number, bpm: boolean) =>
+      `${String(start)} → ${String(end)}${bpm ? ' BPM' : '%'} · +${String(step)} por volta · ${String(laps)} ${laps === 1 ? 'volta' : 'voltas'}`,
+    rampStart: 'Começa em',
+    rampStep: 'Sobe a cada volta',
+    rampEnd: 'Para em',
+    rampValue: (value: number, bpm: boolean) => `${String(value)}${bpm ? ' BPM' : '%'}`,
+    rampStepValue: (value: number, bpm: boolean) => `+${String(value)}${bpm ? ' BPM' : '%'}`,
+    rampLess: (what: string) => `Diminuir ${what}`,
+    rampMore: (what: string) => `Aumentar ${what}`,
+    rampStartWhat: (bpm: boolean) => `${bpm ? 'o BPM' : 'a %'} inicial`,
+    rampStepWhat: (bpm: boolean) => `o passo em ${bpm ? 'BPM' : '%'}`,
+    rampEndWhat: (bpm: boolean) => `${bpm ? 'o BPM' : 'a %'} final`,
   },
   mixer: {
     play: 'Tocar',

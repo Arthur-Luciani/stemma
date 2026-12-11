@@ -129,6 +129,11 @@ class SessionModel(Base):
     # rodou; `none` = rodou e não achou batida clara (`bpm` nulo); `manual` = informado à mão.
     bpm: Mapped[float | None]
     bpm_status: Mapped[TempoStatus | None] = mapped_column(_enum(TempoStatus))
+    # As batidas reais (#214, ADR 0034): `{"times": [s, ...], "phase": 0–3}`. Carregadas só quando
+    # pedidas (`deferred`: a Biblioteca lista todas as músicas). `has_beats`: nulo = a análise nunca
+    # rodou; `False` = rodou e não achou batidas claras (o clique fica indisponível); `True` = há.
+    beats: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    has_beats: Mapped[bool | None]
 
     if TYPE_CHECKING:
         # Onde a música está (ADR 0030): derivado, nunca gravado. Ver o fim do módulo.
@@ -233,6 +238,8 @@ class MixStateModel(Base):
     )
     # {stem: {volume: 0–100, pan: -1..1, mute: bool, solo: bool}}
     stems: Mapped[dict[str, Any]] = mapped_column(JSON)
+    # O clique do Treino (#214): {volume: 0–100, mute: bool}. Nulo = o padrão.
+    click: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 
@@ -266,6 +273,8 @@ class MixPresetModel(Base):
     mixing_slot: Mapped[int | None] = mapped_column(unique=True)
     # {stem: {volume: 0–100, pan: -1..1, mute: bool, solo: bool}}.
     stems: Mapped[dict[str, Any]] = mapped_column(JSON)
+    # O clique do Treino (#214): {volume: 0–100, mute: bool}. Nulo = o padrão.
+    click: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 class SystemUpdateModel(Base):

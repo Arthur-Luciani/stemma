@@ -18,6 +18,7 @@ import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import { cx } from '../../ui/cx';
 import { isTypingTarget } from '../mixer/shortcuts';
+import { ClickSection } from './ClickSection';
 import { SpeedBar } from './SpeedBar';
 import styles from './TrainingPanel.module.css';
 import { useLoopOn, useRamp, useSpeedPct, useTempo, type Tempo } from './useTraining';
@@ -64,6 +65,7 @@ export function TrainingPanel({ session, engine, open, desktop }: TrainingPanelP
         <SpeedBar pct={pct} bpm={bpm} onChange={setPct} touch={!desktop} />
       </div>
       <RampSection engine={engine} bpm={bpm} desktop={desktop} />
+      <ClickSection engine={engine} tempo={tempo} />
     </div>
   );
 }

@@ -242,3 +242,30 @@ def test_novo_preset_depois_de_excluir_vai_para_o_fim(client: TestClient) -> Non
 
     assert created["position"] == 5
     assert _names(client)[-1] == "Novo"
+
+
+def test_preset_guarda_volume_e_mudo_do_clique(client: TestClient) -> None:
+    body = {"name": "Com clique", "stems": _stems(), "click": {"volume": 40, "mute": True}}
+
+    created = client.post("/api/presets", json=body).json()
+
+    assert created["click"] == {"volume": 40, "mute": True}
+    assert _by_name(client, "Com clique")["click"] == {"volume": 40, "mute": True}
+    patched = client.patch(f"/api/presets/{created['id']}", json={"click": {"volume": 90}}).json()
+    assert patched["click"] == {"volume": 90, "mute": False}
+
+
+def test_preset_sem_clique_vale_o_padrao(client: TestClient) -> None:
+    # Os de fábrica (criados antes do clique) e um app antigo aberto não mandam o clique.
+    assert _by_name(client, "Original")["click"] == {"volume": 70, "mute": False}
+    created = client.post("/api/presets", json={"name": "Sem clique", "stems": _stems()}).json()
+    assert created["click"] == {"volume": 70, "mute": False}
+
+
+def test_editar_so_o_nome_nao_troca_o_clique(client: TestClient) -> None:
+    body = {"name": "Meu", "stems": _stems(), "click": {"volume": 20, "mute": False}}
+    created = client.post("/api/presets", json=body).json()
+
+    patched = client.patch(f"/api/presets/{created['id']}", json={"name": "Renomeado"}).json()
+
+    assert patched["click"] == {"volume": 20, "mute": False}

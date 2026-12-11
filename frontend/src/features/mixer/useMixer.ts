@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getMix, saveMix } from '../../api/endpoints';
+import { useClickSettings } from '../training/useClick';
 import { usePresets } from './presets';
 import type { MixPreset } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
@@ -149,10 +150,17 @@ export function useMixer(
     if (engine && stems) engine.setMix(stems);
   }, [engine, stems]);
 
+  // O clique (#214): volume e mudo vão para o engine; o preset só o considera com o clique ligado.
+  const click = state?.click;
+  useEffect(() => {
+    if (engine && click) engine.setClickLevel(click);
+  }, [engine, click]);
+  const clickOn = useClickSettings(engine).enabled;
+
   return {
     state,
     presets,
-    preset: stems ? matchPreset(stems, presets) : null,
+    preset: stems ? matchPreset(stems, presets, clickOn ? (click ?? null) : null) : null,
     loadError: query.error,
     dispatch,
     flush: save,

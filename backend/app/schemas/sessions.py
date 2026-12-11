@@ -45,6 +45,14 @@ class TempoIn(BaseModel):
     bpm: Annotated[float, Field(ge=MIN_BPM, le=MAX_BPM)]
 
 
+class BeatsOut(BaseModel):
+    """As batidas reais da música (#214): instantes em segundos e qual delas, módulo 4, abre o
+    compasso. O clique toca em cada uma, na velocidade que estiver."""
+
+    times: list[float]
+    phase: int
+
+
 class SessionPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -105,6 +113,9 @@ class SessionOut(BaseModel):
     # Andamento (#212): `bpm_status` nulo = ainda não medido; `none` = sem batida clara.
     bpm: float | None
     bpm_status: TempoStatus | None
+    # As batidas reais (#214; vão por `GET /beats`): nulo = ainda não analisadas; `False` = a
+    # análise não achou batidas claras (clique indisponível); `True` = o clique está disponível.
+    has_beats: bool | None
     created_at: datetime
     updated_at: datetime
     processed_at: datetime | None

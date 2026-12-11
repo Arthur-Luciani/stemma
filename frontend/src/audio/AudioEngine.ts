@@ -1,4 +1,6 @@
 import type { Stem } from '../api/types';
+import { beatPeriodAt, type BeatGrid } from './beats';
+import { ClickTrack, type ClickLevel } from './click';
 import { MasterClock } from './clock';
 import {
   DEFAULT_RESYNC,
@@ -52,6 +54,19 @@ export interface EngineEvents {
   loop: Loop | null;
   /** "Subir aos poucos" ligado (com a configuração) ou desligado (`null`) (#213). */
   ramp: Ramp | null;
+  /** O clique do Treino ligou, desligou, mudou a contagem ou ganhou/perdeu as batidas (#214). */
+  click: ClickSettings;
+  /** A contagem de 1 compasso antes de tocar começou (`true`) ou terminou (`false`). */
+  countin: boolean;
+}
+
+/** O que a tela precisa saber do clique (o volume e o mudo vivem no mix da Mixagem). */
+export interface ClickSettings {
+  enabled: boolean;
+  /** 1 compasso de contagem antes de começar a tocar. */
+  countIn: boolean;
+  /** As batidas da música chegaram: sem elas o clique não toca. */
+  ready: boolean;
 }
 
 type Listener<T> = (payload: T) => void;
@@ -86,6 +101,11 @@ const HAVE_FUTURE_DATA = 3;
 const RAMP = 0.015;
 /** Ao alinhar os stems depois de carregar, só faz seek em quem estiver mais longe que isso (s). */
 const ALIGN_TOLERANCE = 0.03;
+/**
+ * A contagem entrega a música um pouco antes do último tempo da contagem acabar: os `<audio>`
+ * levam dezenas de ms para sair depois do `play()`. Ajuste fino, para o ouvido do dono.
+ */
+const COUNT_IN_AUDIO_LEAD_S = 0.05;
 /** O relógio mestre é reancorado na mediana dos stems se se afastar mais que isso (s). */
 const CLOCK_TOLERANCE = 0.05;
 
@@ -125,6 +145,8 @@ export class AudioEngine {
     error: new Set(),
     stats: new Set(),
     speed: new Set(),
+    click: new Set(),
+    countin: new Set(),
     loop: new Set(),
     ramp: new Set(),
   };
@@ -133,6 +155,10 @@ export class AudioEngine {
   private _duration = 0;
   /** Velocidade de treino (#212): a taxa-base de todos os `<audio>`; a correção de deriva multiplica. */
   private _speed = 1;
+  private _click: ClickSettings = { enabled: false, countIn: false, ready: false };
+  private readonly click: ClickTrack;
+  /** Timer da contagem: não nulo = contando (a música ainda não começou). */
+  private countTimer: ReturnType<typeof setTimeout> | null = null;
   private loop: Loop | null = null;
   /** "Subir aos poucos" (#213): a cada volta do loop a velocidade sobe um passo até o alvo. */
   private _ramp: Ramp | null = null;
@@ -165,6 +191,7 @@ export class AudioEngine {
 
     const createAudio = options.createAudio ?? (() => new Audio());
     this.channels = STEMS.map((stem) => this.createChannel(stem, createAudio()));
+    this.click = new ClickTrack(this.ctx);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
@@ -181,6 +208,16 @@ export class AudioEngine {
   /** Taxa de reprodução (1 = original), com o tom preservado. */
   get speed(): number {
     return this._speed;
+  }
+
+  /** O clique do Treino: ligado, com contagem, e se já tem as batidas (#214). */
+  get clickSettings(): ClickSettings {
+    return this._click;
+  }
+
+  /** Contando o compasso antes de tocar (a música ainda não começou). */
+  get countingIn(): boolean {
+    return this.countTimer !== null;
   }
 
   get stats(): EngineStats {
@@ -268,20 +305,35 @@ export class AudioEngine {
   /** Tem que ser chamado no gesto do usuário: o `resume()` e os `play()` saem daqui, síncronos. */
   play(): void {
     if (this.disposed || this._state === 'playing' || this._state === 'buffering') return;
-    if (this._state === 'idle' || this._state === 'loading') return;
+    if (this._state === 'idle' || this._state === 'loading' || this.countingIn) return;
     void this.ctx.resume();
+    if (this._click.enabled && this._click.countIn && this.click.ready) {
+      this.beginCountIn();
+      return;
+    }
+    this.startPlayback();
+  }
+
+  private startPlayback(): void {
     let position = this.clock.position;
     if (this._duration && position >= this._duration - 0.05) position = this.loop?.a ?? 0;
     this.lastPosition = position;
     this.alignTo(position, 0.01);
     this.clock.start(position);
+    this.click.reset(position);
     this.setState('playing');
     this.playElements();
     this.startTicker();
+    this.scheduleClicks(position);
   }
 
   pause(): void {
+    if (this.countingIn) {
+      this.cancelCountIn();
+      return;
+    }
     if (this._state !== 'playing' && this._state !== 'buffering') return;
+    this.click.cancel();
     this.setState('paused');
     this.stopTicker();
     this.pauseElements();
@@ -290,7 +342,7 @@ export class AudioEngine {
   }
 
   toggle(): void {
-    if (this._state === 'playing' || this._state === 'buffering') this.pause();
+    if (this.countingIn || this._state === 'playing' || this._state === 'buffering') this.pause();
     else this.play();
   }
 
@@ -300,6 +352,7 @@ export class AudioEngine {
     const position = Math.min(Math.max(seconds, 0), max);
     this.lastPosition = position;
     this.clock.seek(position);
+    this.click.reset(position);
     this.alignTo(position, 0);
     this.emit('timeupdate', position);
   }
@@ -315,12 +368,81 @@ export class AudioEngine {
     if (next === this._speed) return;
     this._speed = next;
     this.clock.setRate(next);
+    // As batidas já agendadas foram contadas na velocidade de antes.
+    this.click.reset(this.clock.position);
     for (const ch of this.channels) {
       ch.correcting = false;
       ch.el.playbackRate = next;
     }
     this.emit('speed', next);
     if (this._state === 'playing') this.resync();
+  }
+
+  // ---------------------------------------------------------------- clique (#214)
+
+  /** As batidas reais da música (`null` tira): sem elas o clique não toca. */
+  setBeats(grid: BeatGrid | null): void {
+    this.click.setBeats(grid);
+    if (this._state === 'playing') this.click.reset(this.clock.position);
+    this.setClick({ ready: this.click.ready });
+  }
+
+  setClickEnabled(enabled: boolean): void {
+    if (this.disposed) return;
+    if (!enabled) this.click.cancel();
+    else if (this._state === 'playing') this.click.reset(this.clock.position);
+    this.setClick({ enabled });
+    if (enabled) this.scheduleClicks(this.clock.position);
+  }
+
+  setCountIn(countIn: boolean): void {
+    this.setClick({ countIn });
+  }
+
+  /** Volume e mudo do clique (os da faixa "Clique" da Mixagem). */
+  setClickLevel(level: ClickLevel): void {
+    this.click.setLevel(level);
+  }
+
+  private setClick(patch: Partial<ClickSettings>): void {
+    const next = { ...this._click, ...patch };
+    if (
+      next.enabled === this._click.enabled &&
+      next.countIn === this._click.countIn &&
+      next.ready === this._click.ready
+    )
+      return;
+    this._click = next;
+    this.emit('click', next);
+  }
+
+  private scheduleClicks(position: number): void {
+    if (!this._click.enabled || this._state !== 'playing') return;
+    this.click.schedule(position, this._speed, this.loop ? this.loop.b : null);
+  }
+
+  /** Conta 1 compasso no andamento do ponto onde a música vai começar e só então toca. */
+  private beginCountIn(): void {
+    const grid = this.click.grid;
+    const period = (grid && beatPeriodAt(grid.times, this.clock.position)) ?? 0.5;
+    const seconds = this.click.countIn(period / this._speed);
+    this.countTimer = setTimeout(
+      () => {
+        this.countTimer = null;
+        this.emit('countin', false);
+        this.startPlayback();
+      },
+      Math.max(0, seconds - COUNT_IN_AUDIO_LEAD_S) * 1000,
+    );
+    this.emit('countin', true);
+  }
+
+  private cancelCountIn(): void {
+    if (this.countTimer === null) return;
+    clearTimeout(this.countTimer);
+    this.countTimer = null;
+    this.click.cancel();
+    this.emit('countin', false);
   }
 
   // ---------------------------------------------------------------- mix
@@ -375,6 +497,9 @@ export class AudioEngine {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.countTimer !== null) clearTimeout(this.countTimer);
+    this.countTimer = null;
+    this.click.dispose();
     this.stopTicker();
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     for (const ch of this.channels) {
@@ -417,8 +542,10 @@ export class AudioEngine {
     }
 
     const clockOffset = this.clock.position - reference;
-    if (this._state === 'playing' && Math.abs(clockOffset) > CLOCK_TOLERANCE)
+    if (this._state === 'playing' && Math.abs(clockOffset) > CLOCK_TOLERANCE) {
       this.clock.seek(reference);
+      this.click.reset(reference);
+    }
 
     this._stats = {
       ...this._stats,
@@ -553,6 +680,7 @@ export class AudioEngine {
   /** Algum stem parou para carregar: pausa todos até todos terem dados. */
   private onStall(network: boolean): void {
     if (this._state !== 'playing') return;
+    this.click.cancel();
     if (network) this._stats = { ...this._stats, stalls: this._stats.stalls + 1 };
     this.setState('buffering');
     this.pauseElements();
@@ -566,6 +694,7 @@ export class AudioEngine {
     const position = Math.min(...this.channels.map((ch) => ch.el.currentTime));
     this.alignTo(position, ALIGN_TOLERANCE);
     this.clock.start(position);
+    this.click.reset(position);
     this.setState('playing');
     this.playElements();
   }
@@ -583,6 +712,7 @@ export class AudioEngine {
   }
 
   private finish(): void {
+    this.click.cancel();
     this.setState('paused');
     this.stopTicker();
     this.pauseElements();
@@ -645,6 +775,7 @@ export class AudioEngine {
       } else this.finish();
       return;
     }
+    this.scheduleClicks(position);
     const now = performance.now();
     if (now - this.lastTimeupdate >= this.timeupdateMs) {
       this.lastTimeupdate = now;

@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from app.domain.enums import Stem
 from app.domain.presets import MAX_PRESET_NAME, MIXING_SLOTS
+from app.schemas.mix import ClickMix
 
 # O limite vale ao criar ou editar; nomes antigos maiores só saem do banco (ADR 0023).
 # Os espaços saem antes de conferir o tamanho: "   " é vazio e 24 letras com espaços em volta cabem.
@@ -36,6 +37,8 @@ class PresetCreate(BaseModel):
 
     name: PresetName
     stems: dict[Stem, PresetStem]
+    # O clique (#214): opcional, para um app antigo aberto não falhar.
+    click: ClickMix = Field(default_factory=ClickMix)
 
     _stems = field_validator("stems")(_all_stems)
 
@@ -47,6 +50,7 @@ class PresetUpdate(BaseModel):
 
     name: PresetName | None = None
     stems: dict[Stem, PresetStem] | None = None
+    click: ClickMix | None = None
 
     @field_validator("stems")
     @classmethod
@@ -69,6 +73,7 @@ class PresetOut(BaseModel):
     # 0 = o Original (fixo), 1 e 2 = os escolhidos "Na Mixagem"; nulo = Outros.
     mixing_slot: int | None
     stems: dict[Stem, PresetStem]
+    click: ClickMix
 
 
 class PresetListOut(BaseModel):

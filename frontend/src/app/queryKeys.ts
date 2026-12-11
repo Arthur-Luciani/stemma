@@ -26,6 +26,7 @@ export const queryKeys = {
   coverOptions: (id: string) => ['sessions', 'cover-options', id] as const,
   generatedCover: (id: string, seed: number) => ['sessions', 'cover-generated', id, seed] as const,
   mix: (id: string) => ['sessions', 'mix', id] as const,
+  beats: (id: string) => ['sessions', 'beats', id] as const,
   sections: (id: string) => ['sessions', 'sections', id] as const,
   exports: (id: string) => ['sessions', 'exports', id] as const,
   presets: ['presets'] as const,

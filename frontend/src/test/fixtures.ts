@@ -1,5 +1,6 @@
 import type { CoverPanel } from '../api/endpoints';
 import type {
+  ClickMix,
   CloudLibrary,
   CloudRestore,
   CloudStatus,
@@ -53,6 +54,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     last_used_at: null,
     bpm: null,
     bpm_status: null,
+    has_beats: null,
     error_code: null,
     error_message: null,
     created_at: new Date().toISOString(),
@@ -129,6 +131,7 @@ export function makeMix(overrides: Partial<MixState> = {}): MixState {
       bass: { ...STEM_DEFAULT },
       other: { ...STEM_DEFAULT },
     },
+    click: { volume: 70, mute: false },
     updated_at: null,
     ...overrides,
   };
@@ -154,6 +157,7 @@ export function makePreset(
   position: number,
   levels: Partial<Record<Stem, Partial<PresetStem>>> = {},
   mixingSlot: number | null = null,
+  click: Partial<ClickMix> = {},
 ): MixPreset {
   const stem = (s: Stem) => ({ volume: 100, pan: 0, mute: false, solo: false, ...levels[s] });
   return {
@@ -167,6 +171,7 @@ export function makePreset(
       bass: stem('bass'),
       other: stem('other'),
     },
+    click: { volume: 70, mute: false, ...click },
   };
 }
 

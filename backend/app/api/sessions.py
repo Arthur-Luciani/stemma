@@ -8,6 +8,7 @@ from app.api.errors import ERROR_RESPONSES
 from app.domain.enums import SessionSort, SessionState
 from app.schemas.jobs import JobOut
 from app.schemas.sessions import (
+    BeatsOut,
     SessionCreate,
     SessionListOut,
     SessionOut,
@@ -70,6 +71,12 @@ def measure_tempo(session_id: uuid.UUID, service: TempoServiceDep) -> SessionOut
     """Mede o andamento (BPM) de uma música que nunca foi medida (#212). Se já foi, devolve a
     música como está. Roda na thread da rota: decodifica a bateria e analisa em ~2 s."""
     return SessionOut.model_validate(service.measure(session_id))
+
+
+@router.get("/{session_id}/beats")
+def get_beats(session_id: uuid.UUID, service: TempoServiceDep) -> BeatsOut:
+    """As batidas reais da música para o clique do Treino (#214); 404 sem elas."""
+    return service.beats(session_id)
 
 
 @router.put("/{session_id}/tempo")

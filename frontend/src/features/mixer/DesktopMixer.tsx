@@ -299,6 +299,7 @@ export function DesktopMixer({
         {panel === PRESETS_PANEL ? (
           <PresetsPanel
             stems={state.stems}
+            click={state.click}
             dispatch={dispatch}
             hold={mixer.hold}
             className={styles.sections}

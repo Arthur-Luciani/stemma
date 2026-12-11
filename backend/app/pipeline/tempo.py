@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 from app.domain.enums import TempoStatus
 from app.domain.errors import AppError
 from app.pipeline.audio import Ffmpeg
+from app.pipeline.beats import Beats, track_beats
 from app.pipeline.proc import Attachable
 
 if TYPE_CHECKING:
@@ -63,6 +64,8 @@ class TempoResult:
     bpm: float | None
     strength: float = 0.0
     stability: float = 0.0
+    # As batidas reais (#214); `None` quando o andamento não saiu ou o rastreio não achou.
+    beats: Beats | None = None
 
 
 NO_TEMPO = TempoResult(TempoStatus.NONE, None)
@@ -80,7 +83,7 @@ def detect_tempo(pcm: bytes) -> TempoResult:
     if float(np.sqrt(np.mean(samples**2))) < 1e-4:
         return NO_TEMPO
 
-    envelope = _onset_envelope(samples)
+    envelope, beat_envelope = _onset_envelope(samples)
     if len(envelope) < MIN_SECONDS * _FRAME_RATE:
         return NO_TEMPO
 
@@ -98,18 +101,44 @@ def detect_tempo(pcm: bytes) -> TempoResult:
         if strength >= _HIGH_STRENGTH and stability >= _HIGH_STABILITY
         else TempoStatus.MEDIUM
     )
-    return TempoResult(status, round(bpm, 1), strength, stability)
+    beats = track_beats(beat_envelope, _FRAME_RATE, bpm)
+    return TempoResult(status, round(bpm, 1), strength, stability, beats)
 
 
-def _onset_envelope(samples: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
-    """Fluxo espectral: soma, por quadro, do quanto cada faixa de frequência cresceu."""
+def detect_beats(pcm: bytes, bpm: float) -> Beats | None:
+    """As batidas de um áudio mono PCM s16le para um andamento já conhecido (o BPM informado à
+    mão, ou o de uma música medida antes do clique, #214). `None` se não achou batidas."""
+    import numpy as np
+
+    samples = np.frombuffer(pcm[: len(pcm) - len(pcm) % 2], dtype="<i2").astype(np.float32)
+    if len(samples) < MIN_SECONDS * SAMPLE_RATE:
+        return None
+    samples /= 32768.0
+    if float(np.sqrt(np.mean(samples**2))) < 1e-4:
+        return None
+    return track_beats(_onset_envelope(samples)[1], _FRAME_RATE, bpm)
+
+
+# Faixas do envelope das batidas (#214): o bumbo (até ~215 Hz) e o corpo da caixa e dos tons (até
+# ~3,5 kHz). O chimbal (agudo, uma colcheia entre as batidas) fica de fora: soma tantas faixas
+# que, com ele, o rastreio cai na contratempo.
+_LOW_BINS = 20
+_MID_BINS = 325
+_MID_WEIGHT = 0.5
+
+
+def _onset_envelope(
+    samples: npt.NDArray[np.float32],
+) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
+    """Fluxo espectral: soma, por quadro, do quanto cada faixa de frequência cresceu. Devolve o
+    envelope de ataques do andamento (todas as faixas) e o das batidas (bumbo e caixa)."""
     import numpy as np
 
     window = np.hanning(_FFT).astype(np.float32)
     pad = _FFT // 2
     padded = np.pad(samples, (pad, pad))
     frames = 1 + (len(padded) - _FFT) // _HOP
-    flux = np.zeros(frames, dtype=np.float32)
+    flux = np.zeros((3, frames), dtype=np.float32)
     previous: npt.NDArray[np.float32] | None = None
     chunk = 2048
     for start in range(0, frames, chunk):
@@ -118,11 +147,21 @@ def _onset_envelope(samples: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]
         magnitude = np.abs(np.fft.rfft(padded[index] * window, axis=1)).astype(np.float32)
         compressed = np.log1p(20.0 * magnitude)
         stacked = compressed if previous is None else np.vstack([previous[None, :], compressed])
-        diff = np.maximum(np.diff(stacked, axis=0), 0.0).sum(axis=1)
-        flux[start + (0 if previous is not None else 1) : stop] = diff
+        diff = np.maximum(np.diff(stacked, axis=0), 0.0)
+        at = start + (0 if previous is not None else 1)
+        flux[0, at:stop] = diff.sum(axis=1)
+        flux[1, at:stop] = diff[:, :_LOW_BINS].sum(axis=1)
+        flux[2, at:stop] = diff[:, _LOW_BINS:_MID_BINS].sum(axis=1)
         previous = compressed[-1]
 
-    # Tira a tendência (média móvel de ~1 s) e normaliza: só os picos acima do entorno contam.
+    full, low, mid = (_detrend(row) for row in flux)
+    return full, (low + _MID_WEIGHT * mid).astype(np.float32)
+
+
+def _detrend(flux: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
+    """Tira a tendência (média móvel de ~1 s) e normaliza: só os picos acima do entorno contam."""
+    import numpy as np
+
     window_len = max(3, round(_FRAME_RATE))
     kernel = np.ones(window_len, dtype=np.float32) / window_len
     trend = np.convolve(flux, kernel, mode="same")
@@ -249,3 +288,12 @@ def measure_tempo(
     except (AppError, OSError, ImportError, ValueError) as exc:
         logger.warning("Andamento de %s não foi medido: %s", src.name, exc)
         return None
+
+
+def measure_beats(
+    ffmpeg: Ffmpeg, src: Path, bpm: float, *, ctx: Attachable | None = None
+) -> Beats | None:
+    """Decodifica `src` (o stem da bateria) e acha as batidas para `bpm`. `None` quando rodou e
+    não achou batidas claras. Falha de decodificação sobe (`AppError`, `OSError`): a análise não
+    rodou e o chamador não grava nada."""
+    return detect_beats(ffmpeg.decode_mono_pcm(src, SAMPLE_RATE, ctx=ctx), bpm)

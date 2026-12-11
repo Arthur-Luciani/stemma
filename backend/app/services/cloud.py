@@ -458,6 +458,7 @@ def library_fingerprint(db: Session) -> str:
         MixPresetModel.position,
         MixPresetModel.mixing_slot,
         MixPresetModel.stems,
+        MixPresetModel.click,
     ).order_by(MixPresetModel.id)
     for statement in (items, presets):
         parts.append([list(row) for row in db.execute(statement).all()])

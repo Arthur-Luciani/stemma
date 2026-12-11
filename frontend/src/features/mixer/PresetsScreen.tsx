@@ -12,7 +12,14 @@ import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
 import { usePlaybackState } from './hooks';
 import { MixLanes } from './MixLane';
-import { applyPreset, mixerReducer, type StemsMix } from './mixState';
+import {
+  applyPreset,
+  DEFAULT_CLICK,
+  mixerReducer,
+  presetClick,
+  type MixerState,
+  type StemsMix,
+} from './mixState';
 import { PresetBars } from './PresetBars';
 import {
   isOriginal,
@@ -61,11 +68,11 @@ export function PresetsScreen({ session, engine, mixer }: PresetsScreenProps) {
       </div>
     );
   }
-  const initial: StemsMix = preset
-    ? applyPreset(preset)
+  const initial: MixerState = preset
+    ? { stems: applyPreset(preset), click: presetClick(preset) }
     : editing === CURRENT_MIX_PRESET
-      ? mixer.state.stems
-      : NEUTRAL_STEMS;
+      ? mixer.state
+      : { stems: NEUTRAL_STEMS, click: DEFAULT_CLICK };
   return (
     <PresetEditor
       key={editing}
@@ -320,7 +327,7 @@ interface PresetEditorProps {
   presets: readonly MixPreset[];
   /** O preset em edição, ou `null` para um novo. */
   preset: MixPreset | null;
-  initial: StemsMix;
+  initial: MixerState;
   /** O mix do mixer: volta para o áudio ao sair do editor. */
   mixStems: StemsMix;
   onClose: () => void;
@@ -331,7 +338,7 @@ const FORM_ID = 'preset-editor-form';
 
 function PresetEditor(props: PresetEditorProps) {
   const { session, engine, presets, preset, initial, mixStems, onClose, onSaved } = props;
-  const [draft, dispatch] = useReducer(mixerReducer, { stems: initial });
+  const [draft, dispatch] = useReducer(mixerReducer, initial);
   const { name, setName, trimmed, error, valid } = usePresetName(
     presets,
     preset?.name ?? '',
@@ -359,11 +366,17 @@ function PresetEditor(props: PresetEditorProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!valid || pending) return;
-    save(preset?.id ?? null, { name: trimmed, stems: presetStemsFromMix(draft.stems) }, (saved) => {
-      onSaved(
-        preset ? strings.mixer.preset.updated(saved.name) : strings.mixer.preset.saved(saved.name),
-      );
-    });
+    save(
+      preset?.id ?? null,
+      { name: trimmed, stems: presetStemsFromMix(draft.stems), click: draft.click },
+      (saved) => {
+        onSaved(
+          preset
+            ? strings.mixer.preset.updated(saved.name)
+            : strings.mixer.preset.saved(saved.name),
+        );
+      },
+    );
   };
 
   const header = (

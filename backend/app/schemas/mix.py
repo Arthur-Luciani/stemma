@@ -17,10 +17,21 @@ class StemMix(BaseModel):
     solo: bool = False
 
 
+class ClickMix(BaseModel):
+    """O clique do Treino (#214): só volume e mudo. Não é um stem: fica fora do solo e do export."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    volume: Annotated[float, Field(ge=0, le=100)] = 70
+    mute: bool = False
+
+
 class MixStateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     stems: dict[Stem, StemMix]
+    # Opcional: um app antigo ainda aberto não manda o clique e não pode falhar por isso.
+    click: ClickMix = Field(default_factory=ClickMix)
 
     @model_validator(mode="before")
     @classmethod

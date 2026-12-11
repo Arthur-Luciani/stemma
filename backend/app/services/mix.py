@@ -1,4 +1,5 @@
-"""Estado do mixer por sessão: volume/pan/mute/solo por stem. O loop não é salvo (ADR 0022)."""
+"""Estado do mixer por sessão: volume/pan/mute/solo por stem e o clique do Treino (#214). O loop
+não é salvo (ADR 0022)."""
 
 import uuid
 
@@ -7,13 +8,14 @@ from sqlalchemy.dialects.sqlite import insert
 from app.db.models import MixStateModel
 from app.db.types import utcnow
 from app.domain.enums import STEMS
-from app.schemas.mix import MixStateIn, MixStateOut, StemMix
+from app.schemas.mix import ClickMix, MixStateIn, MixStateOut, StemMix
 from app.services.sessions import SessionService
 
 
 def default_mix() -> MixStateOut:
     return MixStateOut(
         stems={stem: StemMix() for stem in STEMS},
+        click=ClickMix(),
         updated_at=None,
     )
 
@@ -31,6 +33,7 @@ class MixService:
         return MixStateOut.model_validate(
             {
                 "stems": row.stems,
+                "click": row.click or {},
                 "updated_at": row.updated_at,
             }
         )
@@ -39,6 +42,7 @@ class MixService:
         self.sessions.get(session_id)
         values = {
             "stems": {stem.value: data.stems[stem].model_dump() for stem in STEMS},
+            "click": data.click.model_dump(),
             "updated_at": utcnow(),
         }
         # Upsert atômico: dois saves simultâneos do primeiro mix não colidem na PK.

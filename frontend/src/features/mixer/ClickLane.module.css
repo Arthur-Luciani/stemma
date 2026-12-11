@@ -1,0 +1,57 @@
+/* A faixa fina do Clique (R22): 46 px, no lugar da linha "Em loop" do visor na Mixagem. */
+.lane {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  height: 46px;
+}
+
+.chip {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px);
+}
+
+.quiet .chip {
+  background: transparent;
+}
+
+.name {
+  flex: none;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.quiet .name {
+  color: var(--muted);
+}
+
+/* O Fader da Mixagem tem 44 px; a faixa tem 46: o polegar fica centrado e o toque vai de ponta a
+   ponta. Seletor composto para vencer a ordem de carga dos CSS Modules. */
+.fader {
+  flex: 1;
+  min-width: 0;
+}
+
+.lane .fader > [role='slider'] {
+  height: 46px;
+  --lane-thumb-top: 8px;
+  --lane-thumb-h: 30px;
+}
+
+.value {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}

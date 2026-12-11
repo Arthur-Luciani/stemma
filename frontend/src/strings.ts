@@ -779,6 +779,20 @@ export const strings = {
     hintTouch: 'Toque duas vezes na barra para voltar ao original',
     hintPc: 'Clique duas vezes na barra ou aperte 0 para voltar ao original',
     warnFast: 'Acima de 130% o som pode ficar menos limpo.',
+    click: {
+      title: 'Clique',
+      // O clique só toca nas batidas medidas; o volume é da faixa Clique na Mixagem.
+      subOff: 'Acompanha as batidas da música.',
+      subOn: 'Acompanha as batidas · volume na Mixagem',
+      subNone: 'Indisponível: sem batidas medidas.',
+      subMeasuring: 'Medindo as batidas…',
+      switchAria: 'Clique que acompanha as batidas',
+      countTitle: 'Contagem',
+      countSub: '1 compasso antes de tocar',
+      countAria: 'Contagem de 1 compasso antes de tocar',
+      lane: 'Clique',
+      laneVolume: 'Volume do clique',
+    },
     // Subir aos poucos (#213).
     ramp: 'Subir aos poucos',
     rampNeedsLoop: 'Só com um trecho em loop. Toque num trecho em Ir para.',

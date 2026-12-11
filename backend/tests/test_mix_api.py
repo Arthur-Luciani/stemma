@@ -30,6 +30,7 @@ def test_mix_padrao_quando_nao_salvo(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "stems": {s: {"volume": 100, "pan": 0, "mute": False, "solo": False} for s in STEMS},
+        "click": {"volume": 70, "mute": False},
         "updated_at": None,
     }
 
@@ -130,3 +131,28 @@ def test_primeiro_save_concorrente_nao_colide(client: TestClient) -> None:
         statuses = list(pool.map(lambda _: client.put(url, json=_mix()).status_code, range(16)))
 
     assert statuses == [200] * 16
+
+
+def test_clique_salva_e_restaura_com_o_mix(client: TestClient) -> None:
+    session = create_session(client)
+    url = f"/api/sessions/{session['id']}/mix"
+
+    client.put(url, json=_mix(click={"volume": 35, "mute": True}))
+
+    assert client.get(url).json()["click"] == {"volume": 35, "mute": True}
+
+
+def test_mix_sem_clique_vale_o_padrao(client: TestClient) -> None:
+    # Um app antigo ainda aberto não manda o clique: o save não pode falhar.
+    session = create_session(client)
+    url = f"/api/sessions/{session['id']}/mix"
+
+    assert client.put(url, json=_mix()).status_code == 200
+    assert client.get(url).json()["click"] == {"volume": 70, "mute": False}
+
+
+def test_clique_fora_da_faixa_e_recusado(client: TestClient) -> None:
+    session = create_session(client)
+    url = f"/api/sessions/{session['id']}/mix"
+
+    assert client.put(url, json=_mix(click={"volume": 101, "mute": False})).status_code == 422

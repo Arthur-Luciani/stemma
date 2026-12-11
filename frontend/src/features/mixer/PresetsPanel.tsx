@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 
-import type { MixPreset } from '../../api/types';
+import type { ClickMix, MixPreset } from '../../api/types';
 import { STEMS, stemColorVar } from '../../audio/stems';
 import { errorMessage } from '../../app/useErrorToast';
 import { strings } from '../../strings';
@@ -10,7 +10,13 @@ import { cx } from '../../ui/cx';
 import { ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
-import { applyPreset, type MixerAction, type StemsMix } from './mixState';
+import {
+  applyPreset,
+  DEFAULT_CLICK,
+  presetClick,
+  type MixerAction,
+  type StemsMix,
+} from './mixState';
 import {
   isOriginal,
   MAX_PRESET_NAME,
@@ -25,6 +31,8 @@ import { CURRENT_MIX_PRESET, NEW_PRESET, PRESET_PARAM, stemLabel } from './views
 
 interface PresetsPanelProps {
   stems: StemsMix;
+  /** O clique do mix: o preset guarda o volume e o mudo dele (#214). */
+  click: ClickMix;
   dispatch: (action: MixerAction) => void;
   /** Segura o save do mix enquanto as faixas são o rascunho do editor (`useMixer`). */
   hold: (on: boolean) => void;
@@ -36,7 +44,7 @@ interface PresetsPanelProps {
  * Trechos. Na Mixagem · N de 3 e Outros; criar e editar usam as próprias faixas do mixer como
  * editor (o painel só pede o nome), e a música segue tocando.
  */
-export function PresetsPanel({ stems, dispatch, hold, className }: PresetsPanelProps) {
+export function PresetsPanel({ stems, click, dispatch, hold, className }: PresetsPanelProps) {
   const [params] = useSearchParams();
   const editing = params.get(PRESET_PARAM);
   const list = usePresetList();
@@ -71,9 +79,14 @@ export function PresetsPanel({ stems, dispatch, hold, className }: PresetsPanelP
           presets={list.presets}
           preset={preset}
           from={
-            editing === CURRENT_MIX_PRESET ? null : preset ? applyPreset(preset) : NEUTRAL_STEMS
+            editing === CURRENT_MIX_PRESET
+              ? null
+              : preset
+                ? { stems: applyPreset(preset), click: presetClick(preset) }
+                : { stems: NEUTRAL_STEMS, click: DEFAULT_CLICK }
           }
           stems={stems}
+          click={click}
           dispatch={dispatch}
           hold={hold}
           onClose={nav.closeEditor}
@@ -265,8 +278,9 @@ interface PanelEditorProps {
   presets: readonly MixPreset[];
   preset: MixPreset | null;
   /** O mix que as faixas recebem ao abrir (`null` = fica o que está tocando). */
-  from: StemsMix | null;
+  from: { stems: StemsMix; click: ClickMix } | null;
   stems: StemsMix;
+  click: ClickMix;
   dispatch: (action: MixerAction) => void;
   hold: (on: boolean) => void;
   onClose: () => void;
@@ -281,21 +295,21 @@ const FORM_ID = 'preset-panel-form';
  * está aberto, o mix da música não é salvo: o rascunho nunca vira o mix salvo.
  */
 function PanelEditor(props: PanelEditorProps) {
-  const { presets, preset, from, stems, dispatch, hold, onClose, onSaved } = props;
+  const { presets, preset, from, stems, click, dispatch, hold, onClose, onSaved } = props;
   const { name, setName, trimmed, error, valid } = usePresetName(
     presets,
     preset?.name ?? '',
     preset?.id,
   );
   const { save, pending, error: failure } = useSavePreset();
-  const [before] = useState(stems);
+  const [before] = useState({ stems, click });
   const saved = useRef(false);
 
   useEffect(() => {
     hold(true);
-    if (from) dispatch({ type: 'stems', stems: from });
+    if (from) dispatch({ type: 'stems', stems: from.stems, click: from.click });
     return () => {
-      if (!saved.current) dispatch({ type: 'stems', stems: before });
+      if (!saved.current) dispatch({ type: 'stems', stems: before.stems, click: before.click });
       // Solta o save: cancelado, o mix volta ao de antes; salvo, a música fica com o preset.
       hold(false);
     };
@@ -306,7 +320,8 @@ function PanelEditor(props: PanelEditorProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!valid || pending) return;
-    save(preset?.id ?? null, { name: trimmed, stems: presetStemsFromMix(stems) }, (result) => {
+    const body = { name: trimmed, stems: presetStemsFromMix(stems), click };
+    save(preset?.id ?? null, body, (result) => {
       saved.current = true;
       onSaved(
         preset

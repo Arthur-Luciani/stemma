@@ -1,6 +1,7 @@
-import { makeDefaultPresets, makePreset } from '../../test/fixtures';
+import { makeDefaultPresets, makeMix, makePreset } from '../../test/fixtures';
 import type { MixPreset } from '../../api/types';
 import {
+  DEFAULT_CLICK,
   applyPreset,
   DEFAULT_STEM,
   effectiveVolume,
@@ -18,7 +19,10 @@ const byName = (name: string): MixPreset => {
   if (!found) throw new Error(name);
   return found;
 };
-const original = (): MixerState => ({ stems: applyPreset(byName('Original')) });
+const original = (): MixerState => ({
+  stems: applyPreset(byName('Original')),
+  click: { ...DEFAULT_CLICK },
+});
 const matchName = (state: MixerState) => matchPreset(state.stems, presets)?.name ?? null;
 
 describe('presets', () => {
@@ -136,9 +140,10 @@ describe('ida e volta com a API', () => {
     expect(state.stems.other).toEqual({ volume: 100, pan: 0, mute: false, solo: false });
   });
 
-  it('toMixStateIn manda só os stems: sem preset e sem loop (ADR 0022)', () => {
+  it('toMixStateIn manda os stems e o clique: sem preset e sem loop (ADR 0022)', () => {
     const noBass = applyPreset(byName('Sem baixo'));
-    expect(toMixStateIn({ stems: noBass })).toEqual({ stems: noBass });
+    const click = { volume: 55, mute: true };
+    expect(toMixStateIn({ stems: noBass, click })).toEqual({ stems: noBass, click });
   });
 });
 
@@ -159,8 +164,63 @@ describe('effectiveVolume', () => {
     let stems = applyPreset(byName('Sem bateria'));
     expect(effectiveVolume(stems, 'drums')).toBe(0);
     expect(effectiveVolume(stems, 'vocals')).toBe(100);
-    stems = mixerReducer({ stems }, { type: 'solo', stem: 'bass' }).stems;
+    stems = mixerReducer(
+      { stems, click: { ...DEFAULT_CLICK } },
+      { type: 'solo', stem: 'bass' },
+    ).stems;
     expect(effectiveVolume(stems, 'vocals')).toBe(0);
     expect(effectiveVolume(stems, 'bass')).toBe(100);
+  });
+});
+
+describe('clique (#214)', () => {
+  const withClick = (volume: number, mute = false) =>
+    makePreset('Com clique', 9, {}, null, { volume, mute });
+
+  it('aplicar o preset traz o volume e o mudo do clique', () => {
+    const next = mixerReducer(original(), { type: 'preset', preset: withClick(40, true) });
+    expect(next.click).toEqual({ volume: 40, mute: true });
+  });
+
+  it('preset de antes do clique (sem o campo) vale o padrão', () => {
+    const old = { ...byName('Original') };
+    delete (old as Partial<MixPreset>).click;
+    const next = mixerReducer(
+      { ...original(), click: { volume: 10, mute: true } },
+      { type: 'preset', preset: old },
+    );
+    expect(next.click).toEqual(DEFAULT_CLICK);
+  });
+
+  it('o volume do clique é arredondado e limitado; o mudo alterna sozinho', () => {
+    let state = mixerReducer(original(), { type: 'click', patch: { volume: 140.4 } });
+    expect(state.click.volume).toBe(100);
+    state = mixerReducer(state, { type: 'click', patch: { mute: true } });
+    expect(state.click).toEqual({ volume: 100, mute: true });
+  });
+
+  it('o clique só entra na comparação com o preset quando está ligado', () => {
+    const state = mixerReducer(original(), { type: 'click', patch: { volume: 30 } });
+    // Desligado, o volume escondido não vira "Personalizado".
+    expect(matchPreset(state.stems, presets, null)?.name).toBe('Original');
+    // Ligado, o volume é parte do preset: o mix deixa de bater.
+    expect(matchPreset(state.stems, presets, state.click)).toBeNull();
+    expect(matchPreset(state.stems, presets, DEFAULT_CLICK)?.name).toBe('Original');
+  });
+
+  it('fromServer e toMixStateIn levam o clique de ida e volta', () => {
+    const mix = makeMix({ click: { volume: 25, mute: true } });
+    expect(toMixStateIn(fromServer(mix)).click).toEqual({ volume: 25, mute: true });
+  });
+
+  it('o stems do editor troca o mix inteiro e, sem clique, mantém o atual', () => {
+    const base = { ...original(), click: { volume: 5, mute: false } };
+    expect(mixerReducer(base, { type: 'stems', stems: base.stems }).click.volume).toBe(5);
+    const swapped = mixerReducer(base, {
+      type: 'stems',
+      stems: base.stems,
+      click: { volume: 80, mute: true },
+    });
+    expect(swapped.click).toEqual({ volume: 80, mute: true });
   });
 });

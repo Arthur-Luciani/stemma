@@ -13,7 +13,7 @@ const presets = makeDefaultPresets();
 const preset = (name: string): MixerState => {
   const found = presets.find((p) => p.name === name);
   if (!found) throw new Error(name);
-  return { stems: applyPreset(found) };
+  return { stems: applyPreset(found), click: { volume: 70, mute: false } };
 };
 
 describe('brilho da onda = o que se ouve (ADR 0026)', () => {

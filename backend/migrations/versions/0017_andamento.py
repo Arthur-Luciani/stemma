@@ -24,7 +24,7 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     with op.batch_alter_table("sessions") as batch_op:
-        batch_op.add_column(sa.Column("bpm", sa.Float(), nullable=True))
+        batch_op.add_column(sa.Column("bpm", sa.Double(), nullable=True))
         batch_op.add_column(sa.Column("bpm_status", sa.String(length=16), nullable=True))
 
 

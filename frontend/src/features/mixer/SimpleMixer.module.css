@@ -391,12 +391,11 @@
     transform calc(var(--dur-mixing) * 0.3) var(--ease-out);
 }
 
-/* O botão Treino mora no vão sob o "Ir para" (o .swap cresce até o transporte); na Mixagem o
-   vão é dos stems, então ele some sem tirar nem pôr altura. */
+/* O botão Treino fica no fluxo, logo sob o "Ir para" (nunca o cobre, em tela curta que seja); a
+   altura do .swap é a mesma nas duas vistas, então na Mixagem ele só some (opacity), sem mexer em nada. */
 .training {
-  position: absolute;
-  bottom: var(--space-2);
-  left: 0;
+  flex: none;
+  margin-top: var(--space-2);
   transition: opacity calc(var(--dur-mixing) / 2) var(--ease-out);
 }
 

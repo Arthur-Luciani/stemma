@@ -784,6 +784,7 @@ export const strings = {
       // O clique só toca nas batidas medidas; o volume é da faixa Clique na Mixagem.
       subOff: 'Acompanha as batidas da música.',
       subOn: 'Acompanha as batidas · volume na Mixagem',
+      subOnPc: 'Acompanha as batidas · volume na faixa Clique',
       subNone: 'Indisponível: sem batidas medidas.',
       subMeasuring: 'Medindo as batidas…',
       switchAria: 'Clique que acompanha as batidas',
@@ -898,6 +899,9 @@ export const strings = {
       ['T', 'próximo trecho'],
       ['L', 'loop'],
       ['0', 'velocidade original'],
+      ['V', 'treino'],
+      ['C', 'clique'],
+      ['[ ]', 'velocidade'],
       ['⇧← ⇧→', '0,1 s'],
       ['A', 'começo aqui'],
       ['B', 'fim aqui'],

@@ -17,5 +17,10 @@ O Treino ganha um clique (metrônomo) que toca junto da música. Um metrônomo d
 ## Consequências
 - Sem batidas ("não consegui medir"), o clique fica indisponível, com a explicação.
 - A contagem usa um `setTimeout` para iniciar a música; no iOS Safari um `play()` atrasado pode ser bloqueado (Chrome/Android funcionam).
-- No PC o interruptor existe no painel, mas o volume só aparece na faixa do celular até a #215.
+- No PC o volume e o mudo ficam na faixa Clique do mixer (#215, abaixo).
 - Constantes para afinar de ouvido: `CLICK_OFFSET_S`, `COUNT_IN_AUDIO_LEAD_S`, `ONSET_LEAD_S`.
+
+## Versão PC (#215)
+- **Janelinha do Treino** (a mesma `TrainingPanel` do celular): duas colunas quando cabe (ritmo e velocidade | subir aos poucos e clique), de ~720 px, ancorada no botão Treino. Em coluna única, com a rampa aberta, ela tinha ~700 px de altura e rolava por dentro; em duas colunas tem ~390 px. A altura máxima vem do rodapé de atalhos (`limit` do `TrainingPopover`, medida ao abrir e ao redimensionar): ela termina pelo menos 16 px acima do rodapé (no protótipo, ~17 px); sem o que caiba, rola por dentro. Largura limitada à borda direita da tela; abaixo de 600 px de largura volta a uma coluna. A linha do clique diz "volume na faixa Clique".
+- **Faixa Clique no mixer do PC**: só com o clique ligado e batidas medidas. Uma linha de 56 px (chip, nome e M à esquerda; volume na área da onda, que o clique não tem), no mesmo `ClickMix` do mix e dos presets da #214. O cursor para antes dela. Para as 4 stems continuarem sem rolagem, com a faixa o mixer usa o modo compacto também entre 851 e 930 px de altura (cópia das regras de `max-height: 850px`, prefixadas por `[data-click]`).
+- **Atalhos** (`mixer/shortcuts.ts`): `V` abre/fecha o Treino, `C` liga/desliga o clique (só com batidas), `[` e `]` andam 1 BPM (5% sem BPM) e `0` volta ao original (já existia). `[` e `]` casam por `event.key`, não por `code`: no ABNT2 o `code` dessas teclas é trocado. Com o foco dentro da janelinha (um `role="dialog"`, que os atalhos ignoram), só as teclas do Treino passam (`data-training-shortcuts`); em campo de texto (o BPM) nada dispara. Os atalhos entram no rodapé: "V treino", "C clique", "[ ] velocidade".

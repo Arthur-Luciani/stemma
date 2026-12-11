@@ -25,15 +25,33 @@ export type ShortcutAction =
   | { type: 'nextPreset' }
   | { type: 'nextSection' }
   | { type: 'loop' }
-  | { type: 'resetSpeed' };
+  | { type: 'resetSpeed' }
+  | { type: 'training' }
+  | { type: 'click' }
+  | { type: 'speedStep'; direction: 1 | -1 };
+
+/** As ações do Treino: valem também com o foco dentro da janelinha do Treino (#215). */
+export function isTrainingAction(action: ShortcutAction): boolean {
+  return (
+    action.type === 'training' ||
+    action.type === 'click' ||
+    action.type === 'speedStep' ||
+    action.type === 'resetSpeed'
+  );
+}
+
+/** A janelinha do Treino marca o diálogo com isto: as teclas do Treino passam por ele. */
+export const TRAINING_SHORTCUTS_ATTR = 'data-training-shortcuts';
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 
 /**
  * Atalhos do desktop: Espaço play · ← → 5 s · ⇧← ⇧→ 0,1 s (pausa) · 1–4 mute · ⇧1–4 solo ·
  * A começo aqui · B fim aqui · Esc cancela o trecho novo · P próximo preset · T próximo trecho ·
- * L liga/desliga o loop (#116, ADR 0027) · 0 volta a música ao andamento original (#212).
+ * L liga/desliga o loop (#116, ADR 0027) · 0 volta a música ao andamento original (#212) ·
+ * V abre/fecha o Treino · C liga/desliga o clique · [ ] diminuem/aumentam a velocidade (#215).
  * Usa `code` nos dígitos e letras: com Shift, `key` vira `!` (e muda com o layout do teclado).
+ * `[` e `]` usam `key`: no ABNT2 o `code` dessas teclas é trocado (`[` está em BracketRight).
  */
 export function keyToAction(event: KeyLike): ShortcutAction | null {
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
@@ -53,6 +71,10 @@ export function keyToAction(event: KeyLike): ShortcutAction | null {
   if (event.code === 'KeyP') return { type: 'nextPreset' };
   if (event.code === 'KeyT') return { type: 'nextSection' };
   if (event.code === 'KeyL') return { type: 'loop' };
+  if (event.code === 'KeyV') return { type: 'training' };
+  if (event.code === 'KeyC') return { type: 'click' };
+  if (event.key === '[') return { type: 'speedStep', direction: -1 };
+  if (event.key === ']') return { type: 'speedStep', direction: 1 };
   if (event.code === 'Digit0' || event.code === 'Numpad0') return { type: 'resetSpeed' };
   return null;
 }
@@ -93,14 +115,26 @@ export function useMixerShortcuts(
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isTypingTarget(event.target)) return;
-      // Dentro de um diálogo aberto (editar identidade, export), as teclas são dele.
-      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
       const action = keyToAction(event);
       if (!action) return;
+      // Dentro de um diálogo aberto (editar identidade, export), as teclas são dele; só a
+      // janelinha do Treino deixa passar as teclas do Treino.
+      const dialog =
+        event.target instanceof Element ? event.target.closest('[role="dialog"]') : null;
+      if (dialog && !(dialog.hasAttribute(TRAINING_SHORTCUTS_ATTR) && isTrainingAction(action))) {
+        return;
+      }
       // Espaço num botão (M, S, preset, Exportar) aciona o botão, como no resto da web.
       if (action.type === 'toggle' && isPressable(event.target)) return;
       // Segurar a tecla só repete o ±5 s e o ±0,1 s.
-      if (event.repeat && action.type !== 'skip' && action.type !== 'fine') return;
+      if (
+        event.repeat &&
+        action.type !== 'skip' &&
+        action.type !== 'fine' &&
+        action.type !== 'speedStep'
+      ) {
+        return;
+      }
       event.preventDefault();
       handler.current(action);
     };

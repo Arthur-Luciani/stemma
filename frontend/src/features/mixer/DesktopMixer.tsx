@@ -33,6 +33,7 @@ import { useTimelineGesture } from './timeline';
 import { TimeRuler } from './TimeRuler';
 import { TrainingPopover } from '../training/TrainingDialogs';
 import { TRAINING_PARAM } from '../training/training';
+import { useClickSettings } from '../training/useClick';
 import { Transport } from './Transport';
 import { PANEL_PARAM, PRESETS_PANEL, stemLabel, type MixerViewProps } from './views';
 import { stemPeaksMap, waveBrightness } from './waveBrightness';
@@ -59,6 +60,8 @@ export function DesktopMixer({
   sections: editor,
 }: MixerViewProps) {
   const root = useRef<HTMLDivElement>(null);
+  const hints = useRef<HTMLElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   usePlayhead(engine, root, time, formatSectionTime);
   const goBack = useGoBack('/');
@@ -106,10 +109,18 @@ export function DesktopMixer({
 
   const showStorage = useShowStorage();
   const custom = preset === null;
+  // A faixa Clique (#215) só existe com o clique ligado (e com batidas para seguir).
+  const clickOn = useClickSettings(engine).enabled && session.has_beats === true;
+  // O que a janelinha do Treino não pode tocar: o rodapé de atalhos (ou, sem ele, o fim da área).
+  const trainingLimit = useCallback((): number | null => {
+    const footer = hints.current;
+    if (footer && footer.offsetHeight > 0) return footer.getBoundingClientRect().top;
+    return area.current?.getBoundingClientRect().bottom ?? null;
+  }, []);
   const anySolo = STEMS.some((stem) => state.stems[stem].solo);
 
   return (
-    <div ref={root} className={styles.mixer}>
+    <div ref={root} className={styles.mixer} data-click={clickOn || undefined}>
       <header className={styles.header}>
         <Button
           variant="ghost"
@@ -180,6 +191,7 @@ export function DesktopMixer({
             openTraining('1');
           }}
           onClose={closeTraining}
+          limit={trainingLimit}
         />
         <span className={styles.spacer} />
         <MetricsBadge metrics={session.metrics} className={styles.metrics} />
@@ -193,7 +205,7 @@ export function DesktopMixer({
       </Frame>
 
       <div className={styles.body}>
-        <div className={styles.lanesArea}>
+        <div ref={area} className={styles.lanesArea}>
           <TimeRuler
             duration={duration}
             sections={editor.sections ?? []}
@@ -283,12 +295,53 @@ export function DesktopMixer({
                 </section>
               );
             })}
+            {clickOn && (
+              <section
+                className={cx(styles.lane, styles.clickLane, state.click.mute && styles.silent)}
+                aria-label={strings.training.click.lane}
+                data-passage="lane-click"
+              >
+                <div className={cx(styles.laneHeader, styles.clickHeader)}>
+                  <div className={styles.laneTop}>
+                    <span className={cx(styles.chip, styles.clickChip)} aria-hidden="true" />
+                    <h2 className={styles.stemName}>{strings.training.click.lane}</h2>
+                    <MuteSoloButton
+                      kind="mute"
+                      size="pc"
+                      stem={strings.training.click.lane}
+                      active={state.click.mute}
+                      onToggle={() => {
+                        dispatch({ type: 'click', patch: { mute: !state.click.mute } });
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className={cx(styles.controlRow, styles.clickVolume)}>
+                  <span className={styles.controlLabel}>{strings.mixer.vol}</span>
+                  <Fader
+                    value={state.click.volume}
+                    label={strings.training.click.laneVolume}
+                    color="var(--ink)"
+                    silent={state.click.mute}
+                    defaultValue={70}
+                    onChange={(v) => {
+                      dispatch({ type: 'click', patch: { volume: Math.round(v) } });
+                    }}
+                  />
+                  <span className={styles.value}>
+                    {state.click.mute
+                      ? strings.mixer.mixing.muted
+                      : `${String(state.click.volume)}%`}
+                  </span>
+                </div>
+              </section>
+            )}
             {/* O cursor atravessa as faixas; clicar ou arrastar move o cursor. */}
             <div ref={timeline} className={styles.timeline} {...handlers}>
               <div className={styles.playhead} />
             </div>
           </div>
-          <footer className={styles.hints}>
+          <footer ref={hints} className={styles.hints}>
             {strings.mixer.shortcuts.map(([k, action]) => (
               <span key={k}>
                 <kbd className={styles.kbd}>{k}</kbd> {action}

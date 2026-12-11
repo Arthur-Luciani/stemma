@@ -60,12 +60,18 @@ export function TrainingPanel({ session, engine, open, desktop }: TrainingPanelP
 
   return (
     <div className={styles.panel} onKeyDown={onKeyDown}>
-      <Rhythm tempo={tempo} />
-      <div className={styles.section}>
-        <SpeedBar pct={pct} bpm={bpm} onChange={setPct} touch={!desktop} />
+      {/* No PC, com largura de sobra, vira duas colunas (ritmo e velocidade | rampa e clique):
+          a janelinha aberta não passa de ~430 px de altura e não chega ao rodapé de atalhos. */}
+      <div className={styles.column}>
+        <Rhythm tempo={tempo} />
+        <div className={styles.section}>
+          <SpeedBar pct={pct} bpm={bpm} onChange={setPct} touch={!desktop} />
+        </div>
       </div>
-      <RampSection engine={engine} bpm={bpm} desktop={desktop} />
-      <ClickSection engine={engine} tempo={tempo} />
+      <div className={styles.column}>
+        <RampSection engine={engine} bpm={bpm} desktop={desktop} />
+        <ClickSection engine={engine} tempo={tempo} desktop={desktop} />
+      </div>
     </div>
   );
 }

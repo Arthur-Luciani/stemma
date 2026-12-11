@@ -39,14 +39,17 @@
   position: relative;
 }
 
-/* PC: ancorada no botão, abre para baixo. Nunca chega ao rodapé de atalhos. */
+/* PC: ancorada no botão, abre para baixo, em duas colunas quando cabe. A altura máxima vem do
+   rodapé de atalhos (ver `limit` no TrainingPopover): nunca chega a ele. */
 .popover {
   position: absolute;
   z-index: var(--z-nav);
   top: calc(100% + 8px);
   left: 0;
-  width: 380px;
+  width: 720px;
+  max-width: calc(100vw - 32px);
   max-height: min(520px, 70dvh);
+  container: training / inline-size;
   overflow-y: auto;
   box-sizing: border-box;
   padding: 0 var(--space-4) var(--space-3);

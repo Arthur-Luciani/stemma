@@ -238,16 +238,21 @@ describe('Mixer', () => {
       const click = await screen.findByRole('region', { name: 'Clique' });
       expect(engine().clickSettings.enabled).toBe(true);
       // Mesmo padrão das stems: volume e mudo (sem pan nem solo), ligados ao mix.
-      expect(within(click).getByText('70%')).toBeInTheDocument();
+      const volume = within(click).getByRole('slider', { name: 'Volume do clique' });
+      expect(volume).toHaveAttribute('aria-valuenow', '70');
       expect(within(click).queryByRole('button', { name: /Solo/ })).not.toBeInTheDocument();
-      within(click).getByRole('slider', { name: 'Volume do clique' }).focus();
+      expect(within(click).getByRole('img', { name: /um traço por compasso/ })).toBeInTheDocument();
+      volume.focus();
       await userEvent.keyboard('{PageDown}');
-      expect(within(click).getByText('60%')).toBeInTheDocument();
+      expect(volume).toHaveAttribute('aria-valuenow', '60');
       await userEvent.click(within(click).getByRole('button', { name: 'Silenciar Clique' }));
       await waitFor(() => {
         expect(puts.at(-1)?.click).toEqual({ volume: 60, mute: true });
       });
-      expect(within(click).getByText('mudo')).toBeInTheDocument();
+      expect(within(click).getByRole('button', { name: 'Silenciar Clique' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
 
       // Na janelinha, o apoio do clique manda para a faixa.
       await userEvent.keyboard('v');

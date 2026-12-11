@@ -171,6 +171,7 @@ export function SpeedBar({ pct, bpm, onChange, touch }: SpeedBarProps) {
         <span className={styles.boundOriginal}>{t.boundOriginal(bounds?.original ?? null)}</span>
         <span className={styles.boundMax}>{t.boundMax(bounds?.max ?? null)}</span>
       </div>
+      {!touch && <p className={styles.hint}>{bpm === null ? t.stepPcPct : t.stepPcBpm}</p>}
       {!atOriginal && <p className={styles.hint}>{touch ? t.hintTouch : t.hintPc}</p>}
       {isFast(pct) && (
         <p role="status" className={styles.warn}>

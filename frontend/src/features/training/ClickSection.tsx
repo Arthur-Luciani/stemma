@@ -39,7 +39,10 @@ export function ClickSection({ engine, tempo, desktop }: ClickSectionProps) {
     <div className={styles.section}>
       <div className={styles.row}>
         <span className={styles.text}>
-          <span className={styles.title}>{t.title}</span>
+          <span className={styles.title}>
+            {t.title}
+            {desktop && <kbd className={styles.kbd}>C</kbd>}
+          </span>
           <span className={styles.sub}>{sub}</span>
         </span>
         <Switch

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import type { MixPreset } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
@@ -37,6 +37,12 @@ import { useClickSettings } from '../training/useClick';
 import { Transport } from './Transport';
 import { PANEL_PARAM, PRESETS_PANEL, stemLabel, type MixerViewProps } from './views';
 import { stemPeaksMap, waveBrightness } from './waveBrightness';
+
+/** O compasso (4 batidas) em % da música, o espaço entre os traços da faixa Clique. */
+function barPercent(bpm: number | null, duration: number): number {
+  const bar = (4 * 60) / (bpm !== null && bpm > 0 ? bpm : 120);
+  return duration > 0 ? Math.min(100, (bar / duration) * 100) : 100;
+}
 
 /**
  * Mixer do PC (#116, painel "Mixer · PC"), numa tela só: cabeçalho com as 3 teclas do Na
@@ -302,37 +308,44 @@ export function DesktopMixer({
                 data-passage="lane-click"
               >
                 <div className={cx(styles.laneHeader, styles.clickHeader)}>
-                  <div className={styles.laneTop}>
-                    <span className={cx(styles.chip, styles.clickChip)} aria-hidden="true" />
-                    <h2 className={styles.stemName}>{strings.training.click.lane}</h2>
-                    <MuteSoloButton
-                      kind="mute"
-                      size="pc"
-                      stem={strings.training.click.lane}
-                      active={state.click.mute}
-                      onToggle={() => {
-                        dispatch({ type: 'click', patch: { mute: !state.click.mute } });
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className={cx(styles.controlRow, styles.clickVolume)}>
-                  <span className={styles.controlLabel}>{strings.mixer.vol}</span>
+                  <span className={cx(styles.chip, styles.clickChip)} aria-hidden="true" />
+                  <h2 className={styles.stemName}>{strings.training.click.lane}</h2>
                   <Fader
                     value={state.click.volume}
                     label={strings.training.click.laneVolume}
                     color="var(--ink)"
                     silent={state.click.mute}
                     defaultValue={70}
+                    className={styles.clickFader}
                     onChange={(v) => {
                       dispatch({ type: 'click', patch: { volume: Math.round(v) } });
                     }}
                   />
-                  <span className={styles.value}>
-                    {state.click.mute
-                      ? strings.mixer.mixing.muted
-                      : `${String(state.click.volume)}%`}
-                  </span>
+                  <MuteSoloButton
+                    kind="mute"
+                    size="pc"
+                    stem={strings.training.click.lane}
+                    active={state.click.mute}
+                    onToggle={() => {
+                      dispatch({ type: 'click', patch: { mute: !state.click.mute } });
+                    }}
+                  />
+                </div>
+                {/* Um traço por compasso (4 batidas), mais fraco com o volume baixo ou mudo. */}
+                <div
+                  role="img"
+                  aria-label={strings.training.click.laneTicks}
+                  className={styles.clickPanel}
+                >
+                  <span
+                    className={styles.clickTicks}
+                    style={
+                      {
+                        '--bar': `${String(barPercent(session.bpm, duration))}%`,
+                        opacity: state.click.mute ? 0.14 : 0.35 + 0.65 * (state.click.volume / 100),
+                      } as CSSProperties
+                    }
+                  />
                 </div>
               </section>
             )}

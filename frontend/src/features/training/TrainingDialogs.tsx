@@ -121,7 +121,7 @@ export function TrainingPopover({ session, engine, open, onOpen, onClose, limit 
           <div className={styles.head}>
             <h2 className={styles.title}>{strings.training.panelTitle}</h2>
             <button type="button" className={styles.close} onClick={onClose}>
-              {strings.training.close}
+              {strings.training.close} <kbd className={styles.kbd}>V</kbd>
             </button>
           </div>
           <TrainingPanel session={session} engine={engine} open desktop />

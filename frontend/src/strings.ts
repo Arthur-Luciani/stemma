@@ -777,6 +777,8 @@ export const strings = {
       bpm === null ? '100% · original' : `${String(bpm)} · original`,
     boundMax: (bpm: number | null) => (bpm === null ? '150%' : String(bpm)),
     hintTouch: 'Toque duas vezes na barra para voltar ao original',
+    stepPcBpm: 'As teclas [ e ] andam 1 BPM por vez',
+    stepPcPct: 'As teclas [ e ] andam 5% por vez',
     hintPc: 'Clique duas vezes na barra ou aperte 0 para voltar ao original',
     warnFast: 'Acima de 130% o som pode ficar menos limpo.',
     click: {
@@ -793,6 +795,7 @@ export const strings = {
       countAria: 'Contagem de 1 compasso antes de tocar',
       lane: 'Clique',
       laneVolume: 'Volume do clique',
+      laneTicks: 'Clique nas batidas da música, um traço por compasso',
     },
     // Subir aos poucos (#213).
     ramp: 'Subir aos poucos',

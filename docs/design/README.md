@@ -26,7 +26,7 @@ Papel creme e tinta preta; no escuro, o negativo (papel escuro, tinta creme). Os
 ### Tema
 
 - `:root` é o **claro**. O **escuro** vale pelo sistema (`prefers-color-scheme: dark`) ou pelo seletor **Automático / Claro / Escuro** no "Sobre o Stemma" (`data-theme` no `<html>`, salvo no aparelho em `localStorage['stemma.theme']`, `src/lib/theme.ts`).
-- O `index.html` aplica o tema salvo antes do primeiro paint e tem um `theme-color` por tema; o seletor atualiza os dois.
+- O `index.html` aplica o tema salvo antes do primeiro paint e tem um `theme-color` por tema; o seletor atualiza os dois. O manifest do PWA **não tem `theme_color`** (#207): no app instalado o Chrome do Android pinta a barra de navegação com essa cor, fixa desde a instalação; sem ela a barra segue o tema do sistema (limite: se o tema do app diferir do do sistema, vale o do sistema). O `background_color` (splash) segue claro.
 - O bloco escuro aparece duas vezes no CSS (media query e `[data-theme='dark']`); o teste confere que são iguais.
 
 ### Cores

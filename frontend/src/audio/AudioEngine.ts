@@ -20,6 +20,7 @@ import {
   FALLBACK_LATENCY_S,
   loadStretchNode,
   pitchCompensation,
+  STRETCH_ONSET_DELAY_S,
   type StretchFactory,
   type StretchNode,
 } from './stretch';
@@ -178,7 +179,7 @@ export class AudioEngine {
    */
   private stretchState: 'off' | 'loading' | 'on' | 'failed' = 'off';
   private readonly createStretch: StretchFactory;
-  /** Atraso fixo do esticador (s): o que se ouve sai `stretchLatency` depois do `<audio>`. */
+  /** Atraso do esticador (s) que o pacote informa: o tom é agendado para essa hora na saída. */
   private stretchLatency = 0;
   /** Timer da contagem: não nulo = contando (a música ainda não começou). */
   private countTimer: ReturnType<typeof setTimeout> | null = null;
@@ -380,8 +381,9 @@ export class AudioEngine {
     const max = this._duration || Infinity;
     const position = Math.min(Math.max(seconds, 0), max);
     this.lastPosition = position;
+    const passed = this.clock.position;
     this.clock.seek(position);
-    this.click.reset(position);
+    this.click.reset(position, this.keepPassedClicks(passed));
     this.alignTo(position, 0);
     this.emit('timeupdate', position);
   }
@@ -399,7 +401,7 @@ export class AudioEngine {
     this._speed = next;
     this.clock.setRate(next);
     // As batidas já agendadas foram contadas na velocidade de antes.
-    this.click.reset(this.clock.position);
+    this.click.reset(this.clock.position, this.keepPassedClicks(this.clock.position));
     for (const ch of this.channels) {
       ch.correcting = false;
       this.applyRate(ch, next);
@@ -449,7 +451,7 @@ export class AudioEngine {
 
   private scheduleClicks(position: number): void {
     if (!this._click.enabled || this._state !== 'playing') return;
-    this.click.schedule(position, this._speed, this.loop ? this.loop.b : null, this.stretchLatency);
+    this.click.schedule(position, this._speed, this.loop ? this.loop.b : null, this.audibleDelay);
   }
 
   /** Conta 1 compasso no andamento do ponto onde a música vai começar e só então toca. */
@@ -457,8 +459,8 @@ export class AudioEngine {
     const grid = this.click.grid;
     const period = (grid && beatPeriodAt(grid.times, this.clock.position)) ?? 0.5;
     const seconds = this.click.countIn(period / this._speed);
-    // A música sai do esticador `stretchLatency` depois do `play()`: começa antes por isso.
-    const lead = COUNT_IN_AUDIO_LEAD_S + this.stretchLatency;
+    // O ataque da música sai do esticador `audibleDelay` depois do `play()`: começa antes por isso.
+    const lead = COUNT_IN_AUDIO_LEAD_S + this.audibleDelay;
     this.countTimer = setTimeout(
       () => {
         this.countTimer = null;
@@ -728,6 +730,19 @@ export class AudioEngine {
     })();
   }
 
+  /** Atraso (s) entre o `<audio>` e o ataque que se ouve: 0 no caminho nativo. */
+  private get audibleDelay(): number {
+    return this.stretchState === 'on' ? STRETCH_ONSET_DELAY_S : 0;
+  }
+
+  /**
+   * Com o esticador, o clique de uma batida que o relógio já cruzou sai `audibleDelay` depois:
+   * um seek (a volta do loop) ou uma troca de velocidade não pode matar esses cliques.
+   */
+  private keepPassedClicks(passed: number): number | undefined {
+    return this.stretchState === 'on' ? passed : undefined;
+  }
+
   /** Lido depois de `await`s: o TS não sabe que o `dispose` pode ter rodado no meio. */
   private isDisposed(): boolean {
     return this.disposed;
@@ -760,7 +775,7 @@ export class AudioEngine {
     });
     // As batidas já agendadas não levavam o atraso do esticador em conta.
     if (this._state === 'playing') {
-      this.click.reset(this.clock.position);
+      this.click.reset(this.clock.position, this.keepPassedClicks(this.clock.position));
       this.scheduleClicks(this.clock.position);
     }
   }

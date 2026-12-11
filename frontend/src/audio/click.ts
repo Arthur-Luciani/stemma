@@ -52,7 +52,8 @@ export class ClickTrack {
   private readonly normal: AudioBuffer;
   private readonly accent: AudioBuffer;
   private grid_: BeatGrid | null = null;
-  private pending = new Set<AudioBufferSourceNode>();
+  /** Os cliques agendados e a batida (s de música) de cada um; `null` na contagem. */
+  private pending = new Map<AudioBufferSourceNode, number | null>();
   /** Até onde (s de música) as batidas já foram agendadas. */
   private upTo = 0;
 
@@ -81,9 +82,14 @@ export class ClickTrack {
     this.out.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.015);
   }
 
-  /** Recomeça de `position` (play, seek, troca de velocidade): descarta o que estava agendado. */
-  reset(position: number): void {
-    this.cancel();
+  /**
+   * Recomeça de `position` (play, seek, troca de velocidade): descarta o que estava agendado.
+   * `passed` (s de música) é até onde o relógio já tinha chegado antes: com o esticador (ADR 0035)
+   * o clique de uma batida que o relógio já cruzou ainda não saiu (espera o atraso) e o áudio dela
+   * ainda vai tocar, então esses cliques ficam; o resto é reagendado.
+   */
+  reset(position: number, passed?: number): void {
+    this.cancel(passed);
     // Uma batida exatamente em `position` (o A do loop, um salto para o começo) ainda toca.
     this.upTo = position - 1e-6;
   }
@@ -108,7 +114,7 @@ export class ClickTrack {
       if (beat > stop) break;
       if (beat <= this.upTo) continue;
       const when = now + (beat - position) / rate + delay + CLICK_OFFSET_S;
-      this.fire(isDownbeat(index, grid.phase), Math.max(when, now));
+      this.fire(isDownbeat(index, grid.phase), Math.max(when, now), beat);
     }
     this.upTo = Math.max(this.upTo, stop);
   }
@@ -119,13 +125,15 @@ export class ClickTrack {
    */
   countIn(period: number): number {
     const start = this.ctx.currentTime + COUNT_IN_LEAD_S;
-    for (let i = 0; i < BEATS_PER_BAR; i += 1) this.fire(i === 0, start + i * period);
+    for (let i = 0; i < BEATS_PER_BAR; i += 1) this.fire(i === 0, start + i * period, null);
     return COUNT_IN_LEAD_S + BEATS_PER_BAR * period;
   }
 
-  /** Para o que está agendado e ainda não tocou (e o que está tocando). */
-  cancel(): void {
-    for (const source of this.pending) {
+  /** Para o que está agendado e ainda não tocou (e o que está tocando), menos as batidas até `keepUpTo`. */
+  cancel(keepUpTo?: number): void {
+    for (const [source, beat] of this.pending) {
+      if (keepUpTo !== undefined && beat !== null && beat <= keepUpTo) continue;
+      this.pending.delete(source);
       source.onended = null;
       try {
         source.stop();
@@ -134,7 +142,6 @@ export class ClickTrack {
       }
       source.disconnect();
     }
-    this.pending.clear();
   }
 
   dispose(): void {
@@ -142,7 +149,7 @@ export class ClickTrack {
     this.out.disconnect();
   }
 
-  private fire(accent: boolean, when: number): void {
+  private fire(accent: boolean, when: number, beat: number | null): void {
     const source = this.ctx.createBufferSource();
     source.buffer = accent ? this.accent : this.normal;
     source.connect(this.out);
@@ -150,7 +157,7 @@ export class ClickTrack {
       this.pending.delete(source);
       source.disconnect();
     };
-    this.pending.add(source);
+    this.pending.set(source, beat);
     source.start(when);
   }
 }

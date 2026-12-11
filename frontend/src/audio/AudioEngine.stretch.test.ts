@@ -1,6 +1,6 @@
 import { fakeAudio, FakeStretch, type FakeGain, type FakeMedia } from '../test/audio';
 import { AudioEngine } from './AudioEngine';
-import { pitchCompensation, type StretchNode } from './stretch';
+import { pitchCompensation, STRETCH_ONSET_DELAY_S, type StretchNode } from './stretch';
 
 const URLS = { vocals: '/v.mp3', drums: '/d.mp3', bass: '/b.mp3', other: '/o.mp3' };
 const LATENCY = 0.12;
@@ -117,9 +117,9 @@ describe('esticador Signalsmith (#224, ADR 0035)', () => {
       advance(0.05);
       vi.advanceTimersByTime(50);
     }
-    // Batida em 0,5 s de música a 0,5×: 1,0 s de relógio, mais o atraso.
+    // Batida em 0,5 s de música a 0,5×: 1,0 s de relógio, mais o atraso do ataque.
     const first = ctx.bursts.find((b) => !b.stopped);
-    expect(first?.startedAt).toBeCloseTo(1.0 + LATENCY, 6);
+    expect(first?.startedAt).toBeCloseTo(1.0 + STRETCH_ONSET_DELAY_S, 6);
   });
 
   it('a contagem de 1 compasso começa a música mais cedo pelo atraso', async () => {
@@ -135,7 +135,7 @@ describe('esticador Signalsmith (#224, ADR 0035)', () => {
     expect(engine.countingIn).toBe(true);
     // 4 batidas de (0,5 / 1,5) s + folga 0,06 = 1,393 s; menos 0,05 (<audio>) e menos o atraso.
     const total = 0.06 + 4 * (0.5 / 1.5);
-    vi.advanceTimersByTime((total - 0.05 - LATENCY) * 1000 - 5);
+    vi.advanceTimersByTime((total - 0.05 - STRETCH_ONSET_DELAY_S) * 1000 - 5);
     expect(engine.countingIn).toBe(true);
     vi.advanceTimersByTime(10);
     expect(engine.countingIn).toBe(false);
@@ -216,5 +216,27 @@ describe('esticador Signalsmith (#224, ADR 0035)', () => {
     await engaged(engine);
     engine.dispose();
     expect(nodes.every((n) => n.disconnected)).toBe(true);
+  });
+
+  it('na volta do loop, o clique da batida que o relógio já cruzou não é cortado', async () => {
+    vi.useFakeTimers();
+    const { engine, ctx, advance } = await setup();
+    engine.setBeats({ times: [1.0, 4.95, 6.0], phase: 0 });
+    engine.setClickEnabled(true);
+    engine.setSpeed(1.5);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(engine.stretching).toBe(true);
+    engine.setLoop(2, 5);
+    engine.seek(4.5);
+    engine.play();
+    // O relógio chega ao B (5 s) e volta ao A; a batida em 4,95 já foi cruzada.
+    for (let t = 0; t < 0.5; t += 0.025) {
+      advance(0.025);
+      vi.advanceTimersByTime(25);
+    }
+    expect(engine.getPosition()).toBeLessThan(3);
+    const last = ctx.bursts.find((b) => b.startedAt !== null && b.startedAt > 0);
+    expect(last).toBeDefined();
+    expect(last?.stopped).toBe(false);
   });
 });

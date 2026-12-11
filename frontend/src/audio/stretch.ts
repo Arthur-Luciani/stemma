@@ -27,6 +27,15 @@ export type StretchFactory = (ctx: AudioContext) => Promise<StretchNode | null>;
 /** O atraso que o pacote mede (120 ms), se `latency()` falhar. */
 export const FALLBACK_LATENCY_S = 0.12;
 
+/**
+ * Quanto o ATAQUE de uma batida sai depois do `<audio>` (s), medido no Chromium gravando a saída:
+ * clique e bateria a 65% e 135% só alinham com ≈ 0,09 s (com os 0,12 s do `latency()` o clique
+ * cai ≈ 30 ms depois da bateria; o `latency()` conta o pico da energia espalhada pela janela, não
+ * o início do ataque). É o atraso do clique e da contagem; o `latency()` fica para o tom.
+ * Ajuste fino, de ouvido, se a bateria lenta e o clique não casarem.
+ */
+export const STRETCH_ONSET_DELAY_S = 0.09;
+
 /** Semitons que desfazem o tom da taxa: tocar a `rate`× sem preservar o tom sobe `12·log2(rate)`. */
 export function pitchCompensation(rate: number): number {
   return 12 * Math.log2(1 / rate);

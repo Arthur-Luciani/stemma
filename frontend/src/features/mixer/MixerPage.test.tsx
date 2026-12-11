@@ -182,6 +182,109 @@ describe('Mixer', () => {
     });
   });
 
+  describe('desktop: Treino (#215)', () => {
+    const beats = () => {
+      server.use(
+        http.get('*/api/sessions/:id/beats', () =>
+          HttpResponse.json({ times: [0.5, 1, 1.5, 2], phase: 0 }),
+        ),
+      );
+    };
+    const engine = () => {
+      const current = player.getSnapshot().engine;
+      if (!current) throw new Error('sem engine');
+      return current;
+    };
+
+    it('V abre e fecha a janelinha; [ ] andam 1 BPM e 0 volta ao original', async () => {
+      const { session } = fakeBackend({ bpm: 120, bpm_status: 'high' });
+      const { router } = await openDesktop(`/sessions/${session.id}`);
+
+      await userEvent.keyboard('v');
+      const dialog = await screen.findByRole('dialog', { name: 'Treino' });
+      expect(router.state.location.search).toBe('?treino=1');
+      // Dentro da janelinha as teclas do Treino continuam valendo.
+      await userEvent.keyboard(']]');
+      expect(Math.round(engine().speed * 120)).toBe(122);
+      // No user-event, `[[` digita um `[` de verdade.
+      await userEvent.keyboard('[[');
+      expect(Math.round(engine().speed * 120)).toBe(121);
+      await userEvent.keyboard('0');
+      expect(engine().speed).toBe(1);
+      await userEvent.keyboard('v');
+      expect(dialog).not.toBeInTheDocument();
+      expect(router.state.location.search).toBe('');
+      // Fora dela também: [ diminui.
+      await userEvent.keyboard('[[');
+      expect(Math.round(engine().speed * 120)).toBe(119);
+    });
+
+    it('sem BPM medido, [ e ] andam de 5 em 5%', async () => {
+      const { session } = fakeBackend({ bpm: null, bpm_status: 'none' });
+      await openDesktop(`/sessions/${session.id}`);
+      await userEvent.keyboard(']');
+      expect(Math.round(engine().speed * 100)).toBe(105);
+      await userEvent.keyboard('[[[[');
+      expect(Math.round(engine().speed * 100)).toBe(95);
+    });
+
+    it('C liga e desliga o clique; a faixa Clique só existe com ele ligado', async () => {
+      beats();
+      const { session, puts } = fakeBackend({ has_beats: true, bpm: 120, bpm_status: 'high' });
+      await openDesktop(`/sessions/${session.id}`);
+      expect(screen.queryByRole('region', { name: 'Clique' })).not.toBeInTheDocument();
+
+      await userEvent.keyboard('c');
+      const click = await screen.findByRole('region', { name: 'Clique' });
+      expect(engine().clickSettings.enabled).toBe(true);
+      // Mesmo padrão das stems: volume e mudo (sem pan nem solo), ligados ao mix.
+      const volume = within(click).getByRole('slider', { name: 'Volume do clique' });
+      expect(volume).toHaveAttribute('aria-valuenow', '70');
+      expect(within(click).queryByRole('button', { name: /Solo/ })).not.toBeInTheDocument();
+      expect(within(click).getByRole('img', { name: /um traço por compasso/ })).toBeInTheDocument();
+      volume.focus();
+      await userEvent.keyboard('{PageDown}');
+      expect(volume).toHaveAttribute('aria-valuenow', '60');
+      await userEvent.click(within(click).getByRole('button', { name: 'Silenciar Clique' }));
+      await waitFor(() => {
+        expect(puts.at(-1)?.click).toEqual({ volume: 60, mute: true });
+      });
+      expect(within(click).getByRole('button', { name: 'Silenciar Clique' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      // Na janelinha, o apoio do clique manda para a faixa.
+      await userEvent.keyboard('v');
+      expect(
+        await screen.findByText('Acompanha as batidas · volume na faixa Clique'),
+      ).toBeVisible();
+      await userEvent.keyboard('c');
+      await waitFor(() => {
+        expect(screen.queryByRole('region', { name: 'Clique' })).not.toBeInTheDocument();
+      });
+      expect(engine().clickSettings.enabled).toBe(false);
+    });
+
+    it('sem batidas medidas o C não liga o clique', async () => {
+      const { session } = fakeBackend({ has_beats: false });
+      await openDesktop(`/sessions/${session.id}`);
+      await userEvent.keyboard('c');
+      expect(engine().clickSettings.enabled).toBe(false);
+      expect(screen.queryByRole('region', { name: 'Clique' })).not.toBeInTheDocument();
+    });
+
+    it('os atalhos aparecem no rodapé', async () => {
+      const { session } = fakeBackend();
+      await openDesktop(`/sessions/${session.id}`);
+      const footer = screen.getByRole('contentinfo');
+      expect(within(footer).getByText('V')).toBeInTheDocument();
+      expect(within(footer).getByText('treino', { exact: false })).toBeInTheDocument();
+      expect(within(footer).getByText('C')).toBeInTheDocument();
+      expect(within(footer).getByText('[ ]')).toBeInTheDocument();
+    });
+  });
+
   it('desktop: atalhos tocam, mutam, solam, criam o trecho com A/B e ajustam o loop', async () => {
     const refrao = makeSection({ name: 'Refrão', start_s: 0, end_s: 30 });
     const { session, sectionCalls } = fakeBackend({}, [refrao]);

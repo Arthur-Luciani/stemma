@@ -210,6 +210,60 @@
   overflow: hidden;
 }
 
+/* A faixa Clique (#215): mesmo padrão das stems, sem pan, solo nem onda; só aparece ligada. */
+.clickLane {
+  flex: none;
+  /* Uma linha só (M de 44 px + folga + bordas): chip, nome, volume e M na caixa à esquerda. */
+  box-sizing: border-box;
+  height: var(--click-lane-h);
+  min-height: 0;
+  align-items: center;
+}
+
+.clickLane .clickHeader {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 12px;
+}
+
+.clickLane .stemName {
+  flex: none;
+  font-size: 15px;
+}
+
+.clickFader {
+  flex: 1;
+  min-width: 0;
+}
+
+/* O painel escuro da faixa: um traço por compasso, no espaçamento `--bar` (% da largura). */
+.clickPanel {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  background: var(--led-back);
+}
+
+.clickTicks {
+  position: absolute;
+  inset: 6px var(--led-inset);
+  background: repeating-linear-gradient(90deg, var(--led-lit) 0 2px, transparent 2px var(--bar));
+}
+
+/* Com a faixa Clique, o piso do mixer sobe o que ela ocupa (o cursor a atravessa, como nas stems). */
+.mixer[data-click] {
+  --click-lane-h: 62px;
+
+  min-height: calc(640px + var(--click-lane-h) + var(--space-2));
+}
+
+.clickChip {
+  background-image: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px);
+}
+
 /* Mudo ou calado: hachura no lugar do papel (estado por forma). */
 .silent {
   background: var(--hatch), var(--bg);
@@ -419,6 +473,15 @@
     min-height: 86px;
   }
 
+  /* Com a faixa Clique, ela é uma linha só (M, nome e volume lado a lado). */
+  .mixer[data-click] {
+    min-height: calc(630px + var(--click-lane-h));
+  }
+
+  .clickLane {
+    min-height: 0;
+  }
+
   .laneHeader {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -447,6 +510,82 @@
 
   .hints {
     min-height: 28px;
+  }
+}
+
+/*
+ * Com a faixa Clique (#215) as 4 stems no piso de 118 px já não cabem entre ~850 e ~960 px de
+ * altura: nessa faixa o modo compacto vale também, só quando o clique está ligado. É a cópia
+ * (com o prefixo do atributo) das regras acima: manter as duas juntas.
+ */
+@media (min-height: 851px) and (max-height: 960px) {
+  .mixer[data-click] {
+    --lane-header: 320px;
+    min-height: calc(630px + var(--click-lane-h));
+  }
+
+  .mixer[data-click] .header {
+    height: 80px;
+    padding-top: 8px;
+  }
+
+  .mixer[data-click] .transport {
+    height: 64px;
+    margin-top: 10px;
+  }
+
+  .mixer[data-click] .body {
+    padding-top: 12px;
+    padding-bottom: 8px;
+  }
+
+  .mixer[data-click] .lanes {
+    gap: 6px;
+    padding-top: 4px;
+  }
+
+  .mixer[data-click] .lane {
+    min-height: 86px;
+  }
+
+  .mixer[data-click] .laneHeader {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    gap: 6px 12px;
+    padding: 6px 12px;
+  }
+
+  .mixer[data-click] .laneTop {
+    grid-column: 1 / -1;
+  }
+
+  .mixer[data-click] .controlRow {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mixer[data-click] .controlLabel {
+    width: 24px;
+  }
+
+  .mixer[data-click] .value {
+    width: 40px;
+    font-size: 12px;
+  }
+
+  .mixer[data-click] .hints {
+    min-height: 28px;
+  }
+
+  .mixer[data-click] .clickLane {
+    min-height: 0;
+  }
+
+  /* Vale mais que o `.laneHeader` em grade acima: a faixa Clique é uma linha só. */
+  .mixer[data-click] .clickLane .clickHeader {
+    display: flex;
+    padding: 6px 12px;
   }
 }
 

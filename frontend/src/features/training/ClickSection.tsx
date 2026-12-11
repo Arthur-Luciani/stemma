@@ -10,14 +10,16 @@ const t = strings.training.click;
 interface ClickSectionProps {
   engine: AudioEngine | null;
   tempo: Tempo;
+  /** PC: o volume fica na faixa Clique do mixer (#215); no celular, na Mixagem. */
+  desktop: boolean;
 }
 
 /**
  * O clique no painel Treino (#214): só liga/desliga e a contagem de 1 compasso. O volume e o
- * mudo ficam na faixa "Clique" da Mixagem (o painel não tem controle de volume). Sem batidas
+ * mudo ficam na faixa "Clique" (da Mixagem no celular, do mixer no PC); o painel não tem controle de volume. Sem batidas
  * medidas ("não consegui medir"), o clique fica indisponível, com a explicação.
  */
-export function ClickSection({ engine, tempo }: ClickSectionProps) {
+export function ClickSection({ engine, tempo, desktop }: ClickSectionProps) {
   const settings = useClickSettings(engine);
   const available = tempo.hasBeats === true;
   const measuring = tempo.measuring || tempo.measuringBeats;
@@ -27,7 +29,9 @@ export function ClickSection({ engine, tempo }: ClickSectionProps) {
       ? t.subMeasuring
       : t.subNone
     : settings.enabled
-      ? t.subOn
+      ? desktop
+        ? t.subOnPc
+        : t.subOn
       : t.subOff;
   const on = available && settings.enabled;
 
@@ -35,7 +39,10 @@ export function ClickSection({ engine, tempo }: ClickSectionProps) {
     <div className={styles.section}>
       <div className={styles.row}>
         <span className={styles.text}>
-          <span className={styles.title}>{t.title}</span>
+          <span className={styles.title}>
+            {t.title}
+            {desktop && <kbd className={styles.kbd}>C</kbd>}
+          </span>
           <span className={styles.sub}>{sub}</span>
         </span>
         <Switch

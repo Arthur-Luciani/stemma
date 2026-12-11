@@ -17,6 +17,8 @@ import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
 import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
+import { stepSpeed, ORIGINAL_SPEED_PCT } from '../../audio/speed';
+import { TRAINING_PARAM } from '../training/training';
 import { useClickBeats } from '../training/useClick';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
@@ -65,6 +67,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   // até sair da tela da música (ADR 0027).
   const sections = useSectionEditor(session.id, engine, duration);
   const [panel] = useUrlParam(PANEL_PARAM);
+  const [training, openTraining, closeTraining] = useUrlParam(TRAINING_PARAM);
   const [, setSectionParam] = useUrlParam(SECTION_EDIT_PARAM);
   // O rascunho e a dica são da tela de Trechos (no PC, da coluna): sair dela os descarta, e um
   // Novo trecho sem fim volta ao loop de antes. O loop continua.
@@ -110,7 +113,23 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
           sections.toggleLoop();
           break;
         case 'resetSpeed':
-          engine?.setSpeed(1);
+          engine?.setSpeed(ORIGINAL_SPEED_PCT / 100);
+          break;
+        // Treino (#215): V abre/fecha a janelinha; C liga o clique (só com batidas medidas);
+        // [ e ] andam 1 BPM (5% sem BPM), como o − e o + do painel.
+        case 'training':
+          if (training === null) openTraining('1');
+          else closeTraining();
+          break;
+        case 'click':
+          if (engine && session.has_beats === true) {
+            engine.setClickEnabled(!engine.clickSettings.enabled);
+          }
+          break;
+        case 'speedStep':
+          if (engine) {
+            engine.setSpeed(stepSpeed(engine.speed * 100, action.direction, session.bpm) / 100);
+          }
           break;
         case 'nextPreset': {
           const next = nextPinnedPreset(presets, preset);
@@ -119,7 +138,20 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         }
       }
     },
-    [engine, dispatch, presets, preset, sections, sectionsShown, setSectionParam],
+    [
+      engine,
+      dispatch,
+      presets,
+      preset,
+      sections,
+      sectionsShown,
+      setSectionParam,
+      training,
+      openTraining,
+      closeTraining,
+      session.has_beats,
+      session.bpm,
+    ],
   );
   useMixerShortcuts(isDesktop && state !== null, onShortcut);
 

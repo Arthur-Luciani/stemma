@@ -24,6 +24,21 @@
   font-weight: var(--text-strong-weight);
 }
 
+.kbd {
+  display: inline-block;
+  min-width: 18px;
+  height: 22px;
+  box-sizing: border-box;
+  margin-left: 8px;
+  padding: 0 5px;
+  border: var(--divider) dashed currentColor;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 18px;
+  text-align: center;
+}
+
 .subtitle {
   font-size: 15px;
   font-weight: var(--text-strong-weight);

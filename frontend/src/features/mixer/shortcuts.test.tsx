@@ -41,13 +41,22 @@ describe('keyToAction', () => {
     expect(keyToAction(key('KeyL', 'l'))).toEqual({ type: 'loop' });
     expect(keyToAction(key('Digit0', '0'))).toEqual({ type: 'resetSpeed' });
     expect(keyToAction(key('Numpad0', '0'))).toEqual({ type: 'resetSpeed' });
+    // Treino (#215): V abre/fecha, C liga o clique, [ ] mexem na velocidade (por `key`: no ABNT2
+    // o `code` do "[" é BracketRight).
+    expect(keyToAction(key('KeyV', 'v'))).toEqual({ type: 'training' });
+    expect(keyToAction(key('KeyC', 'c'))).toEqual({ type: 'click' });
+    expect(keyToAction(key('BracketLeft', '['))).toEqual({ type: 'speedStep', direction: -1 });
+    expect(keyToAction(key('BracketRight', '['))).toEqual({ type: 'speedStep', direction: -1 });
+    expect(keyToAction(key('Backslash', ']'))).toEqual({ type: 'speedStep', direction: 1 });
   });
 
   it('ignora modificadores do sistema e teclas sem atalho', () => {
     expect(keyToAction(key('KeyA', 'a', { ctrlKey: true }))).toBeNull();
     expect(keyToAction(key('Digit1', '1', { metaKey: true }))).toBeNull();
     expect(keyToAction(key('Digit5', '5'))).toBeNull();
-    expect(keyToAction(key('KeyC', 'c'))).toBeNull();
+    expect(keyToAction(key('KeyC', 'c', { ctrlKey: true }))).toBeNull();
+    expect(keyToAction(key('KeyV', 'v', { metaKey: true }))).toBeNull();
+    expect(keyToAction(key('BracketLeft', '{', { shiftKey: true }))).toBeNull();
     expect(keyToAction(key('KeyP', 'p', { ctrlKey: true }))).toBeNull();
   });
 });
@@ -81,6 +90,9 @@ describe('useMixerShortcuts', () => {
         <div role="slider" tabIndex={0} aria-label="fader" aria-valuenow={1} />
         <div role="dialog">
           <button type="button">no diálogo</button>
+        </div>
+        <div role="dialog" data-training-shortcuts="">
+          <button type="button">no Treino</button>
         </div>
       </>
     );
@@ -123,5 +135,24 @@ describe('useMixerShortcuts', () => {
     rerender(<Harness onAction={onAction} enabled={false} />);
     fireEvent.keyDown(document.body, { code: 'Space', key: ' ' });
     expect(onAction).toHaveBeenCalledTimes(5);
+  });
+
+  it('a janelinha do Treino deixa passar só as teclas do Treino', () => {
+    const onAction = vi.fn();
+    const { getByText } = render(<Harness onAction={onAction} />);
+    const inTraining = getByText('no Treino');
+
+    fireEvent.keyDown(inTraining, { code: 'KeyV', key: 'v' });
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'training' });
+    fireEvent.keyDown(inTraining, { code: 'KeyC', key: 'c' });
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'click' });
+    // Segurar o ] repete o passo; o Espaço e o L continuam do diálogo.
+    fireEvent.keyDown(inTraining, { code: 'BracketRight', key: ']', repeat: true });
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'speedStep', direction: 1 });
+    expect(onAction).toHaveBeenCalledTimes(3);
+    fireEvent.keyDown(inTraining, { code: 'Space', key: ' ' });
+    fireEvent.keyDown(inTraining, { code: 'KeyL', key: 'l' });
+    fireEvent.keyDown(inTraining, { code: 'KeyV', key: 'v', repeat: true });
+    expect(onAction).toHaveBeenCalledTimes(3);
   });
 });

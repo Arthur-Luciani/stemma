@@ -19,6 +19,48 @@
         "title": "ArtistOut",
         "type": "object"
       },
+      "BeatsOut": {
+        "description": "As batidas reais da música (#214): instantes em segundos e qual delas, módulo 4, abre o\ncompasso. O clique toca em cada uma, na velocidade que estiver.",
+        "properties": {
+          "phase": {
+            "title": "Phase",
+            "type": "integer"
+          },
+          "times": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Times",
+            "type": "array"
+          }
+        },
+        "required": [
+          "times",
+          "phase"
+        ],
+        "title": "BeatsOut",
+        "type": "object"
+      },
+      "ClickMix": {
+        "additionalProperties": false,
+        "description": "O clique do Treino (#214): só volume e mudo. Não é um stem: fica fora do solo e do export.",
+        "properties": {
+          "mute": {
+            "default": false,
+            "title": "Mute",
+            "type": "boolean"
+          },
+          "volume": {
+            "default": 70,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Volume",
+            "type": "number"
+          }
+        },
+        "title": "ClickMix",
+        "type": "object"
+      },
       "CloudBudgetIn": {
         "additionalProperties": false,
         "description": "Novo orçamento do disco local (originais + stems), em bytes.",
@@ -1411,6 +1453,9 @@
       "MixStateIn": {
         "additionalProperties": false,
         "properties": {
+          "click": {
+            "$ref": "#/components/schemas/ClickMix"
+          },
           "stems": {
             "additionalProperties": {
               "$ref": "#/components/schemas/StemMix"
@@ -1431,6 +1476,9 @@
       "MixStateOut": {
         "additionalProperties": false,
         "properties": {
+          "click": {
+            "$ref": "#/components/schemas/ClickMix"
+          },
           "stems": {
             "additionalProperties": {
               "$ref": "#/components/schemas/StemMix"
@@ -1464,6 +1512,9 @@
       "PresetCreate": {
         "additionalProperties": false,
         "properties": {
+          "click": {
+            "$ref": "#/components/schemas/ClickMix"
+          },
           "name": {
             "maxLength": 24,
             "minLength": 1,
@@ -1526,6 +1577,9 @@
       },
       "PresetOut": {
         "properties": {
+          "click": {
+            "$ref": "#/components/schemas/ClickMix"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1566,7 +1620,8 @@
           "name",
           "position",
           "mixing_slot",
-          "stems"
+          "stems",
+          "click"
         ],
         "title": "PresetOut",
         "type": "object"
@@ -1607,6 +1662,16 @@
         "additionalProperties": false,
         "description": "Só os campos enviados mudam. O Original não se edita.",
         "properties": {
+          "click": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClickMix"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "anyOf": [
               {
@@ -2263,6 +2328,17 @@
             ],
             "title": "Fetch Progress"
           },
+          "has_beats": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Beats"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2396,6 +2472,7 @@
           "last_used_at",
           "bpm",
           "bpm_status",
+          "has_beats",
           "created_at",
           "updated_at",
           "processed_at"
@@ -4833,6 +4910,70 @@
           }
         },
         "summary": "Update Session",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/beats": {
+      "get": {
+        "description": "As batidas reais da música para o clique do Treino (#214); 404 sem elas.",
+        "operationId": "get_beats_api_sessions__session_id__beats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Get Beats",
         "tags": [
           "sessions"
         ]

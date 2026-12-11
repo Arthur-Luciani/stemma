@@ -17,6 +17,7 @@ from app.domain.enums import STEMS, CoverSource, ExportFormat, SessionState, Ste
 from app.domain.errors import AppError
 from app.pipeline.album import AlbumSearch
 from app.pipeline.audio import STEM_AUDIO_EXT, Ffmpeg
+from app.pipeline.beats import beats_fields
 from app.pipeline.cover import CoverGrids, grids_from_bytes, save_cover, write_cover
 from app.pipeline.download import Progress, find_thumbnail
 from app.pipeline.generated_cover import generate_cover, load_energy
@@ -173,7 +174,11 @@ class ProcessHandler:
         result = measure_tempo(self.ffmpeg, drums, ctx=ctx)
         if result is None:
             return {}
-        return {"bpm": result.bpm, "bpm_status": result.status}
+        return {
+            "bpm": result.bpm,
+            "bpm_status": result.status,
+            **beats_fields(result.beats),
+        }
 
     def _stored_source(self, ctx: JobContext) -> Path | None:
         """O original guardado da sessão (#153), se o banco aponta para ele e o arquivo existe."""

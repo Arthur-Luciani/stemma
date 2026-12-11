@@ -151,3 +151,65 @@ def test_estado_pronto_e_o_que_libera_medir(client: TestClient) -> None:
         )
         db.commit()
     assert client.post(f"/api/sessions/{session_id}/tempo/measure").status_code == 409
+
+
+def test_a_medicao_guarda_as_batidas_e_a_rota_as_devolve(pipeline_client: TestClient) -> None:
+    session_id = str(ready_session(pipeline_client)["id"])
+    _forget_tempo(pipeline_client, session_id)
+    _drums_stem(pipeline_client, session_id, 120.0)
+
+    body = pipeline_client.post(f"/api/sessions/{session_id}/tempo/measure").json()
+
+    assert body["has_beats"] is True
+    assert "beats" not in body  # a lista não vai na música (a Biblioteca lista todas)
+    beats = pipeline_client.get(f"/api/sessions/{session_id}/beats").json()
+    assert beats["phase"] in range(4)
+    assert beats["times"] == sorted(beats["times"])
+    assert beats["times"][1] - beats["times"][0] == pytest.approx(0.5, abs=0.04)
+
+
+def test_sem_batidas_a_rota_responde_404(pipeline_client: TestClient) -> None:
+    # Os stems falsos são senos: não há batida clara.
+    session = ready_session(pipeline_client)
+    assert session["has_beats"] is False
+
+    response = pipeline_client.get(f"/api/sessions/{session['id']}/beats")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "beats_not_found"
+
+
+def test_musica_medida_antes_do_clique_ganha_as_batidas_ao_abrir_o_treino(
+    pipeline_client: TestClient,
+) -> None:
+    session_id = str(ready_session(pipeline_client)["id"])
+    # O BPM já estava guardado (#212); as batidas nunca foram achadas.
+    with open_db(pipeline_client) as db:
+        db.execute(
+            update(SessionModel)
+            .where(SessionModel.id == uuid.UUID(session_id))
+            .values(bpm=120.0, bpm_status=TempoStatus.HIGH, has_beats=None, beats=None)
+        )
+        db.commit()
+    _drums_stem(pipeline_client, session_id, 120.0)
+
+    body = pipeline_client.post(f"/api/sessions/{session_id}/tempo/measure").json()
+
+    assert (body["bpm"], body["bpm_status"], body["has_beats"]) == (120.0, "high", True)
+
+
+def test_informar_o_bpm_refaz_as_batidas_no_novo_andamento(pipeline_client: TestClient) -> None:
+    session_id = str(ready_session(pipeline_client)["id"])
+    _drums_stem(pipeline_client, session_id, 170.0)
+    first = pipeline_client.put(f"/api/sessions/{session_id}/tempo", json={"bpm": 170})
+    assert first.json()["has_beats"] is True
+    doubled = pipeline_client.get(f"/api/sessions/{session_id}/beats").json()["times"]
+
+    pipeline_client.put(f"/api/sessions/{session_id}/tempo", json={"bpm": 85})
+
+    halved = pipeline_client.get(f"/api/sessions/{session_id}/beats").json()["times"]
+    assert len(halved) == pytest.approx(len(doubled) / 2, rel=0.15)
+
+
+def test_beats_de_sessao_que_nao_existe(client: TestClient) -> None:
+    assert client.get(f"/api/sessions/{uuid.uuid4()}/beats").status_code == 404

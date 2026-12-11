@@ -52,6 +52,7 @@ class PresetService:
             position=0 if last is None else last + 1,
             mixing_slot=None,
             stems=_stems_json(data.stems),
+            click=data.click.model_dump(),
         )
         self.db.add(row)
         self.db.commit()
@@ -67,6 +68,8 @@ class PresetService:
             row.name = data.name
         if data.stems is not None:
             row.stems = _stems_json(data.stems)
+        if data.click is not None:
+            row.click = data.click.model_dump()
         self.db.commit()
         return PresetOut.model_validate(_out(row))
 
@@ -145,4 +148,5 @@ def _out(row: MixPresetModel) -> dict[str, object]:
         "position": row.position,
         "mixing_slot": row.mixing_slot,
         "stems": row.stems,
+        "click": row.click or {},
     }

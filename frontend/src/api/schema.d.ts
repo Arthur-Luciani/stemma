@@ -439,6 +439,26 @@ export interface paths {
         patch: operations["update_session_api_sessions__session_id__patch"];
         trace?: never;
     };
+    "/api/sessions/{session_id}/beats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Beats
+         * @description As batidas reais da música para o clique do Treino (#214); 404 sem elas.
+         */
+        get: operations["get_beats_api_sessions__session_id__beats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/cover": {
         parameters: {
             query?: never;
@@ -986,6 +1006,33 @@ export interface components {
             sessions: number;
         };
         /**
+         * BeatsOut
+         * @description As batidas reais da música (#214): instantes em segundos e qual delas, módulo 4, abre o
+         *     compasso. O clique toca em cada uma, na velocidade que estiver.
+         */
+        BeatsOut: {
+            /** Phase */
+            phase: number;
+            /** Times */
+            times: number[];
+        };
+        /**
+         * ClickMix
+         * @description O clique do Treino (#214): só volume e mudo. Não é um stem: fica fora do solo e do export.
+         */
+        ClickMix: {
+            /**
+             * Mute
+             * @default false
+             */
+            mute: boolean;
+            /**
+             * Volume
+             * @default 70
+             */
+            volume: number;
+        };
+        /**
          * CloudBudgetIn
          * @description Novo orçamento do disco local (originais + stems), em bytes.
          */
@@ -1442,6 +1489,7 @@ export interface components {
         LiveEvent: components["schemas"]["SessionUpdatedEvent"] | components["schemas"]["SessionDeletedEvent"] | components["schemas"]["JobUpdatedEvent"] | components["schemas"]["ExportUpdatedEvent"] | components["schemas"]["CloudUpdatedEvent"];
         /** MixStateIn */
         MixStateIn: {
+            click?: components["schemas"]["ClickMix"];
             /** Stems */
             stems: {
                 [key: string]: components["schemas"]["StemMix"];
@@ -1449,6 +1497,7 @@ export interface components {
         };
         /** MixStateOut */
         MixStateOut: {
+            click?: components["schemas"]["ClickMix"];
             /** Stems */
             stems: {
                 [key: string]: components["schemas"]["StemMix"];
@@ -1458,6 +1507,7 @@ export interface components {
         };
         /** PresetCreate */
         PresetCreate: {
+            click?: components["schemas"]["ClickMix"];
             /** Name */
             name: string;
             /** Stems */
@@ -1480,6 +1530,7 @@ export interface components {
         };
         /** PresetOut */
         PresetOut: {
+            click: components["schemas"]["ClickMix"];
             /**
              * Id
              * Format: uuid
@@ -1527,6 +1578,7 @@ export interface components {
          * @description Só os campos enviados mudam. O Original não se edita.
          */
         PresetUpdate: {
+            click?: components["schemas"]["ClickMix"] | null;
             /** Name */
             name?: string | null;
             /** Stems */
@@ -1742,6 +1794,8 @@ export interface components {
             error_message: string | null;
             /** Fetch Progress */
             fetch_progress: number | null;
+            /** Has Beats */
+            has_beats: boolean | null;
             /**
              * Id
              * Format: uuid
@@ -3424,6 +3478,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_beats_api_sessions__session_id__beats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeatsOut"];
                 };
             };
             /** @description Não encontrado */

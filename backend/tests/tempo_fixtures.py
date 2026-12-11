@@ -19,9 +19,17 @@ def _hit(rng: np.random.Generator, kind: str) -> np.ndarray:
     return rng.standard_normal(n) * np.exp(-t * 90) * 0.3
 
 
-def drums(seconds: float, bpm_at: Callable[[float], float], seed: int = 1) -> np.ndarray:
+def drums(
+    seconds: float,
+    bpm_at: Callable[[float], float],
+    seed: int = 1,
+    onsets: list[float] | None = None,
+    bar_accent: bool = False,
+) -> np.ndarray:
     """Kick nas batidas pares, caixa nas ímpares e chimbal nas colcheias; `bpm_at(t)` dá o
-    andamento no instante `t` (um andamento fixo ou que oscila)."""
+    andamento no instante `t` (um andamento fixo ou que oscila). Se `onsets` vier, recebe o
+    instante exato de cada batida (a verdade para os testes de alinhamento do clique, #214);
+    `bar_accent` faz o bumbo da primeira batida de cada compasso (4/4) bem mais forte."""
     rng = np.random.default_rng(seed)
     out = np.zeros(int(seconds * SAMPLE_RATE) + SAMPLE_RATE)
     t, beat = 0.0, 0
@@ -31,7 +39,11 @@ def drums(seconds: float, bpm_at: Callable[[float], float], seed: int = 1) -> np
             start = int((t + sub * period) * SAMPLE_RATE)
             kind = ("kick" if beat % 2 == 0 else "snare") if sub == 0 else "hat"
             hit = _hit(rng, kind)
+            if bar_accent and sub == 0 and beat % 4 == 0:
+                hit = hit * 2.5
             out[start : start + len(hit)] += hit[: len(out) - start]
+        if onsets is not None:
+            onsets.append(t)
         t += period
         beat += 1
     return out

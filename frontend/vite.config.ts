@@ -4,7 +4,9 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const BACKEND = 'http://127.0.0.1:8010';
-// Igual ao --bg do tema claro: fundo da splash do Android e cor da barra de status.
+// Igual ao --bg do tema claro: fundo da splash do Android e, enquanto o manifest tiver
+// `theme_color`, também a cor da barra de navegação do app instalado (fixa, não segue o tema; #207).
+// A barra de status segue as metas `theme-color` da página.
 const BG_BASE = '#f6f1e4';
 
 export default defineConfig({

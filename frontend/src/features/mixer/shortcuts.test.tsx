@@ -39,6 +39,8 @@ describe('keyToAction', () => {
     expect(keyToAction(key('KeyP', 'p'))).toEqual({ type: 'nextPreset' });
     expect(keyToAction(key('KeyT', 't'))).toEqual({ type: 'nextSection' });
     expect(keyToAction(key('KeyL', 'l'))).toEqual({ type: 'loop' });
+    expect(keyToAction(key('Digit0', '0'))).toEqual({ type: 'resetSpeed' });
+    expect(keyToAction(key('Numpad0', '0'))).toEqual({ type: 'resetSpeed' });
   });
 
   it('ignora modificadores do sistema e teclas sem atalho', () => {

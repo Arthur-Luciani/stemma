@@ -4,6 +4,7 @@ type Schemas = components['schemas'];
 
 export type Session = Schemas['SessionOut'];
 export type SessionState = Schemas['SessionState'];
+export type TempoStatus = Schemas['TempoStatus'];
 export type SessionSort = Schemas['SessionSort'];
 export type SessionCreate = Schemas['SessionCreate'];
 export type SessionPatch = Schemas['SessionPatch'];

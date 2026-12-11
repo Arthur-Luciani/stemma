@@ -227,7 +227,7 @@ def test_backup_cria_pasta_backup_e_manifesto(cloud: CloudApp) -> None:
     assert manifest["install_id"] == str(account.install_id)
     assert manifest["backup"]["file_id"] == db_file.id
     assert manifest["backup"]["name"] == db_file.name
-    assert manifest["alembic_revision"] == "0016"
+    assert manifest["alembic_revision"] == "0017"
     assert manifest["sessions"] == 1
 
     account = cloud.account()

@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import JobServiceDep, SessionServiceDep
+from app.api.deps import JobServiceDep, SessionServiceDep, TempoServiceDep
 from app.api.errors import ERROR_RESPONSES
 from app.domain.enums import SessionSort, SessionState
 from app.schemas.jobs import JobOut
@@ -13,6 +13,7 @@ from app.schemas.sessions import (
     SessionOut,
     SessionPatch,
     SessionSourceReplace,
+    TempoIn,
 )
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"], responses=ERROR_RESPONSES)
@@ -62,6 +63,19 @@ def open_session(session_id: uuid.UUID, service: SessionServiceDep) -> SessionOu
     """Abrir o mixer: renova o uso da música e, se ela só está no Google Drive, começa a baixar
     (`storage` vira `downloading`, com `fetch_progress`)."""
     return SessionOut.model_validate(service.open(session_id))
+
+
+@router.post("/{session_id}/tempo/measure")
+def measure_tempo(session_id: uuid.UUID, service: TempoServiceDep) -> SessionOut:
+    """Mede o andamento (BPM) de uma música que nunca foi medida (#212). Se já foi, devolve a
+    música como está. Roda na thread da rota: decodifica a bateria e analisa em ~2 s."""
+    return SessionOut.model_validate(service.measure(session_id))
+
+
+@router.put("/{session_id}/tempo")
+def set_tempo(session_id: uuid.UUID, data: TempoIn, service: TempoServiceDep) -> SessionOut:
+    """O BPM informado pelo usuário: fica como `manual` e a detecção não o troca."""
+    return SessionOut.model_validate(service.set_manual(session_id, data.bpm))
 
 
 @router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

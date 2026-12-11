@@ -2153,6 +2153,27 @@
             "title": "Artist",
             "type": "string"
           },
+          "bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bpm"
+          },
+          "bpm_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TempoStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -2373,6 +2394,8 @@
           "fetch_progress",
           "pinned",
           "last_used_at",
+          "bpm",
+          "bpm_status",
           "created_at",
           "updated_at",
           "processed_at"
@@ -2827,6 +2850,34 @@
         ],
         "title": "SystemUpdateOut",
         "type": "object"
+      },
+      "TempoIn": {
+        "additionalProperties": false,
+        "description": "O BPM que o usuário informa quando a detecção não achou (ou errou) o andamento.",
+        "properties": {
+          "bpm": {
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Bpm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bpm"
+        ],
+        "title": "TempoIn",
+        "type": "object"
+      },
+      "TempoStatus": {
+        "description": "Como o BPM de uma música foi obtido (#212, ADR 0033). `sessions.bpm_status` nulo = a\nanálise nunca rodou; `NONE` = rodou e não achou batida clara (então `bpm` é nulo).",
+        "enum": [
+          "high",
+          "medium",
+          "none",
+          "manual"
+        ],
+        "title": "TempoStatus",
+        "type": "string"
       },
       "UpdateRunOut": {
         "description": "Uma atualização (do Stemma ou do yt-dlp) pedida pelo app ou pela tarefa diária.",
@@ -6157,6 +6208,144 @@
         "summary": "Stem Audio",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/tempo": {
+      "put": {
+        "description": "O BPM informado pelo usuário: fica como `manual` e a detecção não o troca.",
+        "operationId": "set_tempo_api_sessions__session_id__tempo_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TempoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Set Tempo",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/tempo/measure": {
+      "post": {
+        "description": "Mede o andamento (BPM) de uma música que nunca foi medida (#212). Se já foi, devolve a\nmúsica como está. Roda na thread da rota: decodifica a bateria e analisa em ~2 s.",
+        "operationId": "measure_tempo_api_sessions__session_id__tempo_measure_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Measure Tempo",
+        "tags": [
+          "sessions"
         ]
       }
     },

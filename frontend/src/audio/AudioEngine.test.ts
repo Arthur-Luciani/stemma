@@ -251,4 +251,117 @@ describe('AudioEngine', () => {
     expect(media.every((m) => m.src === '' && m.paused)).toBe(true);
     expect(ctx.sources.every((s) => s.disconnected)).toBe(true);
   });
+
+  describe('velocidade de treino (#212)', () => {
+    it('abre em 100%, com o tom preservado', async () => {
+      const { engine, media } = await setup();
+      expect(engine.speed).toBe(1);
+      expect(media.every((m) => m.playbackRate === 1)).toBe(true);
+      expect(media.every((m) => (m as unknown as { preservesPitch: boolean }).preservesPitch)).toBe(
+        true,
+      );
+    });
+
+    it('muda a taxa dos quatro stems de uma vez e avisa', async () => {
+      const { engine, media } = await setup();
+      const heard = vi.fn();
+      engine.on('speed', heard);
+      engine.setSpeed(0.8);
+      expect(engine.speed).toBe(0.8);
+      expect(media.map((m) => m.playbackRate)).toEqual([0.8, 0.8, 0.8, 0.8]);
+      expect(heard).toHaveBeenCalledWith(0.8);
+      engine.setSpeed(0.8);
+      expect(heard).toHaveBeenCalledTimes(1);
+    });
+
+    it('limita a 50%–150%', async () => {
+      const { engine } = await setup();
+      engine.setSpeed(3);
+      expect(engine.speed).toBe(1.5);
+      engine.setSpeed(0.1);
+      expect(engine.speed).toBe(0.5);
+    });
+
+    it('o relógio mestre anda na velocidade, sem salto ao mudar', async () => {
+      const { engine, advance } = await setup();
+      engine.seek(10);
+      engine.play();
+      advance(2);
+      expect(engine.getPosition()).toBeCloseTo(12);
+      engine.setSpeed(0.5);
+      expect(engine.getPosition()).toBeCloseTo(12);
+      advance(2);
+      expect(engine.getPosition()).toBeCloseTo(13);
+      engine.setSpeed(1.5);
+      advance(2);
+      expect(engine.getPosition()).toBeCloseTo(16);
+    });
+
+    it('a velocidade sobrevive a pausa, play, seek e buffering', async () => {
+      const { engine, media, el } = await setup();
+      engine.setSpeed(0.75);
+      engine.play();
+      expect(media.every((m) => m.playbackRate === 0.75)).toBe(true);
+      engine.pause();
+      expect(media.every((m) => m.playbackRate === 0.75)).toBe(true);
+      engine.play();
+      engine.seek(30);
+      expect(media.every((m) => m.playbackRate === 0.75)).toBe(true);
+      el(1).readyState = 2;
+      el(1).fire('waiting');
+      await flush();
+      el(1).readyState = 4;
+      el(1).fire('canplay');
+      expect(engine.state).toBe('playing');
+      expect(media.every((m) => m.playbackRate === 0.75)).toBe(true);
+    });
+
+    it('a volta do loop não zera a velocidade', async () => {
+      vi.useFakeTimers();
+      const { engine, media, advance } = await setup();
+      engine.setSpeed(1.25);
+      engine.setLoop(12, 10);
+      engine.seek(11.9);
+      engine.play();
+      advance(0.1);
+      vi.advanceTimersByTime(30);
+      expect(engine.getPosition()).toBeCloseTo(10, 0);
+      expect(media.every((m) => m.playbackRate === 1.25)).toBe(true);
+      expect(engine.speed).toBe(1.25);
+    });
+
+    it('a correção de deriva parte da velocidade (±2% dela) e volta a ela', async () => {
+      const { engine, media, el } = await setup();
+      engine.setSpeed(0.5);
+      engine.play();
+      for (const m of media) m.currentTime = 10;
+      el(1).currentTime = 10.1;
+      expect(engine.resync().rateCorrections).toBe(1);
+      expect(el(1).playbackRate).toBeCloseTo(0.5 * 0.98);
+      expect(el(0).playbackRate).toBe(0.5);
+
+      el(1).currentTime = 10;
+      engine.resync();
+      expect(el(1).playbackRate).toBe(0.5);
+    });
+
+    it('um seek de correção deixa o stem na velocidade, não em 100%', async () => {
+      const { engine, media, el } = await setup();
+      engine.setSpeed(1.5);
+      engine.play();
+      for (const m of media) m.currentTime = 10;
+      el(3).currentTime = 11;
+      engine.resync();
+      expect(el(3).playbackRate).toBe(1.5);
+    });
+
+    it('mudar a velocidade tocando já mede o desvio dos quatro', async () => {
+      const { engine, media, el } = await setup();
+      engine.play();
+      for (const m of media) m.currentTime = 10;
+      el(2).currentTime = 11;
+      engine.setSpeed(0.9);
+      expect(engine.stats.seekCorrections).toBe(1);
+    });
+  });
 });

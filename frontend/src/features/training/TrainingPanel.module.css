@@ -1,0 +1,142 @@
+/* O painel Treino (#212): as seções separadas por filete de tinta, como no protótipo. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.section {
+  padding: var(--space-2) 0 var(--space-1);
+  border-top: var(--divider) solid var(--ink);
+}
+
+.rhythmRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--space-3);
+  min-height: var(--touch-min);
+}
+
+.rhythmValue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.bpm {
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+}
+
+.bpmNone {
+  font-size: 18px;
+}
+
+.confidence {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+/* Cheio = alta; meio cheio = média; tracejado = sem batidas. */
+.mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+
+.markHalf {
+  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+}
+
+.markNone {
+  border-style: dashed;
+  background: transparent;
+}
+
+.note {
+  margin: 2px 0 var(--space-1);
+  font-size: var(--text-label-size);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.link {
+  height: var(--touch-min);
+  margin-left: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.link:focus-visible,
+.input:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.entryLabel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.input {
+  height: var(--touch-min);
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: var(--stroke) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: var(--text-strong-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.invalid {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-label-size);
+  color: var(--bad-text);
+}

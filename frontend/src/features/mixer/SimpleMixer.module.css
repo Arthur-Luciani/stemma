@@ -391,6 +391,19 @@
     transform calc(var(--dur-mixing) * 0.3) var(--ease-out);
 }
 
+/* O botão Treino fica no fluxo, logo sob o "Ir para" (nunca o cobre, em tela curta que seja); a
+   altura do .swap é a mesma nas duas vistas, então na Mixagem ele só some (opacity), sem mexer em nada. */
+.training {
+  flex: none;
+  margin-top: var(--space-2);
+  transition: opacity calc(var(--dur-mixing) / 2) var(--ease-out);
+}
+
+[data-view='mixagem'] .training {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .transport {
   flex: none;
   padding: 10px var(--space-4) calc(22px + env(safe-area-inset-bottom));

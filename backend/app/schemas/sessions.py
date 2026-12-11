@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from app.domain.cloud import SessionStorage
-from app.domain.enums import CoverSource, SessionState, Stem
+from app.domain.enums import MAX_BPM, MIN_BPM, CoverSource, SessionState, Stem, TempoStatus
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None
@@ -35,6 +35,14 @@ class SessionCreate(BaseModel):
 
 class SessionSourceReplace(SessionCreate):
     """Outro vídeo para uma sessão que falhou (#82): fonte nova + identidade confirmada."""
+
+
+class TempoIn(BaseModel):
+    """O BPM que o usuário informa quando a detecção não achou (ou errou) o andamento."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bpm: Annotated[float, Field(ge=MIN_BPM, le=MAX_BPM)]
 
 
 class SessionPatch(BaseModel):
@@ -94,6 +102,9 @@ class SessionOut(BaseModel):
     # "Manter no PC" e o último uso (abrir o mixer ou tocar).
     pinned: bool
     last_used_at: datetime | None
+    # Andamento (#212): `bpm_status` nulo = ainda não medido; `none` = sem batida clara.
+    bpm: float | None
+    bpm_status: TempoStatus | None
     created_at: datetime
     updated_at: datetime
     processed_at: datetime | None

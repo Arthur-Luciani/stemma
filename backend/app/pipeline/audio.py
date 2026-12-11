@@ -129,6 +129,17 @@ class Ffmpeg:
             samples.byteswap()
         return peaks_from_samples(samples, PEAKS_SAMPLE_RATE, points)
 
+    def decode_mono_pcm(
+        self, src: Path, sample_rate: int, *, ctx: Attachable | None = None
+    ) -> bytes:
+        """Áudio mono em PCM s16le na taxa dada (a entrada da detecção de andamento, #212)."""
+        result = self._run(
+            ["-i", src, "-vn", "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-"],
+            ctx=ctx,
+            capture_stdout=True,
+        )
+        return result.stdout
+
     def decode_image(self, src: Path, width: int, *, ctx: Attachable | None = None) -> bytes:
         """Primeiro quadro da imagem em RGB bruto (`rgb24`), com `width` de largura e a altura
         na proporção (par). A altura sai do tamanho da saída."""

@@ -29,6 +29,7 @@ from app.services.sections import SectionService
 from app.services.sessions import SessionService
 from app.services.setlists import SetlistService
 from app.services.system_update import SystemUpdateService
+from app.services.tempo import TempoService
 from app.services.ytdlp_update import YtDlpUpdateService
 from app.storage import Storage
 
@@ -134,6 +135,14 @@ def get_cover_service(
     )
 
 
+def get_tempo_service(
+    sessions: Annotated[SessionService, Depends(get_session_service)],
+    storage: Annotated[Storage, Depends(get_storage)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> TempoService:
+    return TempoService(sessions, storage, Ffmpeg(settings.ffmpeg_bin, settings.ffmpeg_timeout_s))
+
+
 def get_media_service(
     sessions: Annotated[SessionService, Depends(get_session_service)],
 ) -> MediaService:
@@ -214,6 +223,7 @@ CloudServiceDep = Annotated[CloudService, Depends(get_cloud_service)]
 CloudRestoreServiceDep = Annotated[CloudRestoreService, Depends(get_cloud_restore_service)]
 CoverServiceDep = Annotated[CoverService, Depends(get_cover_service)]
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
+TempoServiceDep = Annotated[TempoService, Depends(get_tempo_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 MixServiceDep = Annotated[MixService, Depends(get_mix_service)]
 PresetServiceDep = Annotated[PresetService, Depends(get_preset_service)]

@@ -40,6 +40,23 @@ PROCESS_STAGES: tuple[SessionState, ...] = (SessionState.DOWNLOADING, SessionSta
 ACTIVE_SESSION_STATES: tuple[SessionState, ...] = (SessionState.QUEUED, *PROCESS_STAGES)
 
 
+class TempoStatus(StrEnum):
+    """Como o BPM de uma música foi obtido (#212, ADR 0033). `sessions.bpm_status` nulo = a
+    análise nunca rodou; `NONE` = rodou e não achou batida clara (então `bpm` é nulo)."""
+
+    HIGH = "high"
+    # Andamento que oscila: o BPM é aproximado ("~", "confiança média").
+    MEDIUM = "medium"
+    NONE = "none"
+    # Informado pelo usuário; a detecção e o reprocessar não o trocam.
+    MANUAL = "manual"
+
+
+# Faixa do BPM informado à mão.
+MIN_BPM = 30.0
+MAX_BPM = 300.0
+
+
 class JobKind(StrEnum):
     PROCESS = "process"
     EXPORT = "export"

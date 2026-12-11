@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Protocol
 
 from app.domain.covers import auto_seed
-from app.domain.enums import STEMS, CoverSource, ExportFormat, SessionState, Stem
+from app.domain.enums import STEMS, CoverSource, ExportFormat, SessionState, Stem, TempoStatus
 from app.domain.errors import AppError
 from app.pipeline.album import AlbumSearch
 from app.pipeline.audio import STEM_AUDIO_EXT, Ffmpeg
@@ -23,6 +23,7 @@ from app.pipeline.generated_cover import generate_cover, load_energy
 from app.pipeline.proc import Attachable
 from app.pipeline.queue import JobContext
 from app.pipeline.separate import Separation
+from app.pipeline.tempo import measure_tempo
 from app.schemas.mix import StemMix
 from app.storage import Storage
 
@@ -152,6 +153,7 @@ class ProcessHandler:
                     "stems": stems,
                     "metrics": {"lufs": loudness.lufs, "true_peak_db": loudness.true_peak_db},
                     "duration_s": duration or ctx.session.duration_s,
+                    **self._tempo(separation.stems[Stem.DRUMS], ctx),
                 }
             )
         except BaseException:
@@ -161,6 +163,17 @@ class ProcessHandler:
         finally:
             _remove(raw_dir)
             _remove(work_dir)
+
+    def _tempo(self, drums: Path, ctx: JobContext) -> dict[str, object]:
+        """O andamento da música (#212, ADR 0033), medido na bateria separada. Nunca falha o
+        job; o que o usuário informou à mão fica (reprocessar não o troca). Sem medir, o campo
+        fica como estava e o Treino mede na primeira abertura."""
+        if ctx.session.bpm_status is TempoStatus.MANUAL:
+            return {}
+        result = measure_tempo(self.ffmpeg, drums, ctx=ctx)
+        if result is None:
+            return {}
+        return {"bpm": result.bpm, "bpm_status": result.status}
 
     def _stored_source(self, ctx: JobContext) -> Path | None:
         """O original guardado da sessão (#153), se o banco aponta para ele e o arquivo existe."""

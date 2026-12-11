@@ -24,14 +24,15 @@ export type ShortcutAction =
   | { type: 'cancel' }
   | { type: 'nextPreset' }
   | { type: 'nextSection' }
-  | { type: 'loop' };
+  | { type: 'loop' }
+  | { type: 'resetSpeed' };
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 
 /**
  * Atalhos do desktop: Espaço play · ← → 5 s · ⇧← ⇧→ 0,1 s (pausa) · 1–4 mute · ⇧1–4 solo ·
  * A começo aqui · B fim aqui · Esc cancela o trecho novo · P próximo preset · T próximo trecho ·
- * L liga/desliga o loop (#116, ADR 0027).
+ * L liga/desliga o loop (#116, ADR 0027) · 0 volta a música ao andamento original (#212).
  * Usa `code` nos dígitos e letras: com Shift, `key` vira `!` (e muda com o layout do teclado).
  */
 export function keyToAction(event: KeyLike): ShortcutAction | null {
@@ -52,6 +53,7 @@ export function keyToAction(event: KeyLike): ShortcutAction | null {
   if (event.code === 'KeyP') return { type: 'nextPreset' };
   if (event.code === 'KeyT') return { type: 'nextSection' };
   if (event.code === 'KeyL') return { type: 'loop' };
+  if (event.code === 'Digit0' || event.code === 'Numpad0') return { type: 'resetSpeed' };
   return null;
 }
 

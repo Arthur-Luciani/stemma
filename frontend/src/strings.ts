@@ -726,6 +726,58 @@ export const strings = {
     summary: (stem: string, value: string) => `${stem} ${value}`,
     notFound: 'Esse preset não existe mais.',
   },
+  training: {
+    button: 'Treino',
+    buttonAria: (summary: string | null) =>
+      summary ? `Treino: ${summary}. Abrir o painel.` : 'Treino. Abrir o painel.',
+    panelTitle: 'Treino',
+    close: 'Fechar',
+    rhythm: 'Ritmo',
+    measuring: 'Medindo o ritmo…',
+    cannotMeasure: 'Não consegui medir',
+    // "132 BPM" e "~132 BPM" (aproximado, quando o andamento oscila).
+    bpmValue: (bpm: number, approx: boolean) => `${approx ? '~' : ''}${String(bpm)} BPM`,
+    confidence: {
+      high: 'confiança alta',
+      medium: 'confiança média',
+      none: 'sem batidas',
+      manual: 'informado por você',
+    },
+    noteMedium:
+      'O tempo oscila em alguns trechos. O BPM é aproximado: confira de ouvido antes de confiar.',
+    noteNone:
+      'Não consegui medir o ritmo desta música. A velocidade fica em %; se você souber o BPM, informe abaixo.',
+    enterBpm: 'Informar BPM',
+    fixBpm: 'Corrigir',
+    bpmLabel: 'BPM da música',
+    bpmUse: 'Usar',
+    bpmInvalid: (min: number, max: number) =>
+      `Informe um BPM entre ${String(min)} e ${String(max)}.`,
+    speedTitleBpm: 'Velocidade em BPM',
+    speedTitlePct: 'Velocidade em % (sem BPM medido)',
+    speedAria: (pct: number, bpm: number | null) =>
+      bpm === null
+        ? `Velocidade, de 50 a 150 por cento do original: ${String(pct)} por cento`
+        : `Velocidade, de 50 a 150 por cento do original: ${String(bpm)} BPM, ${String(pct)} por cento`,
+    speedValueText: (pct: number, bpm: number | null) =>
+      bpm === null ? `${String(pct)}% do original` : `${String(bpm)} BPM, ${String(pct)}%`,
+    unitBpm: 'BPM',
+    unitPct: '%',
+    lessBpm: 'Diminuir 1 BPM',
+    moreBpm: 'Aumentar 1 BPM',
+    lessPct: 'Diminuir 5 por cento',
+    morePct: 'Aumentar 5 por cento',
+    // "110% · original 120" e, sem BPM, "110% do original".
+    support: (pct: number, bpm: number | null) =>
+      bpm === null ? `${String(pct)}% do original` : `${String(pct)}% · original ${String(bpm)}`,
+    boundMin: (bpm: number | null) => (bpm === null ? '50%' : `${String(bpm)} BPM`),
+    boundOriginal: (bpm: number | null) =>
+      bpm === null ? '100% · original' : `${String(bpm)} · original`,
+    boundMax: (bpm: number | null) => (bpm === null ? '150%' : String(bpm)),
+    hintTouch: 'Toque duas vezes na barra para voltar ao original',
+    hintPc: 'Clique duas vezes na barra ou aperte 0 para voltar ao original',
+    warnFast: 'Acima de 130% o som pode ficar menos limpo.',
+  },
   mixer: {
     play: 'Tocar',
     pause: 'Pausar',
@@ -811,6 +863,7 @@ export const strings = {
       ['P', 'próximo preset'],
       ['T', 'próximo trecho'],
       ['L', 'loop'],
+      ['0', 'velocidade original'],
       ['⇧← ⇧→', '0,1 s'],
       ['A', 'começo aqui'],
       ['B', 'fim aqui'],

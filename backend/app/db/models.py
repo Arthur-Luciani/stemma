@@ -45,6 +45,7 @@ from app.domain.enums import (
     JobKind,
     JobState,
     SessionState,
+    TempoStatus,
     UpdateComponent,
     UpdateState,
 )
@@ -124,6 +125,10 @@ class SessionModel(Base):
     last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # "Manter no PC": nunca liberada pelo orçamento.
     pinned: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Andamento (#212, ADR 0033): medido uma vez e guardado. `bpm_status` nulo = a análise nunca
+    # rodou; `none` = rodou e não achou batida clara (`bpm` nulo); `manual` = informado à mão.
+    bpm: Mapped[float | None]
+    bpm_status: Mapped[TempoStatus | None] = mapped_column(_enum(TempoStatus))
 
     if TYPE_CHECKING:
         # Onde a música está (ADR 0030): derivado, nunca gravado. Ver o fim do módulo.

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.2](https://github.com/Arthur-Luciani/stemma/compare/v1.26.1...v1.26.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* barra de navegação do Android segue o tema do sistema (sem theme_color no manifest) ([#210](https://github.com/Arthur-Luciani/stemma/issues/210)) ([0acc7d3](https://github.com/Arthur-Luciani/stemma/commit/0acc7d3f6070f2a93b8da17d45ba90bef6c605cf))
+
 ## [1.26.1](https://github.com/Arthur-Luciani/stemma/compare/v1.26.0...v1.26.1) (2026-12-10)
 
 

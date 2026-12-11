@@ -9,7 +9,7 @@
 <p align="center">
   <strong>Tire a voz. Isole o baixo. Toque junto.</strong><br>
   Separe qualquer música em voz, bateria, baixo e outros com IA, no seu próprio PC,<br>
-  e mixe cada parte do desktop ou do celular.
+  e mixe cada parte do celular ou do desktop.
 </p>
 
 <p align="center">
@@ -28,31 +28,43 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: quatro faixas (Voz, Bateria, Baixo e Outros) com forma de onda colorida, a voz silenciada pelo preset Sem voz e um loop A–B marcado entre 1:03 e 1:34">
+  <img src="docs/assets/celular-biblioteca.png" width="245" alt="Biblioteca no celular: músicas com capas em LED, campo de busca, filtros de repertório, artista e estado, e ícones de sincronia na nuvem">
+  &nbsp;
+  <img src="docs/assets/celular-mixer.png" width="245" alt="Mixer no celular: capa em LED, tempo em destaque, forma de onda em blocos com loop aceso, presets de um toque, atalho do trecho e botão Treino">
+  &nbsp;
+  <img src="docs/assets/celular-ajustar.png" width="245" alt="Mixagem no celular: faders coloridos, pan, mute e solo para Voz, Bateria, Baixo e Outros">
 </p>
 
 ## Para que serve
 
 - 🎤 **Cantar por cima**: o preset **Sem voz** transforma qualquer música em karaokê.
-- 🥁 **Tocar no lugar da banda**: tire a bateria, o baixo ou a guitarra e assuma a parte.
-- 🎧 **Tirar de ouvido**: deixe só o baixo em **solo**, marque o trecho difícil e repita em **loop A–B** até sair.
+- 🥁 **Tocar no lugar da banda**: tire a bateria, o baixo ou a guitarra — ou salve seus próprios presets — e assuma a parte.
+- 🎧 **Tirar de ouvido**: deixe só o instrumento em **solo**, salve **trechos** nomeados em loop e reduza o **BPM** sem mudar o tom até sair.
 
 ## Como funciona
 
-1. **Busque.** Digite o nome da música ou cole um link do YouTube.
+1. **Busque.** Digite o nome da música (com prévia de 30 segundos antes de escolher) ou cole um link do YouTube.
 2. **Separe.** O modelo BS-RoFormer SW ([audio-separator](https://github.com/nomadkaraoke/python-audio-separator)) roda na sua GPU e divide a música em 4 stems. Uma música de 5 minutos fica pronta em cerca de 2 minutos[^tempo].
-3. **Toque junto.** Abra o mixer, escolha um preset ou ajuste cada stem e dê o play.
+3. **Toque junto.** Abra o mixer no celular ou no PC, escolha um preset ou ajuste cada stem, marque um trecho ou ajuste o BPM e dê o play.
 
-## No celular também
+## Feito para usar no celular
 
 O Stemma roda no seu PC e abre no celular como app (PWA), com HTTPS, pelo [Tailscale](https://tailscale.com/). Não precisa abrir porta no roteador nem expor nada na internet. Para abrir, aponte a câmera para o QR code do app ou do ícone na bandeja do Windows.
 
 <p align="center">
-  <img src="docs/assets/celular-descobrir.png" width="250" alt="Tela Descobrir no celular: campo de busca e lista para continuar de onde parou">
+  <img src="docs/assets/celular-adicionar.png" width="245" alt="Tela Adicionar no celular: busca no YouTube com prévia de 30 segundos e selos automáticos de áudio do álbum ou ao vivo">
   &nbsp;
-  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer no celular: presets em botões grandes, loop A–B e botão de play">
+  <img src="docs/assets/celular-trechos.png" width="245" alt="Tela Trechos no celular: trecho salvo em loop com mini forma de onda, marcação de começo e fim e ajuste de 0,1 segundo">
   &nbsp;
-  <img src="docs/assets/celular-ajustar.png" width="250" alt="Ajuste fino no celular: fader, pan, mute e solo de cada stem">
+  <img src="docs/assets/celular-treino.png" width="245" alt="Painel Treino no celular: BPM detectado e controle de velocidade de 50% a 150% sem mudar o tom">
+</p>
+
+## E no desktop também
+
+No PC, o mixer completo mostra as quatro formas de onda coloridas lado a lado, junto com presets, trechos nomeados e atalhos de teclado.
+
+<p align="center">
+  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: quatro faixas (Voz, Bateria, Baixo e Outros) com forma de onda em blocos coloridos, trecho ativo destacado em loop, botão Treino e painel de Trechos à direita">
 </p>
 
 ## Recursos
@@ -60,17 +72,19 @@ O Stemma roda no seu PC e abre no celular como app (PWA), com HTTPS, pelo [Tails
 | Recurso | O que faz |
 |---|---|
 | 🎚️ **Mixer por stem** | Volume, pan, mute e solo em voz, bateria, baixo e outros. |
-| ⚡ **Presets de um toque** | Original, Sem voz, Sem bateria, Sem baixo e Só voz. |
-| 🔁 **Loop A–B** | Repita o trecho que você está estudando, quantas vezes quiser. |
+| ⚡ **Presets (prontos e seus)** | Original, Sem voz, Sem bateria, Sem baixo, Só voz — e salve seus próprios presets. |
+| 🔁 **Trechos e loop** | Salve vários trechos nomeados por música, marque com precisão de 0,1 s e repita em loop. |
+| 🎯 **Velocidade de treino (BPM)** | Detecta o BPM e desacelera ou acelera (50–150%) sem mudar o tom da música. |
+| 📚 **Biblioteca e repertórios** | Busca, filtros, capas em LED, repertórios na ordem do show e o mix de cada música salvo do jeito que você deixou. |
+| ☁️ **Backup opcional no Google Drive** | Guarde biblioteca, banco e stems na sua própria conta do Drive, controle o espaço no PC e restaure num PC novo. |
 | 💾 **Exportar** | Baixe a sua mixagem em MP3 ou WAV. |
-| 📚 **Biblioteca** | Busca, filtros, e o mix de cada música salvo do jeito que você deixou. |
 | 📊 **Loudness** | LUFS e true peak de cada música. |
-| ⌨️ **Atalhos** | No desktop: espaço toca, 1–4 silenciam, ⇧1–4 dão solo, A/B marcam o loop. |
+| ⌨️ **Atalhos** | No desktop: espaço toca, 1–4 silenciam, ⇧1–4 dão solo, P/T alternam preset e trecho, L liga o loop, A/B marcam pontas. |
 | 🔄 **Atualiza sozinho** | Quando sai uma versão nova, o próprio app avisa e se atualiza, sem você ir até o PC. |
 
 ## Seu PC, suas músicas
 
-Tudo roda localmente: o download, a separação e o mixer. Não tem conta, não tem assinatura e nenhum áudio vai para a nuvem. No celular, o acesso fica restrito aos seus dispositivos, dentro da sua rede Tailscale.
+Por padrão, tudo roda localmente: o download, a separação e o mixer — sem conta e sem assinatura. No celular, o acesso fica restrito aos seus dispositivos dentro da sua rede Tailscale. Se quiser backup na nuvem ou liberar espaço no disco, você pode conectar opcionalmente a sua própria conta do Google Drive.
 
 ## Instalar
 

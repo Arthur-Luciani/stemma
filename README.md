@@ -9,7 +9,7 @@
 <p align="center">
   <strong>Drop the vocals. Isolate the bass. Play along.</strong><br>
   Split any song into vocals, drums, bass and other with AI, right on your own PC,<br>
-  and mix each part from your desktop or your phone.
+  and mix each part from your phone or your desktop.
 </p>
 
 <p align="center">
@@ -28,7 +28,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: four lanes (vocals, drums, bass and other) with colored waveforms, the vocals muted by the No vocals preset and an A–B loop set between 1:03 and 1:34">
+  <img src="docs/assets/celular-biblioteca.png" width="245" alt="Library on the phone: songs with LED-style covers, search bar, filters for setlists, artist and status, and cloud sync icons">
+  &nbsp;
+  <img src="docs/assets/celular-mixer.png" width="245" alt="Mixer on the phone: LED cover, large playback timer, block waveform with an active loop highlighted, one-tap presets, section shortcut and Practice button">
+  &nbsp;
+  <img src="docs/assets/celular-ajustar.png" width="245" alt="Fine-tuning on the phone: colored volume faders, pan, mute and solo for vocals, drums, bass and other">
 </p>
 
 > The interface is in Brazilian Portuguese, so the screenshots are too.
@@ -36,25 +40,33 @@
 ## What it's for
 
 - 🎤 **Sing over it**: the **No vocals** preset turns any song into karaoke.
-- 🥁 **Take the band's place**: drop the drums, the bass or the guitar and play that part yourself.
-- 🎧 **Learn by ear**: **solo** the bass, mark the tricky passage and repeat it in an **A–B loop** until you nail it.
+- 🥁 **Take the band's place**: drop the drums, the bass or the guitar — or save your own mix presets — and play that part yourself.
+- 🎧 **Learn by ear**: **solo** the tricky part, save named **sections** in a loop and slow down the **BPM** without changing the pitch until you nail it.
 
 ## How it works
 
-1. **Search.** Type the song's name or paste a YouTube link.
+1. **Search.** Type the song's name (with a 30-second preview before choosing) or paste a YouTube link.
 2. **Split.** The BS-RoFormer SW model ([audio-separator](https://github.com/nomadkaraoke/python-audio-separator)) runs on your GPU and separates the song into 4 stems. A 5-minute song is ready in a couple of minutes[^time].
-3. **Play along.** Open the mixer, pick a preset or tweak each stem, and hit play.
+3. **Play along.** Open the mixer on your phone or PC, pick a preset or tweak each stem, set a loop or practice tempo, and hit play.
 
-## On your phone, too
+## Built for your phone
 
 Stemma runs on your PC and opens on your phone as an app (PWA), over HTTPS, through [Tailscale](https://tailscale.com/). No router ports to open, nothing exposed to the internet. To open it, point your camera at the QR code in the app or in the Windows tray icon.
 
 <p align="center">
-  <img src="docs/assets/celular-descobrir.png" width="250" alt="Discover screen on the phone: search field and a list to pick up where you left off">
+  <img src="docs/assets/celular-adicionar.png" width="245" alt="Add screen on the phone: YouTube search with 30-second previews and automatic labels for album audio or live versions">
   &nbsp;
-  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer on the phone: presets as large buttons, an A–B loop and the play button">
+  <img src="docs/assets/celular-trechos.png" width="245" alt="Sections screen on the phone: saved loop with mini-waveform, start and end markers and 0.1-second step controls">
   &nbsp;
-  <img src="docs/assets/celular-ajustar.png" width="250" alt="Fine-tuning on the phone: fader, pan, mute and solo for each stem">
+  <img src="docs/assets/celular-treino.png" width="245" alt="Practice panel on the phone: detected BPM and speed slider from 50% to 150% without changing pitch">
+</p>
+
+## And on desktop, too
+
+When you're at your PC, the full mixer lays out all four colored stem waveforms side by side with presets, named sections and keyboard shortcuts.
+
+<p align="center">
+  <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: four lanes (vocals, drums, bass and other) with colored block waveforms, an active loop highlighted, the Practice button and the Sections panel on the right">
 </p>
 
 ## Features
@@ -62,17 +74,19 @@ Stemma runs on your PC and opens on your phone as an app (PWA), over HTTPS, thro
 | Feature | What it does |
 |---|---|
 | 🎚️ **Per-stem mixer** | Volume, pan, mute and solo for vocals, drums, bass and other. |
-| ⚡ **One-tap presets** | Original, No vocals, No drums, No bass and Vocals only. |
-| 🔁 **A–B loop** | Repeat the passage you're practicing as many times as you like. |
+| ⚡ **Presets (built-in & custom)** | Original, No vocals, No drums, No bass, Vocals only — plus your own saved presets. |
+| 🔁 **Named sections & loop** | Save multiple sections per song with 0.1 s precision and loop them as you practice. |
+| 🎯 **Practice tempo (BPM)** | Detect BPM and slow down or speed up (50–150%) without changing pitch. |
+| 📚 **Library & setlists** | Search, filters, LED covers, setlists in show order, and every song's mix saved as you left it. |
+| ☁️ **Optional Google Drive backup** | Back up your library, database and stems to your own Drive, manage local disk space and restore on a new PC. |
 | 💾 **Export** | Download your mix as MP3 or WAV. |
-| 📚 **Library** | Search, filters, and every song's mix saved just the way you left it. |
 | 📊 **Loudness** | LUFS and true peak for each song. |
-| ⌨️ **Shortcuts** | On desktop: Space plays, 1–4 mute, ⇧1–4 solo, A/B set the loop. |
+| ⌨️ **Shortcuts** | On desktop: Space plays, 1–4 mute, ⇧1–4 solo, P/T switch presets and sections, L toggles loop, A/B set points. |
 | 🔄 **Self-updating** | When a new version is out, the app tells you and updates itself, no trip to the PC needed. |
 
 ## Your PC, your music
 
-Everything runs locally: the download, the separation and the mixer. No account, no subscription, and no audio ever goes to the cloud. On your phone, access is limited to your own devices, inside your Tailscale network.
+Everything runs locally by default: the download, the separation and the mixer — no account and no subscription. On your phone, access stays limited to your own devices inside your Tailscale network. If you want cloud backup or to free up disk space, you can optionally connect your own Google Drive account.
 
 ## Install
 

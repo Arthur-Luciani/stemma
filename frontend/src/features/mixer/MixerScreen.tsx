@@ -17,6 +17,7 @@ import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
 import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
+import { useClickBeats } from '../training/useClick';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
 import { useSectionEditor } from './useSectionEditor';
@@ -56,6 +57,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   const { engine, error } = useAudioEngine(session.id);
   const peaks = usePeaks(session.id);
   const mixer = useMixer(session.id, engine);
+  useClickBeats(session, engine);
   const { state, dispatch, presets, preset } = mixer;
   const origin = usePresetOrigin(preset);
   const duration = engine?.duration || session.duration_s || 0;

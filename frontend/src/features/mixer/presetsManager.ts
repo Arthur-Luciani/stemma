@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { MixPreset, PresetStem, Stem } from '../../api/types';
+import type { ClickMix, MixPreset, PresetStem, Stem } from '../../api/types';
 import { useErrorToast } from '../../app/useErrorToast';
 import { strings } from '../../strings';
 import {
@@ -101,7 +101,7 @@ export function useSavePreset() {
   const update = useUpdatePreset();
   const save = (
     id: string | null,
-    body: { name: string; stems: Record<Stem, PresetStem> },
+    body: { name: string; stems: Record<Stem, PresetStem>; click?: ClickMix },
     onSuccess: (saved: MixPreset) => void,
   ) => {
     if (id) update.mutate({ id, patch: body }, { onSuccess });

@@ -1,5 +1,6 @@
 import { apiClient, call, isApiError, toApiError } from './client';
 import type {
+  Beats,
   Artist,
   CloudRestore,
   CloudStatus,
@@ -74,6 +75,11 @@ export function measureTempo(id: string): Promise<Session> {
 }
 
 /** O BPM que o usuário informa (fica como "manual"; a detecção não o troca). */
+/** As batidas reais da música, para o clique do Treino (#214). 404 `beats_not_found` sem elas. */
+export function getBeats(id: string, signal?: AbortSignal): Promise<Beats> {
+  return call(() => apiClient.GET('/api/sessions/{session_id}/beats', { ...path(id), signal }));
+}
+
 export function setTempo(id: string, bpm: number): Promise<Session> {
   return call(() =>
     apiClient.PUT('/api/sessions/{session_id}/tempo', { ...path(id), body: { bpm } }),

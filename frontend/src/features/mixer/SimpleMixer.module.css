@@ -274,7 +274,8 @@
 }
 
 /* A linha do loop no visor: fechada no mixer A, aberta na Mixagem (o visor cresce 40 px). */
-.loopLine {
+.loopLine,
+.clickLine {
   display: flex;
   flex: none;
   align-items: center;
@@ -454,11 +455,16 @@
   opacity: 0;
 }
 
-[data-view='mixagem'] .loopLine {
+[data-view='mixagem'] .loopLine,
+[data-view='mixagem'] .clickLine {
   height: var(--touch-min);
   margin-top: -4px;
   border-top-width: var(--divider);
   opacity: 1;
+}
+
+[data-view='mixagem'] .clickLine {
+  height: 46px;
 }
 
 [data-view='mixagem'] .aside {
@@ -527,6 +533,54 @@
 /* Mudo ou fora do solo: a faixa inteira mais apagada (o fader já fica listrado). */
 [data-view='mixagem'] .stems section[data-quiet] {
   opacity: 0.62;
+}
+
+/* Com o clique ligado a faixa Clique (46 px) ocupa o visor: em vez de encolher as faixas dos
+   stems, a Mixagem usa já o jogo compacto (teclas de 48, transporte de 56, onda de 6 linhas). */
+[data-view='mixagem'][data-click] {
+  --key-h-mixing: 48px;
+  --transport-h: 56px;
+  --transport-skip: 64px;
+}
+
+[data-view='mixagem'][data-click] .transport {
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+}
+
+[data-view='mixagem'][data-click] .keys {
+  --preset-key-dir: row;
+  --preset-key-align: center;
+  --preset-key-justify: flex-start;
+  --preset-key-gap: 6px;
+  --preset-key-pad: 0 6px;
+  --preset-bars-box: 18px;
+  --preset-name-size: 14px;
+}
+
+/* Celular baixo (< 780 px): o visor e os vãos fecham mais 40 px, e as faixas dos stems seguem em 82. */
+@media (max-height: 779px) {
+  [data-view='mixagem'][data-click] .visorWrap {
+    padding-top: 2px;
+  }
+
+  [data-view='mixagem'][data-click] .visor {
+    gap: 4px;
+    padding: 8px var(--space-3);
+  }
+
+  [data-view='mixagem'][data-click] .presets > .sectionHead {
+    height: 28px;
+    margin-top: -6px;
+  }
+
+  [data-view='mixagem'][data-click] .stems {
+    inset: 0;
+  }
+
+  [data-view='mixagem'][data-click] .transport {
+    padding-top: 4px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
 }
 
 /* ---------------------------------------------------------------- alturas */

@@ -127,7 +127,13 @@ describe('useMixer', () => {
   });
 
   it('aplica o mix no AudioEngine e não mexe no loop', async () => {
-    const engine = { setMix: vi.fn(), setLoop: vi.fn() };
+    const engine = {
+      setMix: vi.fn(),
+      setLoop: vi.fn(),
+      setClickLevel: vi.fn(),
+      on: vi.fn(() => () => undefined),
+      clickSettings: { enabled: false, countIn: false, ready: false },
+    };
     const { result } = setup({ engine: engine as unknown as AudioEngine });
     await waitFor(() => {
       expect(engine.setMix).toHaveBeenCalled();

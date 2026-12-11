@@ -37,12 +37,31 @@ export class FakeSource extends FakeNode {
   }
 }
 
+export class FakeBufferSource extends FakeNode {
+  buffer: { id: number } | null = null;
+  onended: (() => void) | null = null;
+  startedAt: number | null = null;
+  stopped = false;
+  start(when: number): void {
+    this.startedAt = when;
+  }
+  stop(): void {
+    this.stopped = true;
+  }
+}
+
 export class FakeAudioContext {
+  sampleRate = 44100;
+  /** Os cliques agendados (#214): quando e se era o acentuado. */
+  readonly bursts: FakeBufferSource[] = [];
+  private bufferSeq = 0;
   currentTime = 0;
   state: 'suspended' | 'running' | 'closed' = 'suspended';
   baseLatency = 0.01;
   readonly destination = { name: 'destination' };
   readonly sources: FakeSource[] = [];
+  /** Todos os ganhos criados (os 4 stems primeiro, depois o do clique). */
+  readonly gains: FakeGain[] = [];
   resumeCalls = 0;
 
   resume(): Promise<void> {
@@ -60,7 +79,21 @@ export class FakeAudioContext {
     return source;
   }
   createGain(): FakeGain {
-    return new FakeGain();
+    const gain = new FakeGain();
+    this.gains.push(gain);
+    return gain;
+  }
+  createBuffer(
+    _channels: number,
+    length: number,
+  ): { id: number; getChannelData: () => Float32Array } {
+    this.bufferSeq += 1;
+    return { id: this.bufferSeq, getChannelData: () => new Float32Array(length) };
+  }
+  createBufferSource(): FakeBufferSource {
+    const source = new FakeBufferSource();
+    this.bursts.push(source);
+    return source;
   }
   createStereoPanner(): FakePanner {
     return new FakePanner();

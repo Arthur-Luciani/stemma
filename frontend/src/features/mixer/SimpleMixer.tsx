@@ -12,6 +12,7 @@ import { Frame } from '../../ui/Frame';
 import { inertProps } from '../../ui/inert';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
+import { useClickSettings } from '../training/useClick';
 import { TrainingButton } from '../training/TrainingButton';
 import { TrainingSheet } from '../training/TrainingDialogs';
 import { TRAINING_PARAM } from '../training/training';
@@ -19,6 +20,7 @@ import { useTrainingSummary } from '../training/useTraining';
 import { useShowStorage } from '../cloud/storage';
 import { StorageLink } from '../cloud/StorageMark';
 import { useAllPresets } from './allPresets';
+import { ClickLane } from './ClickLane';
 import { AllPresets } from './AllPresetsSheet';
 import { useNudge, usePlayhead } from './hooks';
 import { JumpGrid } from './JumpGrid';
@@ -90,6 +92,7 @@ export function SimpleMixer({
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
   const [training, openTraining, closeTraining] = useUrlParam(TRAINING_PARAM);
   const trainingSummary = useTrainingSummary(session, engine);
+  const clickOn = useClickSettings(engine).enabled && session.has_beats === true;
   const swap = useSwapUrlParam();
   const all = useAllPresets();
   // Até o editor carregar a lista (busca nova ao abrir), o Ir para mostra a do cache.
@@ -134,7 +137,7 @@ export function SimpleMixer({
       peaks={peaks}
       stems={state.stems}
       duration={duration}
-      rows={low ? 6 : 8}
+      rows={low ? (clickOn ? 5 : 6) : clickOn ? 6 : 8}
       lit={loop}
       lock={loop}
       onOutside={nudge}
@@ -180,7 +183,12 @@ export function SimpleMixer({
     : null;
 
   return (
-    <div ref={root} className={styles.screen} data-view={mixing ? 'mixagem' : 'mixer'}>
+    <div
+      ref={root}
+      className={styles.screen}
+      data-view={mixing ? 'mixagem' : 'mixer'}
+      data-click={clickOn || undefined}
+    >
       <div className={styles.top}>
         <Button
           variant="ghost"
@@ -236,27 +244,47 @@ export function SimpleMixer({
           </div>
           {wave}
           {/* Na Mixagem não há lista de trechos: o visor mostra o loop e o Desligar (R20). */}
-          {active && (
+          {clickOn ? (
+            // Com o clique ligado, a faixa Clique ocupa o lugar da linha "Em loop" (as faixas dos
+            // stems não encolhem); o loop segue aceso na onda e se desliga em Trechos.
             <div
-              className={styles.loopLine}
+              className={styles.clickLine}
               aria-hidden={!mixing || undefined}
               {...inertProps(!mixing)}
             >
-              <span className={styles.loopText}>
-                <span className={styles.loopLabel}>{strings.sections.inLoop}</span>
-                <span className={styles.loopName}>
-                  {strings.sections.loopLine(active.name, formatSectionRange(active))}
-                </span>
-              </span>
-              <button
-                type="button"
-                className={cx(styles.link, styles.loopOff, nudging && styles.nudge)}
-                aria-label={strings.sections.loopOffLabel(active.name)}
-                onClick={editor.deactivate}
-              >
-                {strings.sections.loopOff}
-              </button>
+              <ClickLane
+                click={state.click}
+                onVolume={(volume) => {
+                  dispatch({ type: 'click', patch: { volume } });
+                }}
+                onMute={() => {
+                  dispatch({ type: 'click', patch: { mute: !state.click.mute } });
+                }}
+              />
             </div>
+          ) : (
+            active && (
+              <div
+                className={styles.loopLine}
+                aria-hidden={!mixing || undefined}
+                {...inertProps(!mixing)}
+              >
+                <span className={styles.loopText}>
+                  <span className={styles.loopLabel}>{strings.sections.inLoop}</span>
+                  <span className={styles.loopName}>
+                    {strings.sections.loopLine(active.name, formatSectionRange(active))}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className={cx(styles.link, styles.loopOff, nudging && styles.nudge)}
+                  aria-label={strings.sections.loopOffLabel(active.name)}
+                  onClick={editor.deactivate}
+                >
+                  {strings.sections.loopOff}
+                </button>
+              </div>
+            )
           )}
         </Frame>
       </div>

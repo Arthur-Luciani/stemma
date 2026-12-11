@@ -26,6 +26,10 @@ export interface Tempo {
   /** `null` = ainda sem resposta (medindo, ou a música não está pronta). */
   status: TempoStatus | null;
   measuring: boolean;
+  /** O BPM já existe; só as batidas do clique estão sendo achadas. */
+  measuringBeats: boolean;
+  /** As batidas reais: `true` = clique disponível; `false` = não achou; `null` = ainda não. */
+  hasBeats: boolean | null;
   /** Grava o BPM informado pelo usuário. */
   save: (bpm: number) => void;
   saving: boolean;
@@ -49,18 +53,26 @@ export function useTempo(session: Session, active: boolean): Tempo {
     onError,
   });
 
+  // Nunca medida (#212), ou medida antes do clique e ainda sem as batidas (#214).
+  const needsBeats =
+    session.bpm !== null && session.bpm_status !== 'none' && session.has_beats === null;
   const needsMeasure =
-    active && session.state === 'ready' && session.bpm_status === null && session.stems.length > 0;
+    active &&
+    session.state === 'ready' &&
+    (session.bpm_status === null || needsBeats) &&
+    session.stems.length > 0;
   const { mutate, isIdle } = measure;
   useEffect(() => {
     if (needsMeasure && isIdle) mutate();
   }, [needsMeasure, isIdle, mutate]);
 
-  const failed = measure.isError && session.bpm_status === null;
+  const failed = measure.isError;
   return {
     bpm: session.bpm,
     status: session.bpm_status ?? (failed ? 'none' : null),
-    measuring: needsMeasure && !failed,
+    hasBeats: session.has_beats ?? null,
+    measuring: needsMeasure && !failed && session.bpm_status === null,
+    measuringBeats: needsMeasure && !failed && session.bpm_status !== null,
     save: (bpm) => {
       save.mutate(bpm);
     },

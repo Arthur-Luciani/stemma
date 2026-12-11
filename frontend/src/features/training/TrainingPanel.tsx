@@ -8,6 +8,7 @@ import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { isTypingTarget } from '../mixer/shortcuts';
+import { ClickSection } from './ClickSection';
 import { SpeedBar } from './SpeedBar';
 import styles from './TrainingPanel.module.css';
 import { useSpeedPct, useTempo, type Tempo } from './useTraining';
@@ -53,6 +54,7 @@ export function TrainingPanel({ session, engine, open, desktop }: TrainingPanelP
       <div className={styles.section}>
         <SpeedBar pct={pct} bpm={bpm} onChange={setPct} touch={!desktop} />
       </div>
+      <ClickSection engine={engine} tempo={tempo} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { AudioEngine, type EngineStats, type PlaybackState } from '../../audio/A
 import { STEMS } from '../../audio/stems';
 import { player } from '../../audio/player';
 import { formatClock } from '../../lib/format';
+import { useCountingIn } from '../training/useClick';
 
 interface EngineHandle {
   engine: AudioEngine | null;
@@ -41,11 +42,14 @@ export function useAudioEngine(sessionId: string | null): EngineHandle {
 const noop = () => undefined;
 const unsubscribed = () => noop;
 
+/** O estado do play. Na contagem do clique (#214) já aparece tocando: apertar de novo cancela. */
 export function usePlaybackState(engine: AudioEngine | null): PlaybackState {
-  return useSyncExternalStore(
+  const state = useSyncExternalStore(
     engine ? (onChange) => engine.on('state', onChange) : unsubscribed,
     () => engine?.state ?? 'idle',
   );
+  const counting = useCountingIn(engine);
+  return counting ? 'playing' : state;
 }
 
 /** Estatísticas de sincronia (mudam ~1×/s, então podem passar pelo React). */

@@ -1446,7 +1446,7 @@ wheels = [
 
 [[package]]
 name = "stemma"
-version = "1.26.1"
+version = "1.26.2"
 source = { editable = "." }
 
 [package.dev-dependencies]

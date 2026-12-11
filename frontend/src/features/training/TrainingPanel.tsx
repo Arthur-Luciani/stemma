@@ -1,17 +1,27 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 
 import type { Session } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
+import {
+  defaultRamp,
+  RAMP_EDGE_STEP,
+  rampBounds,
+  rampLaps,
+  rampStartPct,
+  rampStepBounds,
+  type Ramp,
+} from '../../audio/ramp';
 import { ORIGINAL_SPEED_PCT, referenceBpm } from '../../audio/speed';
 import { MAX_BPM, MIN_BPM } from '../../lib/tempo';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { Switch } from '../../ui/Switch';
 import { cx } from '../../ui/cx';
 import { isTypingTarget } from '../mixer/shortcuts';
 import { ClickSection } from './ClickSection';
 import { SpeedBar } from './SpeedBar';
 import styles from './TrainingPanel.module.css';
-import { useSpeedPct, useTempo, type Tempo } from './useTraining';
+import { useLoopOn, useRamp, useSpeedPct, useTempo, type Tempo } from './useTraining';
 
 const t = strings.training;
 
@@ -54,7 +64,164 @@ export function TrainingPanel({ session, engine, open, desktop }: TrainingPanelP
       <div className={styles.section}>
         <SpeedBar pct={pct} bpm={bpm} onChange={setPct} touch={!desktop} />
       </div>
+      <RampSection engine={engine} bpm={bpm} desktop={desktop} />
       <ClickSection engine={engine} tempo={tempo} />
+    </div>
+  );
+}
+
+/**
+ * "Subir aos poucos" (#213): só com um trecho em loop. Ligar põe a velocidade no começo; a
+ * cada volta o engine sobe um passo até o alvo. A configuração enquanto desligada fica aqui;
+ * ligada, vale a do engine (que sobrevive ao painel fechado).
+ */
+function RampSection({
+  engine,
+  bpm,
+  desktop,
+}: {
+  engine: AudioEngine | null;
+  bpm: number | null;
+  desktop: boolean;
+}) {
+  const loopOn = useLoopOn(engine);
+  const active = useRamp(engine);
+  const [draft, setDraft] = useState<Ramp>(() => defaultRamp(bpm));
+  // O BPM pode chegar (ou ser corrigido) com o painel aberto: o rascunho passa a ser nele.
+  const unit = bpm === null ? null : referenceBpm(bpm);
+  const config = active ?? (draft.bpm === unit ? draft : defaultRamp(bpm));
+  const inBpm = unit !== null;
+  // Corrigir o BPM com a rampa rodando muda a régua dela: desliga (a velocidade fica).
+  useEffect(() => {
+    if (active && active.bpm !== unit) engine?.setRamp(null);
+  }, [active, unit, engine]);
+
+  const edit = (patch: Partial<Ramp>, restart = false) => {
+    const next = { ...config, ...patch };
+    setDraft(next);
+    if (!engine || !active) return;
+    engine.setRamp(next);
+    if (restart) engine.setSpeed(rampStartPct(next) / 100);
+  };
+  const toggle = (on: boolean) => {
+    if (!engine) return;
+    if (!on) {
+      engine.setRamp(null);
+      return;
+    }
+    // Sem loop não liga; ligada, a primeira volta já toca no começo.
+    engine.setRamp(config);
+    engine.setSpeed(rampStartPct(config) / 100);
+  };
+
+  const { min, max } = rampBounds(unit);
+  const stepBounds = rampStepBounds(unit);
+  const disabled = !loopOn || !engine;
+  const sub = disabled
+    ? desktop
+      ? t.rampNeedsLoopPc
+      : t.rampNeedsLoop
+    : active
+      ? t.rampOn(active.start, active.end, active.step, rampLaps(active), inBpm)
+      : t.rampOff(inBpm);
+
+  return (
+    <div className={styles.section}>
+      <div className={styles.option}>
+        <span className={styles.optionText}>
+          <span className={styles.optionTitle}>{t.ramp}</span>
+          <span className={styles.optionSub}>{sub}</span>
+        </span>
+        <Switch label={t.ramp} checked={active !== null} disabled={disabled} onChange={toggle} />
+      </div>
+      {active && (
+        <div className={styles.steppers}>
+          <Stepper
+            label={t.rampStart}
+            value={t.rampValue(config.start, inBpm)}
+            what={t.rampStartWhat(inBpm)}
+            canLess={config.start - RAMP_EDGE_STEP >= min}
+            canMore={config.start + RAMP_EDGE_STEP <= config.end - config.step}
+            onLess={() => {
+              edit({ start: config.start - RAMP_EDGE_STEP }, true);
+            }}
+            onMore={() => {
+              edit({ start: config.start + RAMP_EDGE_STEP }, true);
+            }}
+          />
+          <Stepper
+            label={t.rampStep}
+            value={t.rampStepValue(config.step, inBpm)}
+            what={t.rampStepWhat(inBpm)}
+            canLess={config.step - stepBounds.unit >= stepBounds.min}
+            canMore={config.step + stepBounds.unit <= stepBounds.max}
+            onLess={() => {
+              edit({ step: config.step - stepBounds.unit });
+            }}
+            onMore={() => {
+              edit({ step: config.step + stepBounds.unit });
+            }}
+          />
+          <Stepper
+            label={t.rampEnd}
+            value={t.rampValue(config.end, inBpm)}
+            what={t.rampEndWhat(inBpm)}
+            canLess={config.end - RAMP_EDGE_STEP >= config.start + config.step}
+            canMore={config.end + RAMP_EDGE_STEP <= max}
+            onLess={() => {
+              edit({ end: config.end - RAMP_EDGE_STEP });
+            }}
+            onMore={() => {
+              edit({ end: config.end + RAMP_EDGE_STEP });
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stepper({
+  label,
+  value,
+  what,
+  canLess,
+  canMore,
+  onLess,
+  onMore,
+}: {
+  label: string;
+  value: string;
+  what: string;
+  canLess: boolean;
+  canMore: boolean;
+  onLess: () => void;
+  onMore: () => void;
+}) {
+  return (
+    <div className={styles.stepper}>
+      <span className={styles.stepperLabel}>{label}</span>
+      <span className={styles.stepperControl}>
+        <button
+          type="button"
+          className={styles.stepBtn}
+          aria-label={t.rampLess(what)}
+          disabled={!canLess}
+          onClick={onLess}
+        >
+          −
+        </button>
+        <span className={styles.stepperValue}>{value}</span>
+        <button
+          type="button"
+          className={styles.stepBtn}
+          aria-label={t.rampMore(what)}
+          disabled={!canMore}
+          onClick={onMore}
+        >
+          +
+        </button>
+      </span>
     </div>
   );
 }

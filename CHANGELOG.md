@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.28.0](https://github.com/Arthur-Luciani/stemma/compare/v1.27.0...v1.28.0) (2026-12-11)
+
+
+### Features
+
+* subir a velocidade aos poucos no trecho em loop (Treino 2/4) ([#219](https://github.com/Arthur-Luciani/stemma/issues/219)) ([3dbd30c](https://github.com/Arthur-Luciani/stemma/commit/3dbd30c112119ed78a40043b62e62fcc970db046))
+
+## [1.27.0](https://github.com/Arthur-Luciani/stemma/compare/v1.26.2...v1.27.0) (2026-12-11)
+
+
+### Features
+
+* velocidade de treino em BPM (50–150%) sem mudar o tom ([#217](https://github.com/Arthur-Luciani/stemma/issues/217)) ([e5e61ad](https://github.com/Arthur-Luciani/stemma/commit/e5e61ad9c123515ae7e45ac87eb2fc4f9a8de1ac))
+
 ## [1.26.2](https://github.com/Arthur-Luciani/stemma/compare/v1.26.1...v1.26.2) (2026-12-11)
 
 

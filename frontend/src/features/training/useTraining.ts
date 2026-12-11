@@ -6,6 +6,7 @@ import type { Session, TempoStatus } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
 import type { AudioEngine } from '../../audio/AudioEngine';
+import type { Ramp } from '../../audio/ramp';
 import { trainingSummary } from './training';
 
 const noop = () => undefined;
@@ -18,6 +19,22 @@ export function useSpeedPct(engine: AudioEngine | null): number {
     () => engine?.speed ?? 1,
   );
   return rate * 100;
+}
+
+/** Há um trecho em loop ligado no player (só então a rampa vale). */
+export function useLoopOn(engine: AudioEngine | null): boolean {
+  return useSyncExternalStore(
+    engine ? (onChange) => engine.on('loop', onChange) : unsubscribed,
+    () => engine?.getLoop() != null,
+  );
+}
+
+/** A rampa "subir aos poucos" do player (#213); `null` desligada. */
+export function useRamp(engine: AudioEngine | null): Ramp | null {
+  return useSyncExternalStore(
+    engine ? (onChange) => engine.on('ramp', onChange) : unsubscribed,
+    () => engine?.ramp ?? null,
+  );
 }
 
 export interface Tempo {
@@ -82,5 +99,5 @@ export function useTempo(session: Session, active: boolean): Tempo {
 
 /** O resumo do botão Treino a partir da velocidade do player e do BPM guardado na música. */
 export function useTrainingSummary(session: Session, engine: AudioEngine | null): string | null {
-  return trainingSummary(useSpeedPct(engine), session.bpm);
+  return trainingSummary(useSpeedPct(engine), session.bpm, useRamp(engine) !== null);
 }

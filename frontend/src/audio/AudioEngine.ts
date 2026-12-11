@@ -11,6 +11,7 @@ import {
   type ResyncConfig,
   type StemControl,
 } from './mixLogic';
+import { nextRampPct, type Ramp } from './ramp';
 import { pctToRate } from './speed';
 import { STEMS } from './stems';
 
@@ -47,6 +48,10 @@ export interface EngineEvents {
   stats: EngineStats;
   /** Velocidade de treino (taxa: 1 = original). */
   speed: number;
+  /** O loop A–B ligado ou desligado (`null`). */
+  loop: Loop | null;
+  /** "Subir aos poucos" ligado (com a configuração) ou desligado (`null`) (#213). */
+  ramp: Ramp | null;
 }
 
 type Listener<T> = (payload: T) => void;
@@ -120,6 +125,8 @@ export class AudioEngine {
     error: new Set(),
     stats: new Set(),
     speed: new Set(),
+    loop: new Set(),
+    ramp: new Set(),
   };
 
   private _state: PlaybackState = 'idle';
@@ -127,6 +134,8 @@ export class AudioEngine {
   /** Velocidade de treino (#212): a taxa-base de todos os `<audio>`; a correção de deriva multiplica. */
   private _speed = 1;
   private loop: Loop | null = null;
+  /** "Subir aos poucos" (#213): a cada volta do loop a velocidade sobe um passo até o alvo. */
+  private _ramp: Ramp | null = null;
   /** A última posição vista (tick, seek, play): o loop só volta ao A ao cruzar o B a partir dela. */
   private lastPosition = 0;
   private ticker: ReturnType<typeof setInterval> | null = null;
@@ -193,6 +202,11 @@ export class AudioEngine {
 
   getLoop(): Loop | null {
     return this.loop;
+  }
+
+  /** A rampa "subir aos poucos" ligada, ou `null`. */
+  get ramp(): Ramp | null {
+    return this._ramp;
   }
 
   on<K extends keyof EngineEvents>(event: K, listener: Listener<EngineEvents[K]>): () => void {
@@ -332,12 +346,28 @@ export class AudioEngine {
    * no próximo tick em vez de seguir até o fim da música.
    */
   setLoop(a: number | null, b: number | null): Loop | null {
+    const before = this.loop;
     this.loop = normalizeLoop(a, b, this._duration || Infinity);
     const loop = this.loop;
     if (loop && this.lastPosition >= loop.b && this.lastPosition < loop.b + LOOP_LOCK_STEP) {
       this.lastPosition = loop.b - LOOP_LOCK_STEP;
     }
+    // Fora do loop não há rampa: desligar o loop desliga a rampa e mantém a velocidade de agora.
+    if (!loop) this.setRamp(null);
+    if (loop?.a !== before?.a || loop?.b !== before?.b) this.emit('loop', loop);
     return this.loop;
+  }
+
+  /**
+   * Liga ("subir aos poucos") ou desliga a rampa (#213). Só vale com um loop ligado; sem ele
+   * fica desligada. Quem liga também põe a velocidade no começo (`setSpeed`): mudar só o passo
+   * ou o alvo com a rampa rodando não mexe na velocidade de agora.
+   */
+  setRamp(ramp: Ramp | null): void {
+    const next = this.loop ? ramp : null;
+    if (next === this._ramp) return;
+    this._ramp = next;
+    this.emit('ramp', next);
   }
 
   // ---------------------------------------------------------------- fim
@@ -574,6 +604,16 @@ export class AudioEngine {
     this.resync();
   };
 
+  /**
+   * Uma volta do loop terminou: sobe um passo da rampa (#213). Depois do seek, para a troca de
+   * taxa acontecer já no A: o relógio reancora na posição nova e nada pula.
+   */
+  private climb(): void {
+    if (!this._ramp) return;
+    const next = nextRampPct(this._speed * 100, this._ramp);
+    if (next !== null) this.setSpeed(next / 100);
+  }
+
   private startTicker(): void {
     this.stopTicker();
     this.lastResync = performance.now();
@@ -594,6 +634,7 @@ export class AudioEngine {
     this.lastPosition = position;
     if (shouldWrapLoop(previous, position, this.loop) && this.loop) {
       this.seek(this.loop.a);
+      this.climb();
       return;
     }
     if (this._duration && position >= this._duration) {

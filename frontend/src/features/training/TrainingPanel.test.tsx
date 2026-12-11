@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -150,7 +150,106 @@ describe('TrainingPanel', () => {
   });
 });
 
+describe('Subir aos poucos (#213)', () => {
+  const song = () => ready({ bpm: 120, bpm_status: 'high' });
+
+  it('sem trecho em loop a opção fica desabilitada, com a explicação', () => {
+    renderPanel(song());
+    expect(screen.getByRole('switch', { name: 'Subir aos poucos' })).toBeDisabled();
+    expect(
+      screen.getByText('Só com um trecho em loop. Toque num trecho em Ir para.'),
+    ).toBeInTheDocument();
+  });
+
+  it('com loop, liga no padrão 100 → 135 BPM, +5 por volta, e põe a velocidade no começo', () => {
+    const engine = engineFor();
+    engine.setLoop(10, 20);
+    renderPanel(song(), { engine });
+    const user = screen.getByRole('switch', { name: 'Subir aos poucos' });
+    expect(user).toBeEnabled();
+    fireEvent.click(user);
+    expect(engine.ramp).toEqual({ bpm: 120, start: 100, step: 5, end: 135 });
+    expect(engine.speed).toBeCloseTo(100 / 120);
+    expect(screen.getByText('100 → 135 BPM · +5 por volta · 7 voltas')).toBeInTheDocument();
+    expect(screen.getByText('100 BPM')).toBeInTheDocument();
+    expect(screen.getByText('+5 BPM')).toBeInTheDocument();
+    expect(screen.getByText('135 BPM')).toBeInTheDocument();
+  });
+
+  it('os botões − e + ajustam início, passo e alvo; o início leva a velocidade junto', () => {
+    const engine = engineFor();
+    engine.setLoop(10, 20);
+    renderPanel(song(), { engine });
+    fireEvent.click(screen.getByRole('switch', { name: 'Subir aos poucos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Diminuir o BPM inicial' }));
+    expect(engine.ramp?.start).toBe(95);
+    expect(engine.speed).toBeCloseTo(95 / 120);
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar o passo em BPM' }));
+    expect(engine.ramp?.step).toBe(6);
+    const before = engine.speed;
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar o BPM final' }));
+    expect(engine.ramp?.end).toBe(140);
+    expect(engine.speed).toBe(before);
+  });
+
+  it('o alvo nunca passa de 150% nem cruza o início', () => {
+    const engine = engineFor();
+    engine.setLoop(10, 20);
+    renderPanel(song(), { engine });
+    fireEvent.click(screen.getByRole('switch', { name: 'Subir aos poucos' }));
+    const more = screen.getByRole('button', { name: 'Aumentar o BPM final' });
+    for (let i = 0; i < 12; i += 1) fireEvent.click(more);
+    expect(engine.ramp?.end).toBe(180);
+    expect(more).toBeDisabled();
+    const less = screen.getByRole('button', { name: 'Diminuir o BPM final' });
+    for (let i = 0; i < 30; i += 1) fireEvent.click(less);
+    expect(engine.ramp?.end).toBe(105);
+    expect(less).toBeDisabled();
+  });
+
+  it('desligar o loop desliga a rampa e mantém a velocidade', () => {
+    const engine = engineFor();
+    engine.setLoop(10, 20);
+    renderPanel(song(), { engine });
+    fireEvent.click(screen.getByRole('switch', { name: 'Subir aos poucos' }));
+    const speed = engine.speed;
+    act(() => {
+      engine.setLoop(null, null);
+    });
+    expect(screen.getByRole('switch', { name: 'Subir aos poucos' })).toBeDisabled();
+    expect(screen.queryByText('Sobe a cada volta')).not.toBeInTheDocument();
+    expect(engine.speed).toBe(speed);
+  });
+
+  it('desligar o interruptor para a rampa e deixa a velocidade como está', () => {
+    const engine = engineFor();
+    engine.setLoop(10, 20);
+    renderPanel(song(), { engine });
+    const toggle = screen.getByRole('switch', { name: 'Subir aos poucos' });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(engine.ramp).toBeNull();
+    expect(engine.speed).toBeCloseTo(100 / 120);
+  });
+
+  it('sem BPM medido a rampa é em %', () => {
+    const engine = engineFor();
+    engine.setLoop(10, 20);
+    renderPanel(ready({ bpm: null, bpm_status: 'none' }), { engine });
+    fireEvent.click(screen.getByRole('switch', { name: 'Subir aos poucos' }));
+    expect(engine.ramp).toEqual({ bpm: null, start: 70, step: 5, end: 110 });
+    expect(engine.speed).toBeCloseTo(0.7);
+    expect(screen.getByText('70 → 110% · +5 por volta · 8 voltas')).toBeInTheDocument();
+  });
+});
+
 describe('trainingSummary', () => {
+  it('subindo aos poucos mostra a velocidade de agora com a seta', () => {
+    expect(trainingSummary(110, 120, true)).toBe('132 BPM ↑');
+    expect(trainingSummary(100, 120, true)).toBe('120 BPM ↑');
+    expect(trainingSummary(80, null, true)).toBe('80% ↑');
+  });
+
   it('no original não há resumo; fora dele, o BPM (ou %) alvo', () => {
     expect(trainingSummary(100, 120)).toBeNull();
     expect(trainingSummary(100.2, null)).toBeNull();

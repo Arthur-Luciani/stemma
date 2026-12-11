@@ -330,6 +330,111 @@ describe('AudioEngine', () => {
       expect(engine.speed).toBe(1.25);
     });
 
+    describe('subir aos poucos (#213)', () => {
+      const ramp = { bpm: 120, start: 100, step: 6, end: 120 };
+
+      /** Deixa uma volta do loop (10–12 s) acabar e o laço de controle notar. */
+      const lap = (advance: (s: number) => void) => {
+        advance(2.5);
+        vi.advanceTimersByTime(30);
+      };
+
+      it('sobe um passo a cada volta e para no alvo', async () => {
+        vi.useFakeTimers();
+        const { engine, media, advance } = await setup();
+        engine.setLoop(10, 12);
+        engine.setRamp(ramp);
+        engine.setSpeed(100 / 120);
+        engine.seek(10);
+        engine.play();
+        const bpms: number[] = [];
+        for (let i = 0; i < 6; i += 1) {
+          lap(advance);
+          bpms.push(Math.round(engine.speed * 120));
+        }
+        expect(bpms).toEqual([106, 112, 118, 120, 120, 120]);
+        expect(media.every((m) => Math.abs(m.playbackRate - 1) < 1e-9)).toBe(true);
+        expect(engine.ramp).toEqual(ramp);
+      });
+
+      it('troca a velocidade na virada: o cursor volta ao A e o relógio segue na taxa nova', async () => {
+        vi.useFakeTimers();
+        const { engine, advance } = await setup();
+        engine.setLoop(10, 12);
+        engine.setRamp(ramp);
+        engine.setSpeed(100 / 120);
+        engine.seek(10);
+        engine.play();
+        lap(advance);
+        expect(engine.getPosition()).toBeCloseTo(10);
+        advance(1);
+        expect(engine.getPosition()).toBeCloseTo(10 + 106 / 120);
+      });
+
+      it('sem a rampa, a volta não mexe na velocidade', async () => {
+        vi.useFakeTimers();
+        const { engine, advance } = await setup();
+        engine.setLoop(10, 12);
+        engine.setSpeed(0.9);
+        engine.seek(10);
+        engine.play();
+        lap(advance);
+        lap(advance);
+        expect(engine.speed).toBe(0.9);
+      });
+
+      it('desligar o loop desliga a rampa e mantém a velocidade', async () => {
+        vi.useFakeTimers();
+        const { engine, advance } = await setup();
+        const heard = vi.fn();
+        engine.on('ramp', heard);
+        engine.setLoop(10, 12);
+        engine.setRamp(ramp);
+        engine.setSpeed(100 / 120);
+        engine.seek(10);
+        engine.play();
+        lap(advance);
+        const now = engine.speed;
+        engine.setLoop(null, null);
+        expect(engine.ramp).toBeNull();
+        expect(heard).toHaveBeenLastCalledWith(null);
+        expect(engine.speed).toBe(now);
+        engine.setLoop(10, 12);
+        lap(advance);
+        expect(engine.speed).toBe(now);
+      });
+
+      it('sem loop a rampa não liga', async () => {
+        const { engine } = await setup();
+        engine.setRamp(ramp);
+        expect(engine.ramp).toBeNull();
+      });
+
+      it('avisa quando o loop liga e desliga (e só quando muda)', async () => {
+        const { engine } = await setup();
+        const heard = vi.fn();
+        engine.on('loop', heard);
+        engine.setLoop(10, 12);
+        engine.setLoop(10, 12);
+        engine.setLoop(null, null);
+        expect(heard.mock.calls).toEqual([[{ a: 10, b: 12 }], [null]]);
+      });
+
+      it('pausar não conta volta', async () => {
+        vi.useFakeTimers();
+        const { engine, advance } = await setup();
+        engine.setLoop(10, 12);
+        engine.setRamp(ramp);
+        engine.setSpeed(100 / 120);
+        engine.seek(10);
+        engine.play();
+        engine.pause();
+        advance(5);
+        vi.advanceTimersByTime(100);
+        expect(Math.round(engine.speed * 120)).toBe(100);
+      });
+    });
+
     it('a correção de deriva parte da velocidade (±2% dela) e volta a ela', async () => {
       const { engine, media, el } = await setup();
       engine.setSpeed(0.5);

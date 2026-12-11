@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.29.0](https://github.com/Arthur-Luciani/stemma/compare/v1.28.0...v1.29.0) (2026-12-11)
+
+
+### Features
+
+* clique que acompanha as batidas, com faixa fina na Mixagem ([#214](https://github.com/Arthur-Luciani/stemma/issues/214)) ([#222](https://github.com/Arthur-Luciani/stemma/issues/222)) ([0c454be](https://github.com/Arthur-Luciani/stemma/commit/0c454be622793da41ea25084f34bb8f604c2d7be))
+* janelinha do Treino, faixa Clique e atalhos no PC (Treino 4/4) ([#223](https://github.com/Arthur-Luciani/stemma/issues/223)) ([a73033e](https://github.com/Arthur-Luciani/stemma/commit/a73033e07c8683ac08c115b01251a25c4be2a684))
+
 ## [1.28.0](https://github.com/Arthur-Luciani/stemma/compare/v1.27.0...v1.28.0) (2026-12-11)
 
 

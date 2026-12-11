@@ -21,7 +21,7 @@ Reescrita do `music-analyzer` sem o inspetor de bateria ([ADR 0001](../decisions
 | F5c Atualizar pelo app | [F5c-atualizar-pelo-app.md](F5c-atualizar-pelo-app.md) | F5b | ✅ concluída — PR #29 (mergeado); critério com releases reais confirmado (atualizações pelo app até a v1.10.x) |
 | F6 Corte | [F6-corte.md](F6-corte.md) | F5c | ✅ concluída — v2 em uso diário desde a v1.4.x; desligar e arquivar a v1 são ações do usuário fora do repo (passos no Handoff) |
 | F7 UI Impresso | [F7-impresso.md](F7-impresso.md) | F6 | ✅ concluída — lançada na v1.11.0 (PR #89); o ensaio virou a #124, resolvida nas releases 1.12 a 1.17 (a última parte, a #138 e a #139, no PR #158) |
-| Treino (épico #211) | issues #212–#215 | F7 | ✅ 4/4 — #212 velocidade em BPM, PR #217; #213 subir aos poucos no loop, PR #219 ([ADR 0033](../decisions/0033-velocidade-de-treino.md)); #214 clique nas batidas + faixa na Mixagem, PR #222; #215 janelinha do Treino, faixa Clique e atalhos no PC, PR #223 ([ADR 0034](../decisions/0034-clique-e-batidas.md)) |
+| Treino (épico #211) | issues #212–#215 | F7 | ✅ 4/4 — #212 velocidade em BPM, PR #217; #213 subir aos poucos no loop, PR #219 ([ADR 0033](../decisions/0033-velocidade-de-treino.md)); #214 clique nas batidas + faixa na Mixagem, PR #222; #215 janelinha do Treino, faixa Clique e atalhos no PC, PR #223 ([ADR 0034](../decisions/0034-clique-e-batidas.md)); #224 esticador Signalsmith para a bateria lenta ([ADR 0035](../decisions/0035-esticador-signalsmith.md)) |
 
 Legenda: ⬜ não iniciada · 🟡 em andamento · ✅ concluída · ⛔ bloqueada
 

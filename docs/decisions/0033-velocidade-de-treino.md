@@ -11,7 +11,7 @@ O modo Treino toca a música de 50% a 150% da velocidade sem mudar o tom, mostra
 - A faixa é 50–150%; a música sempre abre em 100%. A velocidade não é persistida na sessão.
 
 **Alternativas descartadas**
-- *Stretcher em worklet sobre PCM decodificado* (phase vocoder/WSOLA): mantém os stems travados em fase, mas exige decodificar tudo na memória, o que o [ADR 0006](0006-audio-no-celular.md) evitou no celular, e custa CPU a 60 fps do áudio.
+- *Stretcher em worklet sobre PCM decodificado* (phase vocoder/WSOLA): mantém os stems travados em fase, mas exige decodificar tudo na memória, o que o [ADR 0006](0006-audio-no-celular.md) evitou no celular, e custa CPU a 60 fps do áudio. (Revisto em [0035](0035-esticador-signalsmith.md): o Signalsmith em modo ao vivo, sobre o streaming, sem decodificar nada.)
 - *Pré-renderizar no servidor* (ffmpeg `atempo`/rubberband): um arquivo por velocidade, troca lenta e sem ajuste contínuo.
 
 **Custo aceito:** cada stem é esticado de forma independente pelo navegador, então os stems não ficam travados em fase entre si; o sincronismo de relógio é o mesmo de antes (deriva corrigida), mas o timbre de ataques somados (bumbo + caixa + chimbal) pode "pentear" um pouco, mais perto de 50% e 150%. Vai para o teste de ouvido do dono.

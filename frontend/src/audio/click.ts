@@ -91,8 +91,10 @@ export class ClickTrack {
   /**
    * Agenda as batidas que caem na janela à frente. `position` (s de música) é a de agora, `rate`
    * a velocidade; `limit` é o fim do loop (as batidas depois dele não tocam: a música volta).
+   * `delay` (s) é o atraso do esticador (ADR 0035): a música sai dele `delay` depois do `<audio>`,
+   * e o clique espera o mesmo para cair em cima da batida que se ouve.
    */
-  schedule(position: number, rate: number, limit: number | null): void {
+  schedule(position: number, rate: number, limit: number | null, delay = 0): void {
     const grid = this.grid_;
     if (!grid) return;
     const now = this.ctx.currentTime;
@@ -105,7 +107,7 @@ export class ClickTrack {
       const beat = grid.times[index] ?? Infinity;
       if (beat > stop) break;
       if (beat <= this.upTo) continue;
-      const when = now + (beat - position) / rate + CLICK_OFFSET_S;
+      const when = now + (beat - position) / rate + delay + CLICK_OFFSET_S;
       this.fire(isDownbeat(index, grid.phase), Math.max(when, now));
     }
     this.upTo = Math.max(this.upTo, stop);

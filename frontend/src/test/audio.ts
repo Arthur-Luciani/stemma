@@ -9,6 +9,14 @@ class FakeParam {
     this.value = value;
     return this;
   }
+  setValueAtTime(value: number): this {
+    this.value = value;
+    return this;
+  }
+  linearRampToValueAtTime(value: number): this {
+    this.value = value;
+    return this;
+  }
 }
 
 export class FakeNode {
@@ -34,6 +42,20 @@ export class FakePanner extends FakeNode {
 export class FakeSource extends FakeNode {
   constructor(readonly mediaElement: FakeMedia) {
     super();
+  }
+}
+
+/** Esticador falso (ADR 0035): guarda as mudanças agendadas. */
+export class FakeStretch extends FakeNode {
+  readonly changes: { active?: boolean; semitones?: number; output?: number }[] = [];
+  constructor(private readonly latencyS = 0.12) {
+    super();
+  }
+  schedule(change: { active?: boolean; semitones?: number; output?: number }): void {
+    this.changes.push(change);
+  }
+  latency(): Promise<number> {
+    return Promise.resolve(this.latencyS);
   }
 }
 

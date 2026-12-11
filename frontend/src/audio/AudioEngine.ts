@@ -16,6 +16,13 @@ import {
 import { nextRampPct, type Ramp } from './ramp';
 import { pctToRate } from './speed';
 import { STEMS } from './stems';
+import {
+  FALLBACK_LATENCY_S,
+  loadStretchNode,
+  pitchCompensation,
+  type StretchFactory,
+  type StretchNode,
+} from './stretch';
 
 /**
  * Toca os 4 stems sincronizados, fora do React (ADR 0006 e 0012).
@@ -75,6 +82,8 @@ type Listeners = { [K in keyof EngineEvents]: Set<Listener<EngineEvents[K]>> };
 export interface EngineOptions {
   createContext?: () => AudioContext;
   createAudio?: () => HTMLAudioElement;
+  /** Fábrica do esticador (ADR 0035); `null` = sem esticador (fica o `playbackRate` nativo). */
+  createStretch?: StretchFactory;
   resync?: ResyncConfig;
   /** Intervalo do laço de controle (loop A–B, fim, `timeupdate`). */
   tickMs?: number;
@@ -89,6 +98,10 @@ interface Channel {
   gain: GainNode;
   pan: StereoPannerNode;
   control: StemControl;
+  /** O esticador deste stem (ADR 0035), depois que a velocidade saiu de 100% pela primeira vez. */
+  stretch: StretchNode | null;
+  /** Caminho nativo que some em um fade quando o esticador entra. */
+  dry: GainNode | null;
   correcting: boolean;
   /** O próximo evento `pause` foi pedido pelo engine (os eventos de mídia chegam depois). */
   pausing: boolean;
@@ -106,20 +119,22 @@ const ALIGN_TOLERANCE = 0.03;
  * levam dezenas de ms para sair depois do `play()`. Ajuste fino, para o ouvido do dono.
  */
 const COUNT_IN_AUDIO_LEAD_S = 0.05;
+/** Fade do caminho nativo para o esticador (s). */
+const STRETCH_FADE = 0.015;
 /** O relógio mestre é reancorado na mediana dos stems se se afastar mais que isso (s). */
 const CLOCK_TOLERANCE = 0.05;
 
 const defaultControl = (): StemControl => ({ volume: 100, pan: 0, mute: false, solo: false });
 
 /** `preservesPitch` com os prefixos antigos (Safari, Firefox); o padrão já é `true`. */
-function setPreservesPitch(el: HTMLAudioElement): void {
+function setPreservesPitch(el: HTMLAudioElement, preserve = true): void {
   const media = el as HTMLAudioElement & {
     webkitPreservesPitch?: boolean;
     mozPreservesPitch?: boolean;
   };
-  media.preservesPitch = true;
-  if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = true;
-  if ('mozPreservesPitch' in media) media.mozPreservesPitch = true;
+  media.preservesPitch = preserve;
+  if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = preserve;
+  if ('mozPreservesPitch' in media) media.mozPreservesPitch = preserve;
 }
 
 function median(values: number[]): number {
@@ -157,6 +172,14 @@ export class AudioEngine {
   private _speed = 1;
   private _click: ClickSettings = { enabled: false, countIn: false, ready: false };
   private readonly click: ClickTrack;
+  /**
+   * Esticador Signalsmith (ADR 0035): `off` até a velocidade sair de 100% pela primeira vez,
+   * `loading` enquanto o módulo carrega, `on` (fica até o `dispose`) ou `failed` (segue o nativo).
+   */
+  private stretchState: 'off' | 'loading' | 'on' | 'failed' = 'off';
+  private readonly createStretch: StretchFactory;
+  /** Atraso fixo do esticador (s): o que se ouve sai `stretchLatency` depois do `<audio>`. */
+  private stretchLatency = 0;
   /** Timer da contagem: não nulo = contando (a música ainda não começou). */
   private countTimer: ReturnType<typeof setTimeout> | null = null;
   private loop: Loop | null = null;
@@ -180,6 +203,7 @@ export class AudioEngine {
   constructor(options: EngineOptions = {}) {
     this.ctx = (options.createContext ?? (() => new AudioContext()))();
     this.clock = new MasterClock(() => this.ctx.currentTime);
+    this.createStretch = options.createStretch ?? loadStretchNode;
     this.cfg = options.resync ?? DEFAULT_RESYNC;
     this.tickMs = options.tickMs ?? 25;
     this.resyncMs = options.resyncMs ?? 1000;
@@ -208,6 +232,11 @@ export class AudioEngine {
   /** Taxa de reprodução (1 = original), com o tom preservado. */
   get speed(): number {
     return this._speed;
+  }
+
+  /** O esticador está no caminho do áudio (a velocidade já saiu de 100% nesta música). */
+  get stretching(): boolean {
+    return this.stretchState === 'on';
   }
 
   /** O clique do Treino: ligado, com contagem, e se já tem as batidas (#214). */
@@ -359,7 +388,8 @@ export class AudioEngine {
 
   /**
    * Velocidade de treino (#212, ADR 0033), em taxa (0,5–1,5): os quatro `<audio>` tocam na
-   * mesma taxa com o tom preservado (time-stretch do navegador) e o relógio mestre acompanha.
+   * mesma taxa com o tom preservado (time-stretch do navegador, ou o Signalsmith Stretch depois
+   * que ele carrega, ADR 0035) e o relógio mestre acompanha.
    * Tocando, mede o desvio logo depois: as quatro escritas não são atômicas.
    */
   setSpeed(rate: number): void {
@@ -372,8 +402,9 @@ export class AudioEngine {
     this.click.reset(this.clock.position);
     for (const ch of this.channels) {
       ch.correcting = false;
-      ch.el.playbackRate = next;
+      this.applyRate(ch, next);
     }
+    if (next !== 1) this.engageStretch();
     this.emit('speed', next);
     if (this._state === 'playing') this.resync();
   }
@@ -418,7 +449,7 @@ export class AudioEngine {
 
   private scheduleClicks(position: number): void {
     if (!this._click.enabled || this._state !== 'playing') return;
-    this.click.schedule(position, this._speed, this.loop ? this.loop.b : null);
+    this.click.schedule(position, this._speed, this.loop ? this.loop.b : null, this.stretchLatency);
   }
 
   /** Conta 1 compasso no andamento do ponto onde a música vai começar e só então toca. */
@@ -426,13 +457,15 @@ export class AudioEngine {
     const grid = this.click.grid;
     const period = (grid && beatPeriodAt(grid.times, this.clock.position)) ?? 0.5;
     const seconds = this.click.countIn(period / this._speed);
+    // A música sai do esticador `stretchLatency` depois do `play()`: começa antes por isso.
+    const lead = COUNT_IN_AUDIO_LEAD_S + this.stretchLatency;
     this.countTimer = setTimeout(
       () => {
         this.countTimer = null;
         this.emit('countin', false);
         this.startPlayback();
       },
-      Math.max(0, seconds - COUNT_IN_AUDIO_LEAD_S) * 1000,
+      Math.max(0, seconds - lead) * 1000,
     );
     this.emit('countin', true);
   }
@@ -508,6 +541,8 @@ export class AudioEngine {
       ch.el.removeAttribute('src');
       ch.el.load();
       ch.source.disconnect();
+      ch.dry?.disconnect();
+      ch.stretch?.disconnect();
       ch.gain.disconnect();
       ch.pan.disconnect();
     }
@@ -531,11 +566,11 @@ export class AudioEngine {
       const action = resyncAction(d, ch.correcting, this.cfg);
       if (action.kind === 'rate') {
         if (!ch.correcting && action.rate !== 1) rateCorrections += 1;
-        ch.el.playbackRate = this._speed * action.rate;
+        this.applyRate(ch, this._speed * action.rate);
         ch.correcting = action.rate !== 1;
       } else if (action.kind === 'seek') {
         seekCorrections += 1;
-        ch.el.playbackRate = this._speed;
+        this.applyRate(ch, this._speed);
         ch.correcting = false;
         ch.el.currentTime = reference;
       }
@@ -578,6 +613,8 @@ export class AudioEngine {
       gain,
       pan,
       control: defaultControl(),
+      stretch: null,
+      dry: null,
       correcting: false,
       pausing: false,
       unlisten: () => undefined,
@@ -644,9 +681,93 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Único lugar que escreve a taxa do `<audio>`. Com o esticador no caminho o elemento toca sem
+   * preservar o tom (a taxa sobe o tom) e o esticador desfaz isso em semitons, na hora em que
+   * essa taxa chega à saída (`+ stretchLatency`): os ajustes de deriva (±2%) e cada degrau da
+   * rampa não mexem no tom de ninguém (ADR 0035).
+   */
+  private applyRate(ch: Channel, rate: number): void {
+    ch.el.playbackRate = rate;
+    ch.stretch?.schedule({
+      active: true,
+      semitones: pitchCompensation(rate),
+      output: this.ctx.currentTime + this.stretchLatency,
+    });
+  }
+
+  /** Primeira vez fora de 100%: carrega o esticador (um por stem). Falhou? Fica o nativo. */
+  private engageStretch(): void {
+    if (this.stretchState !== 'off') return;
+    this.stretchState = 'loading';
+    const make = this.createStretch;
+    void (async () => {
+      const nodes: (StretchNode | null)[] = [];
+      try {
+        for (let i = 0; i < this.channels.length; i += 1) {
+          const node = await make(this.ctx);
+          nodes.push(node);
+          if (!node) break; // sem AudioWorklet (ou falhou): nenhum dos outros adianta
+        }
+        const ready = nodes.filter((n): n is StretchNode => n !== null);
+        if (this.disposed || ready.length !== this.channels.length) {
+          for (const node of ready) node.disconnect();
+          if (!this.disposed) this.stretchState = 'failed';
+          return;
+        }
+        const latency = await ready[0]?.latency().catch(() => FALLBACK_LATENCY_S);
+        if (this.isDisposed()) {
+          for (const node of ready) node.disconnect();
+          return;
+        }
+        this.attachStretch(ready, latency ?? FALLBACK_LATENCY_S);
+      } catch {
+        for (const node of nodes) node?.disconnect();
+        if (!this.disposed) this.stretchState = 'failed';
+      }
+    })();
+  }
+
+  /** Lido depois de `await`s: o TS não sabe que o `dispose` pode ter rodado no meio. */
+  private isDisposed(): boolean {
+    return this.disposed;
+  }
+
+  /** Troca o caminho nativo pelo esticador num passo só (síncrono, sem grafo pela metade). */
+  private attachStretch(nodes: StretchNode[], latency: number): void {
+    this.stretchLatency = latency;
+    this.stretchState = 'on';
+    const now = this.ctx.currentTime;
+    this.channels.forEach((ch, i) => {
+      const node = nodes[i];
+      if (!node) return;
+      const dry = this.ctx.createGain();
+      ch.source.disconnect();
+      ch.source.connect(dry);
+      dry.connect(ch.gain);
+      ch.source.connect(node);
+      node.connect(ch.gain);
+      // O caminho nativo some em um fade curto; o esticador só fala `latency` depois.
+      dry.gain.setValueAtTime(1, now);
+      dry.gain.linearRampToValueAtTime(0, now + STRETCH_FADE);
+      setTimeout(() => {
+        dry.disconnect();
+      }, 250);
+      ch.stretch = node;
+      ch.dry = dry;
+      setPreservesPitch(ch.el, false);
+      this.applyRate(ch, ch.el.playbackRate);
+    });
+    // As batidas já agendadas não levavam o atraso do esticador em conta.
+    if (this._state === 'playing') {
+      this.click.reset(this.clock.position);
+      this.scheduleClicks(this.clock.position);
+    }
+  }
+
   private alignTo(position: number, tolerance: number): void {
     for (const ch of this.channels) {
-      ch.el.playbackRate = this._speed;
+      this.applyRate(ch, this._speed);
       ch.correcting = false;
       if (Math.abs(ch.el.currentTime - position) > tolerance) ch.el.currentTime = position;
     }
@@ -668,7 +789,7 @@ export class AudioEngine {
 
   private pauseElements(): void {
     for (const ch of this.channels) {
-      ch.el.playbackRate = this._speed;
+      this.applyRate(ch, this._speed);
       ch.correcting = false;
       if (!ch.el.paused) {
         ch.pausing = true;

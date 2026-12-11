@@ -239,4 +239,34 @@ describe('contagem de 1 compasso (#214)', () => {
     expect(engine.countingIn).toBe(false);
     expect(media.every((m) => !m.paused)).toBe(true);
   });
+
+  it('com a rampa do loop, depois da volta os cliques saem na velocidade nova, sem sobras', async () => {
+    const { engine, ctx, advance, live } = await setup();
+    const times = Array.from({ length: 120 }, (_, i) => 0.5 + i * 0.5);
+    engine.setBeats({ times, phase: 0 });
+    engine.setLoop(10, 12);
+    engine.setRamp({ bpm: 120, start: 100, step: 6, end: 120 });
+    engine.setSpeed(100 / 120);
+    engine.seek(10);
+    engine.play();
+    run(advance, 1.0);
+    // Antes da volta: batidas de 0,5 s de música a 100/120 → 0,6 s de relógio.
+    const before = live().map((b) => b.startedAt ?? 0);
+    expect((before[1] ?? 0) - (before[0] ?? 0)).toBeCloseTo(0.6);
+    // A volta (2 s de música = 2,4 s de relógio) passa; a velocidade sobe para 106 BPM.
+    run(advance, 1.9);
+    expect(Math.round(engine.speed * 120)).toBe(106);
+    const startAfter = ctx.currentTime;
+    const after = live()
+      .map((b) => b.startedAt ?? 0)
+      .filter((t) => t > startAfter - 0.001);
+    expect(after.length).toBeGreaterThan(0);
+    // Nenhum clique de antes da volta sobrou agendado, e não há dois no mesmo instante.
+    expect(new Set(after.map((t) => t.toFixed(4))).size).toBe(after.length);
+    const all = live().map((b) => b.startedAt ?? 0);
+    const post = all.filter((t) => t > startAfter);
+    for (let i = 1; i < post.length; i += 1) {
+      expect((post[i] ?? 0) - (post[i - 1] ?? 0)).toBeCloseTo(0.5 / (106 / 120), 2);
+    }
+  });
 });

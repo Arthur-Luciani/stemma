@@ -1210,6 +1210,79 @@ describe('Mixer', () => {
       expect(router.state.location.search).toBe('?view=mixagem');
     });
 
+    describe('faixa do Clique (#214)', () => {
+      const beats = () => {
+        server.use(
+          http.get('*/api/sessions/:id/beats', () =>
+            HttpResponse.json({ times: [0.5, 1, 1.5, 2], phase: 0 }),
+          ),
+        );
+      };
+      const turnOn = async () => {
+        await waitFor(() => {
+          expect(player.getSnapshot().engine).not.toBeNull();
+        });
+        act(() => {
+          player.getSnapshot().engine?.setClickEnabled(true);
+        });
+      };
+
+      it('desligado não há faixa; ligado ela entra no lugar da linha Em loop', async () => {
+        beats();
+        const { session } = fakeBackend({ has_beats: true });
+        await openMixing(`/sessions/${session.id}?view=mixagem`);
+        expect(screen.queryByRole('region', { name: 'Clique' })).not.toBeInTheDocument();
+        await turnOn();
+        const click = await screen.findByRole('region', { name: 'Clique' });
+        expect(within(click).getByRole('slider', { name: 'Volume do clique' })).toBeInTheDocument();
+        expect(within(click).getByText('70%')).toBeInTheDocument();
+        // O clique não é um stem: continuam as 4 faixas de stems, mais a do clique.
+        for (const name of ['Voz', 'Bateria', 'Baixo', 'Outros']) expect(lane(name)).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Desligar' })).not.toBeInTheDocument();
+      });
+
+      it('sem batidas medidas, ligar não mostra a faixa', async () => {
+        const { session } = fakeBackend({ has_beats: false });
+        await openMixing(`/sessions/${session.id}?view=mixagem`);
+        await turnOn();
+        expect(screen.queryByRole('region', { name: 'Clique' })).not.toBeInTheDocument();
+      });
+
+      it('volume e mudo vão para o mix salvo e para o preset novo', async () => {
+        beats();
+        const posts: Record<string, unknown>[] = [];
+        server.use(
+          http.post('*/api/presets', async ({ request }) => {
+            const body = (await request.json()) as Record<string, unknown>;
+            posts.push(body);
+            return HttpResponse.json(
+              { id: 'novo', position: 5, mixing_slot: null, ...body },
+              { status: 201 },
+            );
+          }),
+        );
+        const { session, puts } = fakeBackend({ has_beats: true });
+        await openMixing(`/sessions/${session.id}?view=mixagem`);
+        await turnOn();
+        const click = await screen.findByRole('region', { name: 'Clique' });
+        within(click).getByRole('slider').focus();
+        await userEvent.keyboard('{PageDown}');
+        expect(within(click).getByText('60%')).toBeInTheDocument();
+        await userEvent.click(within(click).getByRole('button', { name: 'Silenciar Clique' }));
+        await waitFor(() => {
+          expect(puts.at(-1)?.click).toEqual({ volume: 60, mute: true });
+        });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Salvar preset' }));
+        await userEvent.type(await screen.findByLabelText(/^Nome/), 'Com clique');
+        await userEvent.click(screen.getByRole('button', { name: 'Salvar preset' }));
+        await waitFor(() => {
+          expect(posts).toHaveLength(1);
+        });
+        expect(posts[0]).toMatchObject({ name: 'Com clique', click: { volume: 60, mute: true } });
+      });
+    });
+
     it('M e S numa linha: solo cala as outras faixas', async () => {
       const { session, puts } = fakeBackend();
       await openMixing(`/sessions/${session.id}?view=mixagem`);

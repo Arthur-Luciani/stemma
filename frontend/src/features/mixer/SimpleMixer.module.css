@@ -4,6 +4,9 @@
  * saída da ADR 0024. Alturas (a página nunca rola, toque ≥ 44 px): o normal cabe em 844 px;
  * abaixo de 840 px o transporte fica compacto e as teclas baixam; abaixo de 780 px a onda tem 6
  * linhas (`SimpleMixer`) e os stems 80 px (`MixLane`); abaixo de 700 px só os stems rolam.
+ * Com o clique ligado (#214) a faixa Clique (46 px) ocupa o lugar da linha do loop e o jogo compacto
+ * vale em qualquer altura (teclas 48, transporte 56, onda 6 linhas; 5 abaixo de 780 px): as faixas
+ * dos stems seguem em 82/92 e a Mixagem não rola em 360×740, 390×844 e 412×915.
  */
 .screen {
   --swap: var(--dur-mixing) var(--ease-out);

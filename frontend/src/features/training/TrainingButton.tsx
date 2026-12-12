@@ -9,13 +9,13 @@ interface TrainingButtonProps {
   /** O resumo do que está ativo ("132 BPM"); `null` com tudo no original. */
   summary: string | null;
   open?: boolean;
-  /** Celular: 48 px, em cima do transporte; PC: na faixa do transporte. */
-  variant: 'simple' | 'pc';
+  /** PC: na faixa do transporte (o celular tem o `TrainingHandle`, #229). */
+  variant: 'pc';
   onClick: () => void;
   className?: string;
 }
 
-/** O botão Treino (#212): único elemento novo da tela principal; abre o painel. */
+/** O botão Treino do PC (#212): na faixa do transporte; abre a janelinha. */
 export const TrainingButton = forwardRef<HTMLButtonElement, TrainingButtonProps>(
   function TrainingButton({ summary, open = false, variant, onClick, className }, ref) {
     const text = summary ?? strings.training.button;

@@ -36,9 +36,8 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     expect(block).toContain('--key-h-mixing: 48px');
   });
 
-  it('abaixo de 780 px: onda de 6 linhas e stems de 82 px', () => {
+  it('abaixo de 780 px: onda de 6 linhas', () => {
     expect(read('SimpleMixer.tsx')).toContain("'(max-height: 779px)'");
-    expect(mediaBlock(read('MixLane.module.css'), 779)).toContain('--lane-h: 82px');
   });
 
   it('com loop, a linha "Em loop" abre só na Mixagem e o visor cresce 40 px (44 − 4)', () => {
@@ -55,7 +54,39 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     expect(simple).toMatch(/\[data-view='mixagem'\]\[data-click\]\s*\{[^}]*--key-h-mixing:\s*48px/);
   });
 
-  it('abaixo de 700 px: só a lista dos stems rola, por dentro', () => {
+  it('as faixas dos stems ajustam a altura à área (76–92 px), em vez de fixar 82/92 (#229)', () => {
+    expect(simple).toMatch(/\.stems\s*\{[^}]*container-type:\s*size/);
+    expect(simple).toMatch(
+      /\.stems > div\s*\{[^}]*--lane-h:\s*clamp\(76px,\s*calc\(\(100cqh - 3 \* 4px - 6px\) \/ 4\),\s*92px\)/,
+    );
+  });
+
+  it('abaixo de 780 px: teclas de 44 e transporte de 52, com o puxador de 44 px a mais (#229)', () => {
+    // Depois do bloco de 840 px (mesma especificidade): senão a regra de 56 vence.
+    const last = simple.lastIndexOf('@media (max-height: 779px)');
+    expect(last).toBeGreaterThan(simple.indexOf('@media (max-height: 839px)'));
+    const block = simple.slice(last);
+    expect(block).toContain('--key-h-mixing: 44px');
+    expect(block).toContain('--transport-h: 52px');
+    expect(block).toContain('--transport-skip: 60px');
+  });
+
+  it('a lista dos stems rola por dentro só quando as faixas não cabem; a última corta o que passa dela', () => {
     expect(simple).toMatch(/\[data-view='mixagem'\] \.stems\s*\{[^}]*overflow-y:\s*auto/);
+    expect(simple).toMatch(/\.stems > div > section:last-child\s*\{[^}]*overflow:\s*clip/);
+  });
+});
+
+describe('Puxador do Treino (#229): faixa de 44 px logo acima do transporte', () => {
+  const handle = read('../training/TrainingHandle.module.css');
+
+  it('tem o alvo de toque do design system e a alça de 44×5', () => {
+    expect(handle).toMatch(/\.handle\s*\{[^}]*height:\s*var\(--touch-min\)/);
+    expect(handle).toMatch(/\.bar\s*\{[^}]*width:\s*44px;[^}]*height:\s*5px/);
+  });
+
+  it('o transporte encosta nele (sem folga em cima) e o puxador não tem cor solta', () => {
+    expect(read('SimpleMixer.module.css')).toMatch(/\.transport\s*\{[^}]*padding:\s*0 var/);
+    expect(handle).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

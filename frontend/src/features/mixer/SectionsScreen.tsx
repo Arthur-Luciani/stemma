@@ -4,6 +4,7 @@ import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { Frame } from '../../ui/Frame';
 import { SessionCover } from '../session/SessionCover';
+import { TrainingHandle } from '../training/TrainingHandle';
 import { usePlayhead } from './hooks';
 import {
   EdgeButtons,
@@ -146,6 +147,7 @@ export function SectionsScreen({
       {list}
       <SectionHint editor={editor} className={styles.hint} />
       {edges}
+      <TrainingHandle session={session} engine={engine} className={styles.pull} />
       <FineTransport editor={editor} engine={engine} variant="phone" className={styles.transport} />
       <SectionDialogs editor={editor} />
     </div>

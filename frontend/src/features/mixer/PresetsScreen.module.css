@@ -6,6 +6,35 @@
   overflow: hidden;
 }
 
+/* O puxador do Treino (#229) e o transporte, encostados no pé da lista (o mesmo jogo do mixer). */
+.pull {
+  margin: 0 var(--space-4);
+}
+
+.transport {
+  flex: none;
+  padding: 0 var(--space-4) calc(22px + env(safe-area-inset-bottom));
+}
+
+/* Os mesmos cortes do mixer (SimpleMixer.module.css): o puxador fica na mesma altura. */
+@media (max-height: 839px) {
+  .screen {
+    --transport-h: 56px;
+    --transport-skip: 64px;
+  }
+
+  .transport {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 779px) {
+  .screen {
+    --transport-h: 52px;
+    --transport-skip: 60px;
+  }
+}
+
 .top {
   display: flex;
   flex: none;

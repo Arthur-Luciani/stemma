@@ -732,6 +732,12 @@ export const strings = {
       summary
         ? `Treino: ${summary.replace('↑', 'subindo aos poucos')}. Abrir o painel.`
         : 'Treino. Abrir o painel.',
+    // O puxador do celular (#229): "100 → 135 BPM · Clique" lido como "de 100 até 135 BPM, Clique".
+    handleAria: (summary: string | null) =>
+      summary
+        ? `Treino: ${summary.replace(' → ', ' até ').replace(' · ', ', ')}. Abrir o painel.`
+        : 'Treino. Abrir o painel.',
+    closeAria: 'Fechar o painel Treino',
     panelTitle: 'Treino',
     close: 'Fechar',
     rhythm: 'Ritmo',

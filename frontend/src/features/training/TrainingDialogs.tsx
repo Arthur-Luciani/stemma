@@ -31,7 +31,7 @@ const MIN_ROOM = 200;
 const MIN_WIDTH = 340;
 const SIDE_GAP = 24;
 
-/** Celular: o painel Treino é uma gaveta de baixo (o botão fica na tela do mixer). */
+/** Celular: o painel Treino é uma gaveta de baixo; o puxador (`TrainingHandle`) a abre. */
 export function TrainingSheet({
   session,
   engine,
@@ -39,7 +39,12 @@ export function TrainingSheet({
   onClose,
 }: Omit<TrainingProps, 'onOpen' | 'limit'>) {
   return (
-    <BottomSheet open={open} onClose={onClose} label={strings.training.panelTitle}>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      label={strings.training.panelTitle}
+      dismissLabel={strings.training.closeAria}
+    >
       <div className={styles.head}>
         <h2 className={styles.title}>{strings.training.panelTitle}</h2>
         <button type="button" className={styles.close} onClick={onClose}>

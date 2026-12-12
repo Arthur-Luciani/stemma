@@ -40,11 +40,20 @@
   width: 100%;
   height: 28px;
   margin-top: 3px;
+  border: var(--stroke) solid transparent;
+  transition:
+    background-color var(--dur-fill) var(--ease-out),
+    border-color var(--dur-fill) var(--ease-out),
+    box-shadow var(--dur-dim) var(--ease-out);
 }
 
 .on .row {
   background: var(--paper);
-  border: var(--stroke) solid var(--ink);
+  border-color: var(--ink);
+}
+
+.handle:active .row {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
 }
 
 .chevron {

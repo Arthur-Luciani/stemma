@@ -11,6 +11,7 @@ import { cx } from '../../ui/cx';
 import { Frame } from '../../ui/Frame';
 import { inertProps } from '../../ui/inert';
 import { useMediaQuery } from '../../ui/useMediaQuery';
+import { usePresence } from '../../ui/usePresence';
 import { SessionCover } from '../session/SessionCover';
 import { TrainingHandle } from '../training/TrainingHandle';
 import { useClickSettings } from '../training/useClick';
@@ -88,6 +89,9 @@ export function SimpleMixer({
   const { keys, aside } = simplePresets(presets, preset);
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
   const clickOn = useClickSettings(engine).enabled && session.has_beats === true;
+  // A faixa do Clique sai com fade (#230): fica montada até a saída acabar, e só então o "Em loop" volta.
+  const clickLineRef = useRef<HTMLDivElement>(null);
+  const clickLine = usePresence(clickOn, clickLineRef);
   const swap = useSwapUrlParam();
   const all = useAllPresets();
   // Até o editor carregar a lista (busca nova ao abrir), o Ir para mostra a do cache.
@@ -233,11 +237,13 @@ export function SimpleMixer({
           </div>
           {wave}
           {/* Na Mixagem não há lista de trechos: o visor mostra o loop e o Desligar (R20). */}
-          {clickOn ? (
+          {clickLine.mounted ? (
             // Com o clique ligado, a faixa Clique ocupa o lugar da linha "Em loop" (as faixas dos
             // stems não encolhem); o loop segue aceso na onda e se desliga em Trechos.
             <div
+              ref={clickLineRef}
               className={styles.clickLine}
+              data-state={clickLine.closing ? 'closing' : undefined}
               aria-hidden={!mixing || undefined}
               {...inertProps(!mixing)}
             >

@@ -54,6 +54,7 @@ A porta (abrir uma música pronta) não é uma troca entre duas telas. No meio e
   - `bar-close`: o ‹ de quem veio pela barrinha encolhe até ela;
   - `return`: sair do mixer da música do player; o mixer some, e o ícone viaja até a barrinha;
   - `door`: sem animação;
+  - `screen` (#230): Trechos e Presets ↔ Mixagem/mixer da mesma música; a tela nova entra com fade de `--dur-sheet-in` (só `opacity`). Só `useUrlParam('view')` pede `viewTransition`, e a entrada na Mixagem opta por sair (ela já anima por dentro, R19);
   - `none`: o resto, em corte.
 - As animações ficam em `src/styles/viewTransitions.css`. A capa que viaja tem o nome `player-cover`, dado só nesses tipos (`DoorTarget.module.css`), para nada flutuar por cima nas outras trocas.
 - **Sem `document.startViewTransition`** (navegador antigo, jsdom), o roteador troca direto.
@@ -90,6 +91,12 @@ Os stems são 4 `<audio>` ([0012](0012-audio-engine-sincronia.md)), e o som não
 Medição feita (Playwright, Chromium headless, CPU 4× mais lenta, música tocando, 20 ciclos de volta, Adicionar, gaveta e barrinha → mixer):
 - espalhamento entre os 4 stems: máximo de 0,84 ms e p95 de 0,03 ms, longe do limite de 30 ms;
 - nenhuma tarefa longa registrada.
+
+### Polimento do Treino e das telas do mixer (#230)
+- `ui/Collapse` (`grid-template-rows` 0fr ↔ 1fr + fade, `--dur-fill`, com `usePresence`) abre e fecha "Subir aos poucos" e o Clique (contagem e Tempo 1).
+- Popover do Treino no PC: `pop-in`/`pop-out` (6 px × `--motion` + fade, `--dur-fade`), com `usePresence`.
+- Gaveta: a descida e o véu usam `--ease-in-out`. Faixa do Clique na Mixagem: fade na entrada e na saída.
+- Toque: botões do Treino trocam fundo e cor em `--dur-press-out` e afundam em `--dur-press-in`. Nada em loop, só `opacity`/`transform`/`grid-template-rows`.
 
 ## Consequências
 - Duração ou curva nova entra como token; o teste acusa literal.

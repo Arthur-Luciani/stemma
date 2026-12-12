@@ -477,6 +477,25 @@
 
 [data-view='mixagem'] .clickLine {
   height: 46px;
+  /* Entra com fade quando o clique liga já na Mixagem (a faixa monta nesse momento). */
+  animation: line-in var(--dur-fade) var(--ease-out) backwards;
+}
+
+[data-view='mixagem'] .clickLine[data-state='closing'] {
+  pointer-events: none;
+  animation: line-out var(--dur-fade) var(--ease-in) both;
+}
+
+@keyframes line-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+  }
 }
 
 [data-view='mixagem'] .aside {

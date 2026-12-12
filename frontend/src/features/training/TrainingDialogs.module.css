@@ -72,4 +72,26 @@
   background: var(--bg);
   border: var(--stroke) solid var(--ink);
   box-shadow: var(--offset-shift) var(--offset-shift) 0 var(--ink);
+  animation: pop-in var(--dur-fade) var(--ease-out);
+}
+
+/* Saída (`usePresence`): sobe 6 px e some; nada recebe toque enquanto sai. */
+.popover[data-state='closing'] {
+  pointer-events: none;
+  animation: pop-out var(--dur-fade) var(--ease-in) both;
+}
+
+/* Com "reduzir movimento" (`--motion: 0`) o deslocamento some e fica só o fade. */
+@keyframes pop-in {
+  from {
+    transform: translateY(calc(-6px * var(--motion)));
+    opacity: 0;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    transform: translateY(calc(-6px * var(--motion)));
+    opacity: 0;
+  }
 }

@@ -15,6 +15,7 @@ import { ORIGINAL_SPEED_PCT, referenceBpm } from '../../audio/speed';
 import { MAX_BPM, MIN_BPM } from '../../lib/tempo';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { Collapse } from '../../ui/Collapse';
 import { Switch } from '../../ui/Switch';
 import { cx } from '../../ui/cx';
 import { isTypingTarget } from '../mixer/shortcuts';
@@ -140,7 +141,7 @@ function RampSection({
         </span>
         <Switch label={t.ramp} checked={active !== null} disabled={disabled} onChange={toggle} />
       </div>
-      {active && (
+      <Collapse open={active !== null}>
         <div className={styles.steppers}>
           <Stepper
             label={t.rampStart}
@@ -182,7 +183,7 @@ function RampSection({
             }}
           />
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

@@ -108,6 +108,12 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
+  transition: opacity var(--dur-press-out) var(--ease-out);
+}
+
+.link:active {
+  opacity: 0.6;
+  transition-duration: var(--dur-press-in);
 }
 
 .link:focus-visible,
@@ -232,11 +238,15 @@
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
+  transition:
+    background-color var(--dur-press-out) var(--ease-out),
+    color var(--dur-press-out) var(--ease-out);
 }
 
 .stepBtn:active:not(:disabled) {
   background: var(--ink);
   color: var(--bg);
+  transition-duration: var(--dur-press-in);
 }
 
 .stepBtn:focus-visible {

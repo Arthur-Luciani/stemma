@@ -4,6 +4,7 @@ import type { Session } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
+import { usePresence } from '../../ui/usePresence';
 import { TRAINING_SHORTCUTS_ATTR } from '../mixer/shortcuts';
 import styles from './TrainingDialogs.module.css';
 import { TrainingButton } from './TrainingButton';
@@ -63,6 +64,7 @@ export function TrainingPopover({ session, engine, open, onOpen, onClose, limit 
   const [room, setRoom] = useState<number | null>(null);
   const [width, setWidth] = useState<number | null>(null);
   const summary = useTrainingSummary(session, engine);
+  const { mounted, closing } = usePresence(open, popover);
 
   // A altura máxima vai do topo da janelinha até o rodapé de atalhos, menos a folga.
   useLayoutEffect(() => {
@@ -114,10 +116,11 @@ export function TrainingPopover({ session, engine, open, onOpen, onClose, limit 
         open={open}
         onClick={open ? onClose : onOpen}
       />
-      {open && (
+      {mounted && (
         <div
           ref={popover}
           className={styles.popover}
+          data-state={closing ? 'closing' : 'open'}
           role="dialog"
           aria-label={strings.training.panelTitle}
           {...{ [TRAINING_SHORTCUTS_ATTR]: '' }}

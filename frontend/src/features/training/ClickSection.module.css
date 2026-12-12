@@ -66,6 +66,17 @@
   font-family: inherit;
   font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-press-out) var(--ease-out),
+    color var(--dur-press-out) var(--ease-out);
+}
+
+.step:active,
+.here:active:not(:disabled) {
+  background: var(--ink);
+  color: var(--bg);
+  transition-duration: var(--dur-press-in);
 }
 
 .step {
@@ -82,6 +93,12 @@
   background: var(--ink);
   color: var(--bg);
   font-size: 15px;
+}
+
+.here:focus-visible,
+.step:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
 }
 
 .here:disabled {

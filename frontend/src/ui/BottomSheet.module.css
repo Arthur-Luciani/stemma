@@ -19,7 +19,7 @@
 
 /* Gaveta (painel "Gavetas"): sobe com corte seco e desce mais rápido, com o véu junto. */
 [data-state='closing'] .panel {
-  animation: sink var(--dur-sheet-out) var(--ease-in) both;
+  animation: sink var(--dur-sheet-out) var(--ease-in-out) both;
 }
 
 .handle {

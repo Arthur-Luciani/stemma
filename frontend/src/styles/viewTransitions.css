@@ -62,6 +62,12 @@ html[data-vt='return']::view-transition-group(player-cover) {
   animation-duration: var(--dur-return);
 }
 
+/* Mixagem, Trechos e Presets (#230): a tela nova aparece com um fade curto por cima da velha. Só
+   `opacity`; a URL, o back e o áudio ficam como estão. */
+html[data-vt='screen']::view-transition-new(root) {
+  animation: vt-fade-in var(--dur-sheet-in) var(--ease-out) both;
+}
+
 /* PC (mesma query do `DESKTOP_QUERY`): o Adicionar é um painel sobre a Biblioteca, que já está
    por trás; ele só aparece e some, no tempo das gavetas. */
 @media (min-width: 900px) and (min-height: 600px) {

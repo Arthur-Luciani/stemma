@@ -1,6 +1,7 @@
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { wrapBeat } from '../../audio/beats';
 import { strings } from '../../strings';
+import { Collapse } from '../../ui/Collapse';
 import { Switch } from '../../ui/Switch';
 import styles from './ClickSection.module.css';
 import { useClickSettings } from './useClick';
@@ -55,7 +56,7 @@ export function ClickSection({ engine, tempo, desktop }: ClickSectionProps) {
           }}
         />
       </div>
-      {on && (
+      <Collapse open={on}>
         <div className={styles.row}>
           <span className={styles.text}>
             <span className={styles.subtitle}>{t.countTitle}</span>
@@ -69,8 +70,8 @@ export function ClickSection({ engine, tempo, desktop }: ClickSectionProps) {
             }}
           />
         </div>
-      )}
-      {on && <BeatOneRow engine={engine} tempo={tempo} />}
+        <BeatOneRow engine={engine} tempo={tempo} />
+      </Collapse>
     </div>
   );
 }

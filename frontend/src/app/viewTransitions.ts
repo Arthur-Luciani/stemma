@@ -10,7 +10,7 @@ import { door } from '../features/door/door';
  * Sem `document.startViewTransition`, o roteador troca direto e nada disso aparece.
  */
 export type TransitionKind =
-  'add-open' | 'add-close' | 'bar-open' | 'bar-close' | 'return' | 'door' | 'none';
+  'add-open' | 'add-close' | 'bar-open' | 'bar-close' | 'return' | 'door' | 'screen' | 'none';
 
 const SESSION_PATH = /^\/sessions\/([^/]+)$/;
 
@@ -28,15 +28,30 @@ export interface TransitionContext {
   pop: boolean;
 }
 
+/** O parâmetro `view` da tela da música (`trechos`, `presets`, `mixagem`), ou `null`. */
+function viewOf(search: string | undefined): string | null {
+  return new URLSearchParams(search).get('view');
+}
+
+/** Telas que trocam o corpo do mixer (Trechos e Presets); a Mixagem anima por dentro. */
+const SWAPPED_VIEWS = new Set(['trechos', 'presets']);
+
 export function classifyTransition(
-  from: Pick<Location, 'pathname'>,
-  to: Pick<Location, 'pathname'>,
+  from: Pick<Location, 'pathname'> & { search?: string },
+  to: Pick<Location, 'pathname'> & { search?: string },
   ctx: TransitionContext,
 ): TransitionKind {
   if (to.pathname === '/add' && from.pathname !== '/add') return 'add-open';
   if (from.pathname === '/add' && to.pathname !== '/add') return 'add-close';
   const fromSession = sessionOf(from.pathname);
   const toSession = sessionOf(to.pathname);
+  // Mixagem, Trechos e Presets da mesma música (#230): fade curto, sem mexer no áudio.
+  if (toSession && toSession === fromSession) {
+    const [a, b] = [viewOf(from.search), viewOf(to.search)];
+    return a !== b && (SWAPPED_VIEWS.has(a ?? '') || SWAPPED_VIEWS.has(b ?? ''))
+      ? 'screen'
+      : 'none';
+  }
   if (toSession && toSession !== fromSession) {
     if (ctx.dooring(toSession)) return 'door';
     if (toSession === ctx.playing) return 'bar-open';

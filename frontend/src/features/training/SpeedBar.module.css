@@ -38,11 +38,15 @@
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
+  transition:
+    background-color var(--dur-press-out) var(--ease-out),
+    color var(--dur-press-out) var(--ease-out);
 }
 
 .step:active {
   background: var(--ink);
   color: var(--bg);
+  transition-duration: var(--dur-press-in);
 }
 
 .step:focus-visible,

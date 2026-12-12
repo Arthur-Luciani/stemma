@@ -1,0 +1,30 @@
+/* Expandir/recolher (#230): só `grid-template-rows` e `opacity`; duração e curva pelos tokens. */
+.collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: expand var(--dur-fill) var(--ease-out);
+}
+
+.collapse[data-state='closing'] {
+  pointer-events: none;
+  animation: collapse var(--dur-fill) var(--ease-in) both;
+}
+
+.inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes collapse {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}

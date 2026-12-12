@@ -9,7 +9,7 @@
 <p align="center">
   <strong>Drop the vocals. Isolate the bass. Play along.</strong><br>
   Split any song into vocals, drums, bass and other with AI, right on your own PC,<br>
-  and mix each part from your desktop or your phone.
+  and mix each part from your phone or your desktop.
 </p>
 
 <p align="center">
@@ -28,7 +28,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: four lanes (vocals, drums, bass and other) with colored waveforms, the vocals muted by the No vocals preset and an A–B loop set between 1:03 and 1:34">
+  <img src="docs/assets/celular-biblioteca.png" width="250" alt="Library on the phone: songs with album covers rendered on an LED panel, search and filters">
+  &nbsp;
+  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer on the phone: Turn It On Again with one-tap presets, LED album cover and play controls">
+  &nbsp;
+  <img src="docs/assets/celular-ajustar.png" width="250" alt="Fine-tuning on the phone: fader, pan, mute and solo for vocals, drums, bass and other">
 </p>
 
 > The interface is in Brazilian Portuguese, so the screenshots are too.
@@ -37,42 +41,52 @@
 
 - 🎤 **Sing over it**: the **No vocals** preset turns any song into karaoke.
 - 🥁 **Take the band's place**: drop the drums, the bass or the guitar and play that part yourself.
-- 🎧 **Learn by ear**: **solo** the bass, mark the tricky passage and repeat it in an **A–B loop** until you nail it.
+- 🎧 **Learn by ear and practice**: **solo** the part you want, save named sections in an **A–B loop**, slow the song down in **BPM** without changing pitch, and turn on a beat-synced **click track**.
 
 ## How it works
 
-1. **Search.** Type the song's name or paste a YouTube link.
+1. **Search.** Type the song's name or paste a YouTube link (you can listen to a 30-second preview before splitting).
 2. **Split.** The BS-RoFormer SW model ([audio-separator](https://github.com/nomadkaraoke/python-audio-separator)) runs on your GPU and separates the song into 4 stems. A 5-minute song is ready in a couple of minutes[^time].
-3. **Play along.** Open the mixer, pick a preset or tweak each stem, and hit play.
+3. **Play along.** Open the mixer on your phone or PC, pick or edit a preset, loop a section, adjust the tempo, and hit play.
 
-## On your phone, too
+## Built for your phone
 
 Stemma runs on your PC and opens on your phone as an app (PWA), over HTTPS, through [Tailscale](https://tailscale.com/). No router ports to open, nothing exposed to the internet. To open it, point your camera at the QR code in the app or in the Windows tray icon.
 
 <p align="center">
-  <img src="docs/assets/celular-descobrir.png" width="250" alt="Discover screen on the phone: search field and a list to pick up where you left off">
+  <img src="docs/assets/celular-adicionar.png" width="250" alt="Add screen on the phone: search results with 30-second preview and one-tap separation">
   &nbsp;
-  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer on the phone: presets as large buttons, an A–B loop and the play button">
+  <img src="docs/assets/celular-trechos.png" width="250" alt="Sections screen on the phone: named sections like Chorus saved for instant A–B looping">
   &nbsp;
-  <img src="docs/assets/celular-ajustar.png" width="250" alt="Fine-tuning on the phone: fader, pan, mute and solo for each stem">
+  <img src="docs/assets/celular-treino.png" width="250" alt="Practice screen on the phone: BPM speed control without pitch shift, gradual loop speedup and click track">
+</p>
+
+## And on desktop
+
+All four stem waveforms side by side, plus presets, named sections, click lane, practice panel and keyboard shortcuts.
+
+<p align="center">
+  <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: Turn It On Again with four colored stem lanes, the No drums preset active and the Chorus section in an A–B loop">
 </p>
 
 ## Features
 
 | Feature | What it does |
 |---|---|
-| 🎚️ **Per-stem mixer** | Volume, pan, mute and solo for vocals, drums, bass and other. |
-| ⚡ **One-tap presets** | Original, No vocals, No drums, No bass and Vocals only. |
-| 🔁 **A–B loop** | Repeat the passage you're practicing as many times as you like. |
+| 🎚️ **Per-stem mixer** | Volume, pan, mute and solo for vocals, drums, bass, other and the click lane. |
+| ⚡ **Editable presets** | Built-in presets (Original, No vocals, No drums, No bass, Vocals only) plus your own custom mixes. |
+| 🔁 **Named sections & A–B loop** | Save passages (like Intro, Chorus or Solo) per song and loop them with one tap. |
+| 🥁 **BPM practice & click** | Change speed (50–150%) without shifting pitch, ramp speed gradually across loop repetitions, and add a beat-synced click track. |
+| 📚 **Library with LED covers** | Search, filters, light and dark themes, 30-second previews, LED-panel album art, and every song's mix saved. |
+| ☁️ **Optional Google Drive** | Back up your library to your own Google Drive, set a local disk budget with on-demand download, and restore on a new PC. |
 | 💾 **Export** | Download your mix as MP3 or WAV. |
-| 📚 **Library** | Search, filters, and every song's mix saved just the way you left it. |
 | 📊 **Loudness** | LUFS and true peak for each song. |
-| ⌨️ **Shortcuts** | On desktop: Space plays, 1–4 mute, ⇧1–4 solo, A/B set the loop. |
+| ⌨️ **Shortcuts** | On desktop: Space plays, 1–4 mute, ⇧1–4 solo, A/B set the loop, plus practice and click shortcuts. |
 | 🔄 **Self-updating** | When a new version is out, the app tells you and updates itself, no trip to the PC needed. |
 
 ## Your PC, your music
 
-Everything runs locally: the download, the separation and the mixer. No account, no subscription, and no audio ever goes to the cloud. On your phone, access is limited to your own devices, inside your Tailscale network.
+Everything runs locally: the download, the separation and the mixer. No account, no subscription, and no audio is sent to third-party servers. If you want cloud backup or to save disk space, you can optionally connect your own Google Drive. On your phone, access stays limited to your own devices, inside your Tailscale network.
 
 ## Install
 

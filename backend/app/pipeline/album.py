@@ -10,6 +10,7 @@ HTTP externo só daqui, sempre com timeout. Nada aqui levanta para quem chama: u
 
 import json
 import logging
+import re
 import threading
 import time
 import urllib.error
@@ -20,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app import __version__
-from app.domain.text import normalize_artist
+from app.domain.text import clean_search_title, normalize_artist, search_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,15 @@ MAX_RELEASES = 6
 SEARCH_LIMIT = 100
 # Release group de "álbum de estúdio": tipo Album, sem secundário (coletânea, ao vivo...).
 _ALBUM = "album"
+# Sem estúdio, vale o álbum oficial ao vivo ou a coletânea (ex.: Bongo Fury); outros
+# secundários (remix, demo, trilha...) não.
+_FALLBACK_SECONDARY = frozenset({"live", "compilation"})
+# Quantos discos candidatos tentar no CAA (cada um custa 1 req ao MusicBrainz) até achar capa.
+MAX_GROUP_ATTEMPTS = 3
+# Crédito composto ("Frank Zappa & The Mothers of Invention", "Zappa / Beefheart").
+_CREDIT_SPLIT_RE = re.compile(
+    r"\s*(?:&|/|\+|,|;|\band\b|\bwith\b|\bfeat\.?|\bfeaturing\b)\s*", re.IGNORECASE
+)
 
 Fetch = Callable[[str, float], bytes]
 # `AlbumRelease.id` da capa principal do disco (a do release group no CAA).
@@ -151,30 +161,49 @@ class AlbumCovers:
         """Álbum da música, com nota alta e artista batendo. `None` = não deu para buscar
         (rede, limite, resposta estranha): tente de novo outra hora."""
         try:
-            query = (
-                f'recording:"{_escape(title)}" AND artist:"{_escape(artist)}"'
-                " AND primarytype:album AND status:official"
-            )
-            data = self._musicbrainz(
-                "recording", {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
-            )
-            group = pick_release_group(data, artist, self.min_score)
-            if group is None:
+            data = self._search_recordings(artist, title)
+            groups = rank_release_groups(data, artist, self.min_score)
+            if not groups:
                 logger.info("Capa do álbum: nada confiável para %s — %s", artist, title)
                 return NOT_FOUND
-            releases = self._musicbrainz(
-                "release", {"release-group": group, "limit": "100", "fmt": "json"}
-            )
-            editions = releases_with_front(releases)
-            if not editions:
-                return AlbumSearch(group, ())
-            # A automática é a capa que a comunidade escolheu para o disco no CAA; as edições
-            # (reedições, países, variações de encarte) ficam como "outras capas".
-            main = AlbumRelease(f"{GROUP_PREFIX}{group}", f"{editions[0].label[:4]} · principal")
-            return AlbumSearch(group, (main, *editions[: MAX_RELEASES - 1]))
+            # O mais provável pode não ter capa no CAA (homônimo obscuro): tenta os próximos.
+            for group in groups:
+                releases = self._musicbrainz(
+                    "release", {"release-group": group, "limit": "100", "fmt": "json"}
+                )
+                editions = releases_with_front(releases)
+                if editions:
+                    # A automática é a capa que a comunidade escolheu para o disco no CAA; as
+                    # edições (reedições, países, variações de encarte) ficam como "outras capas".
+                    main = AlbumRelease(
+                        f"{GROUP_PREFIX}{group}", f"{editions[0].label[:4]} · principal"
+                    )
+                    return AlbumSearch(group, (main, *editions[: MAX_RELEASES - 1]))
+            return AlbumSearch(groups[0], ())
         except (*_FETCH_ERRORS, KeyError, TypeError) as exc:
             logger.warning("Capa do álbum: busca no MusicBrainz falhou (%s)", exc)
             return None
+
+    def _search_recordings(self, artist: str, title: str) -> Any:
+        """Gravações candidatas: busca exata (título limpo entre aspas) e, se voltar vazia,
+        uma busca flexível por palavras."""
+        clean = clean_search_title(title)
+        suffix = " AND primarytype:album AND status:official"
+        queries = [f'recording:"{_escape(clean)}" AND artist:"{_escape(artist)}"{suffix}']
+        words, artist_words = search_tokens(clean).split(), search_tokens(artist).split()
+        if words and artist_words:
+            queries.append(
+                f"recording:({' AND '.join(words)}) AND artist:({' AND '.join(artist_words)})"
+                f"{suffix}"
+            )
+        data: Any = {}
+        for query in queries:
+            data = self._musicbrainz(
+                "recording", {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
+            )
+            if data.get("recordings"):
+                break
+        return data
 
     def _musicbrainz(self, entity: str, params: dict[str, str]) -> Any:
         url = f"{self.musicbrainz_url}/ws/2/{entity}?{urllib.parse.urlencode(params)}"
@@ -229,7 +258,10 @@ def artist_matches(artist: str, credits: list[dict[str, Any]]) -> bool:
         return False
     names = [str(c.get("name") or c.get("artist", {}).get("name") or "") for c in credits]
     joined = "".join(str(c.get("name") or "") + str(c.get("joinphrase") or "") for c in credits)
-    return any(normalize_artist(n) == wanted for n in [*names, joined] if n)
+    # Crédito composto num nome só ("Frank Zappa & The Mothers of Invention"): vale se o
+    # artista é um dos integrantes. "Frank Zappa Tribute Band" não é.
+    parts = [part for n in names for part in _CREDIT_SPLIT_RE.split(n)]
+    return any(normalize_artist(n) == wanted for n in [*names, joined, *parts] if n)
 
 
 def _is_studio_album(release: dict[str, Any]) -> bool:
@@ -241,22 +273,62 @@ def _is_studio_album(release: dict[str, Any]) -> bool:
     )
 
 
+def _album_tier(release: dict[str, Any]) -> int | None:
+    """0 = álbum de estúdio oficial; 1 = álbum oficial ao vivo/coletânea; `None` = não serve."""
+    if _is_studio_album(release):
+        return 0
+    group = release.get("release-group") or {}
+    secondary = {str(t).lower() for t in group.get("secondary-types") or []}
+    if (
+        str(group.get("primary-type") or "").lower() == _ALBUM
+        and str(release.get("status") or "").lower() == "official"
+        and secondary <= _FALLBACK_SECONDARY
+    ):
+        return 1
+    return None
+
+
+def rank_release_groups(
+    data: dict[str, Any], artist: str, min_score: int, limit: int = MAX_GROUP_ATTEMPTS
+) -> list[str]:
+    """Release groups candidatos entre as gravações com nota alta e artista batendo.
+
+    Só a melhor categoria: álbuns de estúdio oficiais; sem nenhum, os oficiais ao vivo ou
+    coletânea. Dentro dela, o mais citado pelas gravações primeiro (o homônimo obscuro de 1972
+    aparece em uma, o álbum de verdade em várias), depois a nota e a data mais antiga."""
+    stats: dict[str, list[Any]] = {}  # id -> [gravações, melhor nota, data mais antiga, categoria]
+    for rec in data.get("recordings") or []:
+        score = int(rec.get("score") or 0)
+        if score < min_score or not artist_matches(artist, rec.get("artist-credit") or []):
+            continue
+        seen: set[str] = set()
+        for rel in rec.get("releases") or []:
+            tier = _album_tier(rel)
+            gid = str((rel.get("release-group") or {}).get("id") or "")
+            if tier is None or not gid:
+                continue
+            date = str(rel.get("date") or "9999")
+            entry = stats.setdefault(gid, [0, 0, date, tier])
+            if gid not in seen:
+                seen.add(gid)
+                entry[0] += 1
+            entry[1] = max(entry[1], score)
+            entry[2] = min(entry[2], date)
+            entry[3] = min(entry[3], tier)
+    if not stats:
+        return []
+    best = min(entry[3] for entry in stats.values())
+    ranked = sorted(
+        (gid for gid, entry in stats.items() if entry[3] == best),
+        key=lambda gid: (-stats[gid][0], -stats[gid][1], stats[gid][2], gid),
+    )
+    return ranked[:limit]
+
+
 def pick_release_group(data: dict[str, Any], artist: str, min_score: int) -> str | None:
-    """Release group do álbum da música entre as gravações com nota alta e artista batendo:
-    o álbum de estúdio oficial mais antigo. Sem um (só ao vivo, coletânea, bootleg), nenhum:
-    melhor a thumb que a capa de outro disco."""
-    accepted = [
-        rec
-        for rec in data.get("recordings") or []
-        if int(rec.get("score") or 0) >= min_score
-        and artist_matches(artist, rec.get("artist-credit") or [])
-    ]
-    releases = [rel for rec in accepted for rel in rec.get("releases") or []]
-    studio = [rel for rel in releases if _is_studio_album(rel)]
-    if not studio:
-        return None
-    best = min(studio, key=lambda rel: str(rel.get("date") or "9999"))
-    return str(best["release-group"]["id"])
+    """O release group mais provável (o primeiro de `rank_release_groups`)."""
+    ranked = rank_release_groups(data, artist, min_score, limit=1)
+    return ranked[0] if ranked else None
 
 
 def release_label(release: dict[str, Any]) -> str:

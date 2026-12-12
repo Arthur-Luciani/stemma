@@ -18,6 +18,7 @@ from app.pipeline.album import (
     AlbumSearch,
     RateLimiter,
     artist_matches,
+    rank_release_groups,
 )
 
 RG = "rg-invisible-touch"
@@ -65,10 +66,35 @@ RELEASES = {
 class FakeMusicBrainz:
     """Faz o papel do `http_get`: responde pela URL e conta as chamadas."""
 
-    def __init__(self, recordings: list[dict[str, Any]], *, fail: Callable[[], None] | None = None):
+    def __init__(
+        self,
+        recordings: list[dict[str, Any]],
+        *,
+        fail: Callable[[], None] | None = None,
+        pages: list[list[dict[str, Any]]] | None = None,
+        releases: dict[str, dict[str, Any]] | None = None,
+    ):
         self.recordings = recordings
         self.fail = fail
+        self.pages = pages  # uma resposta de gravações por busca (exata, flexível)
+        self.releases = releases  # lançamentos por release group
         self.urls: list[str] = []
+
+    @property
+    def recording_queries(self) -> list[str]:
+        return [
+            urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["query"][0]
+            for u in self.urls
+            if "/ws/2/recording" in u
+        ]
+
+    @property
+    def release_groups(self) -> list[str]:
+        return [
+            urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["release-group"][0]
+            for u in self.urls
+            if "/ws/2/release?" in u
+        ]
 
     def __call__(self, url: str, timeout: float) -> bytes:
         self.urls.append(url)
@@ -76,8 +102,14 @@ class FakeMusicBrainz:
         if self.fail is not None:
             self.fail()
         if "/ws/2/recording" in url:
+            if self.pages is not None:
+                n = len(self.recording_queries) - 1
+                return json.dumps({"recordings": self.pages[min(n, len(self.pages) - 1)]}).encode()
             return json.dumps({"recordings": self.recordings}).encode()
         if "/ws/2/release" in url:
+            if self.releases is not None:
+                group = self.release_groups[-1]
+                return json.dumps(self.releases.get(group, {"releases": []})).encode()
             return json.dumps(RELEASES).encode()
         if "front-250" in url:
             return b"jpeg"
@@ -214,12 +246,13 @@ def test_busca_filtra_album_oficial() -> None:
     assert query["limit"] == ["100"]
 
 
-def test_so_ao_vivo_ou_coletanea_nao_acha() -> None:
-    """Melhor a thumb que a capa de outro disco ("Roundabout" ao vivo em 2025)."""
+def test_outros_tipos_secundarios_nao_acham() -> None:
+    """Remix, demo etc. não valem nem como último recurso: melhor a thumb que outro disco."""
     fetch = FakeMusicBrainz(
         [
-            recording(100, "Yes", group="rg-ao-vivo", **{"secondary-types": ["Live"]}),
-            recording(100, "Yes", group="rg-coletanea", **{"secondary-types": ["Compilation"]}),
+            recording(100, "Yes", group="rg-remix", **{"secondary-types": ["Remix"]}),
+            recording(100, "Yes", group="rg-demo", **{"secondary-types": ["Live", "Demo"]}),
+            recording(100, "Yes", group="rg-single", primary="Single"),
         ]
     )
 
@@ -304,3 +337,208 @@ def test_resultado_vai_e_volta_do_banco() -> None:
     assert AlbumSearch.from_json(search.to_json()) == search
     assert AlbumSearch.from_json(None) is None
     assert AlbumSearch.from_json(NOT_FOUND.to_json()) == NOT_FOUND
+
+
+# --- #231: ranking, fallback de capa, título limpo, ao vivo/coletânea e crédito composto ---
+
+
+def rec(
+    artist: str | list[dict[str, Any]],
+    *groups: tuple[str, str],
+    score: int = 100,
+    secondary: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Gravação com um lançamento oficial por (release group, data)."""
+    credit = [{"name": artist}] if isinstance(artist, str) else artist
+    group_extra: dict[str, Any] = {"secondary-types": list(secondary)} if secondary else {}
+    return {
+        "score": score,
+        "artist-credit": credit,
+        "releases": [
+            {
+                "id": f"rel-{gid}",
+                "status": "Official",
+                "date": date,
+                "release-group": {"id": gid, "primary-type": "Album", **group_extra},
+            }
+            for gid, date in groups
+        ],
+    }
+
+
+def with_cover(*group_ids: str) -> dict[str, dict[str, Any]]:
+    return {
+        gid: {
+            "releases": [
+                {
+                    "id": f"rel-{gid}",
+                    "status": "Official",
+                    "date": "1983",
+                    "cover-art-archive": {"front": True},
+                }
+            ]
+        }
+        for gid in group_ids
+    }
+
+
+def test_homonimo_sem_capa_cai_no_proximo_candidato() -> None:
+    """Genesis — Mama: a banda colombiana (1972) é mais citada e não tem capa no CAA."""
+    recordings = [
+        rec("Génesis", ("rg-1972", "1972")),
+        rec("Génesis", ("rg-1972", "1972")),
+        rec("Genesis", ("rg-1983", "1983")),
+    ]
+    fetch = FakeMusicBrainz(recordings, releases=with_cover("rg-1983"))
+
+    result = covers(fetch).search("Genesis", "Mama")
+
+    assert result is not None and result.release_group == "rg-1983"
+    assert result.found == AlbumRelease("group:rg-1983", "1983 · principal")
+    assert fetch.release_groups == ["rg-1972", "rg-1983"]
+
+
+def test_tenta_no_maximo_3_candidatos_e_depois_desiste() -> None:
+    recordings = [rec("Genesis", (f"rg-{n}", f"19{70 + n}")) for n in range(5)]
+    fetch = FakeMusicBrainz(recordings, releases={})
+
+    result = covers(fetch).search("Genesis", "Mama")
+
+    assert result == AlbumSearch("rg-0", ())  # buscou e não achou: não busca de novo
+    assert fetch.release_groups == ["rg-0", "rg-1", "rg-2"]
+
+
+def test_ranking_prefere_o_mais_citado_e_desempata_pela_data() -> None:
+    data = {
+        "recordings": [
+            rec("Genesis", ("rg-antigo", "1972")),
+            rec("Genesis", ("rg-novo", "1983"), ("rg-reedicao", "1990")),
+            rec("Genesis", ("rg-novo", "1984"), ("rg-reedicao", "1991")),
+            rec("Genesis", ("rg-empate", "1980")),
+            rec("Genesis", ("rg-abaixo-da-nota", "1960"), score=50),
+        ]
+    }
+
+    # Mais citados primeiro (2 gravações), desempate pela data mais antiga; a nota baixa fica fora.
+    assert rank_release_groups(data, "Genesis", 90, limit=10) == [
+        "rg-novo",
+        "rg-reedicao",
+        "rg-antigo",
+        "rg-empate",
+    ]
+
+
+def test_estudio_vem_antes_de_ao_vivo_mesmo_menos_citado() -> None:
+    data = {
+        "recordings": [
+            rec("Yes", ("rg-ao-vivo", "2025"), secondary=("Live",)),
+            rec("Yes", ("rg-ao-vivo", "2025"), secondary=("Live",)),
+            rec("Yes", ("rg-estudio", "1971")),
+        ]
+    }
+
+    assert rank_release_groups(data, "Yes", 90) == ["rg-estudio"]
+
+
+def test_sem_estudio_aceita_ao_vivo_e_coletanea() -> None:
+    """Muffin Man (Bongo Fury, marcado Live) por Frank Zappa."""
+    recordings = [
+        rec("Frank Zappa", ("rg-bongo", "1975"), secondary=("Live",)),
+        rec("Frank Zappa", ("rg-bongo", "1975"), secondary=("Live",)),
+        rec("Frank Zappa", ("rg-best", "1991"), secondary=("Compilation",)),
+    ]
+    fetch = FakeMusicBrainz(recordings, releases=with_cover("rg-bongo", "rg-best"))
+
+    result = covers(fetch).search("Frank Zappa", "Muffin Man")
+
+    assert result is not None and result.release_group == "rg-bongo"
+    assert fetch.release_groups == ["rg-bongo"]
+
+
+def test_bootleg_ou_nao_oficial_continua_de_fora() -> None:
+    data = {"recordings": [rec("Frank Zappa", ("rg-x", "1975"))]}
+    data["recordings"][0]["releases"][0]["status"] = "Bootleg"
+
+    assert rank_release_groups(data, "Frank Zappa", 90) == []
+
+
+def test_titulo_com_ruido_e_limpo_na_busca() -> None:
+    fetch = FakeMusicBrainz([recording(100, "Genesis")])
+
+    covers(fetch).search("Genesis", "Mama (2007 Remaster)")
+
+    assert fetch.recording_queries == [
+        'recording:"Mama" AND artist:"Genesis" AND primarytype:album AND status:official'
+    ]
+
+
+def test_busca_exata_vazia_tenta_a_flexivel() -> None:
+    fetch = FakeMusicBrainz(
+        [],
+        pages=[[], [recording(100, "Genesis")]],
+        releases=with_cover(RG),
+    )
+
+    result = covers(fetch).search("Genesis", "Mama [Live at Wembley]")
+
+    assert result is not None and result.release_group == RG
+    assert fetch.recording_queries == [
+        'recording:"Mama" AND artist:"Genesis" AND primarytype:album AND status:official',
+        "recording:(mama) AND artist:(genesis) AND primarytype:album AND status:official",
+    ]
+
+
+def test_busca_exata_com_resultado_nao_faz_a_flexivel() -> None:
+    fetch = FakeMusicBrainz([recording(100, "Genesis")])
+
+    covers(fetch).search("Genesis", "Invisible Touch")
+
+    assert len(fetch.recording_queries) == 1
+
+
+def test_busca_flexivel_tambem_vazia_nao_acha() -> None:
+    fetch = FakeMusicBrainz([], pages=[[], []])
+
+    assert covers(fetch).search("Genesis", "Mama") == NOT_FOUND
+    assert len(fetch.recording_queries) == 2
+    assert fetch.release_groups == []
+
+
+def test_credito_composto_do_zappa_acha_o_disco() -> None:
+    recordings = [
+        rec("Frank Zappa & The Mothers of Invention", ("rg-freak", "1966")),
+        rec(
+            [
+                {"name": "Frank Zappa", "joinphrase": " & "},
+                {"name": "The Mothers of Invention"},
+            ],
+            ("rg-freak", "1966"),
+        ),
+        rec("Zappa / Beefheart / Mothers", ("rg-bongo", "1975"), secondary=("Live",)),
+    ]
+    fetch = FakeMusicBrainz(recordings, releases=with_cover("rg-freak"))
+
+    result = covers(fetch).search("Frank Zappa", "Trouble Every Day")
+
+    assert result is not None and result.release_group == "rg-freak"
+    # "Zappa / Beefheart / Mothers" só bate para quem busca por "Zappa".
+    assert rank_release_groups({"recordings": recordings}, "Zappa", 90) == ["rg-bongo"]
+
+
+@pytest.mark.parametrize(
+    "credit",
+    ["Frank Zappa Tribute Band", "The Zappa Project & Friends", "Beefheart & The Magic Band"],
+)
+def test_credito_de_outro_artista_ou_tributo_nao_vale(credit: str) -> None:
+    fetch = FakeMusicBrainz([rec(credit, ("rg-tributo", "2001"))])
+
+    assert covers(fetch).search("Frank Zappa", "Trouble Every Day") == NOT_FOUND
+    assert fetch.release_groups == []
+
+
+def test_credito_composto_em_artist_matches() -> None:
+    credit = [{"name": "Frank Zappa & The Mothers of Invention"}]
+    assert artist_matches("Frank Zappa", credit)
+    assert artist_matches("The Mothers of Invention", credit)
+    assert not artist_matches("Frank", credit)
+    assert not artist_matches("Frank Zappa", [{"name": "Frank Zappa Tribute Band"}])

@@ -77,6 +77,30 @@ def guess_identity(source_title: str, channel: str | None) -> tuple[str, str]:
     return artist[:200], title[:200]
 
 
+# Ruído de título que atrapalha a busca de metadados (MusicBrainz): trecho entre parênteses/
+# colchetes com "Remaster", "Live", "Official Audio"... e sufixo " - 2007 Remaster".
+_SEARCH_NOISE_WORDS = (
+    r"remaster(?:ed)?|live|official|oficial|video|vídeo|clipe|clip|audio|áudio|lyrics?|letra|"
+    r"visuali[sz]er|hd|4k|mv|mono|stereo|estéreo"
+)
+_SEARCH_BRACKET_NOISE_RE = re.compile(
+    rf"\s*[\(\[][^\)\]]*\b(?:{_SEARCH_NOISE_WORDS})\b[^\)\]]*[\)\]]", re.IGNORECASE
+)
+_SEARCH_SUFFIX_NOISE_RE = re.compile(
+    r"\s+[-–—]\s+(?:\d{4}\s+)?(?:remaster(?:ed)?|live)\b.*$", re.IGNORECASE
+)
+
+
+def clean_search_title(title: str | None) -> str:
+    """Título sem ruído para consultar o MusicBrainz: "Mama (2007 Remaster)" vira "Mama".
+    Parênteses que fazem parte do nome ("(I Can't Get No) Satisfaction") ficam; se a limpeza
+    esvaziar tudo, devolve o título original."""
+    original = " ".join((title or "").split())
+    cleaned = _SEARCH_BRACKET_NOISE_RE.sub("", original)
+    cleaned = _SEARCH_SUFFIX_NOISE_RE.sub("", cleaned)
+    return " ".join(cleaned.split()) or original
+
+
 def safe_filename(name: str, max_length: int = 150) -> str:
     """Nome de arquivo válido no Windows, mantendo acentos."""
     cleaned = " ".join(_FILENAME_FORBIDDEN_RE.sub(" ", name).split()).strip(" .")

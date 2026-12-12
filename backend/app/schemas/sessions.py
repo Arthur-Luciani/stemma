@@ -53,6 +53,14 @@ class BeatsOut(BaseModel):
     phase: int
 
 
+class DownbeatIn(BaseModel):
+    """Onde cai o Tempo 1 (#228): quantas batidas (0–3) depois da fase medida."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    offset: Annotated[int, Field(strict=True, ge=0, lt=4)]
+
+
 class SessionPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -116,6 +124,8 @@ class SessionOut(BaseModel):
     # As batidas reais (#214; vão por `GET /beats`): nulo = ainda não analisadas; `False` = a
     # análise não achou batidas claras (clique indisponível); `True` = o clique está disponível.
     has_beats: bool | None
+    # Ajuste manual do Tempo 1 (#228): 0–3 batidas além da fase medida (0 = como detectado).
+    downbeat_offset: int
     created_at: datetime
     updated_at: datetime
     processed_at: datetime | None

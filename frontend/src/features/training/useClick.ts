@@ -42,9 +42,11 @@ export function useClickBeats(session: Session, engine: AudioEngine | null): voi
   });
   const grid = available ? (query.data ?? null) : null;
   const { bpm } = session;
+  // O ajuste do Tempo 1 (#228) vem da música: trocá-lo reagenda o clique na hora.
+  const offset = session.downbeat_offset;
   useEffect(() => {
-    engine?.setBeats(grid ? { times: grid.times, phase: grid.phase } : null);
-  }, [engine, grid]);
+    engine?.setBeats(grid ? { times: grid.times, phase: grid.phase, offset } : null);
+  }, [engine, grid, offset]);
   // Outro BPM refaz as batidas no servidor: busca de novo.
   const { refetch } = query;
   useEffect(() => {

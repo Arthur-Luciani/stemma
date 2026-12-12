@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { measureTempo, setTempo } from '../../api/endpoints';
+import { measureTempo, setDownbeat, setTempo } from '../../api/endpoints';
 import type { Session, TempoStatus } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
@@ -50,6 +50,10 @@ export interface Tempo {
   /** Grava o BPM informado pelo usuário. */
   save: (bpm: number) => void;
   saving: boolean;
+  /** Ajuste do Tempo 1 (#228): batidas (0–3) além da fase medida. */
+  downbeatOffset: number;
+  /** Grava o ajuste: vale na hora (a música em cache muda antes da resposta) e volta atrás se falhar. */
+  saveDownbeat: (offset: number) => void;
 }
 
 /**
@@ -63,6 +67,19 @@ export function useTempo(session: Session, active: boolean): Tempo {
   const put = (next: Session) => {
     queryClient.setQueryData(queryKeys.session(next.id), next);
   };
+  const downbeat = useMutation({
+    mutationFn: (offset: number) => setDownbeat(session.id, offset),
+    // Otimista: o clique troca de acento sem esperar o servidor.
+    onMutate: (offset) => {
+      queryClient.setQueryData<Session>(queryKeys.session(session.id), (old) =>
+        old ? { ...old, downbeat_offset: offset } : old,
+      );
+    },
+    onError: (error) => {
+      onError(error);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.session(session.id) });
+    },
+  });
   const measure = useMutation({ mutationFn: () => measureTempo(session.id), onSuccess: put });
   const save = useMutation({
     mutationFn: (bpm: number) => setTempo(session.id, bpm),
@@ -94,6 +111,10 @@ export function useTempo(session: Session, active: boolean): Tempo {
       save.mutate(bpm);
     },
     saving: save.isPending,
+    downbeatOffset: session.downbeat_offset,
+    saveDownbeat: (offset) => {
+      downbeat.mutate(offset);
+    },
   };
 }
 

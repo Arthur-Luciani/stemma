@@ -114,7 +114,7 @@ export class ClickTrack {
       if (beat > stop) break;
       if (beat <= this.upTo) continue;
       const when = now + (beat - position) / rate + delay + CLICK_OFFSET_S;
-      this.fire(isDownbeat(index, grid.phase), Math.max(when, now), beat);
+      this.fire(isDownbeat(index, grid.phase, grid.offset), Math.max(when, now), beat);
     }
     this.upTo = Math.max(this.upTo, stop);
   }

@@ -49,3 +49,42 @@
   line-height: 1.3;
   color: var(--muted);
 }
+
+/* Tempo 1 (#228): ‹ › e Aqui, alvos de 44 px, no traço do protótipo "Impresso". */
+.stepper {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.step,
+.here {
+  box-sizing: border-box;
+  height: 44px;
+  border: 3px solid var(--ink);
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.step {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.here {
+  padding: 0 14px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15px;
+}
+
+.here:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

@@ -9,6 +9,7 @@ from app.domain.enums import SessionSort, SessionState
 from app.schemas.jobs import JobOut
 from app.schemas.sessions import (
     BeatsOut,
+    DownbeatIn,
     SessionCreate,
     SessionListOut,
     SessionOut,
@@ -83,6 +84,12 @@ def get_beats(session_id: uuid.UUID, service: TempoServiceDep) -> BeatsOut:
 def set_tempo(session_id: uuid.UUID, data: TempoIn, service: TempoServiceDep) -> SessionOut:
     """O BPM informado pelo usuário: fica como `manual` e a detecção não o troca."""
     return SessionOut.model_validate(service.set_manual(session_id, data.bpm))
+
+
+@router.put("/{session_id}/downbeat")
+def set_downbeat(session_id: uuid.UUID, data: DownbeatIn, service: TempoServiceDep) -> SessionOut:
+    """O ajuste manual do Tempo 1 do clique (#228); 404 sem batidas."""
+    return SessionOut.model_validate(service.set_downbeat(session_id, data.offset))
 
 
 @router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

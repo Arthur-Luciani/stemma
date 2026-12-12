@@ -1,5 +1,5 @@
 import type { Stem } from '../api/types';
-import { beatPeriodAt, type BeatGrid } from './beats';
+import { beatPeriodAt, downbeatOffsetAt, type BeatGrid } from './beats';
 import { ClickTrack, type ClickLevel } from './click';
 import { MasterClock } from './clock';
 import {
@@ -416,8 +416,21 @@ export class AudioEngine {
   /** As batidas reais da música (`null` tira): sem elas o clique não toca. */
   setBeats(grid: BeatGrid | null): void {
     this.click.setBeats(grid);
-    if (this._state === 'playing') this.click.reset(this.clock.position);
+    if (this._state === 'playing') {
+      this.click.reset(this.clock.position);
+      // Já agenda a janela: um ajuste do Tempo 1 (#228) se ouve na hora, sem pausar.
+      this.scheduleClicks(this.clock.position);
+    }
     this.setClick({ ready: this.click.ready });
+  }
+
+  /**
+   * O ajuste do Tempo 1 (0–3) que faz da batida mais próxima da posição atual o primeiro tempo
+   * ("Aqui", #228); `null` sem batidas.
+   */
+  downbeatOffsetHere(): number | null {
+    const grid = this.click.grid;
+    return grid ? downbeatOffsetAt(grid, this.clock.position) : null;
   }
 
   setClickEnabled(enabled: boolean): void {

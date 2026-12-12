@@ -213,3 +213,55 @@ def test_informar_o_bpm_refaz_as_batidas_no_novo_andamento(pipeline_client: Test
 
 def test_beats_de_sessao_que_nao_existe(client: TestClient) -> None:
     assert client.get(f"/api/sessions/{uuid.uuid4()}/beats").status_code == 404
+
+
+def _session_with_beats(client: TestClient) -> str:
+    session_id = str(ready_session(client)["id"])
+    _drums_stem(client, session_id, 120.0)
+    body = client.put(f"/api/sessions/{session_id}/tempo", json={"bpm": 120}).json()
+    assert body["has_beats"] is True
+    return session_id
+
+
+def test_o_tempo_1_comeca_em_zero_e_o_ajuste_persiste(pipeline_client: TestClient) -> None:
+    session_id = _session_with_beats(pipeline_client)
+    assert pipeline_client.get(f"/api/sessions/{session_id}").json()["downbeat_offset"] == 0
+    beats_before = pipeline_client.get(f"/api/sessions/{session_id}/beats").json()
+
+    response = pipeline_client.put(f"/api/sessions/{session_id}/downbeat", json={"offset": 3})
+
+    assert response.status_code == 200
+    assert response.json()["downbeat_offset"] == 3
+    assert pipeline_client.get(f"/api/sessions/{session_id}").json()["downbeat_offset"] == 3
+    assert session_row(pipeline_client, session_id).downbeat_offset == 3
+    # As batidas medidas ficam como estavam: o ajuste é à parte.
+    assert pipeline_client.get(f"/api/sessions/{session_id}/beats").json() == beats_before
+
+
+@pytest.mark.parametrize("offset", [-1, 4, "1", 1.5])
+def test_o_tempo_1_so_aceita_0_a_3(pipeline_client: TestClient, offset: object) -> None:
+    session_id = _session_with_beats(pipeline_client)
+    response = pipeline_client.put(f"/api/sessions/{session_id}/downbeat", json={"offset": offset})
+    assert response.status_code == 422
+
+
+def test_o_tempo_1_sem_batidas_e_404(pipeline_client: TestClient) -> None:
+    session = ready_session(pipeline_client)  # stems falsos: sem batidas
+    response = pipeline_client.put(f"/api/sessions/{session['id']}/downbeat", json={"offset": 1})
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "beats_not_found"
+    assert (
+        pipeline_client.put(
+            f"/api/sessions/{uuid.uuid4()}/downbeat", json={"offset": 1}
+        ).status_code
+        == 404
+    )
+
+
+def test_informar_o_bpm_zera_o_ajuste_do_tempo_1(pipeline_client: TestClient) -> None:
+    session_id = _session_with_beats(pipeline_client)
+    pipeline_client.put(f"/api/sessions/{session_id}/downbeat", json={"offset": 2})
+
+    body = pipeline_client.put(f"/api/sessions/{session_id}/tempo", json={"bpm": 120}).json()
+
+    assert body["downbeat_offset"] == 0

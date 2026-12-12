@@ -86,6 +86,13 @@ export function setTempo(id: string, bpm: number): Promise<Session> {
   );
 }
 
+/** O ajuste manual do Tempo 1 do clique, 0–3 batidas (#228). */
+export function setDownbeat(id: string, offset: number): Promise<Session> {
+  return call(() =>
+    apiClient.PUT('/api/sessions/{session_id}/downbeat', { ...path(id), body: { offset } }),
+  );
+}
+
 export async function deleteSession(id: string): Promise<void> {
   await call(() => apiClient.DELETE('/api/sessions/{session_id}', path(id)));
 }

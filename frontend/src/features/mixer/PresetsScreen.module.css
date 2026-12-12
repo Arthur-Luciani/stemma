@@ -1,9 +1,22 @@
 /* Gerenciar presets no celular em pé (painel "Telas · Impresso", R4-Presets). */
 .screen {
+  --transport-h: 56px;
+  --transport-skip: 64px;
+
   display: flex;
   flex-direction: column;
   height: calc(100dvh - env(safe-area-inset-top));
   overflow: hidden;
+}
+
+/* O puxador do Treino (#229) e o transporte, encostados no pé da lista (o mesmo jogo do mixer). */
+.pull {
+  margin: 0 var(--space-4);
+}
+
+.transport {
+  flex: none;
+  padding: 0 var(--space-4) calc(14px + env(safe-area-inset-bottom));
 }
 
 .top {

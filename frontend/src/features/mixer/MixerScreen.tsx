@@ -18,6 +18,7 @@ import { PresetsScreen } from './PresetsScreen';
 import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
 import { stepSpeed, ORIGINAL_SPEED_PCT } from '../../audio/speed';
+import { TrainingSheet } from '../training/TrainingDialogs';
 import { TRAINING_PARAM } from '../training/training';
 import { useClickBeats } from '../training/useClick';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
@@ -216,6 +217,15 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
             setView(MIXING_VIEW);
           }}
           onOpenSections={openSections}
+        />
+      )}
+      {/* A gaveta do Treino é da tela da música (#229): uma só, aberta pelo puxador de qualquer view. */}
+      {!isDesktop && (
+        <TrainingSheet
+          session={session}
+          engine={engine}
+          open={training !== null}
+          onClose={closeTraining}
         />
       )}
       {!isDesktop && (

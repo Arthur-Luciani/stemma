@@ -12,11 +12,8 @@ import { Frame } from '../../ui/Frame';
 import { inertProps } from '../../ui/inert';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { SessionCover } from '../session/SessionCover';
+import { TrainingHandle } from '../training/TrainingHandle';
 import { useClickSettings } from '../training/useClick';
-import { TrainingButton } from '../training/TrainingButton';
-import { TrainingSheet } from '../training/TrainingDialogs';
-import { TRAINING_PARAM } from '../training/training';
-import { useTrainingSummary } from '../training/useTraining';
 import { useShowStorage } from '../cloud/storage';
 import { StorageLink } from '../cloud/StorageMark';
 import { useAllPresets } from './allPresets';
@@ -90,8 +87,6 @@ export function SimpleMixer({
   const { state, presets, preset, dispatch } = mixer;
   const { keys, aside } = simplePresets(presets, preset);
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
-  const [training, openTraining, closeTraining] = useUrlParam(TRAINING_PARAM);
-  const trainingSummary = useTrainingSummary(session, engine);
   const clickOn = useClickSettings(engine).enabled && session.has_beats === true;
   const swap = useSwapUrlParam();
   const all = useAllPresets();
@@ -164,12 +159,6 @@ export function SimpleMixer({
         </div>
       </BottomSheet>
       <AllPresets presets={presets} active={preset} onApply={applyPreset} />
-      <TrainingSheet
-        session={session}
-        engine={engine}
-        open={training !== null}
-        onClose={closeTraining}
-      />
     </>
   );
 
@@ -350,18 +339,10 @@ export function SimpleMixer({
         <div className={styles.stems} aria-hidden={!mixing || undefined} {...inertProps(!mixing)}>
           <MixLanes dense stems={state.stems} dispatch={dispatch} />
         </div>
-        {/* Só no mixer: fica no vão sob o "Ir para" e some na Mixagem, que não ganha nada (#212). */}
-        <div className={styles.training} aria-hidden={mixing || undefined} {...inertProps(mixing)}>
-          <TrainingButton
-            variant="simple"
-            summary={trainingSummary}
-            open={training !== null}
-            onClick={() => {
-              openTraining('1');
-            }}
-          />
-        </div>
       </div>
+
+      {/* O puxador do Treino (#229): em todas as telas da música, logo acima do transporte. */}
+      <TrainingHandle session={session} engine={engine} className={styles.pull} />
 
       <div className={styles.transport} data-passage="rise-3">
         <Transport engine={engine} variant="simple" />

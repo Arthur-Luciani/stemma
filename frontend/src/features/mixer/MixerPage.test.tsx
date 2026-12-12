@@ -1549,4 +1549,125 @@ describe('Mixer', () => {
     expect(audio.contexts[0]?.state).not.toBe('closed');
     expect(audio.media.every((el) => !el.paused)).toBe(true);
   });
+  describe('puxador do Treino no celular (#229)', () => {
+    const handleName = 'Treino. Abrir o painel.';
+    const handle = () => screen.getByRole('button', { name: handleName });
+    const beats = () => {
+      server.use(
+        http.get('*/api/sessions/:id/beats', () =>
+          HttpResponse.json({ times: [0.5, 1, 1.5, 2], phase: 0 }),
+        ),
+      );
+    };
+
+    async function openAt(path: string, heading: string) {
+      const result = renderApp(path);
+      await screen.findByRole('heading', { name: heading });
+      await waitFor(() => {
+        expect(audio.media).toHaveLength(4);
+      });
+      act(() => {
+        audio.load(221);
+      });
+      return result;
+    }
+
+    const screens: [string, string, string][] = [
+      ['o mixer', '', 'Do It'],
+      ['a Mixagem', '?view=mixagem', 'Mixagem'],
+      ['Trechos', '?view=trechos', 'Trechos'],
+      ['Presets', '?view=presets', 'Presets'],
+    ];
+
+    it.each(screens)('%s tem o puxador, logo acima do transporte', async (_name, query, title) => {
+      const { session } = fakeBackend();
+      await openAt(`/sessions/${session.id}${query}`, title);
+      // Um só (o botão antigo do vão do "Ir para" saiu) e antes do play na ordem da tela.
+      expect(screen.getAllByRole('button', { name: handleName })).toHaveLength(1);
+      const play = screen.getByRole('button', { name: 'Tocar' });
+      expect(
+        handle().compareDocumentPosition(play) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(handle()).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(handle()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it.each(screens)('%s: toque abre a gaveta, a alça fecha', async (_name, query, title) => {
+      const { session } = fakeBackend();
+      const { router } = await openAt(`/sessions/${session.id}${query}`, title);
+
+      await userEvent.click(handle());
+      const dialog = await screen.findByRole('dialog', { name: 'Treino' });
+      expect(router.state.location.search).toContain('treino=1');
+      // A gaveta é uma só, montada no MixerScreen.
+      expect(screen.getAllByRole('dialog', { name: 'Treino' })).toHaveLength(1);
+      expect(within(dialog).getByRole('heading', { name: 'Treino' })).toBeInTheDocument();
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Fechar o painel Treino' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Treino' })).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).not.toContain('treino');
+    });
+
+    it('o back do Android fecha a gaveta e continua na mesma tela', async () => {
+      const { session } = fakeBackend();
+      const { router } = await openAt(`/sessions/${session.id}?view=trechos`, 'Trechos');
+      await userEvent.click(handle());
+      await screen.findByRole('dialog', { name: 'Treino' });
+      await act(async () => {
+        await router.navigate(-1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Treino' })).not.toBeInTheDocument();
+      });
+      expect(router.state.location.search).toBe('?view=trechos');
+    });
+
+    it('?treino=1 abre a gaveta em qualquer tela da música', async () => {
+      const { session } = fakeBackend();
+      await openAt(`/sessions/${session.id}?view=presets&treino=1`, 'Presets');
+      expect(await screen.findByRole('dialog', { name: 'Treino' })).toBeInTheDocument();
+      expect(handle()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('com o Treino ativo mostra o resumo: velocidade em BPM e Clique', async () => {
+      beats();
+      const { session } = fakeBackend({ bpm: 120, bpm_status: 'high', has_beats: true });
+      await openAt(`/sessions/${session.id}?view=mixagem`, 'Mixagem');
+      await waitFor(() => {
+        expect(player.getSnapshot().engine).not.toBeNull();
+      });
+      const engine = player.getSnapshot().engine;
+      act(() => {
+        engine?.setSpeed(1.1);
+      });
+      expect(
+        await screen.findByRole('button', { name: 'Treino: 132 BPM. Abrir o painel.' }),
+      ).toHaveTextContent('132 BPM');
+      act(() => {
+        engine?.setClickEnabled(true);
+      });
+      const active = await screen.findByRole('button', {
+        name: 'Treino: 132 BPM, Clique. Abrir o painel.',
+      });
+      expect(active).toHaveTextContent('132 BPM · Clique');
+    });
+
+    it('subindo aos poucos mostra a faixa da rampa', async () => {
+      const { session } = fakeBackend({ bpm: 120, bpm_status: 'high' });
+      await openAt(`/sessions/${session.id}?view=trechos`, 'Trechos');
+      await waitFor(() => {
+        expect(player.getSnapshot().engine).not.toBeNull();
+      });
+      const engine = player.getSnapshot().engine;
+      act(() => {
+        engine?.setLoop(0, 20);
+        engine?.setRamp({ bpm: 120, start: 100, step: 5, end: 135 });
+      });
+      expect(
+        await screen.findByRole('button', { name: 'Treino: 100 até 135 BPM. Abrir o painel.' }),
+      ).toHaveTextContent('100 → 135 BPM');
+    });
+  });
 });

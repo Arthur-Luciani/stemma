@@ -10,6 +10,7 @@ import { cx } from '../../ui/cx';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
 import { SkeletonList } from '../../ui/Skeleton';
+import { TrainingHandle } from '../training/TrainingHandle';
 import { usePlaybackState } from './hooks';
 import { MixLanes } from './MixLane';
 import {
@@ -21,6 +22,7 @@ import {
   type StemsMix,
 } from './mixState';
 import { PresetBars } from './PresetBars';
+import { Transport } from './Transport';
 import {
   isOriginal,
   MAX_PRESET_NAME,
@@ -45,7 +47,17 @@ export function PresetsScreen({ session, engine, mixer }: PresetsScreenProps) {
   const list = usePresetList();
   const nav = usePresetsNav();
 
-  if (editing === null) return <PresetList list={list} onBack={nav.closeList} onEdit={nav.edit} />;
+  if (editing === null) {
+    return (
+      <PresetList
+        session={session}
+        engine={engine}
+        list={list}
+        onBack={nav.closeList}
+        onEdit={nav.edit}
+      />
+    );
+  }
 
   if (list.query.isPending) {
     return (
@@ -94,12 +106,14 @@ export function PresetsScreen({ session, engine, mixer }: PresetsScreenProps) {
 /* ----------------------------------------------------------------- lista */
 
 interface PresetListProps {
+  session: Session;
+  engine: AudioEngine | null;
   list: ReturnType<typeof usePresetList>;
   onBack: () => void;
   onEdit: (preset: string) => void;
 }
 
-function PresetList({ list, onBack, onEdit }: PresetListProps) {
+function PresetList({ session, engine, list, onBack, onEdit }: PresetListProps) {
   const { original, picked, others, full, confirming } = list;
   const free = Math.max(MIXING_PICKS - picked.length, 0);
 
@@ -227,6 +241,11 @@ function PresetList({ list, onBack, onEdit }: PresetListProps) {
         <p className={styles.notice} role="status">
           {list.notice}
         </p>
+      </div>
+      {/* O puxador do Treino (#229) e o transporte, como nas outras telas da música. */}
+      <TrainingHandle session={session} engine={engine} className={styles.pull} />
+      <div className={styles.transport}>
+        <Transport engine={engine} variant="simple" />
       </div>
     </div>
   );

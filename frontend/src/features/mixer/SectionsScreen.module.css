@@ -138,6 +138,10 @@
   margin-top: var(--space-2);
 }
 
+.pull {
+  margin-top: var(--space-1);
+}
+
 .transport {
-  margin-top: var(--space-2);
+  margin-top: 0;
 }

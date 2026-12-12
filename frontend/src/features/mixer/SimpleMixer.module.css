@@ -385,6 +385,15 @@
   inset: 6px 0 0;
   overflow: hidden;
   pointer-events: none;
+  /* A altura das faixas vem da área (cqh): o puxador do Treino (#229) tomou o vão de baixo, e
+     as faixas se ajustam ao que sobra, de 92 px (folgado) até 72 px (celular baixo com o loop ligado). */
+  container-type: size;
+}
+
+.stems > div {
+  --lane-h: clamp(72px, calc((100cqh - 3 * 4px) / 4), 92px);
+
+  gap: 4px;
 }
 
 .stems section {
@@ -395,22 +404,14 @@
     transform calc(var(--dur-mixing) * 0.3) var(--ease-out);
 }
 
-/* O botão Treino fica no fluxo, logo sob o "Ir para" (nunca o cobre, em tela curta que seja); a
-   altura do .swap é a mesma nas duas vistas, então na Mixagem ele só some (opacity), sem mexer em nada. */
-.training {
-  flex: none;
-  margin-top: var(--space-2);
-  transition: opacity calc(var(--dur-mixing) / 2) var(--ease-out);
-}
-
-[data-view='mixagem'] .training {
-  opacity: 0;
-  pointer-events: none;
+/* O puxador do Treino (#229) fica no fluxo, logo acima do transporte, nas duas vistas. */
+.pull {
+  margin: 0 var(--space-4);
 }
 
 .transport {
   flex: none;
-  padding: 10px var(--space-4) calc(22px + env(safe-area-inset-bottom));
+  padding: 0 var(--space-4) calc(22px + env(safe-area-inset-bottom));
 }
 
 .sheetActions {
@@ -562,16 +563,25 @@
 
 /* Celular baixo (< 780 px): o visor e os vãos fecham mais 40 px, e as faixas dos stems seguem em 82. */
 @media (max-height: 779px) {
-  [data-view='mixagem'][data-click] .visorWrap {
+  /* Teclas de 44 e transporte de 52 (o "baixo" do protótipo, R23): o puxador do Treino (#229)
+     tomou 44 px, e as faixas dos stems precisam de pelo menos 76. */
+  .screen,
+  [data-view='mixagem'][data-click] {
+    --key-h-mixing: 44px;
+    --transport-h: 52px;
+    --transport-skip: 60px;
+  }
+
+  [data-view='mixagem'] .visorWrap {
     padding-top: 2px;
   }
 
-  [data-view='mixagem'][data-click] .visor {
+  [data-view='mixagem'] .visor {
     gap: 4px;
     padding: 8px var(--space-3);
   }
 
-  [data-view='mixagem'][data-click] .presets > .sectionHead {
+  [data-view='mixagem'] .presets > .sectionHead {
     height: 28px;
     margin-top: -6px;
   }
@@ -581,7 +591,6 @@
   }
 
   [data-view='mixagem'][data-click] .transport {
-    padding-top: 4px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
   }
 }

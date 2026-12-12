@@ -37,11 +37,6 @@
   font-weight: var(--text-label-weight);
 }
 
-.simple {
-  height: 48px;
-  padding: 0 14px;
-}
-
 .pc {
   height: var(--touch-min);
   padding: 0 14px;

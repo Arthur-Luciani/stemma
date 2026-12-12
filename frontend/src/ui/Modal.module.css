@@ -33,7 +33,7 @@
 
 .layer[data-state='closing'] .scrim,
 :where(.layer[data-state='closing'] .panel) {
-  animation: fade-out var(--dur-sheet-out) var(--ease-in) both;
+  animation: fade-out var(--dur-sheet-out) var(--ease-in-out) both;
 }
 
 @keyframes fade-in {

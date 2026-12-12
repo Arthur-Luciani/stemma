@@ -48,7 +48,7 @@ import {
  */
 export function MixerScreen({ session, fallback }: { session: Session; fallback: ReactNode }) {
   const isDesktop = useIsDesktop();
-  const [view, setView, clearView] = useUrlParam('view');
+  const [view, setView, clearView] = useUrlParam('view', { viewTransition: true });
   const [exportParam, openExport, closeExport] = useUrlParam(EXPORT_PARAM);
   const [edit, openEdit, closeEdit] = useUrlParam(EDIT_PARAM);
   const [cover, , closeCover] = useUrlParam(COVER_PARAM);
@@ -214,7 +214,8 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
           origin={origin}
           onCloseMixing={clearView}
           onOpenMixing={() => {
-            setView(MIXING_VIEW);
+            // A Mixagem anima por dentro da tela (R19): sem View Transition por cima.
+            setView(MIXING_VIEW, { viewTransition: false });
           }}
           onOpenSections={openSections}
         />

@@ -9,15 +9,25 @@ interface UrlParamState {
 /**
  * Um parâmetro da query string que controla algo aberto/fechado (sheet, seleção).
  * Abrir empilha no histórico, então o back do Android fecha em vez de sair da tela.
+ * Com `viewTransition`, a troca anima pelo roteador (e o back dela, que desfaz a mesma troca).
  */
-export function useUrlParam(key: string) {
+export function useUrlParam(
+  key: string,
+  { viewTransition = false }: { viewTransition?: boolean } = {},
+) {
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const value = params.get(key);
 
   const set = useCallback(
-    (next: string, { replace = false }: { replace?: boolean } = {}) => {
+    (
+      next: string,
+      {
+        replace = false,
+        viewTransition: animate = viewTransition,
+      }: { replace?: boolean; viewTransition?: boolean } = {},
+    ) => {
       const search = new URLSearchParams(location.search);
       search.set(key, next);
       const alreadyOpen = new URLSearchParams(location.search).has(key);
@@ -25,9 +35,12 @@ export function useUrlParam(key: string) {
       // entrada nova, e fechar não pode voltar no histórico.
       const push = !replace && !alreadyOpen;
       const state: unknown = push ? ({ urlParam: key } satisfies UrlParamState) : location.state;
-      void navigate({ search: search.toString() }, { replace: !push, state });
+      void navigate(
+        { search: search.toString() },
+        { replace: !push, state, viewTransition: animate },
+      );
     },
-    [key, location.search, location.state, navigate],
+    [key, location.search, location.state, navigate, viewTransition],
   );
 
   const clear = useCallback(() => {
@@ -38,8 +51,8 @@ export function useUrlParam(key: string) {
       return;
     }
     search.delete(key);
-    void navigate({ search: search.toString() }, { replace: true });
-  }, [key, location.search, location.state, navigate]);
+    void navigate({ search: search.toString() }, { replace: true, viewTransition });
+  }, [key, location.search, location.state, navigate, viewTransition]);
 
   return [value, set, clear] as const;
 }

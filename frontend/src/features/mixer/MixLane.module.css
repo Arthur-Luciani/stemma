@@ -151,6 +151,7 @@
  * polegar fica com 28 px, dentro da faixa.
  */
 .dense {
+  /* A altura real vem do SimpleMixer (a área dos stems, 72–92 px); 92 é o valor sem contêiner. */
   --lane-h: 92px;
   /* Respiro em cima: os botões de 44 px não encostam na borda da faixa. */
   --lane-pad-top: 5px;
@@ -175,15 +176,13 @@
   );
 }
 
+.dense .laneTop {
+  /* Os botões ficam acima do fader da faixa de cima, que desce até o topo desta (#229). */
+  position: relative;
+  z-index: 1;
+}
+
 .dense .chip {
   width: 16px;
   height: 16px;
-}
-
-@media (max-height: 779px) {
-  .dense {
-    --lane-h: 82px;
-
-    gap: 6px;
-  }
 }

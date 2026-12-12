@@ -3,10 +3,11 @@
  * mesma tela com `data-view="mixagem"`: as peças trocam em `--dur-mixing` (360 ms) com a curva de
  * saída da ADR 0024. Alturas (a página nunca rola, toque ≥ 44 px): o normal cabe em 844 px;
  * abaixo de 840 px o transporte fica compacto e as teclas baixam; abaixo de 780 px a onda tem 6
- * linhas (`SimpleMixer`) e os stems 80 px (`MixLane`); abaixo de 700 px só os stems rolam.
+ * linhas (`SimpleMixer`), as teclas da Mixagem 44 e o transporte 52; as faixas dos stems seguem a
+ * área que sobra (72–92 px, #229); abaixo de 700 px só os stems rolam.
  * Com o clique ligado (#214) a faixa Clique (46 px) ocupa o lugar da linha do loop e o jogo compacto
  * vale em qualquer altura (teclas 48, transporte 56, onda 6 linhas; 5 abaixo de 780 px): as faixas
- * dos stems seguem em 82/92 e a Mixagem não rola em 360×740, 390×844 e 412×915.
+ * dos stems seguem a área e a Mixagem não rola em 360×740, 390×844 e 412×915.
  */
 .screen {
   --swap: var(--dur-mixing) var(--ease-out);
@@ -386,14 +387,21 @@
   overflow: hidden;
   pointer-events: none;
   /* A altura das faixas vem da área (cqh): o puxador do Treino (#229) tomou o vão de baixo, e
-     as faixas se ajustam ao que sobra, de 92 px (folgado) até 72 px (celular baixo com o loop ligado). */
+     as faixas se ajustam ao que sobra, de 92 px (folgado) até 76 px (celular baixo); se nem 76 cabe (loop ligado num celular baixo), a lista rola por dentro, como abaixo de 700 px. */
   container-type: size;
 }
 
 .stems > div {
-  --lane-h: clamp(72px, calc((100cqh - 3 * 4px) / 4), 92px);
+  --lane-h: clamp(76px, calc((100cqh - 3 * 4px - 6px) / 4), 92px);
 
   gap: 4px;
+}
+
+/* A última faixa ganha 6 px de chão (o trilho do fader aparece inteiro) e corta o que passa dela:
+   sem isso o fader, que desce além da faixa, viraria uma rolagem de ~12 px à toa. */
+.stems > div > section:last-child {
+  height: calc(var(--lane-h) + 6px);
+  overflow: clip;
 }
 
 .stems section {
@@ -561,17 +569,8 @@
   --preset-name-size: 14px;
 }
 
-/* Celular baixo (< 780 px): o visor e os vãos fecham mais 40 px, e as faixas dos stems seguem em 82. */
+/* Celular baixo (< 780 px): o visor e os vãos da Mixagem fecham mais (com o clique, também a área dos stems), e as faixas dos stems seguem a área (72–92 px, #229). */
 @media (max-height: 779px) {
-  /* Teclas de 44 e transporte de 52 (o "baixo" do protótipo, R23): o puxador do Treino (#229)
-     tomou 44 px, e as faixas dos stems precisam de pelo menos 76. */
-  .screen,
-  [data-view='mixagem'][data-click] {
-    --key-h-mixing: 44px;
-    --transport-h: 52px;
-    --transport-skip: 60px;
-  }
-
   [data-view='mixagem'] .visorWrap {
     padding-top: 2px;
   }
@@ -624,5 +623,17 @@
     --preset-key-pad: 0 6px;
     --preset-bars-box: 18px;
     --preset-name-size: 14px;
+  }
+}
+
+/* Abaixo de 780 px: teclas de 44 e transporte de 52 (o "baixo" do protótipo, R23). O puxador do
+   Treino (#229) tomou 44 px, e as faixas dos stems precisam de pelo menos 72. Fica depois do bloco
+   de 840 px (mesma especificidade) para valer. */
+@media (max-height: 779px) {
+  .screen,
+  [data-view='mixagem'][data-click] {
+    --key-h-mixing: 44px;
+    --transport-h: 52px;
+    --transport-skip: 60px;
   }
 }

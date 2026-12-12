@@ -1,8 +1,5 @@
 /* Gerenciar presets no celular em pé (painel "Telas · Impresso", R4-Presets). */
 .screen {
-  --transport-h: 56px;
-  --transport-skip: 64px;
-
   display: flex;
   flex-direction: column;
   height: calc(100dvh - env(safe-area-inset-top));
@@ -16,7 +13,26 @@
 
 .transport {
   flex: none;
-  padding: 0 var(--space-4) calc(14px + env(safe-area-inset-bottom));
+  padding: 0 var(--space-4) calc(22px + env(safe-area-inset-bottom));
+}
+
+/* Os mesmos cortes do mixer (SimpleMixer.module.css): o puxador fica na mesma altura. */
+@media (max-height: 839px) {
+  .screen {
+    --transport-h: 56px;
+    --transport-skip: 64px;
+  }
+
+  .transport {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 779px) {
+  .screen {
+    --transport-h: 52px;
+    --transport-skip: 60px;
+  }
 }
 
 .top {

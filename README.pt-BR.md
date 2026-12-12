@@ -9,7 +9,7 @@
 <p align="center">
   <strong>Tire a voz. Isole o baixo. Toque junto.</strong><br>
   Separe qualquer música em voz, bateria, baixo e outros com IA, no seu próprio PC,<br>
-  e mixe cada parte do desktop ou do celular.
+  e mixe cada parte do celular ou do desktop.
 </p>
 
 <p align="center">
@@ -28,49 +28,63 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: quatro faixas (Voz, Bateria, Baixo e Outros) com forma de onda colorida, a voz silenciada pelo preset Sem voz e um loop A–B marcado entre 1:03 e 1:34">
+  <img src="docs/assets/celular-biblioteca.png" width="250" alt="Biblioteca no celular: músicas com capas em painel de LED, busca e filtros">
+  &nbsp;
+  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer no celular: Turn It On Again com presets de um toque, capa em LED e controles de reprodução">
+  &nbsp;
+  <img src="docs/assets/celular-ajustar.png" width="250" alt="Mixagem no celular: fader, pan, mute e solo de voz, bateria, baixo e outros">
 </p>
 
 ## Para que serve
 
 - 🎤 **Cantar por cima**: o preset **Sem voz** transforma qualquer música em karaokê.
 - 🥁 **Tocar no lugar da banda**: tire a bateria, o baixo ou a guitarra e assuma a parte.
-- 🎧 **Tirar de ouvido**: deixe só o baixo em **solo**, marque o trecho difícil e repita em **loop A–B** até sair.
+- 🎧 **Tirar de ouvido e treinar**: isole o instrumento em **solo**, salve trechos em **loop A–B**, reduza a velocidade em **BPM** sem mudar o tom e ative um **clique** sincronizado com a música.
 
 ## Como funciona
 
-1. **Busque.** Digite o nome da música ou cole um link do YouTube.
+1. **Busque.** Digite o nome da música ou cole um link do YouTube (dá para ouvir uma prévia de 30 segundos antes de separar).
 2. **Separe.** O modelo BS-RoFormer SW ([audio-separator](https://github.com/nomadkaraoke/python-audio-separator)) roda na sua GPU e divide a música em 4 stems. Uma música de 5 minutos fica pronta em cerca de 2 minutos[^tempo].
-3. **Toque junto.** Abra o mixer, escolha um preset ou ajuste cada stem e dê o play.
+3. **Toque junto.** Abra o mixer no celular ou no PC, escolha ou edite um preset, marque um trecho em loop, ajuste o BPM e dê o play.
 
-## No celular também
+## Pensado para o celular
 
 O Stemma roda no seu PC e abre no celular como app (PWA), com HTTPS, pelo [Tailscale](https://tailscale.com/). Não precisa abrir porta no roteador nem expor nada na internet. Para abrir, aponte a câmera para o QR code do app ou do ícone na bandeja do Windows.
 
 <p align="center">
-  <img src="docs/assets/celular-descobrir.png" width="250" alt="Tela Descobrir no celular: campo de busca e lista para continuar de onde parou">
+  <img src="docs/assets/celular-adicionar.png" width="250" alt="Tela Adicionar no celular: resultados da busca com prévia de 30 segundos e separação em um toque">
   &nbsp;
-  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer no celular: presets em botões grandes, loop A–B e botão de play">
+  <img src="docs/assets/celular-trechos.png" width="250" alt="Tela Trechos no celular: trechos nomeados como Refrão salvos para repetir em loop A–B">
   &nbsp;
-  <img src="docs/assets/celular-ajustar.png" width="250" alt="Ajuste fino no celular: fader, pan, mute e solo de cada stem">
+  <img src="docs/assets/celular-treino.png" width="250" alt="Tela Treino no celular: controle de velocidade em BPM sem alterar o tom, aceleração gradual no loop e clique">
+</p>
+
+## E no desktop
+
+As quatro faixas com forma de onda colorida lado a lado, presets, trechos salvos, faixa de clique, painel de treino e atalhos de teclado.
+
+<p align="center">
+  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: Turn It On Again com quatro faixas coloridas, preset Sem bateria ativo e trecho Refrão em loop A–B">
 </p>
 
 ## Recursos
 
 | Recurso | O que faz |
 |---|---|
-| 🎚️ **Mixer por stem** | Volume, pan, mute e solo em voz, bateria, baixo e outros. |
-| ⚡ **Presets de um toque** | Original, Sem voz, Sem bateria, Sem baixo e Só voz. |
-| 🔁 **Loop A–B** | Repita o trecho que você está estudando, quantas vezes quiser. |
+| 🎚️ **Mixer por stem** | Volume, pan, mute e solo em voz, bateria, baixo, outros e faixa de clique. |
+| ⚡ **Presets editáveis** | Presets prontos (Original, Sem voz, Sem bateria, Sem baixo, Só voz) e mixagens personalizadas. |
+| 🔁 **Trechos e loop A–B** | Salve partes da música (como Intro, Refrão ou Solo) e repita em loop com um toque. |
+| 🥁 **Treino em BPM e clique** | Mude a velocidade (50–150%) sem mudar o tom, acelere aos poucos a cada repetição do loop e ative um clique sincronizado com as batidas. |
+| 📚 **Biblioteca com capas em LED** | Busca, filtros, tema claro e escuro, prévia de 30 segundos, capas em painel de LED e o mix de cada música salvo. |
+| ☁️ **Google Drive opcional** | Backup da biblioteca na sua própria conta, limite de disco local com download sob demanda e restauração em um PC novo. |
 | 💾 **Exportar** | Baixe a sua mixagem em MP3 ou WAV. |
-| 📚 **Biblioteca** | Busca, filtros, e o mix de cada música salvo do jeito que você deixou. |
 | 📊 **Loudness** | LUFS e true peak de cada música. |
-| ⌨️ **Atalhos** | No desktop: espaço toca, 1–4 silenciam, ⇧1–4 dão solo, A/B marcam o loop. |
+| ⌨️ **Atalhos** | No desktop: espaço toca, 1–4 silenciam, ⇧1–4 dão solo, A/B marcam o loop, além de atalhos de treino e clique. |
 | 🔄 **Atualiza sozinho** | Quando sai uma versão nova, o próprio app avisa e se atualiza, sem você ir até o PC. |
 
 ## Seu PC, suas músicas
 
-Tudo roda localmente: o download, a separação e o mixer. Não tem conta, não tem assinatura e nenhum áudio vai para a nuvem. No celular, o acesso fica restrito aos seus dispositivos, dentro da sua rede Tailscale.
+Tudo roda localmente: o download, a separação e o mixer. Não tem conta, não tem assinatura e nenhum áudio vai para servidores de terceiros. Se quiser backup na nuvem ou economizar espaço no disco, você pode conectar o seu próprio Google Drive de forma opcional. No celular, o acesso fica restrito aos seus dispositivos, dentro da sua rede Tailscale.
 
 ## Instalar
 

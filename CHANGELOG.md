@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.30.0](https://github.com/Arthur-Luciani/stemma/compare/v1.29.0...v1.30.0) (2026-12-12)
+
+
+### Features
+
+* ajuste manual do Tempo 1 (downbeat) no clique do Treino ([#234](https://github.com/Arthur-Luciani/stemma/issues/234)) ([2dd2366](https://github.com/Arthur-Luciani/stemma/commit/2dd2366e35644f7c65f491040e1a1b910d094d26))
+* polimento de animações e fluidez no Treino e nas telas do mixer ([#230](https://github.com/Arthur-Luciani/stemma/issues/230)) ([#238](https://github.com/Arthur-Luciani/stemma/issues/238)) ([81b498b](https://github.com/Arthur-Luciani/stemma/commit/81b498bcae5cbad56cc5f2bddf7654eb1f39fd0f))
+* puxador do Treino acessível em todas as telas da música no celular ([#237](https://github.com/Arthur-Luciani/stemma/issues/237)) ([47bea7d](https://github.com/Arthur-Luciani/stemma/commit/47bea7d4fdabbe725cdd12a8465690b4170eb7e8))
+
 ## [1.29.0](https://github.com/Arthur-Luciani/stemma/compare/v1.28.0...v1.29.0) (2026-12-11)
 
 

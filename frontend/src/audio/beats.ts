@@ -10,6 +10,8 @@ export interface BeatGrid {
   times: readonly number[];
   /** Qual batida, módulo 4, abre o compasso (recebe o acento). */
   phase: number;
+  /** Ajuste manual do Tempo 1 (#228): quantas batidas (0–3) o acento anda além da fase. */
+  offset?: number;
 }
 
 /** Índice da primeira batida depois de `time` (`times.length` se não há mais). */
@@ -24,9 +26,38 @@ export function firstBeatAfter(times: readonly number[], time: number): number {
   return lo;
 }
 
-/** A batida `index` abre o compasso? (Vale para índices fora da lista: o acento é periódico.) */
-export function isDownbeat(index: number, phase: number): boolean {
-  return (((index - phase) % BEATS_PER_BAR) + BEATS_PER_BAR) % BEATS_PER_BAR === 0;
+/** `value` módulo 4, sempre em 0–3 (também para negativos). */
+export function wrapBeat(value: number): number {
+  return ((value % BEATS_PER_BAR) + BEATS_PER_BAR) % BEATS_PER_BAR;
+}
+
+/**
+ * A batida `index` abre o compasso? A fase medida mais o ajuste manual (`offset`, #228) dizem
+ * qual, módulo 4. Vale para índices fora da lista: o acento é periódico.
+ */
+export function isDownbeat(index: number, phase: number, offset = 0): boolean {
+  return wrapBeat(index - phase - offset) === 0;
+}
+
+/** O índice da batida mais próxima de `position` (empate: a anterior); `null` sem batidas. */
+export function nearestBeatIndex(times: readonly number[], position: number): number | null {
+  if (times.length === 0) return null;
+  const next = firstBeatAfter(times, position);
+  const before = next - 1;
+  if (before < 0) return 0;
+  if (next >= times.length) return times.length - 1;
+  const gapBefore = position - (times[before] ?? 0);
+  const gapAfter = (times[next] ?? 0) - position;
+  return gapAfter < gapBefore ? next : before;
+}
+
+/**
+ * O ajuste (0–3) que faz da batida mais próxima de `position` o Tempo 1 ("Aqui", #228); `null`
+ * sem batidas.
+ */
+export function downbeatOffsetAt(grid: BeatGrid, position: number): number | null {
+  const index = nearestBeatIndex(grid.times, position);
+  return index === null ? null : wrapBeat(index - grid.phase);
 }
 
 /**

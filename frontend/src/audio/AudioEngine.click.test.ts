@@ -70,6 +70,31 @@ describe('clique do engine (#214)', () => {
     ]);
   });
 
+  it('mudar o Tempo 1 tocando troca o acento na hora, sem pausar', async () => {
+    const { engine, ctx, advance, live } = await setup();
+    engine.play();
+    run(advance, 0.7);
+    // Agendadas: a batida 0 (0,5 s, normal) e a 1 (1,0 s, o acento da fase 1).
+    expect(live().map(burstKind)).toEqual([NORMAL, ACCENT]);
+    // Ajuste +1: o acento passa para a batida de índice 2 (1,5 s); a de 1,0 s já vira normal.
+    engine.setBeats({ ...GRID, offset: 1 });
+    const ahead = live().filter((b) => (b.startedAt ?? 0) > ctx.currentTime);
+    expect(ahead.map((b) => [b.startedAt, burstKind(b)])).toEqual([[1.0, NORMAL]]);
+    run(advance, 0.9);
+    expect(engine.state).toBe('playing');
+    const at = (t: number) => ctx.bursts.find((b) => b.startedAt === t && !b.stopped);
+    expect(burstKind(at(1.5) as FakeBufferSource)).toBe(ACCENT);
+  });
+
+  it('"Aqui" usa a posição atual e o ajuste faz dela o Tempo 1', async () => {
+    const { engine } = await setup();
+    engine.seek(2.05);
+    // A batida mais próxima de 2,05 s é a de índice 3 (2,0 s); fase 1 → ajuste 2.
+    expect(engine.downbeatOffsetHere()).toBe(2);
+    engine.setBeats(null);
+    expect(engine.downbeatOffsetHere()).toBeNull();
+  });
+
   it('não agenda mais que a janela à frente', async () => {
     const { engine, ctx } = await setup();
     engine.play();

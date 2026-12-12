@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -17,6 +19,8 @@ const tempo = (over: Partial<Tempo> = {}): Tempo => ({
   hasBeats: true,
   save: () => undefined,
   saving: false,
+  downbeatOffset: 0,
+  saveDownbeat: () => undefined,
   ...over,
 });
 
@@ -58,5 +62,57 @@ describe('ClickSection', () => {
       />,
     );
     expect(screen.getByText(t.subMeasuring)).toBeInTheDocument();
+  });
+
+  it('o Tempo 1 só aparece com o clique ligado', async () => {
+    render(<ClickSection engine={engineFor()} tempo={tempo()} desktop={false} />);
+    expect(screen.queryByRole('group', { name: t.beatOneGroup })).toBeNull();
+    await userEvent.click(screen.getByRole('switch', { name: t.switchAria }));
+    expect(screen.getByRole('group', { name: t.beatOneGroup })).toBeInTheDocument();
+    expect(screen.getByText(t.beatOneAsDetected)).toBeInTheDocument();
+  });
+
+  it('‹ e › andam o Tempo 1 uma batida, em círculo de 0 a 3', async () => {
+    const save = vi.fn();
+    const engine = engineFor();
+    engine.setClickEnabled(true);
+    const { rerender } = render(
+      <ClickSection engine={engine} tempo={tempo({ saveDownbeat: save })} desktop={false} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: t.beatOnePrev }));
+    expect(save).toHaveBeenLastCalledWith(3);
+    await userEvent.click(screen.getByRole('button', { name: t.beatOneNext }));
+    expect(save).toHaveBeenLastCalledWith(1);
+    rerender(
+      <ClickSection
+        engine={engine}
+        tempo={tempo({ saveDownbeat: save, downbeatOffset: 3 })}
+        desktop={false}
+      />,
+    );
+    expect(screen.getByText(t.beatOneShifted(3))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.beatOneNext }));
+    expect(save).toHaveBeenLastCalledWith(0);
+  });
+
+  it('Aqui marca a batida mais próxima da posição atual como Tempo 1', async () => {
+    const save = vi.fn();
+    const engine = engineFor();
+    engine.setBeats({ times: [0.5, 1, 1.5, 2, 2.5, 3], phase: 0 });
+    engine.setClickEnabled(true);
+    engine.seek(2.45);
+    render(<ClickSection engine={engine} tempo={tempo({ saveDownbeat: save })} desktop />);
+    await userEvent.click(screen.getByRole('button', { name: t.beatOneHereAria }));
+    // A batida mais próxima de 2,45 s é a de índice 4: (4 − 0) mod 4 = 0, já é o Tempo 1.
+    expect(save).not.toHaveBeenCalled();
+    engine.seek(1.55);
+    await userEvent.click(screen.getByRole('button', { name: t.beatOneHereAria }));
+    expect(save).toHaveBeenCalledWith(2);
+  });
+
+  it('os botões do Tempo 1 têm alvo de toque de 44 px', () => {
+    const css = readFileSync('src/features/training/ClickSection.module.css', 'utf8');
+    expect(css).toMatch(/\.step,\s*\.here\s*{[^}]*height: 44px/);
+    expect(css).toMatch(/\.step\s*{[^}]*width: 44px/);
   });
 });

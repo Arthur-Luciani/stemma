@@ -560,6 +560,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/downbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Downbeat
+         * @description O ajuste manual do Tempo 1 do clique (#228); 404 sem batidas.
+         */
+        put: operations["set_downbeat_api_sessions__session_id__downbeat_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/exports": {
         parameters: {
             query?: never;
@@ -1290,6 +1310,14 @@ export interface components {
             /** Total Bytes */
             total_bytes: number;
         };
+        /**
+         * DownbeatIn
+         * @description Onde cai o Tempo 1 (#228): quantas batidas (0–3) depois da fase medida.
+         */
+        DownbeatIn: {
+            /** Offset */
+            offset: number;
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -1786,6 +1814,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Downbeat Offset */
+            downbeat_offset: number;
             /** Duration S */
             duration_s: number | null;
             /** Error Code */
@@ -3783,6 +3813,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoverOptionOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_downbeat_api_sessions__session_id__downbeat_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownbeatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Não encontrado */

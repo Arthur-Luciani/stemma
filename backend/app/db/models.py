@@ -134,6 +134,9 @@ class SessionModel(Base):
     # rodou; `False` = rodou e não achou batidas claras (o clique fica indisponível); `True` = há.
     beats: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
     has_beats: Mapped[bool | None]
+    # Ajuste manual do Tempo 1 (#228, ADR 0034): quantas batidas (0–3) o acento anda em relação à
+    # `phase` medida. Separado das batidas; zerado quando elas são refeitas (novo BPM).
+    downbeat_offset: Mapped[int] = mapped_column(default=0, server_default="0")
 
     if TYPE_CHECKING:
         # Onde a música está (ADR 0030): derivado, nunca gravado. Ver o fim do módulo.

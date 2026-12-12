@@ -55,6 +55,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     bpm: null,
     bpm_status: null,
     has_beats: null,
+    downbeat_offset: 0,
     error_code: null,
     error_message: null,
     created_at: new Date().toISOString(),

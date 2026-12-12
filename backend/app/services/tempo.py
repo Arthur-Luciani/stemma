@@ -85,6 +85,18 @@ class TempoService:
         self._save(session, bpm, TempoStatus.MANUAL, beats, beats_ran=ran)
         return session
 
+    def set_downbeat(self, session_id: uuid.UUID, offset: int) -> SessionModel:
+        """Move o Tempo 1 do clique (#228). Fica à parte das batidas medidas: só o acento muda."""
+        session = self.sessions.get(session_id)
+        if not session.has_beats:
+            raise NotFoundError("beats_not_found", "Esta música ainda não tem batidas medidas.")
+        if session.downbeat_offset != offset:
+            session.downbeat_offset = offset
+            self.sessions.log_event(session.id, "downbeat", {"offset": offset})
+            self.sessions.db.commit()
+            self.sessions.events.session_updated(session.id)
+        return session
+
     def beats(self, session_id: uuid.UUID) -> BeatsOut:
         """As batidas reais da música para o clique (#214)."""
         session = self.sessions.get(session_id)
@@ -118,6 +130,9 @@ class TempoService:
         session.bpm_status = status
         for field, value in beats_fields(beats, ran=beats_ran).items():
             setattr(session, field, value)
+        if beats_ran:
+            # Batidas novas (outro BPM): o ajuste do Tempo 1 era sobre as de antes (#228).
+            session.downbeat_offset = 0
         self.sessions.log_event(session.id, "tempo", {"bpm": bpm, "status": status.value})
         self.sessions.db.commit()
         logger.info("Sessão %s: andamento %s (%s)", session.code, bpm, status.value)

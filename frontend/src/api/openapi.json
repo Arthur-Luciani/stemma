@@ -850,6 +850,23 @@
         "title": "DiskUsageOut",
         "type": "object"
       },
+      "DownbeatIn": {
+        "additionalProperties": false,
+        "description": "Onde cai o Tempo 1 (#228): quantas batidas (0–3) depois da fase medida.",
+        "properties": {
+          "offset": {
+            "exclusiveMaximum": 4.0,
+            "minimum": 0.0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offset"
+        ],
+        "title": "DownbeatIn",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -2284,6 +2301,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "downbeat_offset": {
+            "title": "Downbeat Offset",
+            "type": "integer"
+          },
           "duration_s": {
             "anyOf": [
               {
@@ -2473,6 +2494,7 @@
           "bpm",
           "bpm_status",
           "has_beats",
+          "downbeat_offset",
           "created_at",
           "updated_at",
           "processed_at"
@@ -5336,6 +5358,80 @@
         "summary": "Upload Cover",
         "tags": [
           "covers"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/downbeat": {
+      "put": {
+        "description": "O ajuste manual do Tempo 1 do clique (#228); 404 sem batidas.",
+        "operationId": "set_downbeat_api_sessions__session_id__downbeat_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownbeatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Set Downbeat",
+        "tags": [
+          "sessions"
         ]
       }
     },

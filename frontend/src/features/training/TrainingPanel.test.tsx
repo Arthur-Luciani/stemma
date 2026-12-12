@@ -10,6 +10,8 @@ import { makeSession } from '../../test/fixtures';
 import { testQueryClient } from '../../test/render';
 import { server } from '../../test/server';
 import { ToastProvider } from '../../ui/Toast';
+import { queryKeys } from '../../app/queryKeys';
+import { strings } from '../../strings';
 import { trainingSummary } from './training';
 import { TrainingPanel } from './TrainingPanel';
 
@@ -255,5 +257,26 @@ describe('trainingSummary', () => {
     expect(trainingSummary(100.2, null)).toBeNull();
     expect(trainingSummary(110, 120)).toBe('132 BPM');
     expect(trainingSummary(80, null)).toBe('80%');
+  });
+
+  it('Tempo 1: ‹ grava o ajuste na música e o cache muda na hora', async () => {
+    const session = ready({ bpm: 120, bpm_status: 'high', has_beats: true, downbeat_offset: 0 });
+    const bodies: unknown[] = [];
+    server.use(
+      http.put('*/api/sessions/:id/downbeat', async ({ request }) => {
+        const body = (await request.json()) as { offset: number };
+        bodies.push(body);
+        return HttpResponse.json({ ...session, downbeat_offset: body.offset });
+      }),
+    );
+    const engine = engineFor();
+    engine.setClickEnabled(true);
+    const { client } = renderPanel(session, { engine });
+    client.setQueryData(queryKeys.session(session.id), session);
+    await userEvent.click(screen.getByRole('button', { name: strings.training.click.beatOnePrev }));
+    expect(client.getQueryData<Session>(queryKeys.session(session.id))?.downbeat_offset).toBe(3);
+    await waitFor(() => {
+      expect(bodies).toEqual([{ offset: 3 }]);
+    });
   });
 });

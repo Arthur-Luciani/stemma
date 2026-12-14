@@ -6,6 +6,8 @@ HTTP externo só daqui, sempre com timeout. Nada aqui levanta para quem chama: u
 - **MusicBrainz**: 1 requisição por segundo por IP e User-Agent próprio. O `RateLimiter` é um
   só no processo (o job e o Trocar capa dividem); um 503 (limite estourado) tenta mais uma vez.
 - **Cover Art Archive**: sem limite publicado; pede a miniatura de 250 px (o painel tem 48).
+- **iTunes Search** (fallback, sem chave): quando o MusicBrainz falha (503, timeout, rede) ou não
+  traz capa, busca por artista + título limpo e só aceita se os dois baterem.
 """
 
 import json
@@ -21,7 +23,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from app import __version__
-from app.domain.text import clean_search_title, normalize_artist, search_tokens
+from app.domain.text import (
+    clean_search_title,
+    normalize_artist,
+    normalize_text,
+    search_tokens,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +52,9 @@ _ALBUM = "album"
 _FALLBACK_SECONDARY = frozenset({"live", "compilation"})
 # Quantos discos candidatos tentar no CAA (cada um custa 1 req ao MusicBrainz) até achar capa.
 MAX_GROUP_ATTEMPTS = 3
+ITUNES_ARTWORK_SIZE = "600x600bb"
+ITUNES_PREFIX = "itunes:"
+ITUNES_LIMIT = 10
 # Crédito composto ("Frank Zappa & The Mothers of Invention", "Zappa / Beefheart").
 _CREDIT_SPLIT_RE = re.compile(
     r"\s*(?:&|/|\+|,|;|\band\b|\bwith\b|\bfeat\.?|\bfeaturing\b)\s*", re.IGNORECASE
@@ -141,6 +151,7 @@ class AlbumCovers:
         *,
         musicbrainz_url: str = "https://musicbrainz.org",
         coverart_url: str = "https://coverartarchive.org",
+        itunes_url: str = "https://itunes.apple.com",
         min_score: int = 90,
         timeout: float = REQUEST_TIMEOUT_S,
         fetch: Fetch = http_get,
@@ -149,6 +160,7 @@ class AlbumCovers:
     ) -> None:
         self.musicbrainz_url = musicbrainz_url.rstrip("/")
         self.coverart_url = coverart_url.rstrip("/")
+        self.itunes_url = itunes_url.rstrip("/")
         self.min_score = min_score
         self.timeout = timeout
         self._fetch = fetch
@@ -158,8 +170,18 @@ class AlbumCovers:
     # --- MusicBrainz -------------------------------------------------------------
 
     def search(self, artist: str, title: str) -> AlbumSearch | None:
-        """Álbum da música, com nota alta e artista batendo. `None` = não deu para buscar
-        (rede, limite, resposta estranha): tente de novo outra hora."""
+        """Álbum da música: MusicBrainz primeiro; sem capa ou fora do ar, iTunes. `None` = não
+        deu para buscar (rede, limite, resposta estranha): tente de novo outra hora."""
+        result = self._search_musicbrainz(artist, title)
+        if result is not None and result.found is not None:
+            return result
+        release = self._search_itunes(artist, title)
+        if release is None:
+            return result
+        group = result.release_group if result is not None else None
+        return AlbumSearch(group, (release,))
+
+    def _search_musicbrainz(self, artist: str, title: str) -> AlbumSearch | None:
         try:
             data = self._search_recordings(artist, title)
             groups = rank_release_groups(data, artist, self.min_score)
@@ -227,11 +249,43 @@ class AlbumCovers:
             if release_id.startswith(GROUP_PREFIX)
             else ("release", release_id)
         )
+        if release_id.startswith(ITUNES_PREFIX):
+            return self._itunes_front(release_id.removeprefix(ITUNES_PREFIX))
         url = f"{self.coverart_url}/{entity}/{urllib.parse.quote(mbid)}/front-250"
         try:
             return self._fetch(url, self.timeout)
         except _FETCH_ERRORS as exc:
             logger.warning("Capa do álbum: Cover Art Archive falhou (%s)", exc)
+            return None
+
+    # --- iTunes Search -----------------------------------------------------------
+
+    def _search_itunes(self, artist: str, title: str) -> AlbumRelease | None:
+        clean = clean_search_title(title)
+        if not clean or not normalize_artist(artist):
+            return None
+        query = urllib.parse.urlencode(
+            {"term": f"{artist} {clean}", "entity": "song", "limit": str(ITUNES_LIMIT)}
+        )
+        try:
+            data = json.loads(self._fetch(f"{self.itunes_url}/search?{query}", self.timeout))
+            return pick_itunes_release(data, artist, clean)
+        except (*_FETCH_ERRORS, KeyError, TypeError, AttributeError) as exc:
+            logger.warning("Capa do álbum: busca no iTunes falhou (%s)", exc)
+            return None
+
+    def _itunes_front(self, collection_id: str) -> bytes | None:
+        """Capa do álbum do iTunes (o id guardado é só o número; a URL vem de uma consulta)."""
+        if not collection_id.isdigit():
+            return None
+        try:
+            data = json.loads(
+                self._fetch(f"{self.itunes_url}/lookup?id={collection_id}", self.timeout)
+            )
+            art = str(data["results"][0]["artworkUrl100"])
+            return self._fetch(itunes_artwork_url(art), self.timeout)
+        except (*_FETCH_ERRORS, KeyError, IndexError, TypeError) as exc:
+            logger.warning("Capa do álbum: iTunes falhou (%s)", exc)
             return None
 
 
@@ -354,3 +408,24 @@ def releases_with_front(data: dict[str, Any]) -> tuple[AlbumRelease, ...]:
         )
     )
     return tuple(AlbumRelease(str(r["id"]), release_label(r)) for r in with_front[:MAX_RELEASES])
+
+
+def itunes_artwork_url(artwork_url_100: str) -> str:
+    """`.../100x100bb.jpg` -> versão de 600 px."""
+    return re.sub(r"/\d+x\d+(bb)?\.", f"/{ITUNES_ARTWORK_SIZE}.", artwork_url_100)
+
+
+def pick_itunes_release(data: dict[str, Any], artist: str, clean_title: str) -> AlbumRelease | None:
+    """Primeiro resultado do iTunes cujo artista **e** título batem com os da música."""
+    wanted = normalize_text(clean_title)
+    for item in data.get("results") or []:
+        if not item.get("collectionId") or not item.get("artworkUrl100"):
+            continue
+        if not artist_matches(artist, [{"name": str(item.get("artistName") or "")}]):
+            continue
+        if normalize_text(clean_search_title(str(item.get("trackName") or ""))) != wanted:
+            continue
+        year = str(item.get("releaseDate") or "")[:4]
+        label = " · ".join(p for p in (year, "iTunes") if p)
+        return AlbumRelease(f"{ITUNES_PREFIX}{item['collectionId']}", label)
+    return None

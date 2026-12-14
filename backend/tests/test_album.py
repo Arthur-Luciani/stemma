@@ -73,12 +73,15 @@ class FakeMusicBrainz:
         fail: Callable[[], None] | None = None,
         pages: list[list[dict[str, Any]]] | None = None,
         releases: dict[str, dict[str, Any]] | None = None,
+        itunes: list[dict[str, Any]] | None = None,
     ):
+        self.itunes = itunes or []  # resultados do iTunes (vazio: não achou)
         self.recordings = recordings
         self.fail = fail
         self.pages = pages  # uma resposta de gravações por busca (exata, flexível)
         self.releases = releases  # lançamentos por release group
         self.urls: list[str] = []
+        self.itunes_fail: Exception | None = None
 
     @property
     def recording_queries(self) -> list[str]:
@@ -99,6 +102,15 @@ class FakeMusicBrainz:
     def __call__(self, url: str, timeout: float) -> bytes:
         self.urls.append(url)
         assert timeout > 0
+        if "itunes.apple.com/search" in url:
+            if self.itunes_fail is not None:
+                raise self.itunes_fail
+            return json.dumps({"results": self.itunes}).encode()
+        if "itunes.apple.com/lookup" in url:
+            return json.dumps({"results": [ITUNES_ITEM]}).encode()
+        if "mzstatic" in url:
+            assert "600x600bb" in url
+            return b"itunes-jpeg"
         if self.fail is not None:
             self.fail()
         if "/ws/2/recording" in url:
@@ -114,6 +126,15 @@ class FakeMusicBrainz:
         if "front-250" in url:
             return b"jpeg"
         raise AssertionError(url)
+
+
+ITUNES_ITEM = {
+    "artistName": "Genesis",
+    "trackName": "Invisible Touch",
+    "collectionId": 12345,
+    "releaseDate": "1986-06-09T07:00:00Z",
+    "artworkUrl100": "https://is1-ssl.mzstatic.com/image/x/Music/a/100x100bb.jpg",
+}
 
 
 class NoWait(RateLimiter):
@@ -147,7 +168,7 @@ def test_recusa_por_nota_baixa() -> None:
     fetch = FakeMusicBrainz([recording(70, "Genesis")])
 
     assert covers(fetch).search("Genesis", "Invisible Touch") == NOT_FOUND
-    assert len(fetch.urls) == 1  # nem pede os lançamentos
+    assert fetch.release_groups == []  # nem pede os lançamentos
 
 
 def test_recusa_por_artista_diferente() -> None:
@@ -230,7 +251,7 @@ def test_503_sem_parar_desiste_depois_de_4_tentativas() -> None:
     album = AlbumCovers(fetch=fetch, limiter=NoWait(), sleep=waits.append)
 
     assert album.search("Genesis", "X") is None
-    assert len(fetch.urls) == 4
+    assert len([u for u in fetch.urls if "musicbrainz" in u]) == 4
     assert waits == [5.0, 5.0, 5.0]  # o Retry-After longo é limitado
 
 
@@ -542,3 +563,79 @@ def test_credito_composto_em_artist_matches() -> None:
     assert artist_matches("The Mothers of Invention", credit)
     assert not artist_matches("Frank", credit)
     assert not artist_matches("Frank Zappa", [{"name": "Frank Zappa Tribute Band"}])
+
+
+# --- #232: fallback via iTunes Search ---
+
+
+def http_503() -> None:
+    raise urllib.error.HTTPError("u", 503, "shed", email.message.Message(), io.BytesIO(b""))
+
+
+def test_musicbrainz_503_cai_no_itunes() -> None:
+    fetch = FakeMusicBrainz([], itunes=[ITUNES_ITEM], fail=http_503)
+    # o 503 só vale para o MusicBrainz: o iTunes responde antes do `fail`
+    result = covers(fetch).search("Genesis", "Invisible Touch (Official Video)")
+
+    assert result == AlbumSearch(None, (AlbumRelease("itunes:12345", "1986 · iTunes"),))
+    assert any("itunes.apple.com/search" in u for u in fetch.urls)
+    assert "Official" not in next(u for u in fetch.urls if "itunes" in u)
+
+
+def test_musicbrainz_sem_capa_cai_no_itunes() -> None:
+    fetch = FakeMusicBrainz([recording(70, "Genesis")], itunes=[ITUNES_ITEM])
+
+    result = covers(fetch).search("Genesis", "Invisible Touch")
+
+    assert result is not None and result.found == AlbumRelease("itunes:12345", "1986 · iTunes")
+
+
+def test_grupo_sem_capa_no_caa_guarda_o_grupo_e_usa_itunes() -> None:
+    fetch = FakeMusicBrainz(
+        [recording(100, "Genesis")], releases={RG: {"releases": []}}, itunes=[ITUNES_ITEM]
+    )
+
+    result = covers(fetch).search("Genesis", "Invisible Touch")
+
+    assert result is not None and result.release_group == RG
+    assert result.found == AlbumRelease("itunes:12345", "1986 · iTunes")
+
+
+def test_musicbrainz_com_capa_nao_consulta_o_itunes() -> None:
+    fetch = FakeMusicBrainz([recording(100, "Genesis")], itunes=[ITUNES_ITEM])
+
+    result = covers(fetch).search("Genesis", "Invisible Touch")
+
+    assert result is not None and result.found is not None
+    assert not result.found.id.startswith("itunes:")
+    assert not any("itunes" in u for u in fetch.urls)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [{"artistName": "Genesis Tribute Band"}, {"trackName": "Land of Confusion"}],
+)
+def test_itunes_rejeita_artista_ou_titulo_diferente(override: dict[str, Any]) -> None:
+    fetch = FakeMusicBrainz([], itunes=[{**ITUNES_ITEM, **override}])
+
+    assert covers(fetch).search("Genesis", "Invisible Touch") == NOT_FOUND
+
+
+def test_musicbrainz_fora_e_itunes_sem_resultado_tenta_depois() -> None:
+    fetch = FakeMusicBrainz([], fail=http_503)
+
+    assert covers(fetch).search("Genesis", "Invisible Touch") is None
+
+
+def test_itunes_com_erro_nao_derruba_a_busca() -> None:
+    fetch = FakeMusicBrainz([])
+    fetch.itunes_fail = urllib.error.URLError("sem rede")
+
+    assert covers(fetch).search("Genesis", "Invisible Touch") == NOT_FOUND
+
+
+def test_front_do_itunes_baixa_a_versao_grande() -> None:
+    fetch = FakeMusicBrainz([])
+
+    assert covers(fetch).front("itunes:12345") == b"itunes-jpeg"
+    assert covers(fetch).front("itunes:../x") is None

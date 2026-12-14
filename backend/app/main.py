@@ -97,6 +97,7 @@ def album_covers(settings: Settings) -> AlbumCovers:
     return AlbumCovers(
         musicbrainz_url=settings.musicbrainz_url,
         coverart_url=settings.coverart_url,
+        itunes_url=settings.itunes_url,
         min_score=settings.album_min_score,
     )
 

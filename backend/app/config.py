@@ -87,6 +87,7 @@ class Settings(BaseSettings):
     # Capa do álbum (ADR 0025). As URLs só mudam em ensaio (um MusicBrainz falso).
     musicbrainz_url: str = "https://musicbrainz.org"
     coverart_url: str = "https://coverartarchive.org"
+    itunes_url: str = "https://itunes.apple.com"
     # Quadros do vídeo no Trocar capa (`/vi/<id>/hq1.jpg`).
     youtube_images_url: str = "https://i.ytimg.com"
     # Nota mínima (0–100) da gravação no MusicBrainz para aceitar o álbum.

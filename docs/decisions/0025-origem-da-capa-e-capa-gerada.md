@@ -38,6 +38,10 @@ A thumb do YouTube às vezes é ruim (capa + vinil + texto, um quadro do clipe) 
 - `sessions.cover_album`: `{"release_group", "releases": [{"id", "label"}]}`; `releases` vazio = buscou e não achou; nulo = nunca buscou.
 - Arquivos da sessão: `cover.json` (painel atual, como antes), `cover.auto.json` (ícone + painel da automática, com a origem e o nº: volta sem rede) e `cover.upload.json` (prévia da imagem do aparelho até ser escolhida). Nunca a imagem original.
 
+### Fallback via iTunes Search (#232)
+- Quando o MusicBrainz falha (503 esgotado, timeout, rede) ou não traz capa no CAA, `AlbumCovers.search` consulta `itunes.apple.com/search` (sem chave, `urllib`) por artista + título limpo. Só vale o primeiro resultado em que artista (`artist_matches`) **e** título (`normalize_text`) batem; senão nada (melhor sem capa que capa errada).
+- Vira uma opção `itunes:<collectionId>` em `cover_album` (o Trocar capa continua com as várias edições quando o MusicBrainz responde). `front()` consulta `/lookup?id=` e baixa a `artworkUrl100` em 600×600, com o mesmo timeout e `MAX_IMAGE_BYTES`. Falha do MusicBrainz + iTunes sem resultado = `None` (tenta de novo outra hora). `ITUNES_URL` só muda em ensaio.
+
 ### Capa gerada (`pipeline/generated_cover.py`)
 - Porte do componente do painel: 10 estilos (Espelhada, Equalizador, Anéis, Quadros, Espiral, Caleidoscópio, Constelação, Faixas, Diagonal, Blocos); o nº semeia um Park–Miller que escolhe o estilo e os parâmetros (giro, espelho, amplitude, ordem dos stems, largura, vão, fase, bloco).
 - **Energia**: média dos peaks de cada stem em 64 janelas, relativa ao percentil 95 do stem mais forte.

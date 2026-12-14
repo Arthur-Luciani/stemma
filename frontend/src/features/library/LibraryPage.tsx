@@ -8,6 +8,7 @@ import { errorMessage } from '../../app/useErrorToast';
 import { addPath, isLink } from '../../lib/links';
 import { queuePositions } from '../../lib/session';
 import { strings } from '../../strings';
+import { usePrefetchCoverPanels } from '../door/usePrefetchCoverPanels';
 import { BottomSheet, SheetAction } from '../../ui/BottomSheet';
 import { Button, ButtonLink } from '../../ui/Button';
 import { EmptyState, ErrorState } from '../../ui/EmptyState';
@@ -218,6 +219,7 @@ export function LibraryPage({ background }: { background?: string } = {}) {
   const libraryTotal = setlists.data?.library_total;
   const showOrder = first?.show_order ?? undefined;
   const sessions = isDesktop ? (paged.data?.items ?? []) : loaded;
+  usePrefetchCoverPanels(sessions);
   const counts = first?.counts;
   const total = filterCount('all', counts);
   const filteredTotal = first?.total ?? 0;

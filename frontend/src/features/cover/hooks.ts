@@ -1,14 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  chooseCover,
-  getCoverOptions,
-  getCoverPanel,
-  getGeneratedCover,
-  uploadCover,
-} from '../../api/endpoints';
+import { chooseCover, getCoverOptions, getGeneratedCover, uploadCover } from '../../api/endpoints';
 import type { CoverChoice, Session } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
+import { coverPanelQuery } from './panelQuery';
 
 /** Opções do Trocar capa: busca o álbum (uma vez) e baixa as imagens no servidor. */
 export function useCoverOptions(id: string) {
@@ -36,11 +31,8 @@ export function useGeneratedCover(id: string, seed: number, enabled: boolean) {
 /** O painel da capa atual (para a prévia da que já está). */
 export function useCurrentPanel(session: Session) {
   return useQuery({
-    queryKey: queryKeys.coverPanel(session.id, session.cover),
-    queryFn: ({ signal }) => getCoverPanel(session.id, signal),
+    ...coverPanelQuery(session.id, session.cover),
     enabled: session.cover !== null,
-    staleTime: Infinity,
-    retry: false,
   });
 }
 

@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import { getCoverPanel } from '../../api/endpoints';
 import type { Session } from '../../api/types';
-import { queryKeys } from '../../app/queryKeys';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import { player, type PlayerSnapshot } from '../../audio/player';
 import { artworkGrid, ARTWORK_SIZE, renderArtwork } from '../../ui/ledArtwork';
+import { coverPanelQuery } from '../cover/panelQuery';
 import { usePlaybackState } from '../mixer/hooks';
 
 export function usePlayerSnapshot(): PlayerSnapshot {
@@ -29,11 +28,8 @@ export function useMediaArtwork(session: Session | undefined): MediaImage {
   const id = session?.id ?? '';
   const cover = session?.cover ?? null;
   const panel = useQuery({
-    queryKey: queryKeys.coverPanel(id, cover),
-    queryFn: ({ signal }) => getCoverPanel(id, signal),
+    ...coverPanelQuery(id, cover),
     enabled: cover !== null,
-    staleTime: Infinity,
-    retry: false,
   });
   const settled = cover === null || !panel.isPending;
   const data = panel.data;

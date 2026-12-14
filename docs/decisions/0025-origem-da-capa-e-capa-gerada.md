@@ -42,6 +42,11 @@ A thumb do YouTube às vezes é ruim (capa + vinil + texto, um quadro do clipe) 
 - Quando o MusicBrainz falha (503 esgotado, timeout, rede) ou não traz capa no CAA, `AlbumCovers.search` consulta `itunes.apple.com/search` (sem chave, `urllib`) por artista + título limpo. Só vale o primeiro resultado em que artista (`artist_matches`) **e** título (`normalize_text`) batem; senão nada (melhor sem capa que capa errada).
 - Vira uma opção `itunes:<collectionId>` em `cover_album` (o Trocar capa continua com as várias edições quando o MusicBrainz responde). `front()` consulta `/lookup?id=` e baixa a `artworkUrl100` em 600×600, com o mesmo timeout e `MAX_IMAGE_BYTES`. Falha do MusicBrainz + iTunes sem resultado = `None` (tenta de novo outra hora). `ITUNES_URL` só muda em ensaio.
 
+### Rebusca do álbum (#233)
+- `cover_album` ganha `version` (`SEARCH_VERSION` em `pipeline/album.py`; sem o campo, 0). Sobe-se a versão quando o buscador melhora: um "não achou" de versão menor (`AlbumSearch.stale`) é buscado de novo **ao abrir o Trocar capa** ou ao reprocessar, sem baixar nada. Capa achada nunca é rebuscada.
+- Editar artista ou título (`SessionService.update`) zera `cover_album`; a capa já escolhida (inclusive a manual) não muda, só a próxima busca usa o nome novo.
+- `GET …/cover/options?refresh=true` rebusca também um "não achou" atual; o Trocar capa oferece **Buscar de novo** quando não há capas de álbum. Busca que não responde (`None`) mantém o cache.
+
 ### Capa gerada (`pipeline/generated_cover.py`)
 - Porte do componente do painel: 10 estilos (Espelhada, Equalizador, Anéis, Quadros, Espiral, Caleidoscópio, Constelação, Faixas, Diagonal, Blocos); o nº semeia um Park–Miller que escolhe o estilo e os parâmetros (giro, espelho, amplitude, ordem dos stems, largura, vão, fase, bloco).
 - **Energia**: média dos peaks de cada stem em 64 janelas, relativa ao percentil 95 do stem mais forte.

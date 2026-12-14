@@ -6,10 +6,10 @@ import { queryKeys } from '../../app/queryKeys';
 import { coverPanelQuery } from './panelQuery';
 
 /** Opções do Trocar capa: busca o álbum (uma vez) e baixa as imagens no servidor. */
-export function useCoverOptions(id: string) {
+export function useCoverOptions(id: string, refresh = false) {
   return useQuery({
-    queryKey: queryKeys.coverOptions(id),
-    queryFn: ({ signal }) => getCoverOptions(id, signal),
+    queryKey: queryKeys.coverOptions(id, refresh),
+    queryFn: ({ signal }) => getCoverOptions(id, refresh, signal),
     staleTime: 0,
     gcTime: 0,
     retry: false,

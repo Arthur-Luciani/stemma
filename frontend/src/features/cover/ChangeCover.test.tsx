@@ -227,6 +227,31 @@ describe('Trocar capa', () => {
     expect(within(dialog).queryByRole('button', { name: 'Sortear de novo' })).toBeNull();
   });
 
+  it('sem capas do álbum: Buscar de novo pede refresh e mostra o que achou', async () => {
+    const queries: string[] = [];
+    serve(ready, options({ album: [] }));
+    server.use(
+      http.get('*/api/sessions/:id/cover/options', ({ request }) => {
+        queries.push(new URL(request.url).search);
+        const refresh = new URL(request.url).searchParams.get('refresh') === 'true';
+        return HttpResponse.json(options(refresh ? {} : { album: [] }));
+      }),
+    );
+    renderApp('/');
+    const dialog = await openFromLibrary('Invisible Touch');
+
+    expect(
+      await within(dialog).findByText('Não achamos a capa do álbum desta música.'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Buscar de novo' }));
+
+    expect(
+      await within(dialog).findByRole('button', { name: 'Capa Outra capa: 2007 · XE' }),
+    ).toBeInTheDocument();
+    expect(queries).toEqual(['', '?refresh=true']);
+    expect(within(dialog).queryByRole('button', { name: 'Buscar de novo' })).toBeNull();
+  });
+
   it('imagem do aparelho: o erro do servidor aparece; a válida vira a prévia e é usada', async () => {
     const calls = serve(ready);
     let attempt = 0;

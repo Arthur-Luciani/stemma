@@ -12,6 +12,7 @@ import pytest
 
 from app.pipeline.album import (
     NOT_FOUND,
+    SEARCH_VERSION,
     USER_AGENT,
     AlbumCovers,
     AlbumRelease,
@@ -639,3 +640,14 @@ def test_front_do_itunes_baixa_a_versao_grande() -> None:
 
     assert covers(fetch).front("itunes:12345") == b"itunes-jpeg"
     assert covers(fetch).front("itunes:../x") is None
+
+
+def test_versao_do_cache_marca_nao_achou_antigo() -> None:
+    old = AlbumSearch.from_json({"release_group": None, "releases": []})
+    assert old is not None and old.version == 0 and old.stale  # sem versão: de antes
+    legacy = AlbumSearch.from_json({"release_group": "rg", "releases": [], "x": 1})
+    assert legacy is not None and legacy.version == 0 and legacy.stale
+    assert not NOT_FOUND.stale
+    assert NOT_FOUND.to_json()["version"] == SEARCH_VERSION
+    found = AlbumSearch("rg", (AlbumRelease("a", "1986"),), 0)
+    assert not found.stale  # com capa nunca é rebuscado

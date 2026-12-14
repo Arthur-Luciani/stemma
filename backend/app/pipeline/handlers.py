@@ -262,8 +262,11 @@ class ProcessHandler:
     # --- capa do álbum, em paralelo com o download (ADR 0025, revista pela 0026) ------
 
     def _start_album(self, ctx: JobContext) -> _PendingAlbum | None:
-        if self.album is None or ctx.session.cover_album is not None:
-            return None  # sem buscador, ou já buscou: não se busca de novo
+        if self.album is None:
+            return None
+        stored = AlbumSearch.from_json(ctx.session.cover_album)
+        if ctx.session.cover_album is not None and stored is not None and not stored.stale:
+            return None  # já buscou (e achou, ou é "não achou" do buscador atual)
         album, artist, title = self.album, ctx.session.artist, ctx.session.title
 
         def lookup() -> AlbumLookup:

@@ -47,7 +47,9 @@ interface Preview {
 export function ChangeCover({ session, onClose }: { session: Session; onClose: () => void }) {
   const isDesktop = useIsDesktop();
   const toast = useToast();
-  const options = useCoverOptions(session.id);
+  // "Buscar de novo" (#233): só quando não há capas de álbum; pede ao servidor para buscar.
+  const [retry, setRetry] = useState(false);
+  const options = useCoverOptions(session.id, retry);
   const currentPanel = useCurrentPanel(session);
   const choose = useChooseCover(session.id);
   const upload = useUploadCover(session.id);
@@ -255,6 +257,23 @@ export function ChangeCover({ session, onClose }: { session: Session; onClose: (
             <div className={styles.tiles}>
               {data.album.map((o, i) => tile(o, 'album', strings.cover.albumName(o.label), i))}
             </div>
+          </section>
+        )}
+        {data && data.album.length === 0 && (
+          <section className={styles.section}>
+            <h2 className={styles.heading}>{strings.cover.album}</h2>
+            <p className={styles.note}>{strings.cover.albumNone}</p>
+            {!retry && (
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  setRetry(true);
+                }}
+              >
+                {strings.cover.searchAgain}
+              </button>
+            )}
           </section>
         )}
         {data && data.frames.length > 0 && (

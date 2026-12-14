@@ -529,7 +529,8 @@ export interface paths {
         /**
          * Cover Options
          * @description Capas possíveis com as grades para a prévia (409 com job andando). Busca o álbum se a
-         *     música nunca buscou.
+         *     música nunca buscou ou se o "não achou" é de um buscador antigo; `refresh=true` rebusca
+         *     também um "não achou" atual (#233).
          */
         get: operations["cover_options_api_sessions__session_id__cover_options_get"];
         put?: never;
@@ -3742,7 +3743,9 @@ export interface operations {
     };
     cover_options_api_sessions__session_id__cover_options_get: {
         parameters: {
-            query?: never;
+            query?: {
+                refresh?: boolean;
+            };
             header?: never;
             path: {
                 session_id: string;

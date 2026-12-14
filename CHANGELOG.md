@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.31.0](https://github.com/Arthur-Luciani/stemma/compare/v1.30.0...v1.31.0) (2026-12-14)
+
+
+### Features
+
+* fallback de capa via iTunes Search quando o MusicBrainz falha ou não acha ([#232](https://github.com/Arthur-Luciani/stemma/issues/232)) ([#240](https://github.com/Arthur-Luciani/stemma/issues/240)) ([6af9fa8](https://github.com/Arthur-Luciani/stemma/commit/6af9fa89cea14aa079e04e69c09115f7c6c8cdf2))
+* rebuscar capas de álbum vazias e limpar o cache ao editar a música ([#233](https://github.com/Arthur-Luciani/stemma/issues/233)) ([#243](https://github.com/Arthur-Luciani/stemma/issues/243)) ([c043e8d](https://github.com/Arthur-Luciani/stemma/commit/c043e8d65523cc129852d86b6451cc1695ac0ec7))
+
+
+### Bug Fixes
+
+* pré-carrega os painéis 48×48 da Biblioteca para a porta abrir sempre em 48×48 ([#241](https://github.com/Arthur-Luciani/stemma/issues/241)) ([b94eade](https://github.com/Arthur-Luciani/stemma/commit/b94eade871e34cb6513cf6901ca6290789cdd99b)), closes [#239](https://github.com/Arthur-Luciani/stemma/issues/239)
+
 ## [1.30.0](https://github.com/Arthur-Luciani/stemma/compare/v1.29.0...v1.30.0) (2026-12-12)
 
 

@@ -131,6 +131,69 @@ def test_album_nao_achado_nao_oferece_capas(pipeline_client: TestClient, remote:
     assert body["album"] == []
 
 
+def _set_album_cache(client: TestClient, session_id: object, cache: dict[str, object]) -> None:
+    with open_db(client) as db:
+        row = db.get(type(session_row(client, session_id)), uuid.UUID(str(session_id)))
+        assert row is not None
+        row.cover_album = cache
+        db.commit()
+
+
+def test_nao_achou_de_buscador_antigo_e_rebuscado_ao_abrir(
+    pipeline_client: TestClient, remote: Remote
+) -> None:
+    album, _ = remote
+    session = ready_session(pipeline_client)
+    _set_album_cache(pipeline_client, session["id"], {"release_group": None, "releases": []})
+    url = f"/api/sessions/{session['id']}/cover/options"
+
+    body = pipeline_client.get(url).json()
+
+    assert album.searches == 1
+    assert [o["key"] for o in body["album"]] == ["album:rel-1986", "album:rel-2007"]
+    stored = session_row(pipeline_client, session["id"]).cover_album
+    assert stored is not None and len(stored["releases"]) == 2
+    pipeline_client.get(url)
+    assert album.searches == 1  # achou: não rebusca
+
+
+def test_nao_achou_atual_so_rebusca_com_refresh(
+    pipeline_client: TestClient, remote: Remote
+) -> None:
+    album, _ = remote
+    album.result = NOT_FOUND
+    session = ready_session(pipeline_client)
+    _set_album_cache(pipeline_client, session["id"], NOT_FOUND.to_json())
+    url = f"/api/sessions/{session['id']}/cover/options"
+
+    assert pipeline_client.get(url).json()["album"] == []
+    assert album.searches == 0  # cache atual: não busca sozinho
+
+    album.result = AlbumSearch("rg", (AlbumRelease("rel-1986", "1986 · GB"),), 1)
+    body = pipeline_client.get(url, params={"refresh": "true"}).json()
+
+    assert album.searches == 1
+    assert [o["key"] for o in body["album"]] == ["album:rel-1986"]
+
+
+def test_refresh_sem_resposta_mantem_o_cache_e_a_capa_escolhida(
+    pipeline_client: TestClient, remote: Remote
+) -> None:
+    album, _ = remote
+    album.result = None  # rede fora
+    session = ready_session(pipeline_client)
+    _set_album_cache(pipeline_client, session["id"], NOT_FOUND.to_json())
+
+    body = pipeline_client.get(
+        f"/api/sessions/{session['id']}/cover/options", params={"refresh": "true"}
+    ).json()
+
+    assert body["album"] == []
+    row = session_row(pipeline_client, session["id"])
+    assert row.cover_album == NOT_FOUND.to_json()
+    assert row.cover == session["cover"]
+
+
 def test_musica_processando_nao_troca_capa(
     pipeline_client: TestClient, fakes: PipelineFakes, remote: Remote
 ) -> None:

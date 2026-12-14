@@ -99,9 +99,16 @@ export async function deleteSession(id: string): Promise<void> {
 
 // --- Trocar capa (ADR 0025) ---------------------------------------------------------
 
-export function getCoverOptions(id: string, signal?: AbortSignal): Promise<CoverOptions> {
+export function getCoverOptions(
+  id: string,
+  refresh = false,
+  signal?: AbortSignal,
+): Promise<CoverOptions> {
   return call(() =>
-    apiClient.GET('/api/sessions/{session_id}/cover/options', { ...path(id), signal }),
+    apiClient.GET('/api/sessions/{session_id}/cover/options', {
+      params: { path: { session_id: id }, query: refresh ? { refresh: true } : {} },
+      signal,
+    }),
   );
 }
 

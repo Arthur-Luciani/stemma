@@ -131,9 +131,9 @@ class CoverService:
 
     # --- opções ------------------------------------------------------------------
 
-    def options(self, session_id: uuid.UUID) -> CoverOptionsOut:
+    def options(self, session_id: uuid.UUID, *, refresh: bool = False) -> CoverOptionsOut:
         session = self._idle(session_id)
-        search = self._album_search(session)
+        search = self._album_search(session, refresh=refresh)
         releases = list(search.releases) if search is not None else []
         jobs: list[tuple[str, str, Callable[[], bytes | None]]] = [
             (f"album:{r.id}", r.label, lambda r=r: self.album.front(r.id))  # type: ignore[misc]
@@ -259,15 +259,19 @@ class CoverService:
             )
         return session
 
-    def _album_search(self, session: SessionModel) -> AlbumSearch | None:
-        """O resultado guardado; se a música nunca buscou, busca agora e guarda."""
+    def _album_search(self, session: SessionModel, *, refresh: bool = False) -> AlbumSearch | None:
+        """O resultado guardado; busca agora e guarda se a música nunca buscou, se o "não achou"
+        guardado é de um buscador mais velho (#233) ou se o usuário pediu (`refresh`) e não há
+        capa de álbum. Capa achada nunca é rebuscada. Se a nova busca não responder (`None`),
+        fica o que já estava guardado. A capa já escolhida não muda: só `cover_album`."""
         stored = AlbumSearch.from_json(session.cover_album)
-        if session.cover_album is not None:
+        if stored is not None and (stored.found is not None or not (stored.stale or refresh)):
             return stored
         search = self.album.search(session.artist, session.title)
-        if search is not None:
-            session.cover_album = search.to_json()
-            self.db.commit()
+        if search is None:
+            return stored
+        session.cover_album = search.to_json()
+        self.db.commit()
         return search
 
     def _auto(self, session: SessionModel) -> AutoCover | None:

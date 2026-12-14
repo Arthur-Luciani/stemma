@@ -564,6 +564,8 @@ export const strings = {
     title: 'Trocar capa',
     inList: 'Na lista',
     album: 'Outras capas do álbum',
+    albumNone: 'Não achamos a capa do álbum desta música.',
+    searchAgain: 'Buscar de novo',
     frames: 'Quadros do vídeo',
     generate: 'Gerar da música',
     generateBody: 'desenhada com a energia de cada stem ao longo da música.',

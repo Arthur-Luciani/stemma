@@ -18,10 +18,13 @@ _IMAGE_BODY = {"schema": {"type": "string", "format": "binary"}}
 
 
 @router.get("/{session_id}/cover/options")
-def cover_options(session_id: uuid.UUID, service: CoverServiceDep) -> CoverOptionsOut:
+def cover_options(
+    session_id: uuid.UUID, service: CoverServiceDep, refresh: bool = False
+) -> CoverOptionsOut:
     """Capas possíveis com as grades para a prévia (409 com job andando). Busca o álbum se a
-    música nunca buscou."""
-    return service.options(session_id)
+    música nunca buscou ou se o "não achou" é de um buscador antigo; `refresh=true` rebusca
+    também um "não achou" atual (#233)."""
+    return service.options(session_id, refresh=refresh)
 
 
 @router.get("/{session_id}/cover/generated/{seed}")

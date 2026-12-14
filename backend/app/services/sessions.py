@@ -179,6 +179,9 @@ class SessionService:
         after = {"artist": session.artist, "title": session.title}
         if after != before:
             _refresh_keys(session)
+            # Nome novo, busca nova (#233): o Trocar capa rebusca o álbum. A capa já escolhida
+            # (inclusive a manual) fica como está.
+            session.cover_album = None
             self.log_event(session.id, "identity_updated", {"before": before, "after": after})
         self.db.commit()
         if pinned_changed:

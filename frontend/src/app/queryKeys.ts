@@ -23,7 +23,8 @@ export const queryKeys = {
   // O ícone entra na chave: outra capa ("Escolher outro vídeo", reprocessar) busca o painel novo.
   coverPanel: (id: string, cover: string | null) =>
     ['sessions', 'cover-panel', id, cover ?? ''] as const,
-  coverOptions: (id: string) => ['sessions', 'cover-options', id] as const,
+  coverOptions: (id: string, refresh = false) =>
+    ['sessions', 'cover-options', id, refresh] as const,
   generatedCover: (id: string, seed: number) => ['sessions', 'cover-generated', id, seed] as const,
   mix: (id: string) => ['sessions', 'mix', id] as const,
   beats: (id: string) => ['sessions', 'beats', id] as const,

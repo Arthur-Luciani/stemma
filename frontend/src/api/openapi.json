@@ -5212,7 +5212,7 @@
     },
     "/api/sessions/{session_id}/cover/options": {
       "get": {
-        "description": "Capas possíveis com as grades para a prévia (409 com job andando). Busca o álbum se a\nmúsica nunca buscou.",
+        "description": "Capas possíveis com as grades para a prévia (409 com job andando). Busca o álbum se a\nmúsica nunca buscou ou se o \"não achou\" é de um buscador antigo; `refresh=true` rebusca\ntambém um \"não achou\" atual (#233).",
         "operationId": "cover_options_api_sessions__session_id__cover_options_get",
         "parameters": [
           {
@@ -5223,6 +5223,16 @@
               "format": "uuid",
               "title": "Session Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
             }
           }
         ],

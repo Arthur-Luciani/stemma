@@ -15,7 +15,7 @@ from app.db.models import SessionModel
 from app.domain.covers import auto_seed
 from app.domain.enums import STEMS, CoverSource, JobState, SessionState
 from app.domain.errors import AppError
-from app.pipeline.album import AlbumRelease, AlbumSearch
+from app.pipeline.album import SEARCH_VERSION, AlbumRelease, AlbumSearch
 from app.pipeline.audio import Ffmpeg, Peaks
 from app.storage import Storage
 from tests.audio_fixtures import color_png, needs_ffmpeg, probe
@@ -235,6 +235,7 @@ def test_capa_do_album_troca_a_thumb(
     assert row.cover_album == {
         "release_group": "rg",
         "releases": [{"id": "rel-1", "label": "1986 · GB"}],
+        "version": 0,
     }
     storage = storage_of(pipeline_client)
     panel = json.loads(storage.resolve(Storage.cover_panel(row.id)).read_text())
@@ -249,7 +250,26 @@ def test_sem_album_fica_a_thumb_e_a_busca_fica_salva(
 
     assert session["cover_source"] == "thumb"
     row = session_row(pipeline_client, session["id"])
-    assert row.cover_album == {"release_group": None, "releases": []}
+    assert row.cover_album == {"release_group": None, "releases": [], "version": SEARCH_VERSION}
+
+
+def test_reprocessar_rebusca_nao_achou_de_buscador_antigo(
+    pipeline_client: TestClient, fakes: PipelineFakes
+) -> None:
+    session = ready_session(pipeline_client)
+    with open_db(pipeline_client) as db:
+        row = db.get(SessionModel, uuid.UUID(str(session["id"])))
+        assert row is not None
+        row.cover_album = {"release_group": None, "releases": []}  # sem versão: de antes
+        db.commit()
+    before = len(fakes.album.searches)
+
+    job = pipeline_client.post(f"/api/sessions/{session['id']}/reprocess").json()
+    wait_until(lambda: job_state(pipeline_client, job["id"]) is JobState.DONE, timeout=20)
+
+    assert len(fakes.album.searches) == before + 1
+    stored = session_row(pipeline_client, session["id"]).cover_album
+    assert stored is not None and stored["version"] == SEARCH_VERSION
 
 
 def test_falha_na_busca_nao_falha_o_job_nem_salva(

@@ -8,7 +8,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import JobModel, MixStateModel, SessionEventModel, SessionModel
-from app.domain.enums import JobKind, JobState, SessionState
+from app.domain.enums import CoverSource, JobKind, JobState, SessionState
 from tests.conftest import create_session, make_session_payload
 
 
@@ -151,6 +151,31 @@ def test_edita_artista_e_titulo(client: TestClient, db: Session) -> None:
     # A busca passa a achar pela identidade nova.
     found = client.get("/api/sessions", params={"q": "bowie"}).json()
     assert [s["id"] for s in found["items"]] == [created["id"]]
+
+
+def test_editar_identidade_limpa_a_busca_do_album_sem_tocar_na_capa(
+    client: TestClient, db: Session
+) -> None:
+    created = create_session(client)
+    session_id = uuid.UUID(str(created["id"]))
+    row = db.get(SessionModel, session_id)
+    assert row is not None
+    row.cover = "AAAA"
+    row.cover_manual = True
+    row.cover_source = CoverSource.UPLOAD
+    row.cover_album = {"release_group": None, "releases": []}
+    db.commit()
+
+    # Só fixar não muda a identidade: o cache fica.
+    client.patch(f"/api/sessions/{session_id}", json={"pinned": True})
+    db.refresh(row)
+    assert row.cover_album is not None
+
+    client.patch(f"/api/sessions/{session_id}", json={"title": "Outro título"})
+
+    db.refresh(row)
+    assert row.cover_album is None
+    assert (row.cover, row.cover_manual, row.cover_source) == ("AAAA", True, CoverSource.UPLOAD)
 
 
 @pytest.mark.parametrize("body", [{}, {"artist": " "}, {"state": "ready"}])

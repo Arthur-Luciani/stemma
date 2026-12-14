@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from app import __version__
@@ -119,11 +119,14 @@ class AlbumSearch:
 
     release_group: str | None
     releases: tuple[AlbumRelease, ...]
+    # Versão do buscador que gerou o resultado; sem ela (cache de antes da #233) vale 0.
+    version: int = field(default=0, compare=False)
 
     def to_json(self) -> dict[str, Any]:
         return {
             "release_group": self.release_group,
             "releases": [{"id": r.id, "label": r.label} for r in self.releases],
+            "version": self.version,
         }
 
     @classmethod
@@ -135,14 +138,25 @@ class AlbumSearch:
             for r in data.get("releases") or []
             if isinstance(r, dict) and r.get("id")
         )
-        return cls(data.get("release_group"), releases)
+        raw = data.get("version")
+        version = raw if isinstance(raw, int) else 0
+        return cls(data.get("release_group"), releases, version)
+
+    @property
+    def stale(self) -> bool:
+        """Resultado vazio de um buscador mais velho: vale buscar de novo (#233)."""
+        return self.found is None and self.version < SEARCH_VERSION
 
     @property
     def found(self) -> AlbumRelease | None:
         return self.releases[0] if self.releases else None
 
 
-NOT_FOUND = AlbumSearch(None, ())
+# Sobe quando o buscador melhora (#231, #232...): "não achou" guardado por uma versão menor é
+# rebuscado ao abrir o Trocar capa. Capas achadas não são tocadas.
+SEARCH_VERSION = 1
+
+NOT_FOUND = AlbumSearch(None, (), SEARCH_VERSION)
 
 
 class AlbumCovers:
@@ -179,7 +193,7 @@ class AlbumCovers:
         if release is None:
             return result
         group = result.release_group if result is not None else None
-        return AlbumSearch(group, (release,))
+        return AlbumSearch(group, (release,), SEARCH_VERSION)
 
     def _search_musicbrainz(self, artist: str, title: str) -> AlbumSearch | None:
         try:
@@ -200,8 +214,8 @@ class AlbumCovers:
                     main = AlbumRelease(
                         f"{GROUP_PREFIX}{group}", f"{editions[0].label[:4]} · principal"
                     )
-                    return AlbumSearch(group, (main, *editions[: MAX_RELEASES - 1]))
-            return AlbumSearch(groups[0], ())
+                    return AlbumSearch(group, (main, *editions[: MAX_RELEASES - 1]), SEARCH_VERSION)
+            return AlbumSearch(groups[0], (), SEARCH_VERSION)
         except (*_FETCH_ERRORS, KeyError, TypeError) as exc:
             logger.warning("Capa do álbum: busca no MusicBrainz falhou (%s)", exc)
             return None

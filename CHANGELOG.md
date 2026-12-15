@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.1](https://github.com/Arthur-Luciani/stemma/compare/v1.31.0...v1.31.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* entrada animada em Trechos e Presets e transporte do mesmo tamanho nas telas da música ([#244](https://github.com/Arthur-Luciani/stemma/issues/244)) ([#245](https://github.com/Arthur-Luciani/stemma/issues/245)) ([6c87d04](https://github.com/Arthur-Luciani/stemma/commit/6c87d0445995393f17251365da1c37af436bc697))
+
 ## [1.31.0](https://github.com/Arthur-Luciani/stemma/compare/v1.30.0...v1.31.0) (2026-12-14)
 
 

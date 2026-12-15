@@ -15,6 +15,8 @@ const pushedBy = (state: unknown): string | undefined =>
  */
 export function usePresetsNav(where: 'screen' | 'panel' = 'screen') {
   const [key, value] = where === 'screen' ? ['view', PRESETS_VIEW] : [PANEL_PARAM, PRESETS_PANEL];
+  // A tela do celular troca com View Transition (#244, ADR 0024); o painel do PC não.
+  const screen = where === 'screen';
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -30,9 +32,12 @@ export function usePresetsNav(where: 'screen' | 'panel' = 'screen') {
       search.set(key, value);
       if (preset) search.set(PRESET_PARAM, preset);
       else search.delete(PRESET_PARAM);
-      void navigate({ search: search.toString() }, { replace, state: { urlParam: key } });
+      void navigate(
+        { search: search.toString() },
+        { replace, state: { urlParam: key }, viewTransition: screen },
+      );
     },
-    [key, value, location.search, location.state, navigate],
+    [key, value, screen, location.search, location.state, navigate],
   );
 
   /** Da lista para o editor: empilha, e o ✕ (ou o back) volta para a lista. */
@@ -79,8 +84,8 @@ export function usePresetsNav(where: 'screen' | 'panel' = 'screen') {
     const search = new URLSearchParams(location.search);
     search.delete(key);
     search.delete(PRESET_PARAM);
-    void navigate({ search: search.toString() }, { replace: true });
-  }, [key, location.search, location.state, navigate]);
+    void navigate({ search: search.toString() }, { replace: true, viewTransition: screen });
+  }, [key, screen, location.search, location.state, navigate]);
 
   return { open, edit, closeEditor, savedToList, closeList };
 }

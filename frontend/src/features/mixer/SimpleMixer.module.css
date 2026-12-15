@@ -419,7 +419,7 @@
 
 .transport {
   flex: none;
-  padding: 0 var(--space-4) calc(22px + env(safe-area-inset-bottom));
+  padding: 0 var(--space-4) calc(14px + env(safe-area-inset-bottom));
 }
 
 .sheetActions {
@@ -567,15 +567,10 @@
 }
 
 /* Com o clique ligado a faixa Clique (46 px) ocupa o visor: em vez de encolher as faixas dos
-   stems, a Mixagem usa já o jogo compacto (teclas de 48, transporte de 56, onda de 6 linhas). */
+   stems, a Mixagem usa já o jogo compacto (teclas de 48, onda de 6 linhas). O transporte não
+   encolhe: é o mesmo em todas as telas e estados (#244). */
 [data-view='mixagem'][data-click] {
   --key-h-mixing: 48px;
-  --transport-h: 56px;
-  --transport-skip: 64px;
-}
-
-[data-view='mixagem'][data-click] .transport {
-  padding-bottom: calc(14px + env(safe-area-inset-bottom));
 }
 
 [data-view='mixagem'][data-click] .keys {
@@ -607,25 +602,15 @@
   [data-view='mixagem'][data-click] .stems {
     inset: 0;
   }
-
-  [data-view='mixagem'][data-click] .transport {
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
-  }
 }
 
 /* ---------------------------------------------------------------- alturas */
 
-/* Abaixo de 840 px: transporte compacto e teclas mais baixas (R19-Mixagem-Compacto). */
+/* Abaixo de 840 px: teclas mais baixas (R19-Mixagem-Compacto). */
 @media (max-height: 839px) {
   .screen {
     --key-h: 72px;
     --key-h-mixing: 48px;
-    --transport-h: 56px;
-    --transport-skip: 64px;
-  }
-
-  .transport {
-    padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
 
   /* Teclas de 72 px: o nome numa linha. */
@@ -645,14 +630,12 @@
   }
 }
 
-/* Abaixo de 780 px: teclas de 44 e transporte de 52 (o "baixo" do protótipo, R23). O puxador do
+/* Abaixo de 780 px: teclas de 44 (o "baixo" do protótipo, R23). O puxador do
    Treino (#229) tomou 44 px, e as faixas dos stems precisam de pelo menos 72. Fica depois do bloco
    de 840 px (mesma especificidade) para valer. */
 @media (max-height: 779px) {
   .screen,
   [data-view='mixagem'][data-click] {
     --key-h-mixing: 44px;
-    --transport-h: 52px;
-    --transport-skip: 60px;
   }
 }

@@ -124,7 +124,7 @@ describe('esticador Signalsmith (#224, ADR 0035)', () => {
 
   it('a contagem de 1 compasso começa a música mais cedo pelo atraso', async () => {
     vi.useFakeTimers();
-    const { engine, ctx, el } = await setup();
+    const { engine, ctx, el, advance } = await setup();
     engine.setBeats(GRID);
     engine.setClickEnabled(true);
     engine.setCountIn(true);
@@ -133,14 +133,25 @@ describe('esticador Signalsmith (#224, ADR 0035)', () => {
     expect(engine.stretching).toBe(true);
     engine.play();
     expect(engine.countingIn).toBe(true);
-    // 4 batidas de (0,5 / 1,5) s + folga 0,06 = 1,393 s; menos 0,05 (<audio>) e menos o atraso.
-    const total = 0.06 + 4 * (0.5 / 1.5);
-    vi.advanceTimersByTime((total - 0.05 - STRETCH_ONSET_DELAY_S) * 1000 - 5);
-    expect(engine.countingIn).toBe(true);
-    vi.advanceTimersByTime(10);
+    const gap = 0.5 / 1.5;
+    const last = ctx.bursts[3]?.startedAt ?? 0;
+    // Posição 0: a batida real 0,5 s cai 1 período depois do último clique, e o play sai
+    // `STRETCH_ONSET_DELAY_S` antes disso (o ataque ouvido vem do esticador depois do play).
+    const fireAt = last + gap - STRETCH_ONSET_DELAY_S - gap;
+    let playedAt = NaN;
+    engine.on('countin', (c) => {
+      if (!c) playedAt = ctx.currentTime;
+    });
+    for (let t = 0; t < 3; t += 0.001) {
+      advance(0.001);
+      vi.advanceTimersByTime(1);
+    }
     expect(engine.countingIn).toBe(false);
     expect(el(0).paused).toBe(false);
-    expect(ctx.bursts.length).toBeGreaterThanOrEqual(4);
+    expect(playedAt).toBeCloseTo(fireAt, 2);
+    // O clique da batida real sai um período depois do último da contagem, com o atraso.
+    const beat = ctx.bursts.find((b) => (b.startedAt ?? 0) > last && !b.stopped);
+    expect(beat?.startedAt).toBeCloseTo(last + gap, 9);
   });
 
   it('sem AudioWorklet (fábrica devolve null) segue no nativo, uma tentativa só', async () => {

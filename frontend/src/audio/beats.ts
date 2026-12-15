@@ -79,3 +79,30 @@ export function beatPeriodAt(times: readonly number[], position: number): number
   const mid = gaps.length >> 1;
   return gaps.length % 2 ? (gaps[mid] ?? null) : ((gaps[mid - 1] ?? 0) + (gaps[mid] ?? 0)) / 2;
 }
+
+export interface CountInPlan {
+  /** Índice da próxima batida real `k` (a primeira ≥ posição); `times.length` se não há mais. */
+  index: number;
+  /** Distância (s de música) da posição até a batida `k` (0 se não há mais batidas). */
+  lead: number;
+  /** Período local (s de música) das batidas. */
+  period: number;
+  /** Acento de cada um dos 4 cliques, que são as batidas virtuais k−4 … k−1 da grade. */
+  accents: boolean[];
+}
+
+/**
+ * A contagem de 1 compasso como continuação do pulso (#251): os 4 cliques são as batidas
+ * virtuais que antecedem a próxima batida real `k`, com os acentos da grade (`phase`/`offset`),
+ * então a música entra no tempo seguinte ao último clique. `position` é onde ela vai começar.
+ */
+export function countInPlan(grid: BeatGrid, position: number): CountInPlan {
+  const { times } = grid;
+  const index = firstBeatAfter(times, position - 1e-9);
+  const lead = Math.max((times[index] ?? position) - position, 0);
+  const period = beatPeriodAt(times, position) ?? 0.5;
+  const accents = Array.from({ length: BEATS_PER_BAR }, (_, j) =>
+    isDownbeat(index - BEATS_PER_BAR + j, grid.phase, grid.offset),
+  );
+  return { index, lead, period, accents };
+}

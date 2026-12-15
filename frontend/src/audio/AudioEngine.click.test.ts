@@ -214,15 +214,15 @@ describe('contagem de 1 compasso (#214)', () => {
     expect(engine.countingIn).toBe(true);
     expect(engine.state).toBe('paused');
     expect(media.every((m) => m.paused)).toBe(true);
-    // 4 cliques, o primeiro acentuado, espaçados do período das batidas (0,5 s) a 100%.
+    // 4 cliques espaçados do período das batidas (0,5 s) a 100%; a música entra na batida 0.
     const clicks = ctx.bursts.map((b) => b.startedAt ?? 0);
     expect(clicks).toHaveLength(4);
     expect((clicks[1] ?? 0) - (clicks[0] ?? 0)).toBeCloseTo(0.5);
     expect((clicks[3] ?? 0) - (clicks[2] ?? 0)).toBeCloseTo(0.5);
-    expect(ctx.bursts.map(burstKind)).toEqual([ACCENT, NORMAL, NORMAL, NORMAL]);
+    // Fase 1: a batida 1 abre o compasso, então os cliques são as batidas −4…−1 (o 2º acentua).
+    expect(ctx.bursts.map(burstKind)).toEqual([NORMAL, ACCENT, NORMAL, NORMAL]);
 
-    advance(2.2);
-    vi.advanceTimersByTime(2200);
+    run(advance, 2.2);
     expect(engine.countingIn).toBe(false);
     expect(engine.state).toBe('playing');
     expect(counting).toEqual([true, false]);
@@ -293,5 +293,121 @@ describe('contagem de 1 compasso (#214)', () => {
     for (let i = 1; i < post.length; i += 1) {
       expect((post[i] ?? 0) - (post[i - 1] ?? 0)).toBeCloseTo(0.5 / (106 / 120), 2);
     }
+  });
+});
+
+/** Roda a contagem de `position` e devolve os cliques dela, o instante do play e o clique seguinte. */
+async function countFrom(
+  position: number,
+  options: {
+    speed?: number;
+    grid?: typeof GRID & { offset?: number };
+    loop?: [number, number];
+  } = {},
+) {
+  const ctxs = await setup();
+  const { engine, ctx, advance } = ctxs;
+  if (options.grid) engine.setBeats(options.grid);
+  if (options.loop) engine.setLoop(...options.loop);
+  engine.setCountIn(true);
+  if (options.speed) engine.setSpeed(options.speed);
+  engine.seek(position);
+  let playedAt = NaN;
+  let startedAt = NaN;
+  engine.on('countin', (counting) => {
+    if (counting) return;
+    playedAt = ctx.currentTime;
+    startedAt = engine.getPosition();
+  });
+  engine.play();
+  const clicks = ctx.bursts.map((b) => b.startedAt ?? 0);
+  expect(clicks).toHaveLength(4);
+  const kinds = ctx.bursts.map(burstKind);
+  run(advance, 6, 0.001);
+  const next = ctx.bursts[4];
+  return { ...ctxs, clicks, kinds, playedAt, startedAt, next };
+}
+
+describe('contagem encaixada na grade (#251)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Instantes (relógio) relativos ao último clique: o seguinte cai 1 período depois, e a música
+  // entra `lead` (distância até a batida real k) antes dele.
+  it('de uma posição fora da batida, a batida k cai 1 tempo depois do último clique', async () => {
+    const r = await countFrom(0.8); // próxima batida: 1,0 s (lead 0,2); período 0,5
+    const last = r.clicks[3] ?? 0;
+    expect(r.next?.startedAt).toBeCloseTo(last + 0.5, 9);
+    expect(r.playedAt).toBeCloseTo(last + 0.5 - 0.2, 2);
+    expect(r.engine.state).toBe('playing');
+    // A posição escolhida não mudou.
+    expect(r.startedAt).toBeCloseTo(0.8, 6);
+  });
+
+  it('de uma posição em cima da batida, a música entra junto do tempo seguinte', async () => {
+    const r = await countFrom(1.0);
+    const last = r.clicks[3] ?? 0;
+    expect(r.playedAt).toBeCloseTo(last + 0.5, 2);
+    expect(r.next?.startedAt).toBeCloseTo(last + 0.5, 9);
+  });
+
+  it('no clique contínuo não há vão nem clique repetido entre contagem e música', async () => {
+    const r = await countFrom(0.8);
+    const starts = r.ctx.bursts.filter((b) => !b.stopped).map((b) => b.startedAt ?? 0);
+    expect(starts.slice(0, 7).map((t, i, all) => (i ? t - (all[i - 1] ?? 0) : 0.5))).toEqual(
+      [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5].map((v) => expect.closeTo(v, 6) as unknown as number),
+    );
+  });
+
+  it.each([0.5, 1.5])(
+    'na velocidade %s o período e a distância escalam pela taxa',
+    async (rate) => {
+      const r = await countFrom(0.8, { speed: rate });
+      const gap = 0.5 / rate;
+      expect((r.clicks[1] ?? 0) - (r.clicks[0] ?? 0)).toBeCloseTo(gap, 9);
+      const last = r.clicks[3] ?? 0;
+      expect(r.next?.startedAt).toBeCloseTo(last + gap, 9);
+      expect(r.playedAt).toBeCloseTo(last + gap - 0.2 / rate, 2);
+    },
+  );
+
+  it('o acento acompanha phase e offset da grade', async () => {
+    // A música entra na batida 1 (k = 1): os cliques são os índices −3…0.
+    const base = await countFrom(0.8, { grid: { times: TIMES, phase: 1 } });
+    expect(base.kinds).toEqual([ACCENT, NORMAL, NORMAL, NORMAL]);
+    const shifted = await countFrom(0.8, { grid: { times: TIMES, phase: 1, offset: 2 } });
+    // Abre o compasso o índice 3: nenhum dos −3…0; o acento mais próximo cai em −1 (3 − 4).
+    expect(shifted.kinds).toEqual([NORMAL, NORMAL, ACCENT, NORMAL]);
+  });
+
+  it('com o loop A–B entra no A quando a próxima batida já é depois do B', async () => {
+    const r = await countFrom(1.1, { loop: [0.6, 1.2] }); // batida seguinte: 1,5 s ≥ B
+    // Do A (0,6 s) a próxima batida é a de 1,0 s: lead 0,4; o último clique cai 0,5 antes da batida.
+    const last = r.clicks[3] ?? 0;
+    expect(r.playedAt).toBeCloseTo(last + 0.5 - 0.4, 2);
+    expect(r.next?.startedAt).toBeCloseTo(last + 0.5, 9);
+    expect(r.startedAt).toBeCloseTo(0.6, 6);
+  });
+
+  it('seek durante a contagem refaz os cliques para a nova posição', async () => {
+    const { engine, ctx, advance } = await setup();
+    engine.setCountIn(true);
+    engine.seek(0.8);
+    engine.play();
+    run(advance, 0.2, 0.001);
+    engine.seek(1.2);
+    expect(engine.countingIn).toBe(true);
+    const live = ctx.bursts.filter((b) => !b.stopped);
+    expect(live).toHaveLength(4);
+    run(advance, 6, 0.001);
+    expect(engine.state).toBe('playing');
+    // Depois do último clique da contagem refeita vem a batida 1,5 s, uma vez só.
+    const last = live[3]?.startedAt ?? 0;
+    const after = ctx.bursts.filter((b) => !b.stopped && (b.startedAt ?? 0) > last);
+    expect(after[0]?.startedAt).toBeCloseTo(last + 0.5, 9);
   });
 });

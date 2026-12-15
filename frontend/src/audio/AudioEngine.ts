@@ -1,6 +1,6 @@
 import type { Stem } from '../api/types';
-import { beatPeriodAt, downbeatOffsetAt, type BeatGrid } from './beats';
-import { ClickTrack, type ClickLevel } from './click';
+import { BEATS_PER_BAR, countInPlan, downbeatOffsetAt, type BeatGrid } from './beats';
+import { ClickTrack, CLICK_OFFSET_S, COUNT_IN_LEAD_S, type ClickLevel } from './click';
 import { MasterClock } from './clock';
 import {
   DEFAULT_RESYNC,
@@ -115,11 +115,12 @@ const HAVE_FUTURE_DATA = 3;
 const RAMP = 0.015;
 /** Ao alinhar os stems depois de carregar, só faz seek em quem estiver mais longe que isso (s). */
 const ALIGN_TOLERANCE = 0.03;
-/**
- * A contagem entrega a música um pouco antes do último tempo da contagem acabar: os `<audio>`
- * levam dezenas de ms para sair depois do `play()`. Ajuste fino, para o ouvido do dono.
- */
-const COUNT_IN_AUDIO_LEAD_S = 0.05;
+/** Menor folga (s) entre o gesto e o play da música na contagem. */
+const COUNT_IN_MIN_FIRE_S = 0.005;
+/** Quanto antes (s) o timer grosso acorda; dali até o instante certo ele confere a cada 1 ms. */
+const COUNT_IN_SPIN_S = 0.02;
+/** Tolerância (s) para considerar que o instante do play chegou. */
+const COUNT_IN_EPSILON_S = 0.0005;
 /** Fade do caminho nativo para o esticador (s). */
 const STRETCH_FADE = 0.015;
 /** O relógio mestre é reancorado na mediana dos stems se se afastar mais que isso (s). */
@@ -344,13 +345,18 @@ export class AudioEngine {
     this.startPlayback();
   }
 
-  private startPlayback(): void {
-    let position = this.clock.position;
-    if (this._duration && position >= this._duration - 0.05) position = this.loop?.a ?? 0;
+  /** De onde a música começa: a posição atual, ou o A (ou 0) se ela já está no fim. */
+  private startPosition(): number {
+    const position = this.clock.position;
+    return this._duration && position >= this._duration - 0.05 ? (this.loop?.a ?? 0) : position;
+  }
+
+  private startPlayback(position = this.startPosition()): void {
     this.lastPosition = position;
     this.alignTo(position, 0.01);
     this.clock.start(position);
-    this.click.reset(position);
+    // Os cliques da contagem (um deles pode soar depois do play) seguem; o resto recomeça daqui.
+    this.click.reset(position, undefined, true);
     this.setState('playing');
     this.playElements();
     this.startTicker();
@@ -386,6 +392,7 @@ export class AudioEngine {
     this.click.reset(position, this.keepPassedClicks(passed));
     this.alignTo(position, 0);
     this.emit('timeupdate', position);
+    if (this.countingIn) this.startCountIn();
   }
 
   /**
@@ -407,6 +414,7 @@ export class AudioEngine {
       this.applyRate(ch, next);
     }
     if (next !== 1) this.engageStretch();
+    if (this.countingIn) this.startCountIn();
     this.emit('speed', next);
     if (this._state === 'playing') this.resync();
   }
@@ -467,22 +475,59 @@ export class AudioEngine {
     this.click.schedule(position, this._speed, this.loop ? this.loop.b : null, this.audibleDelay);
   }
 
-  /** Conta 1 compasso no andamento do ponto onde a música vai começar e só então toca. */
   private beginCountIn(): void {
-    const grid = this.click.grid;
-    const period = (grid && beatPeriodAt(grid.times, this.clock.position)) ?? 0.5;
-    const seconds = this.click.countIn(period / this._speed);
-    // O ataque da música sai do esticador `audibleDelay` depois do `play()`: começa antes por isso.
-    const lead = COUNT_IN_AUDIO_LEAD_S + this.audibleDelay;
-    this.countTimer = setTimeout(
-      () => {
-        this.countTimer = null;
-        this.emit('countin', false);
-        this.startPlayback();
-      },
-      Math.max(0, seconds - lead) * 1000,
-    );
+    this.startCountIn();
     this.emit('countin', true);
+  }
+
+  /**
+   * A contagem de 1 compasso como continuação exata do pulso (#251): 4 cliques nas batidas
+   * virtuais que antecedem a próxima batida real `k` (período local, velocidade e acentos da
+   * grade), e a música entra para a batida `k` cair um tempo depois do último clique. Tudo sai de
+   * um instante do relógio do contexto: o clique de `k` é o mesmo que `scheduleClicks` agenda
+   * depois do play (`agora + lead / taxa + atraso + CLICK_OFFSET_S`), sem vão nem clique repetido.
+   * Reentrante: seek e troca de velocidade na contagem a refazem.
+   */
+  private startCountIn(): void {
+    const grid = this.click.grid;
+    if (!grid) return;
+    if (this.countTimer !== null) clearTimeout(this.countTimer);
+    this.click.cancel();
+    let start = this.startPosition();
+    let plan = countInPlan(grid, start);
+    const loop = this.loop;
+    if (loop && (start >= loop.b || start + plan.lead >= loop.b)) {
+      // A batida seguinte já é depois do B: a música dá a volta e entra no A.
+      start = loop.a;
+      plan = countInPlan(grid, start);
+    }
+    const rate = this._speed;
+    const delay = this.audibleDelay;
+    const lead = plan.lead / rate;
+    const period = plan.period / rate;
+    const now = this.ctx.currentTime;
+    // `fireAt`: quando o play sai. A música (já com o atraso do esticador) chega à posição
+    // `start` em `fireAt + delay`; a batida `k` em `+ lead`; o último clique um período antes.
+    const beatK = (fireAt: number) => fireAt + delay + lead + CLICK_OFFSET_S;
+    const fireAt = Math.max(
+      now + COUNT_IN_MIN_FIRE_S,
+      now + COUNT_IN_LEAD_S + BEATS_PER_BAR * period - delay - lead - CLICK_OFFSET_S,
+    );
+    this.click.countIn(beatK(fireAt) - BEATS_PER_BAR * period, period, plan.accents);
+    const wait = () => {
+      const remaining = fireAt - this.ctx.currentTime;
+      if (remaining > COUNT_IN_SPIN_S) {
+        // Longe: dorme até perto (pelo relógio do contexto, que não deriva como o do timer).
+        this.countTimer = setTimeout(wait, (remaining - COUNT_IN_SPIN_S) * 1000);
+      } else if (remaining > COUNT_IN_EPSILON_S) {
+        this.countTimer = setTimeout(wait, 1);
+      } else {
+        this.countTimer = null;
+        this.startPlayback(start);
+        this.emit('countin', false);
+      }
+    };
+    this.countTimer = setTimeout(wait, 0);
   }
 
   private cancelCountIn(): void {

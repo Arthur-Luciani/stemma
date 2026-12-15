@@ -28,10 +28,9 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     expect(simple).toMatch(/\.screen\s*\{[^}]*height:\s*calc\(100dvh[^}]*overflow:\s*hidden/);
   });
 
-  it('abaixo de 840 px: transporte compacto (56) e teclas de 72/48', () => {
+  it('abaixo de 840 px: teclas de 72/48, e o transporte não muda (#244)', () => {
     const block = mediaBlock(simple, 839);
-    expect(block).toContain('--transport-h: 56px');
-    expect(block).toContain('--transport-skip: 64px');
+    expect(block).not.toContain('--transport');
     expect(block).toContain('--key-h: 72px');
     expect(block).toContain('--key-h-mixing: 48px');
   });
@@ -61,14 +60,13 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     );
   });
 
-  it('abaixo de 780 px: teclas de 44 e transporte de 52, com o puxador de 44 px a mais (#229)', () => {
-    // Depois do bloco de 840 px (mesma especificidade): senão a regra de 56 vence.
+  it('abaixo de 780 px: teclas de 44, com o puxador de 44 px a mais (#229)', () => {
+    // Depois do bloco de 840 px (mesma especificidade): senão a regra de 48 vence.
     const last = simple.lastIndexOf('@media (max-height: 779px)');
     expect(last).toBeGreaterThan(simple.indexOf('@media (max-height: 839px)'));
     const block = simple.slice(last);
     expect(block).toContain('--key-h-mixing: 44px');
-    expect(block).toContain('--transport-h: 52px');
-    expect(block).toContain('--transport-skip: 60px');
+    expect(block).not.toContain('--transport');
   });
 
   it('a lista dos stems rola por dentro só quando as faixas não cabem; a última corta o que passa dela', () => {
@@ -88,5 +86,40 @@ describe('Puxador do Treino (#229): faixa de 44 px logo acima do transporte', ()
   it('o transporte encosta nele (sem folga em cima) e o puxador não tem cor solta', () => {
     expect(read('SimpleMixer.module.css')).toMatch(/\.transport\s*\{[^}]*padding:\s*0 var/);
     expect(handle).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
+describe('Transporte igual em Mixagem, Trechos e Presets, com e sem clique (#244)', () => {
+  const transport = read('Transport.module.css');
+  const parts = read('SectionParts.module.css');
+
+  it('Transport simple e FineTransport phone têm a mesma caixa (84×80) e o mesmo ícone (48)', () => {
+    expect(transport).toMatch(/\.simple \.skip\s*\{[^}]*width:\s*84px;[^}]*height:\s*80px/);
+    expect(transport).toMatch(/\.simple \.play\s*\{[^}]*height:\s*80px/);
+    expect(transport).toMatch(/\.simple \.play span\s*\{[^}]*font-size:\s*48px/);
+    expect(parts).toMatch(/\.fine\s*\{[^}]*width:\s*84px;\s*height:\s*80px/);
+    expect(parts).toMatch(/\.play\s*\{[^}]*height:\s*80px/);
+    expect(parts).toMatch(/\.play \.playIcon\s*\{[^}]*font-size:\s*48px/);
+  });
+
+  it('nenhuma tela encolhe o transporte por altura ou pelo clique, e a variante compact saiu', () => {
+    for (const name of [
+      'SimpleMixer.module.css',
+      'PresetsScreen.module.css',
+      'SectionsScreen.module.css',
+      'SectionParts.module.css',
+      'Transport.module.css',
+    ])
+      expect(read(name), name).not.toMatch(/--transport-(h|skip)/);
+    expect(transport).not.toContain('.compact');
+  });
+
+  it('o pé das três telas é o mesmo (14 px + área segura), para o puxador ficar no mesmo pixel', () => {
+    const foot = /padding:\s*0 var\(--space-4\) calc\(14px \+ env\(safe-area-inset-bottom\)\)/;
+    expect(read('SimpleMixer.module.css')).toMatch(foot);
+    expect(read('PresetsScreen.module.css')).toMatch(foot);
+    expect(read('SectionsScreen.module.css')).toMatch(
+      /padding:\s*0 var\(--space-4\) calc\(14px \+ env\(safe-area-inset-bottom\)\)/,
+    );
   });
 });

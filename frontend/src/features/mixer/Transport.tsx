@@ -11,10 +11,10 @@ interface TransportProps {
   /**
    * `pc`: transporte do mixer do PC (#116: −5 e +5 52×48 com borda, play 76×52). `drawer`:
    * gaveta do 1e (play 68).
-   * `simple`: mixer simples (−5 e +5 de 84×80 com borda, play ocupando o resto).
-   * `compact`: Trechos e Mixagem (−5 e +5 de 52 com borda, play 72×52).
+   * `simple`: celular (Mixagem, Presets; Trechos usa o `FineTransport` com a mesma caixa): −5 e +5
+   * de 84×80 com borda, play ocupando o resto, ícone 48.
    */
-  variant: 'pc' | 'drawer' | 'simple' | 'compact';
+  variant: 'pc' | 'drawer' | 'simple';
   className?: string;
 }
 

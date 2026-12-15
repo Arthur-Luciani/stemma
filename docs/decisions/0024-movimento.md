@@ -54,7 +54,7 @@ A porta (abrir uma música pronta) não é uma troca entre duas telas. No meio e
   - `bar-close`: o ‹ de quem veio pela barrinha encolhe até ela;
   - `return`: sair do mixer da música do player; o mixer some, e o ícone viaja até a barrinha;
   - `door`: sem animação;
-  - `screen` (#230): Trechos e Presets ↔ Mixagem/mixer da mesma música; a tela nova entra com fade de `--dur-sheet-in` (só `opacity`). Só `useUrlParam('view')` pede `viewTransition`, e a entrada na Mixagem opta por sair (ela já anima por dentro, R19);
+  - `screen` (#230): Trechos e Presets ↔ Mixagem/mixer da mesma música; a tela nova entra com fade de `--dur-sheet-in` (só `opacity`) e, por dentro, **sobe em cascata** como a Mixagem (#244): visor, resumo e lista de Trechos, e a lista de Presets, `screen-rise` de `--dur-mixing` × 0,6 com `--ease-out` e deslocamento de 16 px × `--motion` (o puxador e o transporte ficam parados; com "reduzir movimento" sobra o fade). `useUrlParam('view')` e a navegação de Presets (`presetsNav`, só a tela do celular) pedem `viewTransition`, e a entrada na Mixagem opta por sair (ela já anima por dentro, R19);
   - `none`: o resto, em corte.
 - As animações ficam em `src/styles/viewTransitions.css`. A capa que viaja tem o nome `player-cover`, dado só nesses tipos (`DoorTarget.module.css`), para nada flutuar por cima nas outras trocas.
 - **Sem `document.startViewTransition`** (navegador antigo, jsdom), o roteador troca direto.

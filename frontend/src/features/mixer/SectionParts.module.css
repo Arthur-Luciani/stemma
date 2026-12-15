@@ -499,11 +499,11 @@
 .fine {
   gap: 6px;
   width: 84px;
-  height: 64px;
+  height: 80px;
   border: var(--stroke) solid var(--ink);
   background: transparent;
   color: var(--ink);
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   /* Segurar não seleciona texto nem abre o menu do toque longo. */
@@ -526,14 +526,14 @@
 
 .play {
   flex: 1;
-  height: 64px;
+  height: 80px;
   border: none;
   background: var(--ink);
   color: var(--on-ink);
 }
 
 .play .playIcon {
-  font-size: 40px;
+  font-size: 48px;
 }
 
 .pc .fine {

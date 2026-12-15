@@ -84,15 +84,15 @@
   font-size: 38px;
 }
 
-/* Mixer simples (A): −5 e +5 com borda (84×80), play em tinta ocupando o resto; num celular
-   baixo (< 840 px), 64×56 (`--transport-h` e `--transport-skip`, R19). */
+/* Mixer simples (A): −5 e +5 com borda (84×80), play em tinta ocupando o resto. Mesma caixa e
+   mesmo ícone (48) em todas as telas e estados do celular, sem cortes de altura (#244). */
 .simple {
   gap: var(--space-2);
 }
 
 .simple .skip {
-  width: var(--transport-skip, 84px);
-  height: var(--transport-h, 80px);
+  width: 84px;
+  height: 80px;
   background: transparent;
   border: var(--stroke) solid var(--ink);
   font-size: 24px;
@@ -101,7 +101,7 @@
 
 .simple .play {
   flex: 1;
-  height: var(--transport-h, 80px);
+  height: 80px;
 }
 
 .simple .play span {
@@ -113,23 +113,4 @@
     background: var(--paper);
     color: var(--ink);
   }
-}
-
-/* Trechos no celular: −5 e +5 de 52 com borda, play 72×52. */
-.compact .skip {
-  width: 52px;
-  height: 52px;
-  border: var(--stroke) solid var(--ink);
-  background: transparent;
-  font-size: 17px;
-  font-weight: 900;
-}
-
-.compact .play {
-  width: 72px;
-  height: 52px;
-}
-
-.compact .play span {
-  font-size: 32px;
 }

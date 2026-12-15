@@ -1,4 +1,4 @@
-import { BEATS_PER_BAR, firstBeatAfter, isDownbeat, type BeatGrid } from './beats';
+import { firstBeatAfter, isDownbeat, type BeatGrid } from './beats';
 
 /**
  * O clique do Treino (#214, ADR 0034): um som curto em cada batida real da música, agendado no
@@ -18,7 +18,7 @@ export const CLICK_LOOKAHEAD_S = 0.5;
  */
 export const CLICK_OFFSET_S = 0;
 /** Folga para a contagem começar depois do gesto (s). */
-const COUNT_IN_LEAD_S = 0.06;
+export const COUNT_IN_LEAD_S = 0.06;
 /** Um clique que já deveria ter saído há mais que isto é descartado em vez de tocar atrasado. */
 const MAX_LATE_S = 0.03;
 
@@ -88,8 +88,8 @@ export class ClickTrack {
    * o clique de uma batida que o relógio já cruzou ainda não saiu (espera o atraso) e o áudio dela
    * ainda vai tocar, então esses cliques ficam; o resto é reagendado.
    */
-  reset(position: number, passed?: number): void {
-    this.cancel(passed);
+  reset(position: number, passed?: number, keepCountIn = false): void {
+    this.cancel(passed, keepCountIn);
     // Uma batida exatamente em `position` (o A do loop, um salto para o começo) ainda toca.
     this.upTo = position - 1e-6;
   }
@@ -120,18 +120,23 @@ export class ClickTrack {
   }
 
   /**
-   * A contagem: um compasso de cliques espaçados de `period` (s de relógio), o primeiro
-   * acentuado. Devolve quanto dura (s), para o engine começar a música no fim.
+   * A contagem (#251): um clique por item de `accents`, espaçados de `period` (s de relógio), o
+   * primeiro em `first` (instante do contexto). O engine escolhe `first` para o último clique cair
+   * um tempo antes da batida real em que a música entra.
    */
-  countIn(period: number): number {
-    const start = this.ctx.currentTime + COUNT_IN_LEAD_S;
-    for (let i = 0; i < BEATS_PER_BAR; i += 1) this.fire(i === 0, start + i * period, null);
-    return COUNT_IN_LEAD_S + BEATS_PER_BAR * period;
+  countIn(first: number, period: number, accents: readonly boolean[]): void {
+    accents.forEach((accent, i) => {
+      this.fire(accent, first + i * period, null);
+    });
   }
 
-  /** Para o que está agendado e ainda não tocou (e o que está tocando), menos as batidas até `keepUpTo`. */
-  cancel(keepUpTo?: number): void {
+  /**
+   * Para o que está agendado e ainda não tocou (e o que está tocando), menos as batidas até
+   * `keepUpTo` e, com `keepCountIn`, os cliques da contagem (que atravessam o início da música).
+   */
+  cancel(keepUpTo?: number, keepCountIn = false): void {
     for (const [source, beat] of this.pending) {
+      if (keepCountIn && beat === null) continue;
       if (keepUpTo !== undefined && beat !== null && beat <= keepUpTo) continue;
       this.pending.delete(source);
       source.onended = null;

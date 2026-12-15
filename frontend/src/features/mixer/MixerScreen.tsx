@@ -15,7 +15,6 @@ import { nextPinnedPreset } from './presets';
 import { usePresetOrigin } from './presetOrigin';
 import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
-import { SectionsScreen } from './SectionsScreen';
 import { SimpleMixer } from './SimpleMixer';
 import { stepSpeed, ORIGINAL_SPEED_PCT } from '../../audio/speed';
 import { TrainingSheet } from '../training/TrainingDialogs';
@@ -194,30 +193,31 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
       presetsNav.open();
     },
   };
-  const openSections = () => {
-    setView(SECTIONS_VIEW);
+  // Mixagem e Trechos são estados do mesmo `SimpleMixer`: animam por dentro (R19), sem View
+  // Transition por cima.
+  const openView = (next: string) => {
+    setView(next, { viewTransition: false });
   };
 
   return (
     <>
       {isDesktop ? (
         <DesktopMixer {...props} />
-      ) : view === SECTIONS_VIEW ? (
-        <SectionsScreen {...props} onBack={clearView} />
       ) : view === PRESETS_VIEW ? (
         <PresetsScreen session={session} engine={engine} mixer={props.mixer} />
       ) : (
-        // A Mixagem é o mixer simples com uma parte trocada (R19, ADR 0026).
+        // A Mixagem e os Trechos são o mixer simples com uma parte trocada (R19, ADR 0026 e 0024).
         <SimpleMixer
           {...props}
-          mixing={view === MIXING_VIEW}
+          view={view === MIXING_VIEW || view === SECTIONS_VIEW ? view : null}
           origin={origin}
-          onCloseMixing={clearView}
+          onCloseView={clearView}
           onOpenMixing={() => {
-            // A Mixagem anima por dentro da tela (R19): sem View Transition por cima.
-            setView(MIXING_VIEW, { viewTransition: false });
+            openView(MIXING_VIEW);
           }}
-          onOpenSections={openSections}
+          onOpenSections={() => {
+            openView(SECTIONS_VIEW);
+          }}
         />
       )}
       {/* A gaveta do Treino é da tela da música (#229): uma só, aberta pelo puxador de qualquer view. */}

@@ -742,6 +742,49 @@ describe('Mixer', () => {
       expect(screen.getByText(/de novo para ouvi-lo em loop/)).toBeInTheDocument();
     });
 
+    it('Trechos é o mesmo mixer da Mixagem (#247): a tela, o visor, as teclas e o play seguem os mesmos elementos', async () => {
+      const intro = makeSection({ name: 'Intro', start_s: 0, end_s: 41 });
+      const { session } = fakeBackend({}, [intro]);
+      const { router } = await openPhone(`/sessions/${session.id}`);
+      const screenEl = () => document.querySelector('[data-view]');
+      const root = screenEl();
+      const title = screen.getByRole('heading', { name: 'Do It' });
+      const keys = screen.getByRole('radiogroup', { name: 'Presets' });
+      const wave = screen.getByRole('group', { name: /Forma de onda/ });
+      const handle = screen.getByRole('button', { name: /^Treino/ });
+      expect(root).toHaveAttribute('data-view', 'mixer');
+      expect(root).not.toHaveAttribute('data-compact');
+      // Fora dos Trechos, a lista fica montada (para a troca animar), mas escondida e inerte.
+      expect(screen.queryByRole('list', { name: 'Trechos da música' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Trechos e loop' }));
+      expect(router.state.location.search).toBe('?view=trechos');
+      await screen.findByRole('list', { name: 'Trechos da música' });
+      expect(screenEl()).toBe(root);
+      expect(root).toHaveAttribute('data-view', 'trechos');
+      expect(root).toHaveAttribute('data-compact');
+      expect(screen.getByRole('heading', { name: 'Do It' })).toBe(title);
+      expect(screen.getByRole('radiogroup', { name: 'Presets' })).toBe(keys);
+      expect(screen.getByRole('group', { name: /Forma de onda/ })).toBe(wave);
+      expect(screen.getByRole('button', { name: /^Treino/ })).toBe(handle);
+      // O "Ir para" e o "Mais ações" saem; o "Todos · N" (das teclas pequenas) entra, como na Mixagem.
+      expect(screen.queryByRole('heading', { name: 'Ir para' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Todos · 5' })).toBeInTheDocument();
+      // O transporte é o fino, na mesma caixa.
+      expect(screen.getByRole('button', { name: /^Recuar o cursor 0,1/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Voltar 5 segundos' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar para o mixer' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('list', { name: 'Trechos da música' })).not.toBeInTheDocument();
+      });
+      expect(screenEl()).toBe(root);
+      expect(root).toHaveAttribute('data-view', 'mixer');
+      expect(screen.getByRole('radiogroup', { name: 'Presets' })).toBe(keys);
+      expect(router.state.location.search).toBe('');
+    });
+
     it('tocar duas vezes num trecho liga o loop; Começo aqui, Fim aqui e ±0,1 ajustam e salvam; o loop segue ao voltar', async () => {
       const intro = makeSection({ name: 'Intro', start_s: 0, end_s: 41 });
       const tema = makeSection({ name: 'Tema', start_s: 41, end_s: 130 });

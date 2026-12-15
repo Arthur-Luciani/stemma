@@ -33,8 +33,11 @@ function viewOf(search: string | undefined): string | null {
   return new URLSearchParams(search).get('view');
 }
 
-/** Telas que trocam o corpo do mixer (Trechos e Presets); a Mixagem anima por dentro. */
-const SWAPPED_VIEWS = new Set(['trechos', 'presets']);
+/**
+ * Telas que trocam o corpo do mixer (Presets). A Mixagem e os Trechos são estados do mesmo
+ * `SimpleMixer` e animam por dentro (R19, #247).
+ */
+const SWAPPED_VIEWS = new Set(['presets']);
 
 export function classifyTransition(
   from: Pick<Location, 'pathname'> & { search?: string },

@@ -43,9 +43,16 @@ describe('classifyTransition', () => {
     ).toBe('return');
   });
 
-  it('Trechos e Presets trocam com fade; a Mixagem e outros parâmetros ficam secos', () => {
+  it('Presets troca com fade; a Mixagem, os Trechos e outros parâmetros ficam secos (animam por dentro)', () => {
     const on = (search: string) => ({ pathname: '/sessions/a', search });
-    expect(classifyTransition(on(''), on('?view=trechos'), ctx({ playing: 'a' }))).toBe('screen');
+    expect(classifyTransition(on(''), on('?view=presets'), ctx({ playing: 'a' }))).toBe('screen');
+    expect(classifyTransition(on(''), on('?view=trechos'), ctx({ playing: 'a' }))).toBe('none');
+    expect(classifyTransition(on('?view=trechos'), on(''), ctx({ playing: 'a', pop: true }))).toBe(
+      'none',
+    );
+    expect(
+      classifyTransition(on('?view=trechos'), on('?view=presets'), ctx({ playing: 'a' })),
+    ).toBe('screen');
     expect(classifyTransition(on('?view=presets'), on(''), ctx({ playing: 'a', pop: true }))).toBe(
       'screen',
     );

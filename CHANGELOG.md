@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.0](https://github.com/Arthur-Luciani/stemma/compare/v1.31.1...v1.32.0) (2026-12-15)
+
+
+### Features
+
+* Trechos usa o mesmo mixer da Mixagem e a troca anima igual ([#247](https://github.com/Arthur-Luciani/stemma/issues/247)) ([#248](https://github.com/Arthur-Luciani/stemma/issues/248)) ([4baeab5](https://github.com/Arthur-Luciani/stemma/commit/4baeab5b53bdf19e824c75f20b06bbf5ee49a711))
+
 ## [1.31.1](https://github.com/Arthur-Luciani/stemma/compare/v1.31.0...v1.31.1) (2026-12-15)
 
 

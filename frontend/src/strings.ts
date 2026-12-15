@@ -734,15 +734,18 @@ export const strings = {
       summary
         ? `Treino: ${summary.replace('↑', 'subindo aos poucos')}. Abrir o painel.`
         : 'Treino. Abrir o painel.',
-    // O puxador do celular (#229): "100 → 135 BPM · Clique" lido como "de 100 até 135 BPM, Clique".
+    // O puxador do celular (#229, #249): "96 → 120 BPM · Clique" lido como "de 96 até 120 BPM, Clique".
     handleAria: (summary: string | null) =>
       summary
-        ? `Treino: ${summary.replace(' → ', ' até ').replace(' · ', ', ')}. Abrir o painel.`
-        : 'Treino. Abrir o painel.',
+        ? `Treino: ${summary.replace(' → ', ' até ').replace(' · ', ', ')}. Tocar ou arrastar para cima abre o painel.`
+        : 'Treino. Tocar ou arrastar para cima abre o painel.',
+    // Desligado, o puxador diz o que há dentro (#249).
+    handleIdle: 'Velocidade · Clique · Subir aos poucos',
     closeAria: 'Fechar o painel Treino',
     panelTitle: 'Treino',
     close: 'Fechar',
     rhythm: 'Ritmo',
+    rhythmLong: 'Ritmo da música',
     measuring: 'Medindo o ritmo…',
     cannotMeasure: 'Não consegui medir',
     // "132 BPM" e "~132 BPM" (aproximado, quando o andamento oscila).
@@ -761,77 +764,90 @@ export const strings = {
     fixBpm: 'Corrigir',
     bpmLabel: 'BPM da música',
     bpmUse: 'Usar',
+    bpmCancel: 'Cancelar',
     bpmInvalid: (min: number, max: number) =>
       `Informe um BPM entre ${String(min)} e ${String(max)}.`,
-    speedTitleBpm: 'Velocidade em BPM',
-    speedTitlePct: 'Velocidade em % (sem BPM medido)',
-    speedAria: (pct: number, bpm: number | null) =>
-      bpm === null
-        ? `Velocidade, de 50 a 150 por cento do original: ${String(pct)} por cento`
-        : `Velocidade, de 50 a 150 por cento do original: ${String(bpm)} BPM, ${String(pct)} por cento`,
-    speedValueText: (pct: number, bpm: number | null) =>
-      bpm === null ? `${String(pct)}% do original` : `${String(bpm)} BPM, ${String(pct)}%`,
+    // Velocidade em teclas (#249): 60 · 70 · 80 · 90 · 100%, com o BPM embaixo.
+    speedTitle: 'Velocidade',
+    speedGroup: 'Velocidade, em porcentagem do original',
+    // "70%": a legenda sob o número da tecla é o BPM; a do 100% é "original".
+    keyPct: (pct: number) => `${String(pct)}%`,
+    keyOriginal: 'original',
+    keyAria: (pct: number, bpm: number | null, original: boolean, desktop: boolean) =>
+      `${String(pct)} por cento${bpm === null ? '' : `, ${String(bpm)} BPM`}${original ? `, original${desktop ? '. Atalho 0' : ''}` : ''}`,
     unitBpm: 'BPM',
     unitPct: '%',
-    lessBpm: 'Diminuir 1 BPM',
-    moreBpm: 'Aumentar 1 BPM',
-    lessPct: 'Diminuir 5 por cento',
-    morePct: 'Aumentar 5 por cento',
-    // "110% · original 120" e, sem BPM, "110% do original".
-    support: (pct: number, bpm: number | null) =>
-      bpm === null ? `${String(pct)}% do original` : `${String(pct)}% · original ${String(bpm)}`,
-    boundMin: (bpm: number | null) => (bpm === null ? '50%' : `${String(bpm)} BPM`),
-    boundOriginal: (bpm: number | null) =>
-      bpm === null ? '100% · original' : `${String(bpm)} · original`,
-    boundMax: (bpm: number | null) => (bpm === null ? '150%' : String(bpm)),
-    hintTouch: 'Toque duas vezes na barra para voltar ao original',
-    stepPcBpm: 'As teclas [ e ] andam 1 BPM por vez',
-    stepPcPct: 'As teclas [ e ] andam 5% por vez',
-    hintPc: 'Clique duas vezes na barra ou aperte 0 para voltar ao original',
+    lessBpm: 'Diminuir 1 BPM. Segure para ir mais rápido',
+    moreBpm: 'Aumentar 1 BPM. Segure para ir mais rápido',
+    lessPct: 'Diminuir 5 por cento. Segure para ir mais rápido',
+    morePct: 'Aumentar 5 por cento. Segure para ir mais rápido',
+    lessPc: (bpm: boolean) =>
+      `${bpm ? 'Diminuir 1 BPM' : 'Diminuir 5 por cento'}. Segure para ir mais rápido. Atalho [`,
+    morePc: (bpm: boolean) =>
+      `${bpm ? 'Aumentar 1 BPM' : 'Aumentar 5 por cento'}. Segure para ir mais rápido. Atalho ]`,
+    // O "% do original" só aparece quando a velocidade não bate com nenhuma tecla.
+    ofOriginal: (pct: number) => `${String(pct)}% do original`,
+    holdHint: 'Segure − ou + para ir mais rápido.',
+    holdHintPc: 'Segure − ou + (ou [ e ]) para ir mais rápido. A tecla 0 volta ao 100%.',
     warnFast: 'Acima de 130% o som pode ficar menos limpo.',
+    // Atalhos na janelinha do PC.
+    legendAria: 'Atalhos do Treino',
+    legend: {
+      toggle: 'abre e fecha',
+      click: 'Clique',
+      step: '1 BPM',
+      stepPct: '5%',
+      original: '100%',
+      close: 'fecha',
+    },
     click: {
       title: 'Clique',
       // O clique só toca nas batidas medidas; o volume é da faixa Clique na Mixagem.
-      subOff: 'Acompanha as batidas da música.',
-      subOn: 'Acompanha as batidas · volume na Mixagem',
-      subOnPc: 'Acompanha as batidas · volume na faixa Clique',
+      subOff: 'Acompanha as batidas',
+      subOn: 'Ligado · volume na Mixagem',
+      subOnPc: 'Ligado · faixa Clique',
       subNone: 'Indisponível: sem batidas medidas.',
       subMeasuring: 'Medindo as batidas…',
-      switchAria: 'Clique que acompanha as batidas',
+      aria: 'Clique que acompanha as batidas',
+      ariaPc: 'Clique que acompanha as batidas. Atalho C',
       countTitle: 'Contagem',
-      countSub: '1 compasso antes de tocar',
+      countOn: '1 compasso antes',
+      countOff: 'com o Clique ligado',
       countAria: 'Contagem de 1 compasso antes de tocar',
       beatOneTitle: 'Tempo 1',
       beatOneGroup: 'Tempo 1: onde cai o primeiro tempo do compasso',
-      beatOneAsDetected: 'Como detectado',
+      beatOneAsDetected: 'como detectado',
       beatOneShifted: (n: number) =>
         `${String(n)} ${n === 1 ? 'batida' : 'batidas'} depois do detectado`,
-      beatOnePrev: 'Mover o Tempo 1 uma batida para trás',
-      beatOneNext: 'Mover o Tempo 1 uma batida para a frente',
-      beatOneHere: 'Aqui',
-      beatOneHereAria: 'Marcar o Tempo 1 na batida mais próxima da posição atual',
+      beatOneHint: 'Acendem com as batidas. Toque na que abre o compasso.',
+      beatOneHintPc: 'Acendem com as batidas. Clique na que abre.',
+      beatKeyOne: (n: number) => `Batida ${String(n)}, é o Tempo 1`,
+      beatKey: (n: number, desktop: boolean) =>
+        `Batida ${String(n)}, ${desktop ? 'Enter faz dela' : 'tocar para virar'} o Tempo 1`,
       lane: 'Clique',
       laneVolume: 'Volume do clique',
       laneTicks: 'Clique nas batidas da música, um traço por compasso',
     },
-    // Subir aos poucos (#213).
+    // Subir aos poucos (#213, #249): sai da velocidade escolhida e sobe até o original.
     ramp: 'Subir aos poucos',
+    rampUnit: (bpm: boolean) => (bpm ? 'BPM por volta' : '% por volta'),
+    rampGroup: (bpm: boolean) => `Subir aos poucos, ${bpm ? 'BPM' : '%'} por volta`,
+    rampNone: 'Não',
+    rampStepKey: (step: number) => `+${String(step)}`,
+    rampStepAria: (step: number, bpm: boolean) =>
+      `Subir ${String(step)} ${bpm ? 'BPM' : 'por cento'} a cada volta`,
     rampNeedsLoop: 'Só com um trecho em loop. Toque num trecho em Ir para.',
     rampNeedsLoopPc: 'Só com um trecho em loop. Ligue o loop de um trecho em Trechos.',
-    rampOff: (bpm: boolean) => `Sobe o ${bpm ? 'BPM' : 'ritmo'} a cada volta do loop.`,
-    // "100 → 135 BPM · +5 por volta · 7 voltas"
+    rampNeedsSpeed: 'Escolha antes uma velocidade abaixo de 100%.',
+    // "Com loop, sobe de 96 até 120 BPM a cada volta."
+    rampIdle: (from: number, to: number, bpm: boolean) =>
+      `Com loop, sobe de ${String(from)} até ${String(to)}${bpm ? ' BPM' : '%'} a cada volta.`,
+    // "De 96 até 120 BPM, +5 a cada volta do trecho (5 voltas)."
     rampOn: (start: number, end: number, step: number, laps: number, bpm: boolean) =>
-      `${String(start)} → ${String(end)}${bpm ? ' BPM' : '%'} · +${String(step)} por volta · ${String(laps)} ${laps === 1 ? 'volta' : 'voltas'}`,
-    rampStart: 'Começa em',
-    rampStep: 'Sobe a cada volta',
-    rampEnd: 'Para em',
-    rampValue: (value: number, bpm: boolean) => `${String(value)}${bpm ? ' BPM' : '%'}`,
-    rampStepValue: (value: number, bpm: boolean) => `+${String(value)}${bpm ? ' BPM' : '%'}`,
-    rampLess: (what: string) => `Diminuir ${what}`,
-    rampMore: (what: string) => `Aumentar ${what}`,
-    rampStartWhat: (bpm: boolean) => `${bpm ? 'o BPM' : 'a %'} inicial`,
-    rampStepWhat: (bpm: boolean) => `o passo em ${bpm ? 'BPM' : '%'}`,
-    rampEndWhat: (bpm: boolean) => `${bpm ? 'o BPM' : 'a %'} final`,
+      `De ${String(start)} até ${String(end)}${bpm ? ' BPM' : '%'}, +${String(step)} a cada volta do trecho (${String(laps)} ${laps === 1 ? 'volta' : 'voltas'}).`,
+    // A área reservada no fim da gaveta do celular.
+    future: 'Funções novas do Treino',
+    futureBody: 'Próxima rodada: este espaço fica reservado dentro da gaveta.',
   },
   mixer: {
     play: 'Tocar',

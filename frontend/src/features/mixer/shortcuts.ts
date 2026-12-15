@@ -28,7 +28,8 @@ export type ShortcutAction =
   | { type: 'resetSpeed' }
   | { type: 'training' }
   | { type: 'click' }
-  | { type: 'speedStep'; direction: 1 | -1 };
+  /** `repeat`: a tecla segurada (o 1º passo sai sem `repeat`); a repetição para no 100% (#249). */
+  | { type: 'speedStep'; direction: 1 | -1; repeat?: boolean };
 
 /** As ações do Treino: valem também com o foco dentro da janelinha do Treino (#215). */
 export function isTrainingAction(action: ShortcutAction): boolean {
@@ -136,7 +137,7 @@ export function useMixerShortcuts(
         return;
       }
       event.preventDefault();
-      handler.current(action);
+      handler.current(action.type === 'speedStep' ? { ...action, repeat: event.repeat } : action);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {

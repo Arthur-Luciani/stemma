@@ -1,28 +1,19 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 
 import type { Session } from '../../api/types';
 import type { AudioEngine } from '../../audio/AudioEngine';
-import {
-  defaultRamp,
-  RAMP_EDGE_STEP,
-  rampBounds,
-  rampLaps,
-  rampStartPct,
-  rampStepBounds,
-  type Ramp,
-} from '../../audio/ramp';
 import { ORIGINAL_SPEED_PCT, referenceBpm } from '../../audio/speed';
 import { MAX_BPM, MIN_BPM } from '../../lib/tempo';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
-import { Collapse } from '../../ui/Collapse';
-import { Switch } from '../../ui/Switch';
 import { cx } from '../../ui/cx';
 import { isTypingTarget } from '../mixer/shortcuts';
 import { ClickSection } from './ClickSection';
-import { SpeedBar } from './SpeedBar';
+import { RampSection } from './RampSection';
+import { SpeedKeys } from './SpeedKeys';
 import styles from './TrainingPanel.module.css';
-import { useLoopOn, useRamp, useSpeedPct, useTempo, type Tempo } from './useTraining';
+import { setUserSpeed } from './training';
+import { useSpeedPct, useTempo, type Tempo } from './useTraining';
 
 const t = strings.training;
 
@@ -31,209 +22,79 @@ interface TrainingPanelProps {
   engine: AudioEngine | null;
   /** O painel está aberto: só então a música sem BPM medido é medida. */
   open: boolean;
-  /** PC: a dica fala em clique e na tecla 0. */
+  /** PC: as mesmas teclas, a legenda dos atalhos e as dicas do teclado. */
   desktop: boolean;
 }
 
 /**
- * O conteúdo do painel Treino (#212): o ritmo da música e a barra de velocidade. É o mesmo no
- * celular (gaveta) e no PC (janelinha). Os ganchos das próximas entregas (subir aos poucos,
- * clique) entram abaixo da velocidade.
+ * O conteúdo do painel Treino em teclas (#212, #249): velocidade, ritmo da música, Clique (com o
+ * Tempo 1 que acende) e Subir aos poucos. É o mesmo no celular (gaveta, uma coluna e a área
+ * reservada às próximas funções) e no PC (janelinha de 720 px: velocidade e atalhos à esquerda,
+ * Clique e rampa à direita).
  */
 export function TrainingPanel({ session, engine, open, desktop }: TrainingPanelProps) {
   const tempo = useTempo(session, open);
   const pct = useSpeedPct(engine);
   const bpm = tempo.bpm;
-  const setPct = (next: number) => {
-    engine?.setSpeed(next / 100);
-  };
 
-  // A tecla 0 volta ao original também com o foco dentro da janelinha (os atalhos do mixer
-  // ignoram teclas dentro de um diálogo).
+  // A tecla 0 volta ao original (e desliga a rampa) também com o foco dentro da janelinha: os
+  // atalhos do mixer ignoram teclas dentro de um diálogo.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code !== 'Digit0' && event.code !== 'Numpad0') return;
     if (isTypingTarget(event.target)) return;
     event.preventDefault();
     event.stopPropagation();
-    setPct(ORIGINAL_SPEED_PCT);
+    setUserSpeed(engine, ORIGINAL_SPEED_PCT);
   };
 
   return (
-    <div className={styles.panel} onKeyDown={onKeyDown}>
-      {/* No PC, com largura de sobra, vira duas colunas (ritmo e velocidade | rampa e clique):
-          a janelinha aberta não passa de ~430 px de altura e não chega ao rodapé de atalhos. */}
+    <div className={cx(styles.panel, desktop && styles.pc)} onKeyDown={onKeyDown}>
       <div className={styles.column}>
-        <Rhythm tempo={tempo} />
-        <div className={styles.section}>
-          <SpeedBar pct={pct} bpm={bpm} onChange={setPct} touch={!desktop} />
-        </div>
+        <SpeedKeys engine={engine} pct={pct} bpm={bpm} desktop={desktop} />
+        <Rhythm tempo={tempo} desktop={desktop} />
+        {desktop && <Legend bpm={bpm} />}
       </div>
       <div className={styles.column}>
-        <RampSection engine={engine} bpm={bpm} desktop={desktop} />
         <ClickSection engine={engine} tempo={tempo} desktop={desktop} />
+        <RampSection engine={engine} pct={pct} bpm={bpm} desktop={desktop} />
+        {!desktop && (
+          <div className={styles.future} role="note">
+            <strong>{t.future}</strong>
+            <span>{t.futureBody}</span>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/**
- * "Subir aos poucos" (#213): só com um trecho em loop. Ligar põe a velocidade no começo; a
- * cada volta o engine sobe um passo até o alvo. A configuração enquanto desligada fica aqui;
- * ligada, vale a do engine (que sobrevive ao painel fechado).
- */
-function RampSection({
-  engine,
-  bpm,
-  desktop,
-}: {
-  engine: AudioEngine | null;
-  bpm: number | null;
-  desktop: boolean;
-}) {
-  const loopOn = useLoopOn(engine);
-  const active = useRamp(engine);
-  const [draft, setDraft] = useState<Ramp>(() => defaultRamp(bpm));
-  // O BPM pode chegar (ou ser corrigido) com o painel aberto: o rascunho passa a ser nele.
-  const unit = bpm === null ? null : referenceBpm(bpm);
-  const config = active ?? (draft.bpm === unit ? draft : defaultRamp(bpm));
-  const inBpm = unit !== null;
-  // Corrigir o BPM com a rampa rodando muda a régua dela: desliga (a velocidade fica).
-  useEffect(() => {
-    if (active && active.bpm !== unit) engine?.setRamp(null);
-  }, [active, unit, engine]);
-
-  const edit = (patch: Partial<Ramp>, restart = false) => {
-    const next = { ...config, ...patch };
-    setDraft(next);
-    if (!engine || !active) return;
-    engine.setRamp(next);
-    if (restart) engine.setSpeed(rampStartPct(next) / 100);
-  };
-  const toggle = (on: boolean) => {
-    if (!engine) return;
-    if (!on) {
-      engine.setRamp(null);
-      return;
-    }
-    // Sem loop não liga; ligada, a primeira volta já toca no começo.
-    engine.setRamp(config);
-    engine.setSpeed(rampStartPct(config) / 100);
-  };
-
-  const { min, max } = rampBounds(unit);
-  const stepBounds = rampStepBounds(unit);
-  const disabled = !loopOn || !engine;
-  const sub = disabled
-    ? desktop
-      ? t.rampNeedsLoopPc
-      : t.rampNeedsLoop
-    : active
-      ? t.rampOn(active.start, active.end, active.step, rampLaps(active), inBpm)
-      : t.rampOff(inBpm);
-
+/** Os atalhos do Treino na janelinha do PC (#215, #249). */
+function Legend({ bpm }: { bpm: number | null }) {
+  const l = t.legend;
   return (
-    <div className={styles.section}>
-      <div className={styles.option}>
-        <span className={styles.optionText}>
-          <span className={styles.optionTitle}>{t.ramp}</span>
-          <span className={styles.optionSub}>{sub}</span>
-        </span>
-        <Switch label={t.ramp} checked={active !== null} disabled={disabled} onChange={toggle} />
-      </div>
-      <Collapse open={active !== null}>
-        <div className={styles.steppers}>
-          <Stepper
-            label={t.rampStart}
-            value={t.rampValue(config.start, inBpm)}
-            what={t.rampStartWhat(inBpm)}
-            canLess={config.start - RAMP_EDGE_STEP >= min}
-            canMore={config.start + RAMP_EDGE_STEP <= config.end - config.step}
-            onLess={() => {
-              edit({ start: config.start - RAMP_EDGE_STEP }, true);
-            }}
-            onMore={() => {
-              edit({ start: config.start + RAMP_EDGE_STEP }, true);
-            }}
-          />
-          <Stepper
-            label={t.rampStep}
-            value={t.rampStepValue(config.step, inBpm)}
-            what={t.rampStepWhat(inBpm)}
-            canLess={config.step - stepBounds.unit >= stepBounds.min}
-            canMore={config.step + stepBounds.unit <= stepBounds.max}
-            onLess={() => {
-              edit({ step: config.step - stepBounds.unit });
-            }}
-            onMore={() => {
-              edit({ step: config.step + stepBounds.unit });
-            }}
-          />
-          <Stepper
-            label={t.rampEnd}
-            value={t.rampValue(config.end, inBpm)}
-            what={t.rampEndWhat(inBpm)}
-            canLess={config.end - RAMP_EDGE_STEP >= config.start + config.step}
-            canMore={config.end + RAMP_EDGE_STEP <= max}
-            onLess={() => {
-              edit({ end: config.end - RAMP_EDGE_STEP });
-            }}
-            onMore={() => {
-              edit({ end: config.end + RAMP_EDGE_STEP });
-            }}
-          />
-        </div>
-      </Collapse>
-    </div>
+    <ul className={styles.legend} aria-label={t.legendAria}>
+      <li>
+        <kbd>V</kbd> {l.toggle}
+      </li>
+      <li>
+        <kbd>C</kbd> {l.click}
+      </li>
+      <li>
+        <kbd>[</kbd>
+        <kbd>]</kbd> {bpm === null ? l.stepPct : l.step}
+      </li>
+      <li>
+        <kbd>0</kbd> {l.original}
+      </li>
+      <li>
+        <kbd>Esc</kbd> {l.close}
+      </li>
+    </ul>
   );
 }
 
-function Stepper({
-  label,
-  value,
-  what,
-  canLess,
-  canMore,
-  onLess,
-  onMore,
-}: {
-  label: string;
-  value: string;
-  what: string;
-  canLess: boolean;
-  canMore: boolean;
-  onLess: () => void;
-  onMore: () => void;
-}) {
-  return (
-    <div className={styles.stepper}>
-      <span className={styles.stepperLabel}>{label}</span>
-      <span className={styles.stepperControl}>
-        <button
-          type="button"
-          className={styles.stepBtn}
-          aria-label={t.rampLess(what)}
-          disabled={!canLess}
-          onClick={onLess}
-        >
-          −
-        </button>
-        <span className={styles.stepperValue}>{value}</span>
-        <button
-          type="button"
-          className={styles.stepBtn}
-          aria-label={t.rampMore(what)}
-          disabled={!canMore}
-          onClick={onMore}
-        >
-          +
-        </button>
-      </span>
-    </div>
-  );
-}
-
-function Rhythm({ tempo }: { tempo: Tempo }) {
+function Rhythm({ tempo, desktop }: { tempo: Tempo; desktop: boolean }) {
   const { bpm, status, measuring } = tempo;
   const [editing, setEditing] = useState(false);
   const unknown = status === 'none' || (status === null && !measuring);
@@ -244,13 +105,34 @@ function Rhythm({ tempo }: { tempo: Tempo }) {
       : t.bpmValue(referenceBpm(bpm), status === 'medium');
   const note = status === 'medium' ? t.noteMedium : unknown ? t.noteNone : null;
 
+  if (editing) {
+    return (
+      <BpmEntry
+        initial={bpm}
+        saving={tempo.saving}
+        onSave={(next) => {
+          tempo.save(next);
+          setEditing(false);
+        }}
+        onCancel={() => {
+          setEditing(false);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className={styles.section}>
-      <div className={styles.rhythmRow}>
-        <span className={styles.rhythmValue}>
-          <span className={styles.label}>{t.rhythm}</span>
-          <span className={cx(styles.bpm, bpm === null && styles.bpmNone)}>{value}</span>
-        </span>
+    <div className={styles.rhythm}>
+      <div className={styles.line}>
+        {desktop ? (
+          <span>{t.rhythm}</span>
+        ) : (
+          <span>
+            <span className={styles.long}>{t.rhythmLong}</span>
+            <span className={styles.short}>{t.rhythm}</span>
+          </span>
+        )}
+        <b className={cx(bpm === null && styles.none)}>{value}</b>
         {!measuring && status !== null && (
           <span className={styles.confidence}>
             <span
@@ -264,32 +146,19 @@ function Rhythm({ tempo }: { tempo: Tempo }) {
             {t.confidence[status]}
           </span>
         )}
+        {!measuring && status !== null && (
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            {bpm === null ? t.enterBpm : t.fixBpm}
+          </button>
+        )}
       </div>
       {note && <p className={styles.note}>{note}</p>}
-      {!measuring && status !== null && !editing && (
-        <button
-          type="button"
-          className={styles.link}
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          {bpm === null ? t.enterBpm : t.fixBpm}
-        </button>
-      )}
-      {editing && (
-        <BpmEntry
-          initial={bpm}
-          saving={tempo.saving}
-          onSave={(next) => {
-            tempo.save(next);
-            setEditing(false);
-          }}
-          onCancel={() => {
-            setEditing(false);
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -342,6 +211,9 @@ function BpmEntry({
       </label>
       <Button type="submit" variant="primary" disabled={!valid || saving}>
         {t.bpmUse}
+      </Button>
+      <Button variant="secondary" onClick={onCancel}>
+        {t.bpmCancel}
       </Button>
       {text !== '' && !valid && <p className={styles.invalid}>{t.bpmInvalid(MIN_BPM, MAX_BPM)}</p>}
     </form>

@@ -86,13 +86,19 @@ describe('clique do engine (#214)', () => {
     expect(burstKind(at(1.5) as FakeBufferSource)).toBe(ACCENT);
   });
 
-  it('"Aqui" usa a posição atual e o ajuste faz dela o Tempo 1', async () => {
-    const { engine } = await setup();
+  it('beatSlot diz qual batida soa (da fase medida) e some parado ou sem batidas', async () => {
+    const { engine, advance } = await setup();
+    expect(engine.beatSlot()).toBeNull();
     engine.seek(2.05);
-    // A batida mais próxima de 2,05 s é a de índice 3 (2,0 s); fase 1 → ajuste 2.
-    expect(engine.downbeatOffsetHere()).toBe(2);
+    engine.play();
+    run(advance, 0.01);
+    // A batida de 2,0 s é a de índice 3; fase 1 → batida 2 do compasso (0–3).
+    expect(engine.beatSlot()).toBe(2);
+    engine.pause();
+    expect(engine.beatSlot()).toBeNull();
     engine.setBeats(null);
-    expect(engine.downbeatOffsetHere()).toBeNull();
+    engine.play();
+    expect(engine.beatSlot()).toBeNull();
   });
 
   it('não agenda mais que a janela à frente', async () => {

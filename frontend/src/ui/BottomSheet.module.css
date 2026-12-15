@@ -31,34 +31,6 @@
   margin-bottom: var(--space-3);
 }
 
-.handleBar {
-  width: 44px;
-  height: 5px;
-  background: var(--ink);
-}
-
-/* Alça com a setinha para baixo (o Treino, #229): 44 px de alvo; sobe 10 px sobre o respiro da gaveta. */
-.dismiss {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  width: 100%;
-  height: var(--touch-min);
-  margin: -10px 0 0;
-  padding: 6px 0 0;
-  border: none;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.dismiss:focus-visible {
-  outline: var(--stroke) solid var(--offset);
-  outline-offset: -2px;
-}
-
 .content {
   flex: 1;
   min-height: 0;

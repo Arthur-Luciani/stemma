@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { AudioEngine } from '../../audio/AudioEngine';
@@ -26,31 +26,40 @@ const tempo = (over: Partial<Tempo> = {}): Tempo => ({
 
 const engineFor = () => new AudioEngine(fakeAudio().options);
 
-describe('ClickSection', () => {
-  it('liga o clique e mostra a contagem de 1 compasso', async () => {
+describe('ClickSection (teclas, #249)', () => {
+  it('a tecla Clique liga e desliga; a Contagem só vale com ele ligado', async () => {
     const engine = engineFor();
     render(<ClickSection engine={engine} tempo={tempo()} desktop={false} />);
-    expect(screen.queryByRole('switch', { name: t.countAria })).toBeNull();
-    await userEvent.click(screen.getByRole('switch', { name: t.switchAria }));
+    const click = screen.getByRole('button', { name: t.aria });
+    const count = screen.getByRole('button', { name: t.countAria });
+    expect(click).toHaveAttribute('aria-pressed', 'false');
+    expect(count).toBeDisabled();
+    await userEvent.click(click);
     expect(engine.clickSettings.enabled).toBe(true);
+    expect(click).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(t.subOn)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('switch', { name: t.countAria }));
+    expect(count).toBeEnabled();
+    await userEvent.click(count);
     expect(engine.clickSettings.countIn).toBe(true);
+    expect(screen.getByText(t.countOn)).toBeInTheDocument();
+    await userEvent.click(click);
+    expect(engine.clickSettings.enabled).toBe(false);
   });
 
-  it('no PC o apoio manda para a faixa Clique do mixer', async () => {
+  it('no PC o apoio manda para a faixa Clique e a tecla mostra o atalho C', async () => {
     render(<ClickSection engine={engineFor()} tempo={tempo()} desktop />);
-    await userEvent.click(screen.getByRole('switch', { name: t.switchAria }));
+    await userEvent.click(screen.getByRole('button', { name: t.ariaPc }));
     expect(screen.getByText(t.subOnPc)).toBeInTheDocument();
-    expect(screen.getByText(t.subOnPc)).toHaveTextContent('volume na faixa Clique');
+    expect(screen.getByText('C')).toBeInTheDocument();
   });
 
-  it('sem batidas medidas o clique fica indisponível, com a explicação', () => {
+  it('sem batidas medidas o clique fica indisponível, com a explicação fora da tecla', () => {
     render(
       <ClickSection engine={engineFor()} tempo={tempo({ hasBeats: false })} desktop={false} />,
     );
-    expect(screen.getByText(t.subNone)).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: t.switchAria })).toBeDisabled();
+    const note = screen.getByText(t.subNone);
+    expect(note.tagName).toBe('P');
+    expect(screen.getByRole('button', { name: t.aria })).toBeDisabled();
   });
 
   it('enquanto mede avisa que está medindo', () => {
@@ -67,52 +76,74 @@ describe('ClickSection', () => {
   it('o Tempo 1 só aparece com o clique ligado', async () => {
     render(<ClickSection engine={engineFor()} tempo={tempo()} desktop={false} />);
     expect(screen.queryByRole('group', { name: t.beatOneGroup })).toBeNull();
-    await userEvent.click(screen.getByRole('switch', { name: t.switchAria }));
-    expect(screen.getByRole('group', { name: t.beatOneGroup })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.aria }));
+    const group = screen.getByRole('group', { name: t.beatOneGroup });
+    expect(group.children).toHaveLength(4);
     expect(screen.getByText(t.beatOneAsDetected)).toBeInTheDocument();
+    expect(screen.getByText(t.beatOneHint)).toBeInTheDocument();
   });
 
-  it('‹ e › andam o Tempo 1 uma batida, em círculo de 0 a 3', async () => {
+  it('as quatro teclas ficam no lugar: a do Tempo 1 tem o número 1 e a borda laranja', () => {
+    const engine = engineFor();
+    engine.setClickEnabled(true);
+    render(<ClickSection engine={engine} tempo={tempo({ downbeatOffset: 2 })} desktop={false} />);
+    const keys = screen.getByRole('group', { name: t.beatOneGroup }).children;
+    // Offset 2: a terceira tecla abre o compasso; as outras contam a partir dela.
+    expect(Array.from(keys).map((key) => key.textContent)).toEqual(['3', '4', '1', '2']);
+    expect(keys[2]).toHaveAccessibleName(t.beatKeyOne(1));
+    expect(keys[2]?.className).toMatch(/one/);
+    expect(keys[0]).toHaveAccessibleName(t.beatKey(3, false));
+    expect(screen.getByText(t.beatOneShifted(2))).toBeInTheDocument();
+  });
+
+  it('tocar numa tecla faz dela o Tempo 1 (a que já é o 1 não grava de novo)', async () => {
     const save = vi.fn();
     const engine = engineFor();
     engine.setClickEnabled(true);
-    const { rerender } = render(
-      <ClickSection engine={engine} tempo={tempo({ saveDownbeat: save })} desktop={false} />,
-    );
-    await userEvent.click(screen.getByRole('button', { name: t.beatOnePrev }));
-    expect(save).toHaveBeenLastCalledWith(3);
-    await userEvent.click(screen.getByRole('button', { name: t.beatOneNext }));
-    expect(save).toHaveBeenLastCalledWith(1);
-    rerender(
-      <ClickSection
-        engine={engine}
-        tempo={tempo({ saveDownbeat: save, downbeatOffset: 3 })}
-        desktop={false}
-      />,
-    );
-    expect(screen.getByText(t.beatOneShifted(3))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: t.beatOneNext }));
-    expect(save).toHaveBeenLastCalledWith(0);
+    render(<ClickSection engine={engine} tempo={tempo({ saveDownbeat: save })} desktop={false} />);
+    await userEvent.click(screen.getByRole('button', { name: t.beatKey(3, false) }));
+    expect(save).toHaveBeenCalledExactlyOnceWith(2);
+    await userEvent.click(screen.getByRole('button', { name: t.beatKeyOne(1) }));
+    expect(save).toHaveBeenCalledOnce();
   });
 
-  it('Aqui marca a batida mais próxima da posição atual como Tempo 1', async () => {
-    const save = vi.fn();
+  it('no PC a dica e o rótulo da tecla falam de Enter', () => {
     const engine = engineFor();
-    engine.setBeats({ times: [0.5, 1, 1.5, 2, 2.5, 3], phase: 0 });
     engine.setClickEnabled(true);
-    engine.seek(2.45);
-    render(<ClickSection engine={engine} tempo={tempo({ saveDownbeat: save })} desktop />);
-    await userEvent.click(screen.getByRole('button', { name: t.beatOneHereAria }));
-    // A batida mais próxima de 2,45 s é a de índice 4: (4 − 0) mod 4 = 0, já é o Tempo 1.
-    expect(save).not.toHaveBeenCalled();
-    engine.seek(1.55);
-    await userEvent.click(screen.getByRole('button', { name: t.beatOneHereAria }));
-    expect(save).toHaveBeenCalledWith(2);
+    render(<ClickSection engine={engine} tempo={tempo()} desktop />);
+    expect(screen.getByText(t.beatOneHintPc)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.beatKey(2, true) })).toBeInTheDocument();
   });
 
-  it('os botões do Tempo 1 têm alvo de toque de 44 px', () => {
+  it('as teclas acendem com a batida de agora, fora do React, e apagam ao parar', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    const engine = engineFor();
+    engine.setClickEnabled(true);
+    let slot: number | null = 1;
+    vi.spyOn(engine, 'beatSlot').mockImplementation(() => slot);
+    render(<ClickSection engine={engine} tempo={tempo()} desktop={false} />);
+    const keys = Array.from(screen.getByRole('group', { name: t.beatOneGroup }).children);
+    const lit = () => keys.map((key) => /\bcur\b/.test(key.className));
+    expect(lit()).toEqual([false, false, false, false]);
+    act(() => frames.shift()?.(0));
+    expect(lit()).toEqual([false, true, false, false]);
+    slot = 2;
+    act(() => frames.shift()?.(16));
+    expect(lit()).toEqual([false, false, true, false]);
+    slot = null;
+    act(() => frames.shift()?.(32));
+    expect(lit()).toEqual([false, false, false, false]);
+    vi.unstubAllGlobals();
+  });
+
+  it('o toque nas teclas tem alvo de pelo menos 44 px', () => {
     const css = readFileSync('src/features/training/ClickSection.module.css', 'utf8');
-    expect(css).toMatch(/\.step,\s*\.here\s*{[^}]*height: 44px/);
-    expect(css).toMatch(/\.step\s*{[^}]*width: 44px/);
+    expect(css).toMatch(/\.row > \*\s*{[^}]*height: 64px/);
+    expect(css).toMatch(/\.beats > \.beat\s*{[^}]*height: 52px/);
+    expect(readFileSync('src/features/training/Key.module.css', 'utf8')).toMatch(
+      /min-height: var\(--touch-min\)/,
+    );
   });
 });

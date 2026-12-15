@@ -465,9 +465,9 @@ p.rows {
   margin-top: 4px;
 }
 
-/* O puxador do Treino (#229) fica no fluxo, logo acima do transporte, nas duas vistas. */
+/* O puxador do Treino (#229, #249) fica no fluxo, logo acima do transporte, de ponta a ponta (56 px). */
 .pull {
-  margin: 0 var(--space-4);
+  margin: 0;
 }
 
 .transport {
@@ -711,6 +711,12 @@ p.rows {
   .screen {
     --key-h: 72px;
     --key-h-mixing: 48px;
+  }
+
+  /* O puxador de 56 px (#249) tomou 12 px: a primeira faixa encosta nas teclas dos presets (como já
+     era com o clique ligado), e a lista dos stems rola o mínimo. */
+  [data-view='mixagem'] .stems {
+    inset: 0;
   }
 
   /* Teclas de 72 px: o nome numa linha. */

@@ -1,74 +1,149 @@
-/* O puxador do Treino (#229, protótipo "Bateria · Impresso", R23): faixa de 44 px (alvo de
-   toque) logo acima do transporte. Alça de 44×5, e por baixo a setinha e o texto; ligado, o
-   texto ganha uma caixa de papel com borda de tinta. */
+/* O puxador do Treino (#229, #249, protótipo v4): faixa de 56 px de ponta a ponta, logo acima do
+   transporte, com filete de tinta em cima. Alça de 44×5, o ícone do metrônomo, "Treino", o que há
+   dentro (ou o selo do estado) e a setinha. Arrasta para cima (`touch-action: none`). */
 .handle {
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   align-self: stretch;
   box-sizing: border-box;
-  height: var(--touch-min);
-  padding: 0;
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  padding: 4px 0 3px;
   border: none;
-  background: none;
+  border-top: var(--stroke) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
-  cursor: pointer;
-  touch-action: manipulation;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow var(--dur-dim) var(--ease-out);
 }
 
 .handle:focus-visible {
   outline: var(--stroke) solid var(--offset);
-  outline-offset: -2px;
+  outline-offset: -5px;
+}
+
+.handle:active {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
 }
 
 .bar {
   flex: none;
   width: 44px;
   height: 5px;
-  margin-top: var(--space-1);
+  margin: 0 auto;
   background: var(--ink);
 }
 
 .row {
   display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 var(--space-4);
+}
+
+.tile {
+  display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  width: 36px;
+  height: 36px;
   box-sizing: border-box;
-  width: 100%;
-  height: 28px;
-  margin-top: 3px;
-  border: var(--stroke) solid transparent;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   transition:
     background-color var(--dur-fill) var(--ease-out),
-    border-color var(--dur-fill) var(--ease-out),
-    box-shadow var(--dur-dim) var(--ease-out);
+    color var(--dur-fill) var(--ease-out);
 }
 
-.on .row {
-  background: var(--paper);
-  border-color: var(--ink);
+/* Com o Treino ativo, o ícone vira tinta cheia. */
+.on .tile {
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
-.handle:active .row {
-  box-shadow: inset 0 0 0 999px var(--press-shade);
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* O selo do estado: etiqueta laranja ("96 → 120 BPM · Clique"). Só ele entra e sai com fade. */
+.slot {
+  display: grid;
+  justify-items: start;
+}
+
+.slot > * {
+  grid-area: 1 / 1;
+}
+
+.seal {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  border: var(--divider) solid var(--ink);
+  background: var(--offset);
+  color: var(--on-offset);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  animation: seal-in var(--dur-fade) var(--ease-out);
+}
+
+.seal[data-state='closing'] {
+  animation: seal-out var(--dur-fade) var(--ease-in) both;
 }
 
 .chevron {
   flex: none;
 }
 
-.summary {
-  font-size: 15px;
-  font-weight: 800;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+@keyframes seal-in {
+  from {
+    opacity: 0;
+  }
 }
 
-.idle {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--muted);
+@keyframes seal-out {
+  to {
+    opacity: 0;
+  }
 }

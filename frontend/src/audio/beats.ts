@@ -52,12 +52,18 @@ export function nearestBeatIndex(times: readonly number[], position: number): nu
 }
 
 /**
- * O ajuste (0–3) que faz da batida mais próxima de `position` o Tempo 1 ("Aqui", #228); `null`
- * sem batidas.
+ * Qual das 4 batidas do compasso (0–3) está soando em `position` (#249): a última batida que a
+ * música já passou, contada a partir da fase **medida**, sem o ajuste do Tempo 1. É a tecla que
+ * acende no Treino: as quatro ficam no lugar e só o Tempo 1 (a borda) anda com o ajuste. `null`
+ * antes da primeira batida e depois da última (mais de 2 s sem batida).
  */
-export function downbeatOffsetAt(grid: BeatGrid, position: number): number | null {
-  const index = nearestBeatIndex(grid.times, position);
-  return index === null ? null : wrapBeat(index - grid.phase);
+export function beatSlotAt(grid: BeatGrid, position: number): number | null {
+  const next = firstBeatAfter(grid.times, position);
+  const index = next - 1;
+  const time = grid.times[index];
+  if (time === undefined) return null;
+  if (next >= grid.times.length && position - time > 2) return null;
+  return wrapBeat(index - grid.phase);
 }
 
 /**

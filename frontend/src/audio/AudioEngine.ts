@@ -1,5 +1,5 @@
 import type { Stem } from '../api/types';
-import { BEATS_PER_BAR, countInPlan, downbeatOffsetAt, type BeatGrid } from './beats';
+import { BEATS_PER_BAR, beatSlotAt, countInPlan, type BeatGrid } from './beats';
 import { ClickTrack, CLICK_OFFSET_S, COUNT_IN_LEAD_S, type ClickLevel } from './click';
 import { MasterClock } from './clock';
 import {
@@ -433,12 +433,13 @@ export class AudioEngine {
   }
 
   /**
-   * O ajuste do Tempo 1 (0–3) que faz da batida mais próxima da posição atual o primeiro tempo
-   * ("Aqui", #228); `null` sem batidas.
+   * A batida do compasso (0–3, da fase medida) que está soando, para as teclas do Treino acenderem
+   * (#249); `null` parado, sem batidas ou fora delas. Barata o bastante para ler a cada quadro.
    */
-  downbeatOffsetHere(): number | null {
+  beatSlot(): number | null {
     const grid = this.click.grid;
-    return grid ? downbeatOffsetAt(grid, this.clock.position) : null;
+    if (!grid || this._state !== 'playing') return null;
+    return beatSlotAt(grid, this.getPosition());
   }
 
   setClickEnabled(enabled: boolean): void {
@@ -930,12 +931,16 @@ export class AudioEngine {
 
   /**
    * Uma volta do loop terminou: sobe um passo da rampa (#213). Depois do seek, para a troca de
-   * taxa acontecer já no A: o relógio reancora na posição nova e nada pula.
+   * taxa acontecer já no A: o relógio reancora na posição nova e nada pula. Chegando ao alvo
+   * (o original, #249), a rampa acaba e o loop segue na velocidade de chegada.
    */
   private climb(): void {
-    if (!this._ramp) return;
-    const next = nextRampPct(this._speed * 100, this._ramp);
-    if (next !== null) this.setSpeed(next / 100);
+    const ramp = this._ramp;
+    if (!ramp) return;
+    const next = nextRampPct(this._speed * 100, ramp);
+    if (next === null) return;
+    this.setSpeed(next / 100);
+    if (nextRampPct(this._speed * 100, ramp) === null) this.setRamp(null);
   }
 
   private startTicker(): void {

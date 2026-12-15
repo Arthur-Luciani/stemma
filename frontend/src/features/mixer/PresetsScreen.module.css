@@ -6,9 +6,9 @@
   overflow: hidden;
 }
 
-/* O puxador do Treino (#229) e o transporte, encostados no pé da lista (o mesmo jogo do mixer). */
+/* O puxador do Treino (#229, #249) e o transporte, encostados no pé da lista (o mesmo jogo do mixer). */
 .pull {
-  margin: 0 var(--space-4);
+  margin: 0;
 }
 
 .transport {

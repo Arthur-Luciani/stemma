@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Session } from '../../api/types';
 import { useUrlParam } from '../../app/useUrlParam';
@@ -16,9 +16,10 @@ import { usePresetOrigin } from './presetOrigin';
 import { usePresetsNav } from './presetsNav';
 import { PresetsScreen } from './PresetsScreen';
 import { SimpleMixer } from './SimpleMixer';
-import { stepSpeed, ORIGINAL_SPEED_PCT } from '../../audio/speed';
-import { TrainingSheet } from '../training/TrainingDialogs';
-import { TRAINING_PARAM } from '../training/training';
+import { ORIGINAL_SPEED_PCT, speedSide, stepSpeedHeld } from '../../audio/speed';
+import { TrainingDrawer } from '../training/TrainingDrawer';
+import { TRAINING_PARAM, setUserSpeed } from '../training/training';
+import { TrainingDrag, TrainingDragContext } from '../training/trainingDrag';
 import { useClickBeats } from '../training/useClick';
 import { skip, useMixerShortcuts, type ShortcutAction } from './shortcuts';
 import { useMixer } from './useMixer';
@@ -67,6 +68,10 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   // até sair da tela da música (ADR 0027).
   const sections = useSectionEditor(session.id, engine, duration);
   const [panel] = useUrlParam(PANEL_PARAM);
+  // O lado do original em que a velocidade estava quando a tecla [ ou ] foi apertada.
+  const heldSide = useRef<-1 | 0 | 1>(0);
+  // O canal de arrasto entre o puxador (nas telas) e a gaveta do Treino.
+  const [trainingDrag] = useState(() => new TrainingDrag());
   const [training, openTraining, closeTraining] = useUrlParam(TRAINING_PARAM);
   const [, setSectionParam] = useUrlParam(SECTION_EDIT_PARAM);
   // O rascunho e a dica são da tela de Trechos (no PC, da coluna): sair dela os descarta, e um
@@ -112,8 +117,9 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
         case 'loop':
           sections.toggleLoop();
           break;
+        // A tecla 0 é a tecla 100%: volta ao original e desliga a rampa (#249).
         case 'resetSpeed':
-          engine?.setSpeed(ORIGINAL_SPEED_PCT / 100);
+          setUserSpeed(engine, ORIGINAL_SPEED_PCT);
           break;
         // Treino (#215): V abre/fecha a janelinha; C liga o clique (só com batidas medidas);
         // [ e ] andam 1 BPM (5% sem BPM), como o − e o + do painel.
@@ -126,9 +132,18 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
             engine.setClickEnabled(!engine.clickSettings.enabled);
           }
           break;
+        // Segurar [ ou ] anda de 1 BPM e para no 100%: sem acelerar de 5 em 5 (#249).
         case 'speedStep':
           if (engine) {
-            engine.setSpeed(stepSpeed(engine.speed * 100, action.direction, session.bpm) / 100);
+            const current = engine.speed * 100;
+            if (!action.repeat) heldSide.current = speedSide(current);
+            const next = stepSpeedHeld(
+              current,
+              action.direction,
+              session.bpm,
+              action.repeat ? heldSide.current : 0,
+            );
+            setUserSpeed(engine, next.pct);
           }
           break;
         case 'nextPreset': {
@@ -200,7 +215,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
   };
 
   return (
-    <>
+    <TrainingDragContext.Provider value={trainingDrag}>
       {isDesktop ? (
         <DesktopMixer {...props} />
       ) : view === PRESETS_VIEW ? (
@@ -222,7 +237,7 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
       )}
       {/* A gaveta do Treino é da tela da música (#229): uma só, aberta pelo puxador de qualquer view. */}
       {!isDesktop && (
-        <TrainingSheet
+        <TrainingDrawer
           session={session}
           engine={engine}
           open={training !== null}
@@ -239,6 +254,6 @@ export function MixerScreen({ session, fallback }: { session: Session; fallback:
       )}
       {edit !== null && <EditSessionDialog session={session} onClose={closeEdit} />}
       {cover !== null && <ChangeCover session={session} onClose={closeCover} />}
-    </>
+    </TrainingDragContext.Provider>
   );
 }

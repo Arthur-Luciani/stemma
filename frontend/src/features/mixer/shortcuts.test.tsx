@@ -146,9 +146,9 @@ describe('useMixerShortcuts', () => {
     expect(onAction).toHaveBeenLastCalledWith({ type: 'training' });
     fireEvent.keyDown(inTraining, { code: 'KeyC', key: 'c' });
     expect(onAction).toHaveBeenLastCalledWith({ type: 'click' });
-    // Segurar o ] repete o passo; o Espaço e o L continuam do diálogo.
+    // Segurar o ] repete o passo (e diz que é repetição: ela para no 100%, #249); o Espaço e o L continuam do diálogo.
     fireEvent.keyDown(inTraining, { code: 'BracketRight', key: ']', repeat: true });
-    expect(onAction).toHaveBeenLastCalledWith({ type: 'speedStep', direction: 1 });
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'speedStep', direction: 1, repeat: true });
     expect(onAction).toHaveBeenCalledTimes(3);
     fireEvent.keyDown(inTraining, { code: 'Space', key: ' ' });
     fireEvent.keyDown(inTraining, { code: 'KeyL', key: 'l' });

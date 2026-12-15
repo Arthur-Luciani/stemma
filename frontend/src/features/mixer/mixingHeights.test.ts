@@ -61,7 +61,7 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     );
   });
 
-  it('abaixo de 780 px: teclas de 44, com o puxador de 44 px a mais (#229)', () => {
+  it('abaixo de 780 px: teclas de 44, com o puxador de 56 px (#229, #249)', () => {
     // Depois do bloco de 840 px (mesma especificidade): senão a regra de 48 vence.
     const last = simple.lastIndexOf('@media (max-height: 779px)');
     expect(last).toBeGreaterThan(simple.indexOf('@media (max-height: 839px)'));
@@ -76,12 +76,18 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
   });
 });
 
-describe('Puxador do Treino (#229): faixa de 44 px logo acima do transporte', () => {
+describe('Puxador do Treino (#229, #249): faixa de 56 px de ponta a ponta, logo acima do transporte', () => {
   const handle = read('../training/TrainingHandle.module.css');
 
-  it('tem o alvo de toque do design system e a alça de 44×5', () => {
-    expect(handle).toMatch(/\.handle\s*\{[^}]*height:\s*var\(--touch-min\)/);
+  it('tem 56 px (bem acima do alvo de toque), a alça de 44×5 e arrasta (touch-action: none)', () => {
+    expect(handle).toMatch(/\.handle\s*\{[^}]*height:\s*56px/);
+    expect(handle).toMatch(/\.handle\s*\{[^}]*touch-action:\s*none/);
     expect(handle).toMatch(/\.bar\s*\{[^}]*width:\s*44px;[^}]*height:\s*5px/);
+  });
+
+  it('as duas telas o encostam nas bordas (sem margem) e o puxador não tem cor solta', () => {
+    expect(read('SimpleMixer.module.css')).toMatch(/\.pull\s*\{[^}]*margin:\s*0;/);
+    expect(read('PresetsScreen.module.css')).toMatch(/\.pull\s*\{[^}]*margin:\s*0;/);
   });
 
   it('o transporte encosta nele (sem folga em cima) e o puxador não tem cor solta', () => {

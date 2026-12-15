@@ -1,0 +1,215 @@
+/* A gaveta do Treino no celular (#229, #249, protótipo v4): sobe de baixo e o dedo a arrasta.
+   Durante o arrasto (`data-drag='active'`) a posição vem do JS (transform inline); ao soltar, a
+   animação parte de `--from` (px abaixo da posição aberta) e vai para onde a decisão mandou. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  align-items: flex-end;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: scrim-in var(--dur-sheet-in) var(--ease-out);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(776px, 92dvh);
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--ink);
+  border-top: var(--stroke) solid var(--ink);
+  outline: none;
+  will-change: transform;
+  animation: rise var(--dur-sheet-in) var(--ease-out);
+}
+
+/* Arrastando: nada de animação; o transform inline manda. Antes da primeira medida, fica fora. */
+.layer[data-drag='active'] .panel {
+  animation: none;
+  transform: translateY(100%);
+}
+
+.layer[data-drag='active'] .scrim {
+  animation: none;
+  opacity: 0;
+}
+
+/* Saída: desce mais rápido que sobe, com o véu junto. Nada recebe toque enquanto sai. */
+.layer[data-state='closing'] {
+  pointer-events: none;
+}
+
+.layer[data-state='closing'] .panel {
+  animation: sink var(--dur-sheet-out) var(--ease-in-out) both;
+}
+
+.layer[data-state='closing'] .scrim {
+  animation: scrim-out var(--dur-sheet-out) var(--ease-in-out) both;
+}
+
+/* A alça de cima (53 px): alça, ícone, título, selo e "Fechar"; também se arrasta para baixo. */
+.grab {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 53px;
+  padding: 4px 0 3px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bar {
+  flex: none;
+  width: 44px;
+  height: 5px;
+  margin: 0 auto;
+  background: var(--ink);
+}
+
+.row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 var(--space-4);
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.title {
+  flex: none;
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  font-style: italic;
+  font-stretch: 108%;
+  line-height: 1.1;
+}
+
+.seal {
+  /* Encolhe com reticências antes de espremer o título; o "Fechar" empurra para a direita. */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  padding: 0 7px;
+  border: var(--divider) solid var(--ink);
+  background: var(--offset);
+  color: var(--on-offset);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  animation: seal-in var(--dur-fade) var(--ease-out);
+}
+
+.seal[data-state='closing'] {
+  animation: seal-out var(--dur-fade) var(--ease-in) both;
+}
+
+.close {
+  flex: none;
+  margin-left: auto;
+  height: var(--touch-min);
+  margin-right: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.content {
+  /* Contêiner do painel: os textos longos encurtam numa tela estreita (@container training). */
+  container: training / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+
+/* Com "reduzir movimento" (`--motion: 0`) o deslocamento some e fica só o fade. */
+@keyframes rise {
+  from {
+    transform: translateY(calc(var(--from, 100%) * var(--motion)));
+    opacity: var(--motion);
+  }
+}
+
+@keyframes sink {
+  from {
+    transform: translateY(calc(var(--from, 0px) * var(--motion)));
+  }
+
+  to {
+    transform: translateY(calc(100% * var(--motion)));
+    opacity: var(--motion);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: var(--from-op, 0);
+  }
+}
+
+@keyframes scrim-out {
+  from {
+    opacity: var(--from-op, 1);
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes seal-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes seal-out {
+  to {
+    opacity: 0;
+  }
+}

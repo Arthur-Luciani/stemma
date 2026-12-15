@@ -354,7 +354,8 @@ describe('AudioEngine', () => {
         }
         expect(bpms).toEqual([106, 112, 118, 120, 120, 120]);
         expect(media.every((m) => Math.abs(m.playbackRate - 1) < 1e-9)).toBe(true);
-        expect(engine.ramp).toEqual(ramp);
+        // Chegou no original: a rampa acaba sozinha (#249).
+        expect(engine.ramp).toBeNull();
       });
 
       it('troca a velocidade na virada: o cursor volta ao A e o relógio segue na taxa nova', async () => {

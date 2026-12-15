@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.1](https://github.com/Arthur-Luciani/stemma/compare/v1.32.0...v1.32.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **audio:** contagem do clique encaixa na grade de batidas ([#252](https://github.com/Arthur-Luciani/stemma/issues/252)) ([d001ac4](https://github.com/Arthur-Luciani/stemma/commit/d001ac4f7a46668f73512ad026756f0688171fe1)), closes [#251](https://github.com/Arthur-Luciani/stemma/issues/251)
+
 ## [1.32.0](https://github.com/Arthur-Luciani/stemma/compare/v1.31.1...v1.32.0) (2026-12-15)
 
 

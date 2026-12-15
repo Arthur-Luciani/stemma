@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /* As alturas da Mixagem em pé (R19, #129 PR 4). O jsdom não faz layout: aqui ficam os cortes
@@ -50,7 +50,8 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
 
   it('com o clique ligado a faixa Clique (46 px) substitui a linha do loop e o jogo fica compacto', () => {
     expect(simple).toMatch(/\[data-view='mixagem'\] \.clickLine\s*\{[^}]*height:\s*46px/);
-    expect(simple).toMatch(/\[data-view='mixagem'\]\[data-click\]\s*\{[^}]*--key-h-mixing:\s*48px/);
+    // As teclas do clique valem na Mixagem e nos Trechos (#247).
+    expect(simple).toMatch(/\[data-compact\]\[data-click\]\s*\{[^}]*--key-h-mixing:\s*48px/);
   });
 
   it('as faixas dos stems ajustam a altura à área (76–92 px), em vez de fixar 82/92 (#229)', () => {
@@ -106,7 +107,6 @@ describe('Transporte igual em Mixagem, Trechos e Presets, com e sem clique (#244
     for (const name of [
       'SimpleMixer.module.css',
       'PresetsScreen.module.css',
-      'SectionsScreen.module.css',
       'SectionParts.module.css',
       'Transport.module.css',
     ])
@@ -118,8 +118,72 @@ describe('Transporte igual em Mixagem, Trechos e Presets, com e sem clique (#244
     const foot = /padding:\s*0 var\(--space-4\) calc\(14px \+ env\(safe-area-inset-bottom\)\)/;
     expect(read('SimpleMixer.module.css')).toMatch(foot);
     expect(read('PresetsScreen.module.css')).toMatch(foot);
-    expect(read('SectionsScreen.module.css')).toMatch(
-      /padding:\s*0 var\(--space-4\) calc\(14px \+ env\(safe-area-inset-bottom\)\)/,
+  });
+});
+
+describe('Trechos é o mesmo mixer da Mixagem, só com outra parte trocada (#247)', () => {
+  const simple = read('SimpleMixer.module.css');
+
+  it('não há mais uma tela à parte: Trechos é um estado do SimpleMixer', () => {
+    expect(existsSync(join(__dirname, 'SectionsScreen.tsx'))).toBe(false);
+    expect(existsSync(join(__dirname, 'SectionsScreen.module.css'))).toBe(false);
+    const tsx = readFileSync(join(__dirname, 'SimpleMixer.tsx'), 'utf8');
+    expect(tsx).toContain("data-view={mixing ? 'mixagem' : trechos ? 'trechos' : 'mixer'}");
+    expect(tsx).toContain('data-compact={compact || undefined}');
+  });
+
+  it('o visor, as teclas, o título e o "Todos · N" mudam por `data-compact`, nas duas telas', () => {
+    for (const part of [
+      '.names',
+      '.clockRow',
+      '.now',
+      '.total',
+      '.keys',
+      '.aside',
+      '.jumps',
+      '.presets > .sectionHead',
+      '.links > :last-child',
+    ])
+      expect(simple, part).toContain(`[data-compact] ${part} {`);
+    // O que é só da Mixagem (Salvar, linha do loop/clique e os stems) não vaza para os Trechos.
+    expect(simple).toContain("[data-view='mixagem'] .save {");
+    expect(simple).toContain("[data-view='mixagem'] .stems {");
+    expect(simple).not.toContain("[data-view='trechos'] .stems");
+    expect(simple).not.toContain("[data-view='trechos'] .save");
+  });
+
+  it('os Trechos entram no lugar dos stems com a mesma cadência: 20% da troca, depois a cada 8%', () => {
+    /** O `transition-delay` (em frações de `--dur-mixing`) da regra de um seletor. */
+    const delay = (selector: string): number => {
+      const start = simple.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      const rule = simple.slice(start, simple.indexOf('}', start));
+      const match = /transition-delay:\s*calc\(var\(--dur-mixing\) \* ([\d.]+)\)/.exec(rule);
+      return Number(match?.[1]);
+    };
+    const stems = [1, 2, 3, 4].map((n) =>
+      delay(`[data-view='mixagem'] .stems section:nth-child(${String(n)})`),
+    );
+    expect(stems).toEqual([0.2, 0.28, 0.36, 0.44]);
+    // O trecho (o 1º, aos 20%), o cabeçalho da lista e as linhas já existentes, uma a uma (+8%);
+    // as demais, junto da 4ª; as pontas entram com a 2ª linha.
+    expect(delay("[data-view='trechos'] .summary")).toBe(0.2);
+    expect(delay("[data-view='trechos'] .listHead")).toBe(0.28);
+    expect(
+      delay("[data-view='trechos'] .rows > li:nth-child(2),\n[data-view='trechos'] .edgeButtons"),
+    ).toBe(0.44);
+    expect(delay("[data-view='trechos'] .rows > li:nth-child(3)")).toBe(0.52);
+    expect(delay("[data-view='trechos'] .rows > li:nth-child(n + 4)")).toBe(0.6);
+  });
+
+  it('a troca usa o mesmo tempo e a mesma curva da Mixagem (tokens, nada solto)', () => {
+    expect(simple).toMatch(/--swap:\s*var\(--dur-mixing\) var\(--ease-out\)/);
+    // Sai em 30% da troca e entra em 60%, como as faixas dos stems.
+    expect(simple).toMatch(
+      /\.rise,\s*\.rows > li,\s*p\.rows\s*\{[^}]*transform:\s*translateY\(calc\(48px \* var\(--motion\)\)\);[^}]*calc\(var\(--dur-mixing\) \* 0\.3\) var\(--ease-out\)/,
+    );
+    expect(simple).toMatch(
+      /\[data-view='trechos'\] \.rise,[^{]*\{[^}]*transition-duration:\s*calc\(var\(--dur-mixing\) \* 0\.6\)/,
     );
   });
 });

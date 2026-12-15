@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 import type { MixPreset } from '../../api/types';
 
@@ -25,7 +25,17 @@ import { JumpGrid } from './JumpGrid';
 import { MixLanes } from './MixLane';
 import { PresetKeys } from './PresetKeys';
 import { simplePresets } from './presets';
-import { formatSectionRange, useSectionsQuery } from './sections';
+import { useSectionDialogs } from './sectionDialogs';
+import {
+  EdgeButtons,
+  FineTransport,
+  SectionDialogs,
+  SectionHint,
+  SectionList,
+  SectionListHead,
+  SectionSummary,
+} from './SectionParts';
+import { formatSectionRange, formatSectionTime, useSectionsQuery } from './sections';
 import styles from './SimpleMixer.module.css';
 import { Transport } from './Transport';
 import { VisorWave } from './VisorWave';
@@ -34,6 +44,8 @@ import {
   EDIT_PARAM,
   EXPORT_PARAM,
   formatShortClock,
+  MIXING_VIEW,
+  SECTIONS_VIEW,
   type MixerViewProps,
 } from './views';
 
@@ -54,6 +66,12 @@ const ACTIONS_PARAM = 'acoes';
  * em 360 ms: o relógio encolhe para o lado do título, o visor fica mais baixo, as teclas baixam
  * de 92 para 64 px, "Mixagem" vira "Todos · N", o ⋯ vira "Salvar" e os 4 stems sobem no lugar do
  * "Ir para". A onda mostra a mixagem pelo brilho, ao vivo. Toda a troca é CSS (`data-view`).
+ *
+ * Os **Trechos** (`?view=trechos`, R20, #247) são o mesmo estado compacto (`data-compact`): o
+ * visor encolhe e as teclas baixam igual à Mixagem, e no lugar dos stems entram, na mesma
+ * cadência, o trecho, a lista e as pontas (o ⋯ e o "Salvar" ficam de fora). Só mudam o que a tela
+ * faz: o tempo ganha décimos, a onda não prende o cursor (acende o trecho ou o rascunho) e o
+ * transporte vira o fino (−0,1/+0,1). O editor dos trechos é da tela da música (`MixerScreen`).
  */
 export function SimpleMixer({
   session,
@@ -65,18 +83,28 @@ export function SimpleMixer({
   onOpenMixing,
   onOpenSections,
   onSavePreset,
-  mixing = false,
-  onCloseMixing,
+  view = null,
+  onCloseView,
   origin = null,
 }: MixerViewProps & {
   onOpenMixing: () => void;
   onOpenSections: () => void;
-  /** Em pé: a Mixagem (`?view=mixagem`), a mesma tela com os stems no lugar do "Ir para". */
-  mixing?: boolean;
-  onCloseMixing?: () => void;
-  /** Preset de onde veio o Personalizado (a tecla tracejada na Mixagem). */
+  /**
+   * Em pé: `mixagem` (`?view=mixagem`, os stems no lugar do "Ir para") ou `trechos`
+   * (`?view=trechos`, a lista dos trechos); sem ela, o mixer simples.
+   */
+  view?: typeof MIXING_VIEW | typeof SECTIONS_VIEW | null;
+  /** O ‹ da Mixagem e dos Trechos: volta ao mixer. */
+  onCloseView?: () => void;
+  /** Preset de onde veio o Personalizado (a tecla tracejada na Mixagem e nos Trechos). */
   origin?: MixPreset | null;
 }) {
+  const mixing = view === MIXING_VIEW;
+  const trechos = view === SECTIONS_VIEW;
+  // As duas telas compartilham o visor baixo, as teclas pequenas e o "Todos · N".
+  const compact = mixing || trechos;
+  // Nos Trechos o tempo tem décimos (o cursor anda de 0,1 em 0,1).
+  const format = trechos ? formatSectionTime : formatShortClock;
   // Celular baixo (R19-Mixagem-Compacto): a onda cai de 8 para 6 linhas de LED.
   const low = useMediaQuery(LOW_QUERY);
   const goBack = useGoBack('/');
@@ -84,7 +112,7 @@ export function SimpleMixer({
   const root = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   const scrubbing = useRef(false);
-  usePlayhead(engine, root, time, formatShortClock, scrubbing);
+  usePlayhead(engine, root, time, format, scrubbing);
   const { state, presets, preset, dispatch } = mixer;
   const { keys, aside } = simplePresets(presets, preset);
   const [actions, openActions, closeActions] = useUrlParam(ACTIONS_PARAM);
@@ -102,6 +130,18 @@ export function SimpleMixer({
   // tocar fora dá um tranco na saída (o Ir para em loop; na Mixagem, o Desligar).
   const loop = active ? { a: active.start_s, b: active.end_s } : null;
   const [nudging, nudge] = useNudge();
+  const dialogs = useSectionDialogs();
+  // Nos Trechos o cursor é livre e o rascunho (do começo até o cursor) acende a onda como o loop.
+  const { draft } = editor;
+  const lit = trechos
+    ? active
+      ? { a: active.start_s, b: active.end_s }
+      : draft
+        ? { a: draft.start, b: draft.end ?? draft.start }
+        : null
+    : loop;
+  const position = useCallback(() => engine?.getPosition() ?? 0, [engine]);
+  const following = trechos && draft !== null && draft.end === null;
 
   const applyPreset = (p: (typeof presets)[number]) => {
     dispatch({ type: 'preset', preset: p });
@@ -127,7 +167,7 @@ export function SimpleMixer({
 
   const clock = (
     <span ref={time} className={styles.now}>
-      {formatShortClock(0)}
+      {format(0)}
     </span>
   );
   const wave = (
@@ -137,8 +177,10 @@ export function SimpleMixer({
       stems={state.stems}
       duration={duration}
       rows={low ? (clickOn ? 5 : 6) : clickOn ? 6 : 8}
-      lit={loop}
-      lock={loop}
+      lit={lit}
+      litTo={following ? position : null}
+      lock={trechos ? null : loop}
+      label={trechos ? strings.sections.wave : undefined}
       onOutside={nudge}
       onSeek={jump}
       onScrub={(seconds) => {
@@ -146,7 +188,7 @@ export function SimpleMixer({
         // Ao soltar ou cancelar, o tempo volta para a posição real (o seek, se houver,
         // vem logo depois e o playhead atualiza).
         const shown = seconds ?? engine?.getPosition() ?? 0;
-        if (time.current) time.current.textContent = formatShortClock(shown);
+        if (time.current) time.current.textContent = format(shown);
       }}
     />
   );
@@ -170,7 +212,7 @@ export function SimpleMixer({
   const tagText = aside
     ? aside.kind === 'custom'
       ? strings.mixer.simple.asideCustom
-      : mixing
+      : compact
         ? strings.mixer.mixing.activeHidden(aside.name)
         : aside.name
     : null;
@@ -179,7 +221,8 @@ export function SimpleMixer({
     <div
       ref={root}
       className={styles.screen}
-      data-view={mixing ? 'mixagem' : 'mixer'}
+      data-view={mixing ? 'mixagem' : trechos ? 'trechos' : 'mixer'}
+      data-compact={compact || undefined}
       data-click={clickOn || undefined}
     >
       <div className={styles.top}>
@@ -187,14 +230,26 @@ export function SimpleMixer({
           variant="ghost"
           icon="chevron_left"
           iconOnly
-          label={mixing ? strings.mixer.mixing.back : strings.mixer.back}
-          onClick={mixing && onCloseMixing ? onCloseMixing : goBack}
+          label={
+            mixing
+              ? strings.mixer.mixing.back
+              : trechos
+                ? strings.sections.back
+                : strings.mixer.back
+          }
+          onClick={compact && onCloseView ? onCloseView : goBack}
         />
-        <h2 className={styles.heading} aria-hidden={!mixing}>
-          {strings.mixer.mixing.title}
-        </h2>
+        {/* Os dois títulos ficam empilhados: o que sai some com fade em vez de trocar de texto. */}
+        <div className={styles.headings}>
+          <h2 className={cx(styles.heading, styles.headingMixing)} aria-hidden={!mixing}>
+            {strings.mixer.mixing.title}
+          </h2>
+          <h2 className={cx(styles.heading, styles.headingSections)} aria-hidden={!trechos}>
+            {strings.sections.title}
+          </h2>
+        </div>
         <span className={styles.topEnd}>
-          <span className={styles.more} aria-hidden={mixing || undefined} {...inertProps(mixing)}>
+          <span className={styles.more} aria-hidden={compact || undefined} {...inertProps(compact)}>
             {storageLink}
             <Button
               variant="ghost"
@@ -299,8 +354,8 @@ export function SimpleMixer({
               type="button"
               className={styles.link}
               onClick={onOpenMixing}
-              aria-hidden={mixing || undefined}
-              {...inertProps(mixing)}
+              aria-hidden={compact || undefined}
+              {...inertProps(compact)}
             >
               {strings.mixer.simple.mixing}
             </button>
@@ -309,8 +364,8 @@ export function SimpleMixer({
               className={styles.link}
               aria-haspopup="dialog"
               onClick={all.open}
-              aria-hidden={!mixing || undefined}
-              {...inertProps(!mixing)}
+              aria-hidden={!compact || undefined}
+              {...inertProps(!compact)}
             >
               {strings.mixer.mixing.all(presets.length)}
             </button>
@@ -320,7 +375,7 @@ export function SimpleMixer({
           className={cx(styles.block, styles.keys)}
           keys={keys}
           value={preset}
-          origin={mixing ? origin : null}
+          origin={compact ? origin : null}
           onChange={applyPreset}
         />
       </div>
@@ -329,8 +384,8 @@ export function SimpleMixer({
         <div
           className={styles.jumps}
           data-passage="rise-2"
-          aria-hidden={mixing || undefined}
-          {...inertProps(mixing)}
+          aria-hidden={compact || undefined}
+          {...inertProps(compact)}
         >
           <div className={styles.sectionHead}>
             <div className={styles.labelRow}>
@@ -345,14 +400,56 @@ export function SimpleMixer({
         <div className={styles.stems} aria-hidden={!mixing || undefined} {...inertProps(!mixing)}>
           <MixLanes dense stems={state.stems} dispatch={dispatch} />
         </div>
+        {/* Os Trechos: no lugar dos stems, na mesma cadência (o resumo aos 20% da troca, e os
+            outros a cada 8%). Sempre montados, como os stems: sem isso nada transitaria. */}
+        <div
+          className={styles.sections}
+          aria-hidden={!trechos || undefined}
+          {...inertProps(!trechos)}
+        >
+          <SectionSummary
+            editor={editor}
+            engine={engine}
+            variant="phone"
+            onEdit={dialogs.openEdit}
+            className={cx(styles.rise, styles.summary)}
+          />
+          <SectionListHead
+            editor={editor}
+            variant="phone"
+            className={cx(styles.rise, styles.listHead)}
+          />
+          <div className={styles.listWrap}>
+            <SectionList
+              editor={editor}
+              engine={engine}
+              peaks={peaks}
+              duration={duration}
+              variant="phone"
+              className={styles.rows}
+            />
+          </div>
+          <SectionHint editor={editor} className={cx(styles.rise, styles.hint)} />
+          <EdgeButtons
+            editor={editor}
+            variant="phone"
+            onName={dialogs.openNew}
+            className={cx(styles.rise, styles.edgeButtons)}
+          />
+        </div>
       </div>
 
       {/* O puxador do Treino (#229): em todas as telas da música, logo acima do transporte. */}
       <TrainingHandle session={session} engine={engine} className={styles.pull} />
 
       <div className={styles.transport} data-passage="rise-3">
-        <Transport engine={engine} variant="simple" />
+        {trechos ? (
+          <FineTransport editor={editor} engine={engine} variant="phone" />
+        ) : (
+          <Transport engine={engine} variant="simple" />
+        )}
       </div>
+      {trechos && <SectionDialogs editor={editor} />}
       {sheets}
     </div>
   );

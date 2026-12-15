@@ -1,13 +1,14 @@
 /*
  * Mixer simples (A) no celular em pé: tela cheia, sem rolagem (R18-Mixer). A Mixagem (R19) é a
- * mesma tela com `data-view="mixagem"`: as peças trocam em `--dur-mixing` (360 ms) com a curva de
- * saída da ADR 0024. Alturas (a página nunca rola, toque ≥ 44 px): o normal cabe em 844 px;
- * abaixo de 840 px o transporte fica compacto e as teclas baixam; abaixo de 780 px a onda tem 6
- * linhas (`SimpleMixer`), as teclas da Mixagem 44 e o transporte 52; as faixas dos stems seguem a
- * área que sobra (72–92 px, #229); abaixo de 700 px só os stems rolam.
+ * mesma tela com `data-view="mixagem"`, e os Trechos (R20, #247) com `data-view="trechos"`; o que
+ * os dois têm em comum (visor baixo, teclas pequenas, "Todos · N", título ao lado do ‹) está em
+ * `[data-compact]`. As peças trocam em `--dur-mixing` (360 ms) com a curva de saída da ADR 0024.
+ * Alturas (a página nunca rola, toque ≥ 44 px): o normal cabe em 844 px; abaixo de 840 px as
+ * teclas baixam; abaixo de 780 px a onda tem 6 linhas (`SimpleMixer`) e as teclas 44. O transporte
+ * é o mesmo em toda altura (#244). As faixas dos stems seguem a área que sobra (76–92 px, #229) e
+ * abaixo de 700 px só os stems rolam; a lista dos Trechos rola sozinha, com 56 px no mínimo.
  * Com o clique ligado (#214) a faixa Clique (46 px) ocupa o lugar da linha do loop e o jogo compacto
- * vale em qualquer altura (teclas 48, transporte 56, onda 6 linhas; 5 abaixo de 780 px): as faixas
- * dos stems seguem a área e a Mixagem não rola em 360×740, 390×844 e 412×915.
+ * vale em qualquer altura (teclas 48, onda 6 linhas; 5 abaixo de 780 px).
  */
 .screen {
   --swap: var(--dur-mixing) var(--ease-out);
@@ -29,9 +30,15 @@
   padding: var(--space-2) var(--space-1) 0;
 }
 
-/* "Mixagem" entra ao lado do ‹. */
-.heading {
+/* "Mixagem" e "Trechos" entram ao lado do ‹, um sobre o outro: o que sai some com fade. */
+.headings {
+  display: grid;
   flex: 1;
+  min-width: 0;
+}
+
+.heading {
+  grid-area: 1 / 1;
   min-width: 0;
   margin: 0;
   font-size: var(--text-title-size);
@@ -412,6 +419,52 @@
     transform calc(var(--dur-mixing) * 0.3) var(--ease-out);
 }
 
+/* Os Trechos (#247) ocupam o lugar dos stems e entram do mesmo jeito: cada bloco e cada linha da
+   lista sobe e aparece, um de cada vez (abaixo, em "os Trechos"). */
+.sections {
+  position: absolute;
+  inset: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rise,
+.rows > li,
+p.rows {
+  opacity: 0;
+  transform: translateY(calc(48px * var(--motion)));
+  transition:
+    opacity calc(var(--dur-mixing) * 0.3) var(--ease-out),
+    transform calc(var(--dur-mixing) * 0.3) var(--ease-out);
+}
+
+.summary {
+  margin-top: 6px;
+}
+
+.listHead {
+  margin-top: 10px;
+}
+
+/* A lista rola sozinha; o resto fica no lugar. */
+.listWrap {
+  flex: 1;
+  min-height: 56px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.hint {
+  margin-top: 4px;
+}
+
+.edgeButtons {
+  margin-top: 4px;
+}
+
 /* O puxador do Treino (#229) fica no fluxo, logo acima do transporte, nas duas vistas. */
 .pull {
   margin: 0 var(--space-4);
@@ -429,12 +482,13 @@
 
 /* ---------------------------------------------------------------- a Mixagem */
 
-[data-view='mixagem'] .heading {
+[data-view='mixagem'] .headingMixing,
+[data-view='trechos'] .headingSections {
   opacity: 1;
   transform: none;
 }
 
-[data-view='mixagem'] .more {
+[data-compact] .more {
   opacity: 0;
 }
 
@@ -448,22 +502,22 @@
 }
 
 /* O relógio encolhe (40%) e sobe para o lado do título; o título abre espaço para ele. */
-[data-view='mixagem'] .names {
+[data-compact] .names {
   padding-right: 72px;
 }
 
-[data-view='mixagem'] .clockRow {
+[data-compact] .clockRow {
   height: 0;
   margin-top: -10px;
 }
 
-[data-view='mixagem'] .now {
+[data-compact] .now {
   top: 23px;
   left: calc(100% - var(--space-3));
   transform: translateX(-40%) scale(0.4);
 }
 
-[data-view='mixagem'] .total {
+[data-compact] .total {
   opacity: 0;
 }
 
@@ -498,23 +552,23 @@
   }
 }
 
-[data-view='mixagem'] .aside {
+[data-compact] .aside {
   padding: 0 6px;
   border-color: var(--ink);
   color: var(--ink);
   font-weight: var(--text-strong-weight);
 }
 
-[data-view='mixagem'] .links > :first-child {
+[data-compact] .links > :first-child {
   opacity: 0;
 }
 
-[data-view='mixagem'] .links > :last-child {
+[data-compact] .links > :last-child {
   opacity: 1;
 }
 
 /* Teclas de 64 px: quadrado de 24 e o nome numa linha, logo abaixo (como no painel). */
-[data-view='mixagem'] .keys {
+[data-compact] .keys {
   --preset-key-h: var(--key-h-mixing);
   --preset-key-pad: 6px 10px;
   --preset-bars-box: 24px;
@@ -523,11 +577,11 @@
 }
 
 /* No painel, o cabeçalho dos presets encosta nas teclas (alvo de 44 px por cima do vão). */
-[data-view='mixagem'] .presets > .sectionHead {
+[data-compact] .presets > .sectionHead {
   margin-top: 0;
 }
 
-[data-view='mixagem'] .jumps {
+[data-compact] .jumps {
   opacity: 0;
   transform: translateY(calc(40px * var(--motion)));
 }
@@ -561,6 +615,52 @@
   transition-delay: calc(var(--dur-mixing) * 0.44);
 }
 
+/* Os Trechos: a mesma cadência dos stems (o 1º aos 20% da troca, os outros a cada 8%): o trecho,
+   o cabeçalho da lista, as linhas (as quatro primeiras; o resto junto da 4ª) e as pontas. O
+   relógio ganha décimos, então o título abre um pouco mais de espaço para ele. */
+[data-view='trechos'] .names {
+  padding-right: 96px;
+}
+
+[data-view='trechos'] .sections {
+  pointer-events: auto;
+}
+
+[data-view='trechos'] .rise,
+[data-view='trechos'] .rows > li,
+[data-view='trechos'] p.rows {
+  opacity: 1;
+  transform: none;
+  transition-duration: calc(var(--dur-mixing) * 0.6);
+}
+
+[data-view='trechos'] .summary {
+  transition-delay: calc(var(--dur-mixing) * 0.2);
+}
+
+[data-view='trechos'] .listHead {
+  transition-delay: calc(var(--dur-mixing) * 0.28);
+}
+
+[data-view='trechos'] .rows > li:nth-child(1),
+[data-view='trechos'] p.rows,
+[data-view='trechos'] .hint {
+  transition-delay: calc(var(--dur-mixing) * 0.36);
+}
+
+[data-view='trechos'] .rows > li:nth-child(2),
+[data-view='trechos'] .edgeButtons {
+  transition-delay: calc(var(--dur-mixing) * 0.44);
+}
+
+[data-view='trechos'] .rows > li:nth-child(3) {
+  transition-delay: calc(var(--dur-mixing) * 0.52);
+}
+
+[data-view='trechos'] .rows > li:nth-child(n + 4) {
+  transition-delay: calc(var(--dur-mixing) * 0.6);
+}
+
 /* Mudo ou fora do solo: a faixa inteira mais apagada (o fader já fica listrado). */
 [data-view='mixagem'] .stems section[data-quiet] {
   opacity: 0.62;
@@ -569,11 +669,11 @@
 /* Com o clique ligado a faixa Clique (46 px) ocupa o visor: em vez de encolher as faixas dos
    stems, a Mixagem usa já o jogo compacto (teclas de 48, onda de 6 linhas). O transporte não
    encolhe: é o mesmo em todas as telas e estados (#244). */
-[data-view='mixagem'][data-click] {
+[data-compact][data-click] {
   --key-h-mixing: 48px;
 }
 
-[data-view='mixagem'][data-click] .keys {
+[data-compact][data-click] .keys {
   --preset-key-dir: row;
   --preset-key-align: center;
   --preset-key-justify: flex-start;
@@ -585,16 +685,16 @@
 
 /* Celular baixo (< 780 px): o visor e os vãos da Mixagem fecham mais (com o clique, também a área dos stems), e as faixas dos stems seguem a área (72–92 px, #229). */
 @media (max-height: 779px) {
-  [data-view='mixagem'] .visorWrap {
+  [data-compact] .visorWrap {
     padding-top: 2px;
   }
 
-  [data-view='mixagem'] .visor {
+  [data-compact] .visor {
     gap: 4px;
     padding: 8px var(--space-3);
   }
 
-  [data-view='mixagem'] .presets > .sectionHead {
+  [data-compact] .presets > .sectionHead {
     height: 28px;
     margin-top: -6px;
   }
@@ -618,8 +718,8 @@
     --preset-name-lines: 1;
   }
 
-  /* Teclas de 48 px na Mixagem: o quadrado ao lado do nome, numa linha. */
-  [data-view='mixagem'] .keys {
+  /* Teclas de 48 px na Mixagem e nos Trechos: o quadrado ao lado do nome, numa linha. */
+  [data-compact] .keys {
     --preset-key-dir: row;
     --preset-key-align: center;
     --preset-key-justify: flex-start;
@@ -635,7 +735,7 @@
    de 840 px (mesma especificidade) para valer. */
 @media (max-height: 779px) {
   .screen,
-  [data-view='mixagem'][data-click] {
+  [data-compact][data-click] {
     --key-h-mixing: 44px;
   }
 }

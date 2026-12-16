@@ -594,27 +594,41 @@ class CloudService:
         self.db.commit()
         for job_id in cancelled:
             self.runner.cancel(job_id)
-        revoked = self.kit.auth.revoke_and_clear() if self.kit.auth is not None else True
-        account = get_account(self.db)
-        account.state = CloudState.DISCONNECTED
-        account.account_email = None
-        account.account_name = None
-        account.root_folder_id = None
-        account.device_code = None
-        account.user_code = None
-        account.verification_url = None
-        account.code_expires_at = None
-        account.code_interval_s = None
-        account.connected_at = None
-        account.last_backup_at = None
-        account.last_backup_fingerprint = None
-        account.last_backup_name = None
-        account.last_backup_size = None
-        account.last_reconcile_at = None
-        account.last_error_code = None if revoked else "cloud_revoke_failed"
-        account.last_error_message = None if revoked else REVOKE_FAILED_MESSAGE
+        # A conta fica desconectada ANTES de revogar: um job que ainda roda e leva o "token
+        # recusado" do Google não acha mais a conta conectada e não grava o "conectar de novo"
+        # (`only_if=CONNECTED`). Um UPDATE direto grava todas as colunas, mesmo as que o ORM
+        # acharia iguais ao que leu.
+        self.db.execute(
+            update(CloudAccountModel)
+            .where(CloudAccountModel.id == CLOUD_ACCOUNT_ID)
+            .values(
+                state=CloudState.DISCONNECTED,
+                account_email=None,
+                account_name=None,
+                root_folder_id=None,
+                device_code=None,
+                user_code=None,
+                verification_url=None,
+                code_expires_at=None,
+                code_interval_s=None,
+                connected_at=None,
+                last_backup_at=None,
+                last_backup_fingerprint=None,
+                last_backup_name=None,
+                last_backup_size=None,
+                last_reconcile_at=None,
+                last_error_code=None,
+                last_error_message=None,
+            )
+        )
         set_setting(self.db, SETTING_BUDGET_SUSPENDED, False)
         self.db.commit()
+        revoked = self.kit.auth.revoke_and_clear() if self.kit.auth is not None else True
+        if not revoked:
+            account = get_account(self.db)
+            account.last_error_code = "cloud_revoke_failed"
+            account.last_error_message = REVOKE_FAILED_MESSAGE
+            self.db.commit()
         logger.info("Nuvem: desconectada (revogação %s)", "ok" if revoked else "falhou")
         return self._publish()
 

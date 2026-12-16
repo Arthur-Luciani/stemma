@@ -118,6 +118,10 @@ jobs:
       - run: npm ci
       # Usa o Chrome que já vem no runner (`channel: 'chrome'`), sem baixar navegador.
       - run: npm run e2e
+      # A árvore de acessibilidade da página na hora da falha, para ler sem baixar o artefato.
+      - name: Página na hora da falha
+        if: failure()
+        run: for f in test-results/*/error-context.md; do [ -f "$f" ] && echo "::group::$f" && cat "$f" && echo "::endgroup::"; done; true
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

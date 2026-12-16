@@ -11,10 +11,15 @@ const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
 // chegar, ADR 0026) e os dos stems só depois de a sessão ficar pronta; e o painel da capa em LED
 // (#68) não existe numa música sem capa, como as do pipeline falso.
 const EXPECTED_404 = /\/api\/sessions\/[^/]+\/(peaks\/|cover\.json$)/;
+// O Chromium aborta a View Transition quando a viewport muda no meio (no celular, a barra do
+// navegador). O roteador não trata a promessa rejeitada; nada quebra na tela.
+const ABORTED_TRANSITION = /^Transition was aborted because of invalid state/;
 
 export const test = base.extend<{ page: Page }>({
-  page: async ({ page }, provide) => {
+  page: async ({ page }, provide, testInfo) => {
     const problems: string[] = [];
+    // Tudo o que a página disse, para o log do CI quando o teste falha.
+    const transcript: string[] = [];
 
     await page.route(
       (url) => url.origin !== APP_ORIGIN,
@@ -33,8 +38,16 @@ export const test = base.extend<{ page: Page }>({
         await route.abort('blockedbyclient');
       },
     );
-    page.on('pageerror', (error) => problems.push(`erro na página: ${error.message}`));
+    page.on('pageerror', (error) => {
+      transcript.push(`[pageerror] ${error.message}`);
+      if (!ABORTED_TRANSITION.test(error.message))
+        problems.push(`erro na página: ${error.message}`);
+    });
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) transcript.push(`[navegou] ${frame.url()}`);
+    });
     page.on('console', (message) => {
+      transcript.push(`[${message.type()}] ${message.text()}`);
       if (message.type() !== 'error') return;
       const where = message.location().url;
       if (message.text().startsWith('Failed to load resource') && EXPECTED_404.test(where)) return;
@@ -42,6 +55,11 @@ export const test = base.extend<{ page: Page }>({
     });
 
     await provide(page);
+
+    if (testInfo.status !== testInfo.expectedStatus) {
+      await testInfo.attach('console', { body: transcript.join('\n'), contentType: 'text/plain' });
+      console.log(`--- console de ${testInfo.titlePath.join(' › ')}\n${transcript.join('\n')}`);
+    }
 
     expect(problems, 'erros no console, na página ou rede externa').toEqual([]);
   },

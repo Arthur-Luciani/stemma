@@ -2,6 +2,7 @@
 # Toda segunda de manhã chegam PRs agrupados; a CI verde é o portão e o merge é sempre à mão.
 # Títulos em Conventional Commits (`chore(deps): …` / `chore(deps-dev): …`) para o check
 # `pr-title` e o release-please. Atualização de versão maior vem num PR só dela, fora dos grupos.
+# Versão maior que é migração (e não atualização semanal) fica no `ignore`, com o motivo.
 version: 2
 
 updates:
@@ -19,10 +20,14 @@ updates:
       default-days: 5
       exclude:
         - yt-dlp
+    # Só o `uv.lock` sobe; o piso no pyproject.toml continua o que escrevemos. Sem isso o
+    # Dependabot reescreve o `>=` de cada pacote para a versão nova.
+    versioning-strategy: lockfile-only
+    # Os grupos `api`/`dev` do pyproject são todos "dev" para o Dependabot, e o `include: scope`
+    # daria `chore(deps-dev)` até para o FastAPI. O escopo vai fixo no prefixo (ele põe os `:`).
     commit-message:
-      prefix: chore
-      prefix-development: chore
-      include: scope
+      prefix: chore(deps)
+      prefix-development: chore(deps)
     groups:
       # Um PR só do yt-dlp: é a peça que mais anda e a que mais importa (ADR 0016).
       yt-dlp:
@@ -91,6 +96,15 @@ updates:
           - version-update:semver-major
       # Versão exata de propósito (ADR 0035): o esticador muda o som e só sobe com teste de ouvido.
       - dependency-name: signalsmith-stretch
+      # O React Router 8 exige React 19 (peer `react >=19.2.7`): sobe junto com a migração do React.
+      - dependency-name: react-router
+        update-types:
+          - version-update:semver-major
+      # MSW 3 muda a API (`onUnhandledRequest` → `onUnhandledFrame`) e dois testes passam a ver
+      # requisições a mais. É migração dos testes, feita de propósito, não no PR semanal.
+      - dependency-name: msw
+        update-types:
+          - version-update:semver-major
 
   # Actions dos workflows (.github/workflows).
   - package-ecosystem: github-actions

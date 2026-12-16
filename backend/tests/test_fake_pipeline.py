@@ -6,12 +6,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.domain.enums import JobKind, JobState, SessionState
+from app.domain.enums import STEMS, JobKind, JobState, SessionState
 from app.domain.errors import AppError
 from app.main import create_app, default_job_handlers, preview_downloader
+from app.pipeline.audio import Ffmpeg
 from app.pipeline.fake import (
+    FAKE_STEM_SECONDS,
     FakePreviewDownloader,
     FakeProcessHandler,
+    FakeSearchClient,
     fake_cover,
     fake_peaks,
     fake_stems_done,
@@ -167,3 +170,86 @@ def test_falha_do_falso_deixa_stems_done_em_zero(fake_storage_client: TestClient
     wait_until(lambda: job_state(fake_storage_client, job["id"]) is JobState.FAILED, timeout=10)
 
     assert job_row(fake_storage_client, job["id"]).stems_done == 0
+
+
+@pytest.fixture
+def fake_stems_client(migrated: Settings) -> Iterator[TestClient]:
+    """Pipeline falso completo, como o `default_job_handlers` monta (com ffmpeg)."""
+    storage = Storage(migrated.storage_root)
+    ffmpeg = Ffmpeg(FFMPEG or "ffmpeg", timeout=60)
+    handlers = {
+        JobKind.PROCESS: FakeProcessHandler(
+            total_seconds=0.3, tick_s=0.02, storage=storage, ffmpeg=ffmpeg
+        )
+    }
+    with TestClient(create_app(migrated, job_handlers=handlers)) as client:
+        yield client
+
+
+def test_flag_liga_o_pipeline_falso_com_ffmpeg(settings: Settings) -> None:
+    settings.stemma_fake_pipeline = True
+    handler = default_job_handlers(settings, Storage(settings.storage_root))[JobKind.PROCESS]
+
+    assert isinstance(handler, FakeProcessHandler)
+    assert handler.ffmpeg is not None
+
+
+@needs_ffmpeg
+def test_pipeline_falso_grava_stems_que_o_app_serve(fake_stems_client: TestClient) -> None:
+    job = process_session(fake_stems_client)
+
+    wait_until(lambda: job_state(fake_stems_client, job["id"]) is JobState.DONE, timeout=30)
+
+    session = session_row(fake_stems_client, job["session_id"])
+    assert session.state is SessionState.READY
+    assert set(session.stems or {}) == {stem.value for stem in STEMS}
+    assert session.duration_s == pytest.approx(FAKE_STEM_SECONDS, abs=0.5)
+    assert session.metrics == {"lufs": -14.0, "true_peak_db": -1.0}
+    sid = job["session_id"]
+    # Áudio com Range e peaks, como o mixer pede.
+    audio = fake_stems_client.get(
+        f"/api/sessions/{sid}/stems/vocals", headers={"Range": "bytes=0-99"}
+    )
+    assert audio.status_code == 206
+    assert len(audio.content) == 100
+    peaks = fake_stems_client.get(f"/api/sessions/{sid}/peaks/drums.json")
+    assert peaks.status_code == 200
+    assert peaks.json()["duration_s"] == pytest.approx(FAKE_STEM_SECONDS, abs=0.5)
+    # Nada temporário fica para trás.
+    storage = Storage(Path(str(fake_stems_client.app.state.settings.storage_root)))
+    session_id = uuid.UUID(str(sid))
+    assert not storage.resolve(Storage.work_dir(session_id)).exists()
+    assert not storage.resolve(Storage.raw_dir(session_id)).exists()
+
+
+@needs_ffmpeg
+def test_pipeline_falso_que_falha_nao_deixa_stems(fake_stems_client: TestClient) -> None:
+    job = process_session(fake_stems_client, title="Teste [falha]")
+
+    wait_until(lambda: job_state(fake_stems_client, job["id"]) is JobState.FAILED, timeout=30)
+
+    session = session_row(fake_stems_client, job["session_id"])
+    assert session.stems is None
+    storage = Storage(Path(str(fake_stems_client.app.state.settings.storage_root)))
+    stems_dir = storage.resolve(Storage.stems_dir(uuid.UUID(str(job["session_id"]))))
+    assert not stems_dir.exists()
+
+
+def test_busca_falsa_responde_sem_rede(migrated: Settings) -> None:
+    fake = migrated.model_copy(update={"stemma_fake_pipeline": True})
+    with TestClient(create_app(fake, job_handlers={})) as client:
+        response = client.get("/api/search", params={"q": "Rush - Tom Sawyer"})
+        again = client.get("/api/search", params={"q": "Rush - Tom Sawyer"})
+        link = client.get("/api/search", params={"q": "https://youtu.be/abc"})
+
+    assert response.status_code == 200, response.text
+    items = response.json()["items"]
+    assert items == again.json()["items"]
+    assert [item["kind"] for item in items] == ["album", "clip", "live"]
+    assert all(item["thumbnail_url"] is None for item in items)
+    assert (items[0]["artist"], items[0]["title"]) == ("Rush", "Tom Sawyer")
+    assert [item["source_url"] for item in link.json()["items"]] == ["https://youtu.be/abc"]
+
+
+def test_busca_falsa_respeita_o_limite() -> None:
+    assert len(FakeSearchClient().search("Qualquer coisa", limit=1)) == 1

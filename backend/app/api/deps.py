@@ -8,6 +8,7 @@ from app.db.deps import get_db
 from app.pipeline.audio import Ffmpeg
 from app.pipeline.cloud.kit import CloudKit
 from app.pipeline.download import YtDlpClient
+from app.pipeline.fake import FakeSearchClient
 from app.pipeline.probe import GpuProbe
 from app.pipeline.queue import JobRunner
 from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
@@ -152,6 +153,8 @@ def get_media_service(
 def get_search_service(
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> SearchService:
+    if settings.stemma_fake_pipeline:
+        return SearchService(FakeSearchClient())
     return SearchService(
         YtDlpClient(
             js_runtimes=settings.ytdlp_js_runtime,

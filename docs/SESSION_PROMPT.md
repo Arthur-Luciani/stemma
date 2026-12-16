@@ -48,11 +48,7 @@ Se houver decisão de arquitetura, escreva a ADR <número> no mesmo PR (ou atual
 Branch própria, testes junto (<os testes esperados>), conferência visual com o Playwright a 390×844 e 1440×900, claro e escuro (<como ter os dados: pipeline falso, API simulada ou stems sintéticos com o ffmpeg>), /code-review antes do PR e PR com "Closes #<N>". O status da F7 (checklist e docs/plan/README.md) entra no mesmo PR, para um merge só. Lembre que o PR de release do release-please fica aberto até o fim da F7.
 ```
 Dicas que vieram das sessões da F7:
-- O pipeline falso (`STEMMA_FAKE_PIPELINE=1`) não gera áudio: telas que tocam (mixer, barrinha) precisam de stems sintéticos ou da API simulada para a conferência visual.
-- Stems sintéticos com o pipeline falso: a sessão fica pronta sem a coluna `stems` no banco, então `/api/sessions/{id}/stems/*.mp3` responde 404 mesmo com os arquivos no lugar. Receita (com `STORAGE_ROOT` numa pasta temporária, `STEMMA_FAKE_PIPELINE=1` e `SERVE_FRONTEND_DIR` no `frontend/dist`):
-  1. crie e processe uma sessão pela API (`POST /api/sessions` e `POST /api/sessions/{id}/process`);
-  2. gere os 4 MP3 com o ffmpeg (ex.: `-f lavfi -i "sine=frequency=220:duration=60"`) em `sessions/{id}/stems/{stem}.mp3` e os peaks em `{stem}.peaks.json` (`{"duration_s": 60, "peaks": [0–1, ...]}`, ~1600 pontos), dentro do `STORAGE_ROOT`;
-  3. preencha no SQLite (`<STORAGE_ROOT>/stemma.db`) `sessions.stems` com o JSON `{"vocals": "sessions/{id}/stems/vocals.mp3", ...}` (caminhos relativos) e `duration_s`.
+- O pipeline falso (`STEMMA_FAKE_PIPELINE=1`) grava os 4 stems como tons de 12 s (Opus em WebM + peaks, #38) e a busca do Descobrir responde resultados fixos, sem rede: mixer, barrinha e export funcionam para a conferência visual. Use `STORAGE_ROOT` numa pasta temporária e `SERVE_FRONTEND_DIR` no `frontend/dist`.
 - O status da F7 (`docs/plan/README.md` e o checklist com o número do PR) entra no próprio PR do item, já como mergeado: um merge só por item.
 
 **Sessão curta de correção**: 

@@ -3,9 +3,12 @@ sem yt-dlp nem separador. Serve para desenvolver o frontend e para testes.
 
 Título com `[falha]` faz o job falhar no meio da separação. A prévia de 30 s (#79) é um tom
 gerado pelo ffmpeg depois de uma espera de "download"; link com `falha` faz a prévia falhar.
+A busca (Descobrir) responde resultados fixos tirados do texto, sem rede.
 
 Como o real, grava os peaks do áudio baixado em `raw/source.peaks.json` (ADR 0026), que somem
-no fim do job, e conta os `stems_done` nos últimos ~8% da separação.
+no fim do job, e conta os `stems_done` nos últimos ~8% da separação. Com o ffmpeg, grava os 4
+stems de verdade (tons curtos, um por stem) pelo mesmo caminho do real (Opus em WebM + peaks),
+para o mixer tocar e o export mixar (smoke E2E, #38).
 """
 
 import base64
@@ -18,10 +21,12 @@ import time
 import zlib
 from pathlib import Path
 
-from app.domain.enums import STEMS, CoverSource, SessionState
+from app.domain.enums import STEMS, CoverSource, SessionState, Stem
 from app.domain.errors import AppError
-from app.pipeline.audio import PEAKS_POINTS, Peaks
-from app.pipeline.download import PREVIEW_STEM
+from app.domain.text import guess_identity
+from app.domain.video_kind import guess_video_kind
+from app.pipeline.audio import PEAKS_POINTS, STEM_AUDIO_EXT, Ffmpeg, Peaks
+from app.pipeline.download import PREVIEW_STEM, SearchResult, looks_like_url
 from app.pipeline.handlers import SEPARATION_SHARE, STEM_FILES_SHARE
 from app.pipeline.proc import Attachable, BinaryNotFoundError, run_process
 from app.pipeline.queue import JobCancelledError, JobContext
@@ -33,19 +38,34 @@ TICK_S = 0.2
 _STAGES = ((SessionState.DOWNLOADING, 0.3), (SessionState.SEPARATING, 0.7))
 # Duração da "música" quando a sessão não traz uma (só para os peaks de origem).
 _FAKE_DURATION_S = 200.0
+# Stems gravados: tons curtos, uma frequência por stem (Hz), para dar para distinguir de ouvido.
+FAKE_STEM_SECONDS = 12
+_STEM_HZ = {Stem.VOCALS: 440, Stem.DRUMS: 110, Stem.BASS: 55, Stem.OTHER: 660}
+# Loudness fixa dos stems falsos (o real mede o áudio baixado).
+_FAKE_METRICS = {"lufs": -14.0, "true_peak_db": -1.0}
 
 
 class FakeProcessHandler:
     def __init__(
-        self, total_seconds: float, tick_s: float = TICK_S, storage: Storage | None = None
+        self,
+        total_seconds: float,
+        tick_s: float = TICK_S,
+        storage: Storage | None = None,
+        ffmpeg: Ffmpeg | None = None,
     ) -> None:
         self.total_seconds = total_seconds
         self.tick_s = tick_s
         self.storage = storage
+        # Sem storage ou sem ffmpeg, a sessão fica "Pronta" sem stems (testes da fila).
+        self.ffmpeg = ffmpeg
 
     def run(self, ctx: JobContext) -> None:
         fail = FAIL_MARKER in ctx.session.title.casefold()
-        self._remove_raw(ctx)
+        self._remove_dir(ctx, Storage.raw_dir(ctx.session.id))
+        if self._writes_stems:
+            # Reprocessar começa do zero, como no real.
+            self._remove_dir(ctx, Storage.stems_dir(ctx.session.id))
+            ctx.save(session={"stems": None, "metrics": None})
         try:
             for stage, share in _STAGES:
                 ctx.set_stage(stage)
@@ -55,8 +75,19 @@ class FakeProcessHandler:
                     if not ctx.session.cover_manual:
                         cover = fake_cover(ctx.session.title)
                         ctx.save(session={"cover": cover, "cover_source": CoverSource.THUMB})
+            if self._writes_stems:
+                self._save_stems(ctx)
+        except BaseException:
+            # Falhou ou foi cancelado: stems pela metade não ficam no disco.
+            self._remove_dir(ctx, Storage.stems_dir(ctx.session.id))
+            raise
         finally:
-            self._remove_raw(ctx)
+            self._remove_dir(ctx, Storage.raw_dir(ctx.session.id))
+            self._remove_dir(ctx, Storage.work_dir(ctx.session.id))
+
+    @property
+    def _writes_stems(self) -> bool:
+        return self.storage is not None and self.ffmpeg is not None
 
     def _run_stage(self, ctx: JobContext, stage: SessionState, share: float, *, fail: bool) -> None:
         steps = max(1, round(self.total_seconds * share / self.tick_s))
@@ -85,9 +116,62 @@ class FakeProcessHandler:
         tmp.write_text(json.dumps(peaks.to_json()), encoding="utf-8")
         tmp.replace(path)
 
-    def _remove_raw(self, ctx: JobContext) -> None:
+    def _save_stems(self, ctx: JobContext) -> None:
+        """Os 4 stems como tons de `FAKE_STEM_SECONDS`, gravados como o real grava: WAV → Opus
+        em WebM + peaks, e a sessão com `stems`, `metrics` e `duration_s`."""
+        assert self.storage is not None and self.ffmpeg is not None
+        session_id = ctx.session.id
+        work = self.storage.resolve(Storage.work_dir(session_id))
+        work.mkdir(parents=True, exist_ok=True)
+        stems: dict[str, str] = {}
+        duration = 0.0
+        for stem in STEMS:
+            wav = work / f"{stem.value}.wav"
+            write_tone(self.ffmpeg, wav, _STEM_HZ[stem], FAKE_STEM_SECONDS, ctx=ctx)
+            audio_rel = Storage.stem_audio(session_id, stem.value, STEM_AUDIO_EXT)
+            self.ffmpeg.encode_stem(wav, self.storage.resolve(audio_rel), ctx=ctx)
+            peaks = self.ffmpeg.compute_peaks(wav, ctx=ctx)
+            peaks_path = self.storage.resolve(Storage.stem_peaks(session_id, stem.value))
+            peaks_path.write_text(json.dumps(peaks.to_json()), encoding="utf-8")
+            duration = max(duration, peaks.duration_s)
+            stems[stem.value] = audio_rel
+        ctx.save(session={"stems": stems, "metrics": dict(_FAKE_METRICS), "duration_s": duration})
+
+    def _remove_dir(self, ctx: JobContext, rel: str) -> None:
         if self.storage is not None:
-            shutil.rmtree(self.storage.resolve(Storage.raw_dir(ctx.session.id)), ignore_errors=True)
+            shutil.rmtree(self.storage.resolve(rel), ignore_errors=True)
+
+
+def write_tone(
+    ffmpeg: Ffmpeg, dst: Path, hz: int, seconds: float, *, ctx: Attachable | None = None
+) -> None:
+    """Um tom senoidal estéreo em WAV, gerado pelo ffmpeg (`lavfi`)."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        result = run_process(
+            [
+                ffmpeg.binary,
+                "-hide_banner",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                f"sine=frequency={hz}:duration={seconds}",
+                "-ac",
+                "2",
+                "-c:a",
+                "pcm_s16le",
+                str(dst),
+            ],
+            timeout=ffmpeg.timeout,
+            ctx=ctx,
+        )
+    except BinaryNotFoundError as exc:
+        raise AppError(
+            "ffmpeg_missing", "FFmpeg não encontrado. Confira o FFMPEG_BIN.", 500
+        ) from exc
+    if not result.ok:
+        raise AppError("ffmpeg_failed", "O ffmpeg não gerou o stem falso.", 500)
 
 
 def fake_stems_done(percent: float) -> int:
@@ -168,3 +252,35 @@ class FakePreviewDownloader:
         if not result.ok:
             raise AppError("preview_failed", "O ffmpeg não gerou a prévia falsa.", 500)
         return dest
+
+
+class FakeSearchClient:
+    """Busca do Descobrir sem yt-dlp nem rede: três versões fixas do texto buscado (álbum,
+    clipe e ao vivo), sempre as mesmas para o mesmo texto. Link vira um resultado só."""
+
+    def search(self, query: str, limit: int = 3) -> list[SearchResult]:
+        text = query.strip()
+        if looks_like_url(text):
+            return [_fake_result("Vídeo falso", None, text)][:limit]
+        titles = (
+            (f"{text} (Official Audio)", "Canal Falso - Topic"),
+            (f"{text} (Official Video)", "Canal Falso"),
+            (f"{text} (Ao Vivo)", "Canal Falso"),
+        )
+        return [_fake_result(title, channel) for title, channel in titles][:limit]
+
+
+def _fake_result(source_title: str, channel: str | None, url: str | None = None) -> SearchResult:
+    video_id = f"fake{zlib.crc32(source_title.encode('utf-8')):08x}"
+    artist, title = guess_identity(source_title, channel)
+    return SearchResult(
+        source_url=url or f"https://www.youtube.com/watch?v={video_id}",
+        source_title=source_title,
+        source_channel=channel,
+        duration_s=float(FAKE_STEM_SECONDS),
+        # Sem thumb: nada de rede no navegador (o E2E bloqueia o que não é do app).
+        thumbnail_url=None,
+        artist=artist,
+        title=title,
+        kind=guess_video_kind(source_title, channel),
+    )

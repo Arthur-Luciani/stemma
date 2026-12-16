@@ -702,9 +702,10 @@ describe('Mixer', () => {
       const { router } = await openPhone(`/sessions/${session.id}`);
 
       const intoTema = await screen.findByRole('button', { name: 'Ir para Tema, em 0:41' });
-      // O cursor está no começo da Intro: o toque nela liga o loop (#160).
+      // O cursor está no começo da Intro: o toque nela liga o loop (#160). O destaque vem no
+      // próximo quadro (rAF), por isso o findBy.
       expect(
-        screen.getByRole('button', { name: 'Ouvir Intro em loop, em 0:00' }),
+        await screen.findByRole('button', { name: 'Ouvir Intro em loop, em 0:00' }),
       ).toBeInTheDocument();
       await userEvent.click(intoTema);
       expect(player.getSnapshot().engine?.getPosition()).toBeCloseTo(41, 1);

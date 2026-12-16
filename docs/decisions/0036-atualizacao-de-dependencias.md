@@ -13,13 +13,15 @@ Nenhuma dependência andava sozinha: nem as do Python (`backend/uv.lock`), nem a
   - npm: `npm-prod` e `npm-dev` (minor e patch de cada tipo).
   - Actions: `actions` (todas juntas, inclusive versão maior; a CI roda os workflows de PR com elas).
   - **Versão maior** de pacote Python ou npm vem num PR só dela, fora dos grupos, para ser lida com calma.
-- **Títulos** em Conventional Commits: `chore(deps): …` (produção, Python e Actions) e `chore(deps-dev): …` (npm de dev). Passam no check `pr-title` e não geram release sozinhos: entram na próxima release que tiver `feat` ou `fix`.
+- **Títulos** em Conventional Commits: `chore(deps): …` (produção, Python e Actions) e `chore(deps-dev): …` (npm de dev). Passam no check `pr-title` e não geram release sozinhos: entram na próxima release que tiver `feat` ou `fix`. No `uv` o escopo vai fixo no prefixo (`chore(deps)`), sem `include: scope`: o Dependabot trata os grupos `api` e `dev` do pyproject como dependências de dev e daria `chore(deps-dev)` até para o FastAPI.
+- **Python só no lock** (`versioning-strategy: lockfile-only`): o PR sobe o `uv.lock` e deixa o piso `>=` do `pyproject.toml` como escrevemos. A estratégia padrão do `uv` reescreve o piso de cada pacote para a versão nova.
 - **Espera de 5 dias** (`cooldown`) antes de propor uma versão nova, para não pegar uma versão publicada por engano ou comprometida no primeiro dia. O yt-dlp fica fora da espera.
 - **Ignorados** (fixados de propósito):
   - `torch` e `audio-separator` (grupo `pipeline`, cu126; [ADR 0031](0031-motor-de-separacao-roformer.md)): sobem à mão, validados na GPU do PC;
   - `typescript` além do patch (`~6.0`: o typescript-eslint 8 aceita `<6.1`; [F0](../plan/F0-fundacao.md));
   - versão maior de `react`, `react-dom`, `@types/react` e `@types/react-dom` (React 18, [ADR 0005](0005-frontend-stack.md)) e de `@types/node` (Node 22);
-  - `signalsmith-stretch` (versão exata, [ADR 0035](0035-esticador-signalsmith.md)): muda o som e só sobe com teste de ouvido.
+  - `signalsmith-stretch` (versão exata, [ADR 0035](0035-esticador-signalsmith.md)): muda o som e só sobe com teste de ouvido;
+  - versão maior do `react-router` (a 8 exige React 19, ver acima) e do `msw` (a 3 muda a API e o comportamento de dois testes; migração feita de propósito).
 - **Sem auto-merge.** A CI verde continua sendo o portão, e o merge é sempre à mão (squash, como todo PR).
 
 ## Alternativas descartadas

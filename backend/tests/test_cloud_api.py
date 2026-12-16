@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
+from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import CloudAccountModel, JobModel
@@ -20,6 +21,7 @@ from app.domain.enums import JobKind, JobState
 from app.main import create_app
 from app.pipeline.cloud.kit import make_cloud_kit
 from app.pipeline.cloud.vault import MemoryVault
+from app.services import cloud as cloud_service
 from app.services.jobs import count_active_jobs
 from tests.cloud_fixtures import CloudApp, cloud_settings, make_cloud_app
 from tests.conftest import create_session, open_db
@@ -387,6 +389,44 @@ def test_desconectar_revoga_e_apaga_o_token(cloud: CloudApp) -> None:
     assert body["last_error_code"] is None
     assert cloud.google.revoked == [refresh]
     assert cloud.vault.load() is None
+
+
+def test_desconectar_com_job_levando_o_token_recusado_nao_pede_para_reconectar(
+    cloud: CloudApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Um job de nuvem que ainda roda leva o "token recusado" logo depois da revogação. A conta
+    não pode ficar desconectada com o erro de "conectar de novo" (o handler só grava com a conta
+    conectada, e a conta já tem que estar desconectada quando o token some)."""
+    cloud.connect()
+    wait_jobs_done(cloud, JobKind.CLOUD_RECONCILE)
+    original = cloud_service.get_account
+
+    def get_account_with_job_racing(db: Session) -> CloudAccountModel:
+        account = original(db)
+        if cloud.vault.load() is None:
+            # O que o handler faz no CloudAuthError, depois que o token foi revogado.
+            with open_db(cloud.client) as other:
+                other.execute(
+                    update(CloudAccountModel)
+                    .where(CloudAccountModel.state == CloudState.CONNECTED)
+                    .values(
+                        state=CloudState.NEEDS_REAUTH,
+                        last_error_code="cloud_needs_reauth",
+                        last_error_message="Conecte de novo.",
+                    )
+                )
+                other.commit()
+        return account
+
+    monkeypatch.setattr(cloud_service, "get_account", get_account_with_job_racing)
+
+    body = cloud.client.post("/api/cloud/disconnect").json()
+
+    assert body["state"] == "disconnected"
+    assert body["last_error_code"] is None
+    account = cloud.account()
+    assert account.state is CloudState.DISCONNECTED
+    assert account.last_error_code is None
 
 
 def test_desconectar_sem_internet_apaga_local_e_avisa(cloud: CloudApp) -> None:

@@ -44,3 +44,7 @@ Thumbs.db
 # Artefatos de release
 stemma-v*.zip
 stemma-v*.zip.sha256
+
+# Playwright (npm run e2e)
+frontend/test-results/
+frontend/playwright-report/

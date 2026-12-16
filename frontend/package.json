@@ -13,6 +13,8 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
+    "e2e": "vite build && playwright test",
+    "e2e:ui": "vite build && playwright test --ui",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "gen:api": "uv run --project ../backend python -m app.openapi src/api/openapi.json && npm run gen:api:types",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

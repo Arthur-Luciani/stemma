@@ -98,6 +98,7 @@ A release instalada no PC, atualizada pelo app, mostra o Impresso em todas as te
 3. Ensaio no Android (em pé e deitado) e no PC, claro e escuro. Do movimento (#68), o que só dá para ver no aparelho: a porta fluida (o desfoque na GPU), sem estalo nem atraso entre os stems com música tocando nas transições, o back do Android voltando do mixer para a barrinha, e "Remover animações" ligado (sem porta, só fades). Da bandeja: o menu e a janela "Abrir no celular" no tema claro e no escuro do Windows.
 
 ### Pegadinhas
+- Treino (#249, PR #254): a rampa termina no original e toda mudança de velocidade do usuário passa por `setUserSpeed` (reancora a rampa); o arrastar da gaveta move o elemento direto (`TrainingDrag`), sem estado React a 60 fps; o que só se vê no aparelho está no [ADR 0034](../decisions/0034-clique-e-batidas.md).
 - Duração ou curva de animação só por token (`tokens.css`); o `motion.test.ts` acusa literal ([ADR 0024](../decisions/0024-movimento.md)).
 - Link novo para a tela da música precisa de `viewTransition`, senão o back dela não anima (o roteador só anima o POP se a ida foi com transição).
 - Arquivo que só difere de outro da mesma pasta na maiúscula (`Pagination.tsx` × `pagination.ts`, `LedCover.tsx` × `ledCover.ts`) quebra o `tsc` no Windows, e o CI só compila o front no Windows quando `installer/` muda; por isso passou da #117 e da #80. Renomeados para `pageItems.ts` e `ledGrid.ts` no PR #121, e o `src/fileNames.test.ts` acusa o próximo.

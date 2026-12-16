@@ -20,12 +20,12 @@ test('separa, mixa, faz loop e exporta', async ({ page }) => {
   await expect(page.getByRole('radiogroup', { name: 'Presets' })).toBeVisible();
 
   // Tocar: o engine toca (o estado sai na Media Session).
-  await page.getByRole('button', { name: 'Tocar' }).click();
-  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tocar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => navigator.mediaSession.playbackState))
     .toBe('playing');
-  await page.getByRole('button', { name: 'Pausar' }).click();
+  await page.getByRole('button', { name: 'Pausar', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.mediaSession.playbackState)).toBe('paused');
 
   // Silenciar a voz. No celular as faixas ficam na visão Mixagem.

@@ -8,8 +8,9 @@ import { expect, test as base, type Page } from '@playwright/test';
 const APP_ORIGIN = 'http://127.0.0.1:8011';
 const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
 // 404 esperados: os peaks de origem só existem durante o processamento (são pedidos de novo até
-// chegar, ADR 0026) e os dos stems só depois de a sessão ficar pronta.
-const EXPECTED_404 = /\/api\/sessions\/[^/]+\/peaks\//;
+// chegar, ADR 0026) e os dos stems só depois de a sessão ficar pronta; e o painel da capa em LED
+// (#68) não existe numa música sem capa, como as do pipeline falso.
+const EXPECTED_404 = /\/api\/sessions\/[^/]+\/(peaks\/|cover\.json$)/;
 
 export const test = base.extend<{ page: Page }>({
   page: async ({ page }, provide) => {

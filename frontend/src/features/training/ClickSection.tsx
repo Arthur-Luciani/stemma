@@ -70,7 +70,7 @@ export function ClickSection({ engine, tempo, desktop }: ClickSectionProps) {
           }}
         >
           <span className={styles.big}>{t.countTitle}</span>
-          <span className={styles.sub}>{on && settings.countIn ? t.countOn : t.countOff}</span>
+          <span className={styles.sub}>{on ? t.countOn : t.countOff}</span>
         </Key>
       </div>
       {!available && <p className={styles.note}>{measuring ? t.subMeasuring : t.subNone}</p>}

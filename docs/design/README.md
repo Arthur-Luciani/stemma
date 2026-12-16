@@ -213,8 +213,9 @@ Fonte visual: protótipo v4 (versão 2) e o Design System (TrainingHandle, Train
 
 - **Teclas** (`features/training/Key`): mínimo de 44 px, moldura de 3 px, ativa em tinta cheia; tocar escurece (`--press-shade`) e só −/+ afundam. Velocidade 60 · 70 · 80 · 90 · 100%, passos da rampa 2 · 5 · 10, Clique, Contagem e as quatro luzes do Tempo 1 (a batida de agora pisca com a música tocando; a que abre o compasso tem borda laranja e o número 1).
 - **Puxador** (`TrainingHandle`, celular): **56 px**, logo acima do transporte: bloco com o metrônomo, "Treino", apoio "Velocidade · Clique · Subir aos poucos" ou o selo laranja do estado ("96 → 120 BPM · Clique"), e a setinha. Arrastar para cima abre a gaveta; tocar ou Enter/Espaço também.
-- **Gaveta** (`TrainingDrawer`): sobe do puxador e acompanha o dedo; altura até `min(776px, 92dvh)`, uma coluna: Velocidade, ritmo da música, Clique (Contagem e Tempo 1), Subir aos poucos (só com loop) e uma área reservada para as próximas funções. Fecha arrastando para baixo, por "Fechar" ou Esc. Sem BPM, tudo em %.
+- **Gaveta** (`TrainingDrawer`): sobe do puxador e acompanha o dedo; altura até `min(776px, 92dvh)`, uma coluna: Velocidade, ritmo da música, Clique (Contagem e Tempo 1), Subir aos poucos (só com loop). Sem área reservada para próximas funções (era só marcação do protótipo, #256). Fecha arrastando para baixo, por "Fechar" ou Esc. Sem BPM, tudo em %.
 - **Popover do PC** (`TrainingPopover`): as mesmas teclas em duas colunas (velocidade, ritmo e atalhos à esquerda; Clique e rampa à direita), 720 px, ancorado no botão Treino (ícone: o metrônomo); em janela estreita desliza para a esquerda. A tecla `0` aciona o 100% e desliga a rampa.
+- **Contagem** (tecla ao lado do Clique): com o Clique ligado diz "1 compasso antes", ligada ou não (o estado aparece pela tinta da tecla); com o Clique desligado fica apagada e diz "com o Clique ligado" (#256).
 - **Alturas medidas** (390×844, 360×780, 360×740, com e sem Clique e loop): a página não rola e nenhum alvo tem menos de 44 px; a gaveta rola por dentro só com o Clique ligado em 360 px de largura.
 
 ### Celular deitado (#84, 844×390)

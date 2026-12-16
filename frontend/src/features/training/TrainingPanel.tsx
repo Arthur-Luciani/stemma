@@ -58,12 +58,6 @@ export function TrainingPanel({ session, engine, open, desktop }: TrainingPanelP
       <div className={styles.column}>
         <ClickSection engine={engine} tempo={tempo} desktop={desktop} />
         <RampSection engine={engine} pct={pct} bpm={bpm} desktop={desktop} />
-        {!desktop && (
-          <div className={styles.future} role="note">
-            <strong>{t.future}</strong>
-            <span>{t.futureBody}</span>
-          </div>
-        )}
       </div>
     </div>
   );

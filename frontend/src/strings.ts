@@ -845,9 +845,6 @@ export const strings = {
     // "De 96 até 120 BPM, +5 a cada volta do trecho (5 voltas)."
     rampOn: (start: number, end: number, step: number, laps: number, bpm: boolean) =>
       `De ${String(start)} até ${String(end)}${bpm ? ' BPM' : '%'}, +${String(step)} a cada volta do trecho (${String(laps)} ${laps === 1 ? 'volta' : 'voltas'}).`,
-    // A área reservada no fim da gaveta do celular.
-    future: 'Funções novas do Treino',
-    futureBody: 'Próxima rodada: este espaço fica reservado dentro da gaveta.',
   },
   mixer: {
     play: 'Tocar',

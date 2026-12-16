@@ -233,13 +233,13 @@ describe('TrainingPanel', () => {
     const legend = screen.getByRole('list', { name: strings.training.legendAria });
     expect(legend).toHaveTextContent('V');
     expect(legend).toHaveTextContent('Esc');
-    expect(screen.queryByText(strings.training.future)).toBeNull();
+    expect(screen.queryByText('Funções novas do Treino')).toBeNull();
     expect(screen.getByRole('button', { name: /^100 por cento.*Atalho 0/ })).toBeInTheDocument();
   });
 
-  it('o celular tem a área reservada às próximas funções', () => {
+  it('o celular não tem área reservada às próximas funções', () => {
     renderPanel(ready({ bpm: 120, bpm_status: 'high' }));
-    expect(screen.getByText(strings.training.future)).toBeInTheDocument();
+    expect(screen.queryByText('Funções novas do Treino')).toBeNull();
     expect(screen.queryByRole('list', { name: strings.training.legendAria })).toBeNull();
   });
 });

@@ -177,27 +177,6 @@
   font-size: 14px;
 }
 
-/* A área reservada às próximas funções do Treino (só na gaveta do celular). */
-.future {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--space-3);
-  border: var(--stroke) dashed var(--faint-line);
-  color: var(--muted);
-}
-
-.future strong {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.future span {
-  font-size: var(--text-label-size);
-  line-height: 1.35;
-}
-
 /* Os atalhos na janelinha do PC (legenda tracejada). */
 .legend {
   display: flex;

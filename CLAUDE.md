@@ -21,6 +21,7 @@ Nasceu como reescrita do `music-analyzer` (v1), aposentada no corte (F6). O insp
 | Prompt padrão das sessões | `docs/SESSION_PROMPT.md` |
 | Abrir e ler issues (tipos, labels, templates) | `docs/issues.md` + `.github/ISSUE_TEMPLATE/` |
 | Instalar (instalador `.exe`), atualizar, parar, rollback, logs (produção) | `docs/operacao.md` |
+| Dependências: Dependabot semanal e o que sobe à mão | [ADR 0036](docs/decisions/0036-atualizacao-de-dependencias.md) + `docs/desenvolvimento.md` |
 
 ## Arquitetura
 

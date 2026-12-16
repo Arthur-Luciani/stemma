@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.1](https://github.com/Arthur-Luciani/stemma/compare/v1.33.0...v1.33.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* tira a área reservada da gaveta do Treino e corrige o texto da Contagem ([#257](https://github.com/Arthur-Luciani/stemma/issues/257)) ([3bb5e3a](https://github.com/Arthur-Luciani/stemma/commit/3bb5e3a29c9d7fc22f49770d7912c4407f91ee0f)), closes [#256](https://github.com/Arthur-Luciani/stemma/issues/256)
+
 ## [1.33.0](https://github.com/Arthur-Luciani/stemma/compare/v1.32.1...v1.33.0) (2026-12-16)
 
 

@@ -4,11 +4,16 @@ import {
   clampPct,
   isFast,
   isOriginal,
+  onSpeedKey,
   pctToBpm,
   pctToRate,
   referenceBpm,
   roundPct,
+  SPEED_KEYS,
+  speedKeyActive,
+  speedSide,
   stepSpeed,
+  stepSpeedHeld,
 } from './speed';
 
 describe('% ↔ BPM (#212)', () => {
@@ -89,5 +94,65 @@ describe('passo do − e do +', () => {
     expect(stepSpeed(50, -1, null)).toBe(50);
     expect(stepSpeed(150, 1, 120)).toBe(150);
     expect(stepSpeed(50, -1, 120)).toBe(50);
+  });
+});
+
+describe('segurar o − e o + (#249)', () => {
+  it('rápido: 5 BPM por vez, caindo nos múltiplos de 5', () => {
+    expect(pctToBpm(stepSpeed(bpmToPct(96, 120), 1, 120, true), 120)).toBe(100);
+    expect(pctToBpm(stepSpeed(bpmToPct(100, 120), 1, 120, true), 120)).toBe(105);
+    expect(pctToBpm(stepSpeed(bpmToPct(100, 120), -1, 120, true), 120)).toBe(95);
+  });
+
+  it('rápido sem BPM: 10% por vez', () => {
+    expect(stepSpeed(100, 1, null, true)).toBe(110);
+    expect(stepSpeed(100, -1, null, true)).toBe(90);
+  });
+
+  it('vindo de baixo, a repetição para no original', () => {
+    const below = bpmToPct(118, 120);
+    const first = stepSpeedHeld(below, 1, 120, speedSide(below));
+    expect(first.done).toBe(false);
+    const second = stepSpeedHeld(first.pct, 1, 120, -1);
+    expect(pctToBpm(second.pct, 120)).toBe(120);
+    expect(second.done).toBe(true);
+    // Continuar segurando não passa dele.
+    expect(stepSpeedHeld(second.pct, 1, 120, -1)).toEqual({ pct: 100, done: true });
+  });
+
+  it('o passo rápido que atravessaria o original cai nele', () => {
+    const next = stepSpeedHeld(bpmToPct(118, 120), 1, 120, -1, true);
+    expect(next).toEqual({ pct: 100, done: true });
+    expect(stepSpeedHeld(104, -1, null, 1, true)).toEqual({ pct: 100, done: true });
+  });
+
+  it('vindo de cima, a repetição também para no original', () => {
+    expect(stepSpeedHeld(bpmToPct(121, 120), -1, 120, 1)).toEqual({ pct: 100, done: true });
+  });
+
+  it('saindo do original anda até o limite', () => {
+    expect(stepSpeedHeld(100, 1, null, 0)).toEqual({ pct: 105, done: false });
+    expect(stepSpeedHeld(145, 1, null, 0)).toEqual({ pct: 150, done: true });
+    expect(stepSpeedHeld(55, -1, null, 0)).toEqual({ pct: 50, done: true });
+  });
+});
+
+describe('teclas de velocidade (#249)', () => {
+  it('a tecla está ativa quando toca o mesmo BPM', () => {
+    expect(speedKeyActive(80, bpmToPct(96, 120), 120)).toBe(true);
+    expect(speedKeyActive(80, bpmToPct(97, 120), 120)).toBe(false);
+    expect(speedKeyActive(100, 100, 120)).toBe(true);
+  });
+
+  it('sem BPM compara o % inteiro', () => {
+    expect(speedKeyActive(70, 70.2, null)).toBe(true);
+    expect(speedKeyActive(70, 72, null)).toBe(false);
+  });
+
+  it('só mostra o "% do original" quando nenhuma tecla bate', () => {
+    expect(onSpeedKey(bpmToPct(108, 120), 120)).toBe(true);
+    expect(onSpeedKey(bpmToPct(105, 120), 120)).toBe(false);
+    expect(onSpeedKey(88, null)).toBe(false);
+    expect(SPEED_KEYS).toEqual([60, 70, 80, 90, 100]);
   });
 });

@@ -18,6 +18,26 @@ export function holdStep(heldMs: number): number {
   return NUDGE_S;
 }
 
+/** Como um botão repete ao segurar: o 1º passo, o tamanho dos seguintes e o ritmo. */
+export interface HoldOptions {
+  /** O passo do toque (e do acionamento pelo teclado). */
+  first: number;
+  /** O passo de cada repetição, pelo tempo segurado (ms). */
+  step: (heldMs: number) => number;
+  /** Espera antes da 1ª repetição (ms). */
+  delayMs: number;
+  /** Intervalo entre as repetições, pelo tempo segurado (ms). */
+  tickMs: (heldMs: number) => number;
+}
+
+/** O −0,1/+0,1 dos Trechos (ADR 0027): 0,1 s, e mais depois de segurar. */
+export const NUDGE_HOLD: HoldOptions = {
+  first: NUDGE_S,
+  step: holdStep,
+  delayMs: HOLD_DELAY_MS,
+  tickMs: () => HOLD_TICK_MS,
+};
+
 /** Os handlers de um botão −0,1 (`-1`) ou +0,1 (`1`). */
 export interface HoldHandlers {
   onPointerDown: (event: PointerEvent) => void;
@@ -29,19 +49,26 @@ export interface HoldHandlers {
 }
 
 /**
- * −0,1/+0,1 que aceleram ao segurar. `onStep(delta)` move o cursor e diz se ainda dá para andar
- * (no começo ou no fim da música, a repetição para). Pelo teclado (Enter, Espaço), cada toque é
- * um passo: o `click` que vem depois de um toque de ponteiro não conta de novo. `holding` é a
- * direção segurada agora (para o botão mostrar « ou »).
+ * Botões −/+ que aceleram ao segurar. `onStep(delta, held)` aplica o passo e diz se ainda dá para
+ * andar (no começo ou no fim da música, ou no original da velocidade, a repetição para); `held` é
+ * `false` no toque (e no acionamento do teclado) e `true` nas repetições. Pelo teclado (Enter,
+ * Espaço), cada toque é um passo: o `click` que vem depois de um toque de ponteiro não conta de
+ * novo. `holding` é a direção segurada agora (para o botão mostrar « ou »). Por padrão é o −0,1/+0,1
+ * dos Trechos; a velocidade do Treino (#249) passa as próprias `options`.
  */
-export function useHoldRepeat(onStep: (delta: number) => boolean): {
+export function useHoldRepeat(
+  onStep: (delta: number, held: boolean) => boolean,
+  options: HoldOptions = NUDGE_HOLD,
+): {
   holding: -1 | 1 | null;
   handlers: (dir: -1 | 1) => HoldHandlers;
 } {
   const step = useRef(onStep);
+  const timing = useRef(options);
   useEffect(() => {
     step.current = onStep;
-  }, [onStep]);
+    timing.current = options;
+  }, [onStep, options]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const byPointer = useRef(false);
@@ -63,16 +90,17 @@ export function useHoldRepeat(onStep: (delta: number) => boolean): {
     byPointer.current = true;
     const t0 = performance.now();
     setHolding(dir);
-    if (!step.current(dir * NUDGE_S)) return;
+    if (!step.current(dir * timing.current.first, false)) return;
     const tick = () => {
-      if (!step.current(dir * holdStep(performance.now() - t0))) {
+      const held = performance.now() - t0;
+      if (!step.current(dir * timing.current.step(held), true)) {
         timer.current = null;
         setHolding(null);
         return;
       }
-      timer.current = setTimeout(tick, HOLD_TICK_MS);
+      timer.current = setTimeout(tick, timing.current.tickMs(held));
     };
-    timer.current = setTimeout(tick, HOLD_DELAY_MS);
+    timer.current = setTimeout(tick, timing.current.delayMs);
   }, []);
 
   useEffect(
@@ -101,7 +129,7 @@ export function useHoldRepeat(onStep: (delta: number) => boolean): {
           byPointer.current = false;
           return;
         }
-        step.current(dir * NUDGE_S);
+        step.current(dir * timing.current.first, false);
       },
     }),
     [start, stop],

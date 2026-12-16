@@ -1,4 +1,5 @@
-import type { Ramp } from '../../audio/ramp';
+import type { AudioEngine } from '../../audio/AudioEngine';
+import { rebaseRamp, type Ramp } from '../../audio/ramp';
 import { isOriginal, pctToBpm, roundPct } from '../../audio/speed';
 
 /** `?treino=1`: o painel Treino aberto (na URL, o back do Android fecha). */
@@ -33,4 +34,16 @@ export function handleSummary(
   }
   if (click) parts.push('Clique');
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/**
+ * A velocidade que o **usuário** escolheu (tecla, − e +, atalhos). Muda o player e leva a rampa
+ * junto: ela recomeça da velocidade nova e, no original ou acima, acaba (#249). A subida da
+ * rampa a cada volta não passa por aqui: é do engine (`climb`).
+ */
+export function setUserSpeed(engine: AudioEngine | null, pct: number): void {
+  if (!engine) return;
+  engine.setSpeed(pct / 100);
+  const ramp = engine.ramp;
+  if (ramp) engine.setRamp(rebaseRamp(ramp, engine.speed * 100));
 }

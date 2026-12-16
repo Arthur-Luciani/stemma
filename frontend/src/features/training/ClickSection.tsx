@@ -1,13 +1,19 @@
+import { useRef } from 'react';
+
 import type { AudioEngine } from '../../audio/AudioEngine';
-import { wrapBeat } from '../../audio/beats';
+import { BEATS_PER_BAR, wrapBeat } from '../../audio/beats';
 import { strings } from '../../strings';
 import { Collapse } from '../../ui/Collapse';
-import { Switch } from '../../ui/Switch';
+import { cx } from '../../ui/cx';
+import { MetronomeIcon } from '../../ui/MetronomeIcon';
+import { Key } from './Key';
 import styles from './ClickSection.module.css';
+import { useBeatLights } from './useBeatLights';
 import { useClickSettings } from './useClick';
 import type { Tempo } from './useTraining';
 
 const t = strings.training.click;
+const SLOTS = Array.from({ length: BEATS_PER_BAR }, (_, i) => i);
 
 interface ClickSectionProps {
   engine: AudioEngine | null;
@@ -17,114 +23,111 @@ interface ClickSectionProps {
 }
 
 /**
- * O clique no painel Treino (#214): só liga/desliga e a contagem de 1 compasso. O volume e o
- * mudo ficam na faixa "Clique" (da Mixagem no celular, do mixer no PC); o painel não tem controle de volume. Sem batidas
- * medidas ("não consegui medir"), o clique fica indisponível, com a explicação.
+ * O clique no painel Treino, em teclas (#214, #249): Clique e Contagem de 1 compasso, e, com o
+ * clique ligado, o Tempo 1 (#228) em quatro teclas que **acendem com as batidas**. O volume e o
+ * mudo ficam na faixa "Clique" (Mixagem no celular, mixer no PC). Sem batidas medidas, o clique
+ * fica indisponível, com a explicação embaixo (fora da tecla apagada, que ela não a dimensione).
  */
 export function ClickSection({ engine, tempo, desktop }: ClickSectionProps) {
   const settings = useClickSettings(engine);
   const available = tempo.hasBeats === true;
   const measuring = tempo.measuring || tempo.measuringBeats;
-  // `none` e batidas que a análise não achou: nada para o clique seguir.
-  const sub = !available
-    ? measuring
-      ? t.subMeasuring
-      : t.subNone
-    : settings.enabled
-      ? desktop
-        ? t.subOnPc
-        : t.subOn
-      : t.subOff;
   const on = available && settings.enabled;
+  const sub = on ? (desktop ? t.subOnPc : t.subOn) : t.subOff;
 
   return (
-    <div className={styles.section}>
+    <div className={cx(styles.section, desktop && styles.pc)}>
       <div className={styles.row}>
-        <span className={styles.text}>
-          <span className={styles.title}>
-            {t.title}
-            {desktop && <kbd className={styles.kbd}>C</kbd>}
-          </span>
-          <span className={styles.sub}>{sub}</span>
-        </span>
-        <Switch
-          label={t.switchAria}
-          checked={on}
+        <Key
+          className={cx(styles.click, on && styles.clickOn)}
+          active={on}
           disabled={!available || engine === null}
-          onChange={(next) => {
-            engine?.setClickEnabled(next);
+          aria-label={desktop ? t.ariaPc : t.aria}
+          onClick={() => {
+            engine?.setClickEnabled(!settings.enabled);
           }}
-        />
-      </div>
-      <Collapse open={on}>
-        <div className={styles.row}>
+        >
+          <MetronomeIcon size={24} className={styles.icon} />
           <span className={styles.text}>
-            <span className={styles.subtitle}>{t.countTitle}</span>
-            <span className={styles.sub}>{t.countSub}</span>
+            <span className={styles.big}>
+              {t.title}
+              {desktop && (
+                <kbd className={styles.chip} aria-hidden="true">
+                  C
+                </kbd>
+              )}
+            </span>
+            <span className={styles.sub}>{sub}</span>
           </span>
-          <Switch
-            label={t.countAria}
-            checked={settings.countIn}
-            onChange={(next) => {
-              engine?.setCountIn(next);
-            }}
-          />
-        </div>
-        <BeatOneRow engine={engine} tempo={tempo} />
+        </Key>
+        <Key
+          className={styles.count}
+          active={on && settings.countIn}
+          disabled={!on}
+          aria-label={t.countAria}
+          onClick={() => {
+            engine?.setCountIn(!settings.countIn);
+          }}
+        >
+          <span className={styles.big}>{t.countTitle}</span>
+          <span className={styles.sub}>{on && settings.countIn ? t.countOn : t.countOff}</span>
+        </Key>
+      </div>
+      {!available && <p className={styles.note}>{measuring ? t.subMeasuring : t.subNone}</p>}
+      <Collapse open={on}>
+        <BeatOne engine={engine} tempo={tempo} desktop={desktop} />
       </Collapse>
     </div>
   );
 }
 
 /**
- * Tempo 1 (#228): a detecção às vezes acerta as batidas e erra qual abre o compasso. `‹` e `›`
- * andam o acento uma batida (circular, 0–3); "Aqui" marca a batida mais próxima de onde a música
- * está como o primeiro tempo. O clique troca na hora; o ajuste fica guardado na música.
+ * Tempo 1 (#228): a detecção às vezes acerta as batidas e erra qual abre o compasso. As quatro
+ * teclas acendem com as batidas (uma por vez, na hora; apagam em `--dur-fade`); a que abre o
+ * compasso tem a borda laranja e o número 1. Tocar numa tecla faz dela o Tempo 1: o clique troca
+ * de acento na hora e o ajuste fica guardado na música.
  */
-function BeatOneRow({ engine, tempo }: { engine: AudioEngine | null; tempo: Tempo }) {
+function BeatOne({
+  engine,
+  tempo,
+  desktop,
+}: {
+  engine: AudioEngine | null;
+  tempo: Tempo;
+  desktop: boolean;
+}) {
   const offset = tempo.downbeatOffset;
+  const group = useRef<HTMLDivElement>(null);
+  useBeatLights(engine, group, styles.cur ?? '', true);
+
   return (
-    <div className={styles.row} role="group" aria-label={t.beatOneGroup}>
-      <span className={styles.text}>
-        <span className={styles.subtitle}>{t.beatOneTitle}</span>
-        <span className={styles.sub}>
+    <div className={styles.t1}>
+      <div className={styles.t1Head}>
+        <h3 className={styles.t1Title}>{t.beatOneTitle}</h3>
+        <span className={styles.t1Sub}>
           {offset === 0 ? t.beatOneAsDetected : t.beatOneShifted(offset)}
         </span>
-      </span>
-      <span className={styles.stepper}>
-        <button
-          type="button"
-          className={styles.step}
-          aria-label={t.beatOnePrev}
-          onClick={() => {
-            tempo.saveDownbeat(wrapBeat(offset - 1));
-          }}
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className={styles.step}
-          aria-label={t.beatOneNext}
-          onClick={() => {
-            tempo.saveDownbeat(wrapBeat(offset + 1));
-          }}
-        >
-          ›
-        </button>
-        <button
-          type="button"
-          className={styles.here}
-          aria-label={t.beatOneHereAria}
-          disabled={engine === null}
-          onClick={() => {
-            const next = engine?.downbeatOffsetHere();
-            if (next != null && next !== offset) tempo.saveDownbeat(next);
-          }}
-        >
-          {t.beatOneHere}
-        </button>
-      </span>
+      </div>
+      <div ref={group} className={styles.beats} role="group" aria-label={t.beatOneGroup}>
+        {SLOTS.map((slot) => {
+          // A tecla `slot` é a batida `slot` da fase medida; o número conta a partir do Tempo 1.
+          const number = wrapBeat(slot - offset) + 1;
+          const one = slot === offset;
+          return (
+            <Key
+              key={slot}
+              className={cx(styles.beat, one && styles.one, desktop && styles.beatPc)}
+              aria-label={one ? t.beatKeyOne(number) : t.beatKey(number, desktop)}
+              onClick={() => {
+                if (!one) tempo.saveDownbeat(slot);
+              }}
+            >
+              {number}
+            </Key>
+          );
+        })}
+      </div>
+      <p className={styles.hint}>{desktop ? t.beatOneHintPc : t.beatOneHint}</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { Icon } from '../../ui/Icon';
+import { MetronomeIcon } from '../../ui/MetronomeIcon';
 import styles from './TrainingButton.module.css';
 
 interface TrainingButtonProps {
@@ -29,7 +29,7 @@ export const TrainingButton = forwardRef<HTMLButtonElement, TrainingButtonProps>
         aria-label={strings.training.buttonAria(summary)}
         onClick={onClick}
       >
-        <Icon name="speed" />
+        <MetronomeIcon size={22} />
         <span className={styles.text}>
           {summary && <span className={styles.small}>{strings.training.button}</span>}
           <span>{text}</span>

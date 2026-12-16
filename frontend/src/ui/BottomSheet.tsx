@@ -12,21 +12,12 @@ interface BottomSheetProps {
   children: ReactNode;
   /** Ocupa a altura toda até o topo (ex.: sheet de processamento). */
   tall?: boolean;
-  /** Com ele, a alça vira um botão de 44 px com a setinha para baixo que fecha a gaveta. */
-  dismissLabel?: string;
 }
 
 /**
  * Gaveta do celular: sobe de baixo, com a alça.
  */
-export function BottomSheet({
-  open,
-  onClose,
-  label,
-  children,
-  tall,
-  dismissLabel,
-}: BottomSheetProps) {
+export function BottomSheet({ open, onClose, label, children, tall }: BottomSheetProps) {
   return (
     <Modal
       open={open}
@@ -36,31 +27,7 @@ export function BottomSheet({
       layerClassName={styles.layer}
       panelClassName={cx(styles.panel, tall && styles.tall)}
     >
-      {dismissLabel ? (
-        <button
-          type="button"
-          className={styles.dismiss}
-          aria-label={dismissLabel}
-          onClick={onClose}
-        >
-          <span className={styles.handleBar} />
-          <svg
-            width="16"
-            height="10"
-            viewBox="0 0 16 10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            aria-hidden="true"
-          >
-            <path d="M2 2L8 8L14 2" />
-          </svg>
-        </button>
-      ) : (
-        <div className={styles.handle} aria-hidden="true" />
-      )}
+      <div className={styles.handle} aria-hidden="true" />
       <div className={styles.content}>{children}</div>
     </Modal>
   );

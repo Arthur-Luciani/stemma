@@ -7,6 +7,7 @@ import { queryKeys } from '../../app/queryKeys';
 import { useErrorToast } from '../../app/useErrorToast';
 import type { AudioEngine } from '../../audio/AudioEngine';
 import type { Ramp } from '../../audio/ramp';
+import { isOriginal } from '../../audio/speed';
 import { handleSummary, trainingSummary } from './training';
 import { useClickSettings } from './useClick';
 
@@ -121,7 +122,9 @@ export function useTempo(session: Session, active: boolean): Tempo {
 
 /** O resumo do botão Treino do PC a partir da velocidade do player e do BPM guardado na música. */
 export function useTrainingSummary(session: Session, engine: AudioEngine | null): string | null {
-  return trainingSummary(useSpeedPct(engine), session.bpm, useRamp(engine) !== null);
+  const pct = useSpeedPct(engine);
+  // "↑" só enquanto ainda sobe: ao chegar no original a rampa acaba (#249).
+  return trainingSummary(pct, session.bpm, useRamp(engine) !== null && !isOriginal(pct));
 }
 
 /** O resumo do puxador do celular (#229): velocidade ou rampa, mais o clique quando ligado. */

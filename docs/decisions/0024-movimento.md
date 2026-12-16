@@ -107,6 +107,13 @@ Medição feita (Playwright, Chromium headless, CPU 4× mais lenta, música toca
 - Gaveta: a descida e o véu usam `--ease-in-out`. Faixa do Clique na Mixagem: fade na entrada e na saída.
 - Toque: botões do Treino trocam fundo e cor em `--dur-press-out` e afundam em `--dur-press-in`. Nada em loop, só `opacity`/`transform`/`grid-template-rows`.
 
+### Treino em teclas, gaveta arrastável e popover (#249)
+- **Toque.** As teclas do Treino (`features/training/Key`) escurecem com `--press-shade` em `--dur-dim`; só as −/+ da velocidade e do ritmo mantêm a inversão afunda/volta (`--dur-press-in`/`--dur-press-out`). Teclas de escolha (60–100%, passo, contagem) não afundam: a seleção é o estado, não o toque.
+- **Gaveta acompanha o dedo.** O puxador de 56 px (`touch-action: none`) arrasta a gaveta: a posição é aplicada direto no elemento (`transform` e a opacidade do véu, fora do React; o React só muda na fase e na intenção). Ao soltar, a animação (`rise`, `sink`, `scrim-in`, `scrim-out`) parte de onde o dedo largou (`--from`, `--from-op`) com `--dur-sheet-in`/`--dur-sheet-out` e `--ease-out`/`--ease-in-out`. Abre passando de 38% da altura ou com velocidade para cima > 0,45 px/ms; fecha passando de 28% para baixo ou > 0,5 px/ms; folga de 6 px antes de contar como arrasto. O toque simples abre como antes (Enter e Espaço também, com o foco indo para "Fechar" e voltando ao puxador).
+- **"Reduzir movimento":** `--motion` 0 tira o deslocamento e deixa só o fade (`opacity: var(--motion)` nos keyframes); o arrastar continua acompanhando o dedo, porque é entrada direta, não animação.
+- **Popover do PC:** entra deslizando da esquerda na janela estreita (mesmo `pop-in`/`pop-out`, `--dur-fade` com "reduzir movimento").
+- **Exceção ao "quieto enquanto toca" e ao "nada em loop":** as **batidas do Tempo 1** (quatro luzes, a da batida de agora acende) piscam com a música tocando. É informação, não enfeite: mostram onde cai o 1 que o usuário está ajustando. Rodam num rAF (`useBeatLights`), trocando uma classe fora do React, só quando o Clique está ligado e o painel aberto; param ao pausar. O selo "Treino ativo" do puxador entra e sai só com fade.
+
 ## Consequências
 - Duração ou curva nova entra como token; o teste acusa literal.
 - Links novos para a tela da música devem passar `viewTransition`, senão o back dela não anima.

@@ -257,7 +257,11 @@ export function SectionSummary({
           </span>
         </div>
       )}
-      {variant !== 'pc' && <p className={styles.guide}>{guide}</p>}
+      {variant !== 'pc' && (
+        <p className={styles.guide} data-guide={draft ? 'draft' : creating ? 'new' : 'rest'}>
+          {guide}
+        </p>
+      )}
     </div>
   );
 }

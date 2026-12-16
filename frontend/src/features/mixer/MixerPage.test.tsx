@@ -256,9 +256,7 @@ describe('Mixer', () => {
 
       // Na janelinha, o apoio do clique manda para a faixa.
       await userEvent.keyboard('v');
-      expect(
-        await screen.findByText('Acompanha as batidas · volume na faixa Clique'),
-      ).toBeVisible();
+      expect(await screen.findByText('Ligado · faixa Clique')).toBeVisible();
       await userEvent.keyboard('c');
       await waitFor(() => {
         expect(screen.queryByRole('region', { name: 'Clique' })).not.toBeInTheDocument();
@@ -1593,7 +1591,7 @@ describe('Mixer', () => {
     expect(audio.media.every((el) => !el.paused)).toBe(true);
   });
   describe('puxador do Treino no celular (#229)', () => {
-    const handleName = 'Treino. Abrir o painel.';
+    const handleName = 'Treino. Tocar ou arrastar para cima abre o painel.';
     const handle = () => screen.getByRole('button', { name: handleName });
     const beats = () => {
       server.use(
@@ -1686,13 +1684,15 @@ describe('Mixer', () => {
         engine?.setSpeed(1.1);
       });
       expect(
-        await screen.findByRole('button', { name: 'Treino: 132 BPM. Abrir o painel.' }),
+        await screen.findByRole('button', {
+          name: 'Treino: 132 BPM. Tocar ou arrastar para cima abre o painel.',
+        }),
       ).toHaveTextContent('132 BPM');
       act(() => {
         engine?.setClickEnabled(true);
       });
       const active = await screen.findByRole('button', {
-        name: 'Treino: 132 BPM, Clique. Abrir o painel.',
+        name: 'Treino: 132 BPM, Clique. Tocar ou arrastar para cima abre o painel.',
       });
       expect(active).toHaveTextContent('132 BPM · Clique');
     });
@@ -1706,11 +1706,14 @@ describe('Mixer', () => {
       const engine = player.getSnapshot().engine;
       act(() => {
         engine?.setLoop(0, 20);
-        engine?.setRamp({ bpm: 120, start: 100, step: 5, end: 135 });
+        engine?.setSpeed(0.8);
+        engine?.setRamp({ bpm: 120, start: 96, step: 5, end: 120 });
       });
       expect(
-        await screen.findByRole('button', { name: 'Treino: 100 até 135 BPM. Abrir o painel.' }),
-      ).toHaveTextContent('100 → 135 BPM');
+        await screen.findByRole('button', {
+          name: 'Treino: 96 até 120 BPM. Tocar ou arrastar para cima abre o painel.',
+        }),
+      ).toHaveTextContent('96 → 120 BPM');
     });
   });
 });

@@ -1,62 +1,28 @@
 /**
- * "Subir aos poucos" (#213): a velocidade sobe um passo a cada volta do loop até o alvo. Funções
+ * "Subir aos poucos" (#213, #249): a velocidade sobe um passo a cada volta do loop, da velocidade
+ * escolhida até o original (100%); a rampa nunca passa dele e não tem fim configurável. Funções
  * puras; quem aplica a cada volta é o AudioEngine. A configuração é em BPM (ou em %, quando a
  * música não tem BPM medido); a conta parte do BPM de referência de `speed.ts`.
  */
-import {
-  bpmToPct,
-  clampPct,
-  MAX_SPEED_PCT,
-  MIN_SPEED_PCT,
-  pctToBpm,
-  referenceBpm,
-  roundPct,
-} from './speed';
+import { bpmToPct, clampPct, ORIGINAL_SPEED_PCT, pctToBpm, referenceBpm, roundPct } from './speed';
 
 export interface Ramp {
   /** O BPM medido da música; `null` = a rampa é em % do original. */
   bpm: number | null;
-  /** Onde a primeira volta toca, em BPM (ou %). */
+  /** Onde a primeira volta toca, em BPM (ou %): a velocidade escolhida. */
   start: number;
   /** Quanto sobe a cada volta, em BPM (ou %). */
   step: number;
-  /** Onde para (pode passar do original). */
+  /** Onde para: o original (o BPM de referência, ou 100%). */
   end: number;
 }
 
-/** Passo do − e + do "Começa em" e do "Para em". */
-export const RAMP_EDGE_STEP = 5;
-export const RAMP_DEFAULT_STEP = 5;
+/** Os passos que o Treino oferece, por volta (em BPM, ou em % sem BPM medido). */
+export const RAMP_STEPS = [2, 5, 10] as const;
 
-/** Os limites da rampa: de 50% a 150% do original, em BPM (ou em %). */
-export function rampBounds(bpm: number | null): { min: number; max: number } {
-  if (bpm === null) return { min: MIN_SPEED_PCT, max: MAX_SPEED_PCT };
-  const ref = referenceBpm(bpm);
-  return { min: Math.ceil(ref * 0.5), max: Math.floor(ref * 1.5) };
-}
-
-/** Os limites do passo por volta e o quanto o − e o + mexem nele. */
-export function rampStepBounds(bpm: number | null): { min: number; max: number; unit: number } {
-  return bpm === null ? { min: 1, max: 15, unit: 5 } : { min: 1, max: 10, unit: 1 };
-}
-
-/** Garante uma rampa possível: dentro de 50–150%, com o início antes do fim. */
-export function normalizeRamp(ramp: Ramp): Ramp {
-  const { min, max } = rampBounds(ramp.bpm);
-  const bounds = rampStepBounds(ramp.bpm);
-  const step = Math.min(Math.max(Math.round(ramp.step), bounds.min), bounds.max);
-  const end = Math.min(Math.max(Math.round(ramp.end), min), max);
-  const start = Math.min(Math.max(Math.round(ramp.start), min), Math.max(min, end - step));
-  return { bpm: ramp.bpm, start, step, end };
-}
-
-/** O padrão do protótipo: 100 → 135 BPM, +5 por volta (70 → 110%, sem BPM), dentro dos limites. */
-export function defaultRamp(bpm: number | null): Ramp {
-  return normalizeRamp(
-    bpm === null
-      ? { bpm, start: 70, step: RAMP_DEFAULT_STEP, end: 110 }
-      : { bpm: referenceBpm(bpm), start: 100, step: RAMP_DEFAULT_STEP, end: 135 },
-  );
+/** O fim da rampa, na unidade dela: o original. */
+export function rampTarget(bpm: number | null): number {
+  return bpm === null ? ORIGINAL_SPEED_PCT : referenceBpm(bpm);
 }
 
 /** Velocidade (%) de um valor da rampa. */
@@ -69,9 +35,26 @@ export function pctToRampUnits(pct: number, bpm: number | null): number {
   return bpm === null ? roundPct(pct) : pctToBpm(pct, bpm);
 }
 
-/** A velocidade (%) da primeira volta. */
-export function rampStartPct(ramp: Ramp): number {
-  return rampUnitsToPct(ramp.start, ramp.bpm);
+/**
+ * A rampa que sai da velocidade `pct` até o original, com o passo `step`. `null` quando a
+ * velocidade já é o original ou mais (não há para onde subir).
+ */
+export function makeRamp(pct: number, step: number, bpm: number | null): Ramp | null {
+  if (roundPct(pct) >= ORIGINAL_SPEED_PCT) return null;
+  const unit = bpm === null ? null : referenceBpm(bpm);
+  const end = rampTarget(unit);
+  const start = Math.min(pctToRampUnits(pct, unit), end - 1);
+  return { bpm: unit, start, step, end };
+}
+
+/**
+ * A rampa depois de o usuário mexer na velocidade (tecla, − e +, atalhos): recomeça da velocidade
+ * nova; no original ou acima, acaba (`null`). Sem mudança, devolve a mesma.
+ */
+export function rebaseRamp(ramp: Ramp, pct: number): Ramp | null {
+  if (roundPct(pct) >= ORIGINAL_SPEED_PCT) return null;
+  const start = Math.min(pctToRampUnits(pct, ramp.bpm), ramp.end - 1);
+  return start === ramp.start ? ramp : { ...ramp, start };
 }
 
 /**

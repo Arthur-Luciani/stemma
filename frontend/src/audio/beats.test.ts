@@ -1,6 +1,6 @@
 import {
   beatPeriodAt,
-  downbeatOffsetAt,
+  beatSlotAt,
   firstBeatAfter,
   isDownbeat,
   nearestBeatIndex,
@@ -45,18 +45,18 @@ describe('batidas', () => {
     expect(nearestBeatIndex([], 1)).toBeNull();
   });
 
-  it('"Aqui" devolve o ajuste que faz da batida mais próxima o Tempo 1', () => {
-    const grid = { times, phase: 1 };
-    // Perto da batida 4 (2,5 s): fase 1 → ajuste 3.
-    expect(downbeatOffsetAt(grid, 2.55)).toBe(3);
-    // Na batida da própria fase: 0.
-    expect(downbeatOffsetAt(grid, 1.02)).toBe(0);
-    // Antes da fase (batida 0): (0 − 1) mod 4 = 3.
-    expect(downbeatOffsetAt(grid, 0.4)).toBe(3);
-    // Aplicado, a batida marcada abre o compasso.
-    const offset = downbeatOffsetAt(grid, 2.55) ?? 0;
-    expect(isDownbeat(4, grid.phase, offset)).toBe(true);
-    expect(downbeatOffsetAt({ times: [], phase: 0 }, 1)).toBeNull();
+  it('a batida que soa é a última que a música passou, contada da fase medida', () => {
+    const grid = { times, phase: 1, offset: 2 };
+    // O ajuste do Tempo 1 não mexe nas teclas: elas seguem a fase medida.
+    expect(beatSlotAt(grid, 0.6)).toBe(3);
+    expect(beatSlotAt(grid, 1.1)).toBe(0);
+    expect(beatSlotAt(grid, 1.6)).toBe(1);
+    expect(beatSlotAt(grid, 99)).toBeNull();
+  });
+
+  it('antes da primeira batida e sem batidas, nenhuma soa', () => {
+    expect(beatSlotAt({ times, phase: 0 }, 0.1)).toBeNull();
+    expect(beatSlotAt({ times: [], phase: 0 }, 1)).toBeNull();
   });
 
   it('o período é o das batidas ao redor, não um BPM global', () => {

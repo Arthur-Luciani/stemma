@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/Arthur-Luciani/stemma/compare/v1.32.1...v1.33.0) (2026-12-16)
+
+
+### Features
+
+* gaveta do Treino em teclas, no celular e no PC ([#254](https://github.com/Arthur-Luciani/stemma/issues/254)) ([f909953](https://github.com/Arthur-Luciani/stemma/commit/f909953cd4916ac20d93abb1c138a0c3a5b7e193))
+
 ## [1.32.1](https://github.com/Arthur-Luciani/stemma/compare/v1.32.0...v1.32.1) (2026-12-15)
 
 

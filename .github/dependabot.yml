@@ -1,0 +1,111 @@
+# Atualização automática de dependências (issue #36, ADR 0036).
+# Toda segunda de manhã chegam PRs agrupados; a CI verde é o portão e o merge é sempre à mão.
+# Títulos em Conventional Commits (`chore(deps): …` / `chore(deps-dev): …`) para o check
+# `pr-title` e o release-please. Atualização de versão maior vem num PR só dela, fora dos grupos.
+version: 2
+
+updates:
+  # Python (backend/pyproject.toml + uv.lock).
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    # Espera a versão nova ter uns dias de estrada (cadeia de suprimentos). O yt-dlp fica fora:
+    # a correção dele importa quando o YouTube muda.
+    cooldown:
+      default-days: 5
+      exclude:
+        - yt-dlp
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      # Um PR só do yt-dlp: é a peça que mais anda e a que mais importa (ADR 0016).
+      yt-dlp:
+        patterns:
+          - yt-dlp
+      python:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - yt-dlp
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Fixados de propósito no grupo `pipeline` (cu126, ADR 0031). Sobem à mão, testados na GPU.
+      - dependency-name: torch
+      - dependency-name: audio-separator
+
+  # Frontend (frontend/package.json + package-lock.json).
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      npm-prod:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      npm-dev:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # TypeScript em `~6.0`: o typescript-eslint 8 aceita `<6.1` (F0). Só patch.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      # React 18 (ADR 0005). Ir para o 19 é uma migração, não uma atualização semanal.
+      - dependency-name: react
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-dom
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@types/react"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@types/react-dom"
+        update-types:
+          - version-update:semver-major
+      # Os tipos do Node acompanham o Node 22 do CI e do `engines`.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+      # Versão exata de propósito (ADR 0035): o esticador muda o som e só sobe com teste de ouvido.
+      - dependency-name: signalsmith-stretch
+
+  # Actions dos workflows (.github/workflows).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"

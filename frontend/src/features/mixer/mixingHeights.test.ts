@@ -138,6 +138,15 @@ describe('Trechos é o mesmo mixer da Mixagem, só com outra parte trocada (#247
     expect(tsx).toContain('data-compact={compact || undefined}');
   });
 
+  it('abaixo de 840 px o guia em repouso sai da vista (só para leitor de tela) e o do rascunho fica (#249)', () => {
+    const parts = read('SectionParts.module.css');
+    const block = mediaBlock(parts, 839);
+    expect(block).toMatch(/\.guide\[data-guide='rest'\]/);
+    expect(block).toMatch(/position: absolute/);
+    expect(block).not.toMatch(/data-guide='(draft|new)'/);
+    expect(block).not.toMatch(/display: none/);
+  });
+
   it('o visor, as teclas, o título e o "Todos · N" mudam por `data-compact`, nas duas telas', () => {
     for (const part of [
       '.names',

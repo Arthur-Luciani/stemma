@@ -95,14 +95,19 @@ test.describe('celular', () => {
     await shoot(page, resolve(ASSETS, 'celular-adicionar.png'));
   });
 
-  test('Mixer, Mixagem, Trechos e Treino', async ({ page }) => {
-    await openSongInLoop(page, true);
-    await shoot(page, resolve(ASSETS, 'celular-mixer.png'));
-
+  // Sem loop: com ele a linha do loop ocupa o visor e as faixas dos stems ficam no mínimo (76 px),
+  // com a última rolando para baixo do puxador do Treino.
+  test('Mixagem', async ({ page }) => {
+    await page.goto(await sessionUrl(page, SONG));
     await page.getByRole('button', { name: 'Mixagem', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Mixagem' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Outros' })).toBeInViewport({ ratio: 1 });
     await shoot(page, resolve(ASSETS, 'celular-ajustar.png'));
-    await page.goBack();
+  });
+
+  test('Mixer, Trechos e Treino', async ({ page }) => {
+    await openSongInLoop(page, true);
+    await shoot(page, resolve(ASSETS, 'celular-mixer.png'));
 
     await page.getByRole('button', { name: 'Trechos e loop' }).click();
     await expect(page.getByRole('heading', { name: 'Trechos' })).toBeVisible();

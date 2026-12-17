@@ -17,6 +17,10 @@ const FIXTURE = resolve(import.meta.dirname, '../docs/demo/biblioteca.json');
 process.env.STEMMA_PRINTS_STORAGE ??= mkdtempSync(join(tmpdir(), 'stemma-prints-'));
 
 const phone = devices['Pixel 7'];
+// O celular de referência do design (docs/design, "Celular (390×844)"): as telas foram medidas
+// nele. O viewport do Pixel 7 (412×839) fica 1 px abaixo do degrau de 840 px e mostra as teclas
+// e as faixas no jogo compacto, com nomes cortados.
+const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 export default defineConfig({
   testDir: 'e2e/prints',
@@ -46,7 +50,7 @@ export default defineConfig({
     {
       name: 'celular',
       use: {
-        viewport: phone.viewport,
+        viewport: PHONE_VIEWPORT,
         deviceScaleFactor: 2,
         isMobile: true,
         hasTouch: true,

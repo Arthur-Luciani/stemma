@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arthur-Luciani/stemma/releases/latest"><img src="https://img.shields.io/github/v/release/Arthur-Luciani/stemma?label=version&color=c18a3a" alt="Latest version"></a>
+  <a href="https://github.com/Arthur-Luciani/stemma/releases/latest"><img src="https://img.shields.io/github/v/release/Arthur-Luciani/stemma?label=version&color=d0602f" alt="Latest version"></a>
   <a href="https://github.com/Arthur-Luciani/stemma/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Arthur-Luciani/stemma/ci.yml?branch=main&label=CI" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Windows-NVIDIA%20GPU-3fb896" alt="Windows with an NVIDIA GPU">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6cb8f0" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Windows-NVIDIA%20GPU-1f9373" alt="Windows with an NVIDIA GPU">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f86c9" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -30,12 +30,12 @@
 <p align="center">
   <img src="docs/assets/celular-biblioteca.png" width="250" alt="Library on the phone: songs with album covers rendered on an LED panel, search and filters">
   &nbsp;
-  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer on the phone: Turn It On Again with one-tap presets, LED album cover and play controls">
+  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer on the phone: Turn It On Again with the Chorus looping, one-tap presets, the LED album cover and play controls">
   &nbsp;
   <img src="docs/assets/celular-ajustar.png" width="250" alt="Fine-tuning on the phone: fader, pan, mute and solo for vocals, drums, bass and other">
 </p>
 
-> The interface is in Brazilian Portuguese, so the screenshots are too.
+> The interface is in Brazilian Portuguese, so the screenshots are too. They show a demo library that anyone can rebuild from the repository (see [For developers](#for-developers)).
 
 ## What it's for
 
@@ -58,15 +58,19 @@ Stemma runs on your PC and opens on your phone as an app (PWA), over HTTPS, thro
   &nbsp;
   <img src="docs/assets/celular-trechos.png" width="250" alt="Sections screen on the phone: named sections like Chorus saved for instant A–B looping">
   &nbsp;
-  <img src="docs/assets/celular-treino.png" width="250" alt="Practice screen on the phone: BPM speed control without pitch shift, gradual loop speedup and click track">
+  <img src="docs/assets/celular-treino.png" width="250" alt="Practice drawer on the phone: speed in BPM without pitch shift, gradual speedup across loops and the click track">
 </p>
 
 ## And on desktop
 
-All four stem waveforms side by side, plus presets, named sections, click lane, practice panel and keyboard shortcuts.
+All four stem waveforms side by side, plus presets, named sections, the click lane, the practice panel and keyboard shortcuts. The library becomes a table with covers, status and your setlists.
 
 <p align="center">
   <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: Turn It On Again with four colored stem lanes, the No drums preset active and the Chorus section in an A–B loop">
+</p>
+
+<p align="center">
+  <img src="docs/assets/biblioteca-desktop.png" alt="Stemma's library on desktop: songs with LED covers, code, status, duration and date, plus filters and the setlists column">
 </p>
 
 ## Features
@@ -76,8 +80,10 @@ All four stem waveforms side by side, plus presets, named sections, click lane, 
 | 🎚️ **Per-stem mixer** | Volume, pan, mute and solo for vocals, drums, bass, other and the click lane. |
 | ⚡ **Editable presets** | Built-in presets (Original, No vocals, No drums, No bass, Vocals only) plus your own custom mixes. |
 | 🔁 **Named sections & A–B loop** | Save passages (like Intro, Chorus or Solo) per song and loop them with one tap. |
-| 🥁 **BPM practice & click** | Change speed (50–150%) without shifting pitch, ramp speed gradually across loop repetitions, and add a beat-synced click track. |
-| 📚 **Library with LED covers** | Search, filters, light and dark themes, 30-second previews, LED-panel album art, and every song's mix saved. |
+| 🥁 **Practice drawer** | Change speed (50–150%) in BPM without shifting pitch, speed up a little on each loop repetition, and turn on a click that follows the song's beats, with an adjustable downbeat. |
+| 📚 **Library with LED covers** | Search, filters, light and dark themes, 30-second previews, album art found automatically and drawn on an LED panel, and every song's mix saved. |
+| 📋 **Setlists** | Group songs in show order, filter the library by setlist and rehearse the set from top to bottom. |
+| ▶️ **Keeps playing** | The song keeps going while you browse the app, with the LED cover and play controls on the lock screen and in notifications. |
 | ☁️ **Optional Google Drive** | Back up your library to your own Google Drive, set a local disk budget with on-demand download, and restore on a new PC. |
 | 💾 **Export** | Download your mix as MP3 or WAV. |
 | 📊 **Loudness** | LUFS and true peak for each song. |
@@ -109,7 +115,7 @@ Stemma is meant for practice and personal use. Respect copyright and the terms o
 
 ## For developers
 
-FastAPI + SQLite backend and a React + TypeScript frontend, served together by a single process that runs as a Windows service. To run it in development, see [docs/desenvolvimento.md](docs/desenvolvimento.md). Architecture, rules and commands are in [CLAUDE.md](CLAUDE.md), and architecture decisions in [docs/decisions](docs/decisions). The project docs are in Portuguese.
+FastAPI + SQLite backend and a React + TypeScript frontend, served together by a single process that runs as a Windows service. To run it in development, see [docs/desenvolvimento.md](docs/desenvolvimento.md). The screenshots here and on the website come from a demo library ([docs/demo/biblioteca.json](docs/demo/biblioteca.json)) with song details, covers and waveforms but no audio, rebuilt with `npm run prints` or the **Prints** workflow. Architecture, rules and commands are in [CLAUDE.md](CLAUDE.md), and architecture decisions in [docs/decisions](docs/decisions). The project docs are in Portuguese.
 
 ## License
 

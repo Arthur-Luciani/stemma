@@ -18,7 +18,9 @@ import math
 import random
 import shutil
 import time
+import uuid
 import zlib
+from collections.abc import Sequence
 from pathlib import Path
 
 from app.domain.enums import STEMS, CoverSource, SessionState, Stem
@@ -146,6 +148,19 @@ def write_tone(
     ffmpeg: Ffmpeg, dst: Path, hz: int, seconds: float, *, ctx: Attachable | None = None
 ) -> None:
     """Um tom senoidal estéreo em WAV, gerado pelo ffmpeg (`lavfi`)."""
+    _write_lavfi(ffmpeg, dst, f"sine=frequency={hz}:duration={seconds}", ctx=ctx)
+
+
+def write_silence(
+    ffmpeg: Ffmpeg, dst: Path, seconds: float, *, ctx: Attachable | None = None
+) -> None:
+    """Silêncio em WAV com a duração dada: o áudio dos stems da demo (`app.cli demo-seed`), que
+    mostram as ondas da carga sem guardar o áudio de ninguém no repositório. Taxa baixa: o
+    Opus reamostra, e o WAV de uma música longa fica pequeno."""
+    _write_lavfi(ffmpeg, dst, f"anullsrc=sample_rate=8000:d={seconds}", ctx=ctx)
+
+
+def _write_lavfi(ffmpeg: Ffmpeg, dst: Path, source: str, *, ctx: Attachable | None) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     try:
         result = run_process(
@@ -156,7 +171,7 @@ def write_tone(
                 "-f",
                 "lavfi",
                 "-i",
-                f"sine=frequency={hz}:duration={seconds}",
+                source,
                 "-ac",
                 "2",
                 "-c:a",
@@ -171,7 +186,7 @@ def write_tone(
             "ffmpeg_missing", "FFmpeg não encontrado. Confira o FFMPEG_BIN.", 500
         ) from exc
     if not result.ok:
-        raise AppError("ffmpeg_failed", "O ffmpeg não gerou o stem falso.", 500)
+        raise AppError("ffmpeg_failed", "O ffmpeg não gerou o áudio sintético.", 500)
 
 
 def fake_stems_done(percent: float) -> int:
@@ -256,9 +271,17 @@ class FakePreviewDownloader:
 
 class FakeSearchClient:
     """Busca do Descobrir sem yt-dlp nem rede: três versões fixas do texto buscado (álbum,
-    clipe e ao vivo), sempre as mesmas para o mesmo texto. Link vira um resultado só."""
+    clipe e ao vivo), sempre as mesmas para o mesmo texto. Link vira um resultado só.
+
+    Com `canned` (os resultados da demo, `DEMO_FIXTURE`), devolve sempre esses, em ordem.
+    """
+
+    def __init__(self, canned: Sequence[SearchResult] = ()) -> None:
+        self.canned = list(canned)
 
     def search(self, query: str, limit: int = 3) -> list[SearchResult]:
+        if self.canned:
+            return self.canned[:limit]
         text = query.strip()
         if looks_like_url(text):
             return [_fake_result("Vídeo falso", None, text)][:limit]
@@ -284,3 +307,30 @@ def _fake_result(source_title: str, channel: str | None, url: str | None = None)
         title=title,
         kind=guess_video_kind(source_title, channel),
     )
+
+
+def write_silent_stems(
+    storage: Storage, ffmpeg: Ffmpeg, session_id: uuid.UUID, seconds: float
+) -> dict[str, str]:
+    """Os 4 stems de uma música da demo em silêncio, com a duração dela, gravados onde o real
+    grava (Opus em WebM). Um arquivo só, copiado: silêncio é igual em todos. Devolve
+    `{stem: path relativo}`, o `sessions.stems`."""
+    work = storage.resolve(Storage.work_dir(session_id))
+    work.mkdir(parents=True, exist_ok=True)
+    try:
+        wav = work / "silence.wav"
+        write_silence(ffmpeg, wav, seconds)
+        stems: dict[str, str] = {}
+        first: Path | None = None
+        for stem in STEMS:
+            rel = Storage.stem_audio(session_id, stem.value, STEM_AUDIO_EXT)
+            dst = storage.resolve(rel)
+            if first is None:
+                ffmpeg.encode_stem(wav, dst)
+                first = dst
+            else:
+                shutil.copyfile(first, dst)
+            stems[stem.value] = rel
+        return stems
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

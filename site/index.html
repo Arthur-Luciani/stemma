@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stemma: separe músicas em stems no seu PC</title>
-  <meta name="description" content="Separe qualquer música em voz, bateria, baixo e outros com IA, no seu próprio PC, e mixe cada parte do desktop ou do celular.">
+  <title>Stemma: separe músicas em stems no seu PC e toque junto</title>
+  <meta name="description" content="Separe qualquer música em voz, bateria, baixo e outros com IA, no seu próprio PC, e mixe, repita trechos e treine no celular ou no desktop.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -15,27 +15,58 @@
     <h1>Stemma</h1>
     <p class="tagline">Tire a voz. Isole o baixo. Toque junto.</p>
     <p class="lead">Separe qualquer música em voz, bateria, baixo e outros com IA, no seu próprio PC,
-      e mixe cada parte do desktop ou do celular.</p>
+      e use no celular ou no desktop: mixer por faixa, trechos em loop e treino com clique.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/Arthur-Luciani/stemma/releases/latest">Baixar para Windows</a>
       <a class="btn" href="https://github.com/Arthur-Luciani/stemma">Código no GitHub</a>
     </div>
   </header>
 
-  <img class="shot" src="mixer-desktop.png" alt="Mixer do Stemma no desktop com quatro faixas: Voz, Bateria, Baixo e Outros">
+  <div class="phones">
+    <img src="assets/celular-biblioteca.png" width="412" height="915" alt="Biblioteca no celular: músicas com capas de disco num painel de LED, busca e filtros">
+    <img src="assets/celular-mixer.png" width="412" height="915" alt="Mixer no celular: Turn It On Again com presets de um toque, capa em LED e o Refrão em loop">
+    <img src="assets/celular-treino.png" width="412" height="915" alt="Treino no celular: velocidade em BPM sem mudar o tom e clique nas batidas">
+  </div>
 
   <h2>Para que serve</h2>
   <ul class="features">
-    <li>🎤 <strong>Cantar por cima:</strong> o preset <em>Sem voz</em> transforma qualquer música em karaokê.</li>
-    <li>🥁 <strong>Tocar no lugar da banda:</strong> tire a bateria, o baixo ou a guitarra e assuma a parte.</li>
-    <li>🎧 <strong>Tirar de ouvido:</strong> deixe só o baixo em solo, marque o trecho difícil e repita em loop até sair.</li>
-    <li>☁️ <strong>Biblioteca no Google Drive (opcional):</strong> guarde suas músicas e stems no seu próprio Drive,
-      libere espaço no PC e leve a biblioteca para um PC novo.</li>
+    <li><strong>Cantar por cima.</strong> O preset <em>Sem voz</em> transforma qualquer música em karaokê.</li>
+    <li><strong>Tocar no lugar da banda.</strong> Tire a bateria, o baixo ou a guitarra e assuma a parte.</li>
+    <li><strong>Tirar de ouvido e treinar.</strong> Deixe só o baixo em solo, marque o trecho difícil, repita em loop
+      e diminua a velocidade em BPM sem mudar o tom, com um clique que acompanha as batidas.</li>
   </ul>
+
+  <h2>Como funciona</h2>
+  <ol class="steps">
+    <li><strong>Busque.</strong> Digite o nome da música ou cole um link do YouTube. Dá para ouvir 30 segundos antes de separar.</li>
+    <li><strong>Separe.</strong> O modelo BS-RoFormer SW roda na sua placa de vídeo NVIDIA e divide a música em 4 faixas
+      em poucos minutos.</li>
+    <li><strong>Toque junto.</strong> Abra o mixer no celular ou no PC, escolha um preset, ponha um trecho em loop,
+      ajuste o andamento e dê play.</li>
+  </ol>
+
+  <h2>Recursos</h2>
+  <dl class="grid">
+    <div><dt>Mixer por faixa</dt><dd>Volume, pan, mudo e solo em voz, bateria, baixo, outros e no clique.</dd></div>
+    <div><dt>Presets</dt><dd>Original, Sem voz, Sem bateria, Sem baixo, Só voz e as suas próprias mixagens.</dd></div>
+    <div><dt>Trechos e loop A–B</dt><dd>Salve Intro, Refrão ou Solo em cada música e repita com um toque.</dd></div>
+    <div><dt>Treino</dt><dd>Velocidade de 50% a 150% em BPM sem mudar o tom, subindo aos poucos a cada volta do loop.</dd></div>
+    <div><dt>Clique nas batidas</dt><dd>Um clique que segue as batidas reais da música, com o Tempo 1 ajustável.</dd></div>
+    <div><dt>Repertórios</dt><dd>As músicas de um ensaio ou de um show na ordem certa.</dd></div>
+    <div><dt>Capas em LED</dt><dd>A capa do disco num painel de LED na biblioteca, no mixer e na tela de bloqueio.</dd></div>
+    <div><dt>Exportar</dt><dd>A sua mixagem em MP3 ou WAV, com loudness (LUFS e true peak) de cada música.</dd></div>
+    <div><dt>Google Drive opcional</dt><dd>Backup no seu próprio Drive, limite de espaço no PC e restauração num PC novo.</dd></div>
+    <div><dt>Atualiza sozinho</dt><dd>O app avisa quando sai versão nova e se atualiza, sem você ir até o PC.</dd></div>
+  </dl>
+
+  <h2>No desktop também</h2>
+  <p>As quatro faixas lado a lado, presets, trechos, faixa do clique, Treino e atalhos de teclado.</p>
+  <img class="shot" src="assets/mixer-desktop.png" width="1440" height="900" alt="Mixer do Stemma no desktop: Turn It On Again com quatro faixas coloridas, o preset Sem bateria e o Refrão em loop">
 
   <h2>Seus dados ficam com você</h2>
   <p>O Stemma roda inteiro no seu computador. Não existe servidor do Stemma nem conta no Stemma:
-    a separação usa a sua placa de vídeo, e as músicas ficam no seu disco.
+    a separação usa a sua placa de vídeo, e as músicas ficam no seu disco. No celular, o app abre como PWA
+    pela sua rede <a href="https://tailscale.com/">Tailscale</a>, sem abrir portas do roteador.
     Se você conectar o Google Drive, o app só enxerga as pastas e arquivos que ele mesmo criou.</p>
   <p class="note">Detalhes na <a href="privacidade.html">Política de Privacidade</a>.</p>
 
@@ -43,6 +74,7 @@
     <p>Stemma é um projeto pessoal de código aberto, sob licença MIT.<br>
       <a href="privacidade.html">Política de Privacidade</a> ·
       <a href="https://github.com/Arthur-Luciani/stemma/issues">Contato e suporte</a></p>
+    <p class="meta">As imagens mostram uma biblioteca de demonstração. A interface é em português.</p>
   </footer>
 </main>
 </body>

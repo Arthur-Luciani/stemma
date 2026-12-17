@@ -15,6 +15,7 @@ from app.pipeline.updater import GitHubReleases, UpdateTask, YtDlpReleases
 from app.services.cloud import CloudService
 from app.services.cloud_restore import CloudRestoreService
 from app.services.covers import CoverService
+from app.services.demo import demo_search_results
 from app.services.disk import DiskUsageService
 from app.services.events import EventBus, EventPublisher
 from app.services.exports import ExportService
@@ -154,7 +155,8 @@ def get_search_service(
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> SearchService:
     if settings.stemma_fake_pipeline:
-        return SearchService(FakeSearchClient())
+        canned = demo_search_results(settings.demo_fixture) if settings.demo_fixture else []
+        return SearchService(FakeSearchClient(canned))
     return SearchService(
         YtDlpClient(
             js_runtimes=settings.ytdlp_js_runtime,

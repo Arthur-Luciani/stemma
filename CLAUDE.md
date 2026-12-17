@@ -22,6 +22,7 @@ Nasceu como reescrita do `music-analyzer` (v1), aposentada no corte (F6). O insp
 | Abrir e ler issues (tipos, labels, templates) | `docs/issues.md` + `.github/ISSUE_TEMPLATE/` |
 | Instalar (instalador `.exe`), atualizar, parar, rollback, logs (produção) | `docs/operacao.md` |
 | Dependências: Dependabot semanal e o que sobe à mão | [ADR 0036](docs/decisions/0036-atualizacao-de-dependencias.md) + `docs/desenvolvimento.md` |
+| Demo e prints do README/site (`docs/demo/biblioteca.json`, workflow Prints) | [ADR 0037](docs/decisions/0037-biblioteca-de-demonstracao.md) + `docs/desenvolvimento.md` |
 
 ## Arquitetura
 
@@ -93,12 +94,15 @@ uv run uvicorn app.main:app --reload --port 8010
 uv run python -m app.cli cleanup --dry-run   # órfãos parados há 60+ min + exports/backups além de EXPORTS_KEEP/BACKUPS_KEEP (sem --dry-run apaga)
 uv run python -m app.cli prune-backups --dry-run   # só os backups do banco além de BACKUPS_KEEP
 uv run python -m app.cli fetch-model   # baixa o modelo de separação para SEPARATION_MODELS_DIR e confere o SHA256 (grupo pipeline)
+uv run python -m app.cli demo-seed --fixture ../docs/demo/biblioteca.json   # carga da demo num banco vazio (sem áudio)
+uv run python -m app.cli demo-export --out ../docs/demo/biblioteca.json --codes ST-001,ST-002   # troca as músicas da demo a partir da biblioteca real
 
 # frontend (Node >= 22.12)
 cd frontend && npm ci
 npm run dev          # http://127.0.0.1:5183
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
 npm run e2e          # Playwright ponta a ponta (build + app real com pipeline falso, porta 8011); antes: npx playwright install chromium
+npm run prints       # refaz as imagens de docs/assets a partir da demo (ou Actions → Prints → Run workflow)
 npm run format       # aplica Prettier
 npm run gen:api      # regenera src/api/openapi.json + schema.d.ts (após mudar rotas/schemas; precisa do uv)
 npm run gen:icons    # regenera os ícones do PWA em public/ (só se a marca mudar)

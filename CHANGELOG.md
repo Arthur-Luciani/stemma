@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.0](https://github.com/Arthur-Luciani/stemma/compare/v1.34.0...v1.35.0) (2026-12-17)
+
+
+### Features
+
+* página temporária de teste do microfone no pad ([#281](https://github.com/Arthur-Luciani/stemma/issues/281)) ([f26bf25](https://github.com/Arthur-Luciani/stemma/commit/f26bf252acc75a2e382bc75cf597a933e0879d6d))
+
 ## [1.34.0](https://github.com/Arthur-Luciani/stemma/compare/v1.33.2...v1.34.0) (2026-12-17)
 
 

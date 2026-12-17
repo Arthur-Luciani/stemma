@@ -45,15 +45,27 @@ async function sessionUrl(page: Page, code: string): Promise<string> {
   return `/sessions/${session.id}`;
 }
 
-/** Abre a música e põe o trecho em loop pelo "Ir para" (o loop não é salvo, ADR 0022). */
-async function openSongInLoop(page: Page): Promise<void> {
+/**
+ * Abre a música e põe o trecho em loop (o loop não é salvo, ADR 0022): no celular pelo "Ir para",
+ * no PC pela lista da coluna de trechos. Nos dois, o 1º toque vai ao começo e o 2º liga o loop.
+ */
+async function openSongInLoop(page: Page, isMobile: boolean): Promise<void> {
   await page.goto(await sessionUrl(page, SONG));
   await expect(page.getByRole('radiogroup', { name: 'Presets' })).toBeVisible();
-  await page.getByRole('button', { name: new RegExp(`^Ir para ${SECTION}, em `) }).click();
-  await page.getByRole('button', { name: new RegExp(`^Ouvir ${SECTION} em loop, em `) }).click();
-  await expect(
-    page.getByRole('button', { name: new RegExp(`^Desligar o loop de ${SECTION}, em `) }),
-  ).toBeVisible();
+  const [go, loop, on] = isMobile
+    ? [
+        `^Ir para ${SECTION}, em `,
+        `^Ouvir ${SECTION} em loop, em `,
+        `^Desligar o loop de ${SECTION}, em `,
+      ]
+    : [
+        `^${SECTION}, .*Toque para ir para o começo`,
+        `^${SECTION}, .*Toque para ouvir em loop`,
+        `^${SECTION}, .*em loop\\. Toque para desligar`,
+      ];
+  await page.getByRole('button', { name: new RegExp(go) }).click();
+  await page.getByRole('button', { name: new RegExp(loop) }).click();
+  await expect(page.getByRole('button', { name: new RegExp(on) })).toBeVisible();
 }
 
 test.describe('celular', () => {
@@ -77,7 +89,7 @@ test.describe('celular', () => {
   });
 
   test('Mixer, Mixagem, Trechos e Treino', async ({ page }) => {
-    await openSongInLoop(page);
+    await openSongInLoop(page, true);
     await shoot(page, resolve(ASSETS, 'celular-mixer.png'));
 
     await page.getByRole('button', { name: 'Mixagem', exact: true }).click();
@@ -100,7 +112,7 @@ test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'só no desktop');
 
   test('Mixer', async ({ page }) => {
-    await openSongInLoop(page);
+    await openSongInLoop(page, false);
     await shoot(page, resolve(ASSETS, 'mixer-desktop.png'));
   });
 

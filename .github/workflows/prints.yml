@@ -50,7 +50,6 @@ jobs:
           name: prints
           path: |
             docs/assets/*.png
-            site/mixer-desktop.png
           retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v4

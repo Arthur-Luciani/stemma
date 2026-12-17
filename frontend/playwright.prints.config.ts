@@ -1,7 +1,7 @@
 /**
  * Prints do README e do site (docs/demo): o app construído servido pelo backend com a demo
  * carregada (`app.cli demo-seed`), sempre a mesma biblioteca. `npm run prints` grava as imagens
- * em `docs/assets/` e `site/` (veja docs/desenvolvimento.md).
+ * em `docs/assets/` (veja docs/desenvolvimento.md).
  */
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

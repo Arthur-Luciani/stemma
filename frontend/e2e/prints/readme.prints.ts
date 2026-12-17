@@ -1,6 +1,7 @@
 /**
  * As imagens do README e do site, tiradas da demo (docs/demo/biblioteca.json). Gravam direto em
- * `docs/assets/` e `site/`: rodar de novo depois de mudar a tela ou a carga atualiza todas.
+ * `docs/assets/` (o site copia de lá ao publicar): rodar de novo depois de mudar a tela ou a
+ * carga atualiza todas.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,7 +9,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const ASSETS = resolve(ROOT, 'docs/assets');
-const SITE = resolve(ROOT, 'site');
 
 interface Fixture {
   now: string;
@@ -101,7 +101,7 @@ test.describe('desktop', () => {
 
   test('Mixer', async ({ page }) => {
     await openSongInLoop(page);
-    await shoot(page, resolve(ASSETS, 'mixer-desktop.png'), resolve(SITE, 'mixer-desktop.png'));
+    await shoot(page, resolve(ASSETS, 'mixer-desktop.png'));
   });
 
   test('Biblioteca', async ({ page }) => {

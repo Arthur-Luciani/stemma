@@ -15,6 +15,7 @@
     "test": "vitest run",
     "e2e": "vite build && playwright test",
     "e2e:ui": "vite build && playwright test --ui",
+    "prints": "vite build && playwright test -c playwright.prints.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "gen:api": "uv run --project ../backend python -m app.openapi src/api/openapi.json && npm run gen:api:types",

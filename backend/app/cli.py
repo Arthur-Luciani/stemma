@@ -15,12 +15,18 @@
 - `uv run python -m app.cli fetch-model`: baixa o modelo de separação para
   `SEPARATION_MODELS_DIR` e confere o SHA256 (ADR 0031); se ele já está lá e confere, não baixa
   nada. Precisa do grupo `pipeline`.
+- `uv run python -m app.cli demo-seed --fixture <arquivo>`: carrega a demo (`docs/demo`) num
+  banco sem músicas, com o áudio em silêncio (prints do README e do site)
+- `uv run python -m app.cli demo-export --out <arquivo> [--codes ST-001,ST-002]`: grava as
+  músicas prontas da biblioteca no formato da demo (sem o áudio), para trocar as da carga
 """
 
 import argparse
 import logging
 import sys
 from pathlib import Path
+
+from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db.engine import make_engine, make_sessionmaker
@@ -33,6 +39,7 @@ from app.pipeline.separate import RoformerSeparator, SeparatorSettings
 from app.pipeline.updater import UpdateTask, YtDlpReleases
 from app.services.backup import backup_database, restore_database
 from app.services.cleanup import CleanupService
+from app.services.demo import DemoService, load_fixture
 from app.services.retention import prune_backups
 from app.services.system_update import record_update_result
 from app.services.update_guard import is_running, latest_update
@@ -80,6 +87,15 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser(
         "fetch-model", help="baixa o modelo de separação (se faltar) e confere o SHA256"
     )
+    demo_seed = commands.add_parser("demo-seed", help="carrega a demo num banco sem músicas")
+    demo_seed.add_argument("--fixture", type=Path, required=True, help="docs/demo/biblioteca.json")
+    demo_export = commands.add_parser(
+        "demo-export", help="grava as músicas prontas no formato da demo (sem o áudio)"
+    )
+    demo_export.add_argument("--out", type=Path, required=True, help="arquivo da carga")
+    demo_export.add_argument(
+        "--codes", default=None, help="só estas músicas, separadas por vírgula (ST-001,ST-002)"
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -103,6 +119,11 @@ def main(argv: list[str] | None = None) -> int:
             return _ytdlp_result(settings.database_url, UpdateState(args.state), args.message)
         if args.command == "fetch-model":
             return _fetch_model(settings)
+        if args.command == "demo-seed":
+            return _demo_seed(settings, args.fixture)
+        if args.command == "demo-export":
+            codes = [code.strip() for code in args.codes.split(",")] if args.codes else None
+            return _demo_export(settings, args.out, codes)
     except AppError as exc:
         logger.error("%s", exc.message)
         return 1
@@ -174,6 +195,40 @@ def _fetch_model(settings: Settings) -> int:
     path = separator.fetch_model()
     # stdout: o caminho do modelo, para o motor do instalador; o log vai para o stderr.
     sys.stdout.write(f"{path}\n")
+    return 0
+
+
+def _demo_service(settings: Settings, db: Session) -> DemoService:
+    return DemoService(
+        db, Storage(settings.storage_root), Ffmpeg(settings.ffmpeg_bin, settings.ffmpeg_timeout_s)
+    )
+
+
+def _demo_seed(settings: Settings, fixture_path: Path) -> int:
+    fixture = load_fixture(fixture_path)
+    engine = make_engine(settings.database_url)
+    try:
+        with make_sessionmaker(engine)() as db:
+            count = _demo_service(settings, db).seed(fixture)
+    finally:
+        engine.dispose()
+    logger.info("Demo carregada: %d músicas", count)
+    return 0
+
+
+def _demo_export(settings: Settings, out: Path, codes: list[str] | None) -> int:
+    engine = make_engine(settings.database_url)
+    try:
+        with make_sessionmaker(engine)() as db:
+            fixture = _demo_service(settings, db).export(codes)
+    finally:
+        engine.dispose()
+    if out.exists():
+        # A busca da tela Adicionar não sai da biblioteca: fica a da carga anterior.
+        fixture.search = load_fixture(out).search
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(fixture.model_dump_json(indent=2, exclude_none=True) + "\n", encoding="utf-8")
+    logger.info("Demo exportada: %d músicas em %s", len(fixture.sessions), out)
     return 0
 
 

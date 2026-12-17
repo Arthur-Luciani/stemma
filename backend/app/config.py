@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     # Pipeline falso: simula download/separação sem yt-dlp nem separador (para o frontend).
     stemma_fake_pipeline: bool = False
     fake_pipeline_seconds: float = Field(default=20.0, gt=0)
+    # Demo dos prints (docs/demo): com o pipeline falso, a busca devolve os resultados fixos
+    # deste arquivo (`app.cli demo-seed` carrega as músicas dele).
+    demo_fixture: Path | None = None
     # Tentativas de um job interrompido (servidor caiu no meio) antes de falhar.
     job_max_attempts: int = Field(default=2, ge=1)
     # Atualização pelo app (ADR 0015). Tarefa agendada que roda o instalador da versão nova;

@@ -156,7 +156,7 @@ class SessionService:
             title=data.title,
             state=SessionState.DRAFT,
         )
-        _refresh_keys(session)
+        refresh_keys(session)
         self.db.add(session)
         self.db.flush()
         self.log_event(session.id, "created", {"code": code})
@@ -178,7 +178,7 @@ class SessionService:
             session.title = patch.title
         after = {"artist": session.artist, "title": session.title}
         if after != before:
-            _refresh_keys(session)
+            refresh_keys(session)
             # Nome novo, busca nova (#233): o Trocar capa rebusca o álbum. A capa já escolhida
             # (inclusive a manual) fica como está.
             session.cover_album = None
@@ -268,7 +268,7 @@ class SessionService:
         session.metrics = None
         # O original guardado (#153) é do vídeo antigo: o job baixa o novo.
         session.source_audio = None
-        _refresh_keys(session)
+        refresh_keys(session)
         for model in (SectionModel, MixStateModel, ExportModel):
             self.db.execute(delete(model).where(model.session_id == session.id))
         after = {"source_url": session.source_url, "artist": session.artist, "title": session.title}
@@ -401,7 +401,8 @@ class SessionService:
         self.db.add(SessionEventModel(session_id=session_id, type=type_, payload=payload))
 
 
-def _refresh_keys(session: SessionModel) -> None:
+def refresh_keys(session: SessionModel) -> None:
+    """Chaves de filtro e busca (artista sem caixa, tokens) a partir da identidade."""
     session.artist_key = normalize_artist(session.artist)
     session.search_key = search_tokens(
         " ".join(

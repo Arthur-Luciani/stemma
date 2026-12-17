@@ -51,13 +51,26 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
   it('com o clique ligado a faixa Clique (46 px) substitui a linha do loop e o jogo fica compacto', () => {
     expect(simple).toMatch(/\[data-view='mixagem'\] \.clickLine\s*\{[^}]*height:\s*46px/);
     // As teclas do clique valem na Mixagem e nos Trechos (#247).
-    expect(simple).toMatch(/\[data-compact\]\[data-click\]\s*\{[^}]*--key-h-mixing:\s*48px/);
+    expect(simple).toMatch(
+      /\[data-compact\]\[data-click\],\s*\[data-view='mixagem'\]\[data-loop\]\s*\{[^}]*--key-h-mixing:\s*48px/,
+    );
   });
 
-  it('as faixas dos stems ajustam a altura à área (76–92 px), em vez de fixar 82/92 (#229)', () => {
+  it('com o loop ligado na Mixagem as teclas baixam a 48 px, como com o clique (#282)', () => {
+    expect(read('SimpleMixer.tsx')).toContain('data-loop=');
+    expect(simple).toMatch(/\[data-view='mixagem'\]\[data-loop\] \.keys/);
+  });
+
+  it('nas teclas de 48 px e abaixo de 400 px de largura o nome tem até duas linhas (#282)', () => {
+    expect(mediaBlock(simple, 839)).toMatch(/--preset-name-lines:\s*2;/);
+    const narrow = simple.slice(simple.indexOf('@media (max-width: 399px)') + 1);
+    expect(narrow).toMatch(/^[^@]*--preset-key-dir:\s*row;[^@]*--preset-name-lines:\s*2;/);
+  });
+
+  it('as faixas dos stems ajustam a altura à área (72–92 px), em vez de fixar 82/92 (#229, #282)', () => {
     expect(simple).toMatch(/\.stems\s*\{[^}]*container-type:\s*size/);
     expect(simple).toMatch(
-      /\.stems > div\s*\{[^}]*--lane-h:\s*clamp\(76px,\s*calc\(\(100cqh - 3 \* 4px - 6px\) \/ 4\),\s*92px\)/,
+      /\.stems > div\s*\{[^}]*--lane-h:\s*clamp\(72px,\s*calc\(\(100cqh - 3 \* 4px - 6px\) \/ 4\),\s*92px\)/,
     );
   });
 
@@ -68,6 +81,15 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     const block = simple.slice(last);
     expect(block).toContain('--key-h-mixing: 44px');
     expect(block).not.toContain('--transport');
+  });
+
+  it('com o loop abaixo de 800 px o visor fecha, as teclas descem a 44 e as faixas a 68 (#282)', () => {
+    const last = simple.lastIndexOf('@media (max-height: 799px)');
+    expect(last).toBeGreaterThan(simple.indexOf('@media (max-height: 839px)'));
+    const block = mediaBlock(simple.slice(last), 799);
+    expect(block).toMatch(/\[data-view='mixagem'\]\[data-loop\]\s*\{[^}]*--key-h-mixing:\s*44px/);
+    expect(block).toMatch(/\[data-loop\] \.visor\s*\{[^}]*gap:\s*4px/);
+    expect(block).toMatch(/\[data-loop\] \.stems > div\s*\{[^}]*--lane-h:\s*clamp\(68px,/);
   });
 
   it('a lista dos stems rola por dentro só quando as faixas não cabem; a última corta o que passa dela', () => {

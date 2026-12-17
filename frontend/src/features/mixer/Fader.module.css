@@ -77,7 +77,8 @@
    polegar de tinta 20×36. O trilho tem 14px de folga em cada borda (longe do gesto de voltar
    do Android); o centro do polegar anda de uma ponta do trilho à outra. */
 .horizontal.lane {
-  --track: 12px;
+  /* Na Mixagem densa (#282) o trilho e o polegar cabem na faixa: a altura vem do MixLane. */
+  --track: var(--lane-track-h, 12px);
   --inset: 14px;
   --thumb: 20px;
   /* Literal: o Fader lê este valor com parseFloat (um calc() viraria 0). = 2 × --inset. */
@@ -89,6 +90,7 @@
 
 .horizontal.lane .track,
 .horizontal.lane .fill {
+  top: var(--lane-track-top, calc(50% - var(--track) / 2));
   left: var(--inset);
   box-sizing: border-box;
   border: var(--stroke) solid var(--ink);

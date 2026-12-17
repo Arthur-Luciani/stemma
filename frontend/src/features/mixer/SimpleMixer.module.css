@@ -5,10 +5,11 @@
  * `[data-compact]`. As peças trocam em `--dur-mixing` (360 ms) com a curva de saída da ADR 0024.
  * Alturas (a página nunca rola, toque ≥ 44 px): o normal cabe em 844 px; abaixo de 840 px as
  * teclas baixam; abaixo de 780 px a onda tem 6 linhas (`SimpleMixer`) e as teclas 44. O transporte
- * é o mesmo em toda altura (#244). As faixas dos stems seguem a área que sobra (76–92 px, #229) e
- * abaixo de 700 px só os stems rolam; a lista dos Trechos rola sozinha, com 56 px no mínimo.
+ * é o mesmo em toda altura (#244). As faixas dos stems seguem a área que sobra (72–92 px, #229,
+ * #282) e abaixo de 700 px só os stems rolam; a lista dos Trechos rola sozinha, com 56 px no mínimo.
  * Com o clique ligado (#214) a faixa Clique (46 px) ocupa o lugar da linha do loop e o jogo compacto
- * vale em qualquer altura (teclas 48, onda 6 linhas; 5 abaixo de 780 px).
+ * vale em qualquer altura (teclas 48, onda 6 linhas; 5 abaixo de 780 px); com o loop ligado na
+ * Mixagem, as teclas também vão a 48 (#282).
  */
 .screen {
   --swap: var(--dur-mixing) var(--ease-out);
@@ -394,21 +395,22 @@
   overflow: hidden;
   pointer-events: none;
   /* A altura das faixas vem da área (cqh): o puxador do Treino (#229) tomou o vão de baixo, e
-     as faixas se ajustam ao que sobra, de 92 px (folgado) até 76 px (celular baixo); se nem 76 cabe (loop ligado num celular baixo), a lista rola por dentro, como abaixo de 700 px. */
+     as faixas se ajustam ao que sobra, de 92 px (folgado) até 72 px (celular baixo, ou loop
+     ligado, #282); se nem 72 cabe, a lista rola por dentro, como abaixo de 700 px. */
   container-type: size;
 }
 
 .stems > div {
-  --lane-h: clamp(76px, calc((100cqh - 3 * 4px - 6px) / 4), 92px);
+  --lane-h: clamp(72px, calc((100cqh - 3 * 4px - 6px) / 4), 92px);
 
   gap: 4px;
 }
 
-/* A última faixa ganha 6 px de chão (o trilho do fader aparece inteiro) e corta o que passa dela:
-   sem isso o fader, que desce além da faixa, viraria uma rolagem de ~12 px à toa. */
+/* A última faixa corta o alvo do fader, que desce além dela, 6 px abaixo da borda (o chão que a
+   área reserva): sem isso ele viraria uma rolagem de ~20 px à toa. O desenho fica dentro (#282). */
 .stems > div > section:last-child {
-  height: calc(var(--lane-h) + 6px);
   overflow: clip;
+  overflow-clip-margin: 6px;
 }
 
 .stems section {
@@ -576,6 +578,21 @@ p.rows {
   --preset-name-size: 15px;
 }
 
+/* Abaixo de 400 px de largura "Sem bateria" não cabe numa linha de 15 px (#282): o quadrado vai
+   para o lado e o nome ganha até duas linhas de 13 px (cabe inteiro até em 360 px). */
+@media (max-width: 399px) {
+  [data-compact] .keys {
+    --preset-key-dir: row;
+    --preset-key-align: center;
+    --preset-key-justify: flex-start;
+    --preset-key-gap: 6px;
+    --preset-key-pad: 0 8px;
+    --preset-bars-box: 22px;
+    --preset-name-lines: 2;
+    --preset-name-size: var(--text-label-size);
+  }
+}
+
 /* No painel, o cabeçalho dos presets encosta nas teclas (alvo de 44 px por cima do vão). */
 [data-compact] .presets > .sectionHead {
   margin-top: 0;
@@ -667,20 +684,24 @@ p.rows {
 }
 
 /* Com o clique ligado a faixa Clique (46 px) ocupa o visor: em vez de encolher as faixas dos
-   stems, a Mixagem usa já o jogo compacto (teclas de 48, onda de 6 linhas). O transporte não
-   encolhe: é o mesmo em todas as telas e estados (#244). */
-[data-compact][data-click] {
+   stems, a Mixagem usa já o jogo compacto (teclas de 48, onda de 6 linhas). Com o loop ligado
+   na Mixagem a linha "Em loop" faz o mesmo (#282). O transporte não encolhe: é o mesmo em todas
+   as telas e estados (#244). */
+[data-compact][data-click],
+[data-view='mixagem'][data-loop] {
   --key-h-mixing: 48px;
 }
 
-[data-compact][data-click] .keys {
+[data-compact][data-click] .keys,
+[data-view='mixagem'][data-loop] .keys {
   --preset-key-dir: row;
   --preset-key-align: center;
   --preset-key-justify: flex-start;
   --preset-key-gap: 6px;
   --preset-key-pad: 0 6px;
   --preset-bars-box: 18px;
-  --preset-name-size: 14px;
+  --preset-name-lines: 2;
+  --preset-name-size: var(--text-label-size);
 }
 
 /* Celular baixo (< 780 px): o visor e os vãos da Mixagem fecham mais (com o clique, também a área dos stems), e as faixas dos stems seguem a área (72–92 px, #229). */
@@ -724,7 +745,8 @@ p.rows {
     --preset-name-lines: 1;
   }
 
-  /* Teclas de 48 px na Mixagem e nos Trechos: o quadrado ao lado do nome, numa linha. */
+  /* Teclas de 48 px na Mixagem e nos Trechos: o quadrado ao lado do nome, em até duas linhas de
+     13 px (numa linha de 14, "Sem bateria" cortava até em 412 px, #282). */
   [data-compact] .keys {
     --preset-key-dir: row;
     --preset-key-align: center;
@@ -732,7 +754,8 @@ p.rows {
     --preset-key-gap: 6px;
     --preset-key-pad: 0 6px;
     --preset-bars-box: 18px;
-    --preset-name-size: 14px;
+    --preset-name-lines: 2;
+    --preset-name-size: var(--text-label-size);
   }
 }
 
@@ -743,5 +766,32 @@ p.rows {
   .screen,
   [data-compact][data-click] {
     --key-h-mixing: 44px;
+  }
+}
+
+/* Loop ligado abaixo de 800 px: a linha "Em loop" toma 40 px, que as faixas de 72 não têm (em
+   360×780 a lista rolava 43 px, #282). O visor e o cabeçalho dos presets fecham como abaixo de
+   780, as teclas descem a 44 e as faixas a 68 (o desenho do fader ainda cabe nelas). */
+@media (max-height: 799px) {
+  [data-view='mixagem'][data-loop] {
+    --key-h-mixing: 44px;
+  }
+
+  [data-view='mixagem'][data-loop] .visorWrap {
+    padding-top: 2px;
+  }
+
+  [data-view='mixagem'][data-loop] .visor {
+    gap: 4px;
+    padding: 8px var(--space-3);
+  }
+
+  [data-view='mixagem'][data-loop] .presets > .sectionHead {
+    height: 28px;
+    margin-top: -6px;
+  }
+
+  [data-view='mixagem'][data-loop] .stems > div {
+    --lane-h: clamp(68px, calc((100cqh - 3 * 4px - 6px) / 4), 92px);
   }
 }

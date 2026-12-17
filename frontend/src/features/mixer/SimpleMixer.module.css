@@ -764,8 +764,34 @@ p.rows {
    de 840 px (mesma especificidade) para valer. */
 @media (max-height: 779px) {
   .screen,
-  [data-compact][data-click],
+  [data-compact][data-click] {
+    --key-h-mixing: 44px;
+  }
+}
+
+/* Loop ligado abaixo de 800 px: a linha "Em loop" toma 40 px, que as faixas de 72 não têm (em
+   360×780 a lista rolava 43 px, #282). O visor e o cabeçalho dos presets fecham como abaixo de
+   780, as teclas descem a 44 e as faixas a 68 (o desenho do fader ainda cabe nelas). */
+@media (max-height: 799px) {
   [data-view='mixagem'][data-loop] {
     --key-h-mixing: 44px;
+  }
+
+  [data-view='mixagem'][data-loop] .visorWrap {
+    padding-top: 2px;
+  }
+
+  [data-view='mixagem'][data-loop] .visor {
+    gap: 4px;
+    padding: 8px var(--space-3);
+  }
+
+  [data-view='mixagem'][data-loop] .presets > .sectionHead {
+    height: 28px;
+    margin-top: -6px;
+  }
+
+  [data-view='mixagem'][data-loop] .stems > div {
+    --lane-h: clamp(68px, calc((100cqh - 3 * 4px - 6px) / 4), 92px);
   }
 }

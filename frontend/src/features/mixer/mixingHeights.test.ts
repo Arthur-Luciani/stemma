@@ -83,6 +83,15 @@ describe('Mixagem: cortes de altura, sem a página rolar', () => {
     expect(block).not.toContain('--transport');
   });
 
+  it('com o loop abaixo de 800 px o visor fecha, as teclas descem a 44 e as faixas a 68 (#282)', () => {
+    const last = simple.lastIndexOf('@media (max-height: 799px)');
+    expect(last).toBeGreaterThan(simple.indexOf('@media (max-height: 839px)'));
+    const block = mediaBlock(simple.slice(last), 799);
+    expect(block).toMatch(/\[data-view='mixagem'\]\[data-loop\]\s*\{[^}]*--key-h-mixing:\s*44px/);
+    expect(block).toMatch(/\[data-loop\] \.visor\s*\{[^}]*gap:\s*4px/);
+    expect(block).toMatch(/\[data-loop\] \.stems > div\s*\{[^}]*--lane-h:\s*clamp\(68px,/);
+  });
+
   it('a lista dos stems rola por dentro só quando as faixas não cabem; a última corta o que passa dela', () => {
     expect(simple).toMatch(/\[data-view='mixagem'\] \.stems\s*\{[^}]*overflow-y:\s*auto/);
     expect(simple).toMatch(/\.stems > div > section:last-child\s*\{[^}]*overflow:\s*clip/);

@@ -66,11 +66,11 @@ Stemma runs on your PC and opens on your phone as an app (PWA), over HTTPS, thro
 All four stem waveforms side by side, plus presets, named sections, the click lane, the practice panel and keyboard shortcuts. The library becomes a table with covers, status and your setlists.
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: Turn It On Again with four colored stem lanes, the drums muted and the Chorus section in an A–B loop">
+  <img src="docs/assets/mixer-desktop.png" alt="Stemma's mixer on desktop: Turn It On Again with four colored stem lanes, the No drums preset active and the Chorus section in an A–B loop">
 </p>
 
 <p align="center">
-  <img src="docs/assets/biblioteca-desktop.png" alt="Stemma's library on desktop: songs with LED covers, duration, tempo and status, plus filters and setlists">
+  <img src="docs/assets/biblioteca-desktop.png" alt="Stemma's library on desktop: songs with LED covers, code, status, duration and date, plus filters and the setlists column">
 </p>
 
 ## Features

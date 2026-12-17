@@ -66,11 +66,11 @@ O Stemma roda no seu PC e abre no celular como app (PWA), com HTTPS, pelo [Tails
 As quatro faixas com forma de onda colorida lado a lado, presets, trechos salvos, faixa de clique, painel de treino e atalhos de teclado. A biblioteca vira uma tabela com capas, estado e os seus repertórios.
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: Turn It On Again com quatro faixas coloridas, a bateria silenciada e o trecho Refrão em loop A–B">
+  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: Turn It On Again com quatro faixas coloridas, preset Sem bateria ativo e o trecho Refrão em loop A–B">
 </p>
 
 <p align="center">
-  <img src="docs/assets/biblioteca-desktop.png" alt="Biblioteca do Stemma no desktop: músicas com capas em LED, duração, andamento e estado, além de filtros e repertórios">
+  <img src="docs/assets/biblioteca-desktop.png" alt="Biblioteca do Stemma no desktop: músicas com capas em LED, código, estado, duração e data, além de filtros e a coluna de repertórios">
 </p>
 
 ## Recursos

@@ -110,7 +110,11 @@ test.describe('celular', () => {
     await page.goBack();
 
     await page.getByRole('button', { name: /^Treino\./ }).click();
-    await expect(page.getByRole('dialog', { name: 'Treino' })).toBeVisible();
+    const training = page.getByRole('dialog', { name: 'Treino' });
+    await expect(training).toBeVisible();
+    // Treino em uso: 80% e subindo 2 BPM a cada volta do Refrão.
+    await training.getByRole('button', { name: /^80 por cento/ }).click();
+    await training.getByRole('button', { name: 'Subir 2 BPM a cada volta' }).click();
     await shoot(page, resolve(ASSETS, 'celular-treino.png'));
   });
 });

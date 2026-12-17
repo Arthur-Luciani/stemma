@@ -17,10 +17,10 @@ const FIXTURE = resolve(import.meta.dirname, '../docs/demo/biblioteca.json');
 process.env.STEMMA_PRINTS_STORAGE ??= mkdtempSync(join(tmpdir(), 'stemma-prints-'));
 
 const phone = devices['Pixel 7'];
-// O celular de referência do design (docs/design, "Celular (390×844)"): as telas foram medidas
-// nele. O viewport do Pixel 7 (412×839) fica 1 px abaixo do degrau de 840 px e mostra as teclas
-// e as faixas no jogo compacto, com nomes cortados.
-const PHONE_VIEWPORT = { width: 390, height: 844 };
+// Um celular Android grande, perto do que o Arthur usa (a tela inteira do Pixel 7). O viewport do
+// Pixel 7 no Playwright (412×839) fica 1 px abaixo do degrau de 840 px e mostra as teclas e as
+// faixas no jogo compacto; o de referência do design (390×844) aperta a Mixagem (#282).
+const PHONE_VIEWPORT = { width: 412, height: 915 };
 
 export default defineConfig({
   testDir: 'e2e/prints',

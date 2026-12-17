@@ -224,6 +224,8 @@ export function SimpleMixer({
       data-view={mixing ? 'mixagem' : trechos ? 'trechos' : 'mixer'}
       data-compact={compact || undefined}
       data-click={clickOn || undefined}
+      // A linha "Em loop" abre na Mixagem: as teclas baixam para as faixas caberem (#282).
+      data-loop={(mixing && active && !clickLine.mounted) || undefined}
     >
       <div className={styles.top}>
         <Button

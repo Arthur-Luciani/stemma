@@ -20,8 +20,6 @@ const fixture = JSON.parse(
 // A música aberta nos prints do mixer, e o trecho que fica em loop.
 const SONG = 'ST-008';
 const SECTION = 'Refrão';
-// Temporário (PR da #282): grava em docs/assets os prints de conferência da Mixagem.
-const CONFERENCIA = process.env.PRINTS_SEM_CONFERENCIA === undefined;
 
 test.beforeEach(async ({ page }) => {
   // O "agora" da carga: "ontem", "há 3 dias" saem sempre iguais.
@@ -222,10 +220,6 @@ test.describe('Mixagem nos tamanhos de celular (#282)', () => {
         await page.waitForTimeout(500);
         const layout = await mixingLayout(page);
         process.stdout.write(`[mixagem] ${label} ${JSON.stringify(layout)}\n`);
-        if (CONFERENCIA) {
-          const name = `conferencia-mixagem-${String(size.width)}x${String(size.height)}-${loop ? 'loop' : 'sem-loop'}.png`;
-          await shoot(page, resolve(ASSETS, name));
-        }
         expect.soft(layout.pageOverflow, `${label}: a página rola`).toBeLessThanOrEqual(1);
         expect
           .soft(layout.stemsOverflow, `${label}: a lista dos stems rola`)

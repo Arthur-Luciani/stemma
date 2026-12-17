@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.2](https://github.com/Arthur-Luciani/stemma/compare/v1.33.1...v1.33.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* desconectar a nuvem não deixa o erro de conectar de novo ([#273](https://github.com/Arthur-Luciani/stemma/issues/273)) ([087d9e9](https://github.com/Arthur-Luciani/stemma/commit/087d9e928f5b23acd87f1890bb885026769c7c7c))
+
 ## [1.33.1](https://github.com/Arthur-Luciani/stemma/compare/v1.33.0...v1.33.1) (2026-12-16)
 
 

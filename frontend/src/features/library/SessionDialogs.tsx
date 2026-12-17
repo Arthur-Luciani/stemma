@@ -105,16 +105,19 @@ export function DeleteSessionDialog({
             variant="destructive"
             disabled={remove.isPending}
             onClick={() => {
-              remove.mutate(session, {
-                onSuccess: () => {
+              // `mutateAsync`, não os callbacks do `mutate`: o aviso `session.deleted` do /ws pode
+              // chegar antes da resposta e tirar a tela (e este diálogo) do ar, e o TanStack Query
+              // descarta os callbacks do `mutate` de quem já desmontou. A volta não pode se perder.
+              void remove.mutateAsync(session).then(
+                () => {
                   toast.show({ tone: 'good', message: strings.library.deleted(session.code) });
                   // Quem sai da tela ao excluir não fecha o diálogo antes (seria outra navegação).
                   if (onDeleted) onDeleted();
                   else onClose();
                 },
                 // O erro (ex.: 409 session_busy) já vira toast no hook.
-                onError: onClose,
-              });
+                onClose,
+              );
             }}
           >
             {strings.library.deleteConfirm}

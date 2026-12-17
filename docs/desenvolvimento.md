@@ -19,6 +19,21 @@ tailscale serve --bg --https=5183 http://127.0.0.1:5183
 
 Para separar áudio de verdade (GPU NVIDIA): `cd backend; uv sync --all-groups`. Comandos de teste e lint estão no [CLAUDE.md](../CLAUDE.md#comandos).
 
+## Teste ponta a ponta (E2E)
+
+O Playwright sobe o app de verdade (FastAPI servindo o `frontend/dist`, banco e storage numa pasta temporária, porta 8011) com o pipeline falso, e roda dois fluxos no Chromium, em tela de PC (1440×900) e de celular (Pixel 7): o caminho feliz (adicionar, separar, abrir o mixer, tocar, silenciar a voz, exportar e baixar, loop de um trecho) e a falha (`[falha]` no título, tentar de novo, descartar). Não usa rede: a busca é falsa e fontes externas são bloqueadas. Os testes ficam em `frontend/e2e/` (`*.e2e.ts`, fora do Vitest).
+
+```bash
+cd frontend
+npx playwright install chromium   # uma vez por máquina
+npm run e2e                       # build + os dois projetos (desktop e celular)
+npm run e2e -- --project=celular  # só um projeto
+npm run e2e:ui                    # modo interativo para depurar
+npx playwright show-report        # relatório da última execução (traces das falhas)
+```
+
+Precisa do backend sincronizado (`uv sync`) e do FFmpeg no PATH. O servidor roda com `uv run --no-sync`, então não mexe no grupo `pipeline` de quem tem a GPU. No CI o job `e2e` roda só em PR que mexe em `backend/` ou `frontend/` (e sempre na `main`), usa o Chrome que já vem no runner e sobe o relatório como artefato quando falha. Ainda não é check obrigatório (#38).
+
 ## Dependências
 
 O Dependabot abre PRs agrupados toda segunda (Python, npm e Actions); a CI verde é o portão e o merge é à mão. O que ele atualiza, o que ignora e por quê está na [ADR 0036](decisions/0036-atualizacao-de-dependencias.md).

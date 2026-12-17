@@ -66,12 +66,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # O instalador só é compilado quando algo dele muda (deploy/, installer/, empacotamento).
+  # O instalador só é compilado quando algo dele muda (deploy/, installer/, empacotamento);
+  # o e2e só roda em PR que mexe no app.
   changes:
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     outputs:
       installer: ${{ steps.filter.outputs.installer }}
+      app: ${{ steps.filter.outputs.app }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -83,6 +85,51 @@ jobs:
               - 'installer/**'
               - 'scripts/package.sh'
               - '.github/workflows/**'
+            app:
+              - 'backend/**'
+              - 'frontend/**'
+              - '.github/workflows/ci.yml'
+
+  # E2E com Playwright (#38): o app de verdade com o pipeline falso, no Chrome do runner.
+  # Ainda não é check obrigatório. Em push na main roda sempre.
+  e2e:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # ffmpeg real: o pipeline falso grava os stems e o export faz o mixdown.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: uv sync --locked --group api
+        working-directory: backend
+      - run: npm ci
+      # Usa o Chrome que já vem no runner (`channel: 'chrome'`), sem baixar navegador.
+      - run: npm run e2e
+      # A árvore de acessibilidade da página na hora da falha, para ler sem baixar o artefato.
+      - name: Página na hora da falha
+        if: failure()
+        run: for f in test-results/*/error-context.md; do [ -f "$f" ] && echo "::group::$f" && cat "$f" && echo "::endgroup::"; done; true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
 
   # Windows PowerShell 5.1 de verdade (junction, hardlink, serviço) + build do instalador.
   installer:

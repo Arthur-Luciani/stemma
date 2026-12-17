@@ -98,6 +98,7 @@ uv run python -m app.cli fetch-model   # baixa o modelo de separação para SEPA
 cd frontend && npm ci
 npm run dev          # http://127.0.0.1:5183
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+npm run e2e          # Playwright ponta a ponta (build + app real com pipeline falso, porta 8011); antes: npx playwright install chromium
 npm run format       # aplica Prettier
 npm run gen:api      # regenera src/api/openapi.json + schema.d.ts (após mudar rotas/schemas; precisa do uv)
 npm run gen:icons    # regenera os ícones do PWA em public/ (só se a marca mudar)

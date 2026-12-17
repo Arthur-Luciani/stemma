@@ -4,3 +4,5 @@ package-lock.json
 # Gerados por `npm run gen:api`.
 src/api/openapi.json
 src/api/schema.d.ts
+test-results
+playwright-report

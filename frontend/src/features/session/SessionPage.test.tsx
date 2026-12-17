@@ -480,6 +480,32 @@ describe('Tela da música (#92)', () => {
     expect(await screen.findByText('ST-044 excluída')).toBeInTheDocument();
   });
 
+  it('falhou: Descartar volta para a Biblioteca mesmo se o aviso ao vivo chega antes da resposta', async () => {
+    // O servidor avisa `session.deleted` pelo /ws antes de o DELETE responder: a sessão sai do
+    // cache, a tela troca pelo "Carregando…" e o diálogo some antes do sucesso.
+    const failed = makeSession({ state: 'failed', code: 'ST-045', title: 'Lua' });
+    backend(failed, [makeJob({ state: 'failed' }, failed)]);
+    server.use(
+      http.delete('*/api/sessions/:id', async () => {
+        act(() => {
+          FakeWebSocket.latest().receive({ type: 'session.deleted', data: { id: failed.id } });
+        });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router } = renderApp('/');
+    await screen.findByRole('heading', { name: 'Biblioteca' });
+    await act(() => router.navigate(`/sessions/${failed.id}`));
+    await userEvent.click(await screen.findByRole('button', { name: 'Descartar' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(await screen.findByText('ST-045 excluída')).toBeInTheDocument();
+  });
+
   it('o ⋯ da tela de acompanhamento só tem Editar artista e título', async () => {
     const session = makeSession({ state: 'separating' });
     backend(session);

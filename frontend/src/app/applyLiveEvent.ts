@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import type { Export, Job, LiveEvent, Session } from '../api/types';
 import { queryKeys } from './queryKeys';
+import { deletedHere, dropDeletedSession } from './sessionCache';
 
 /** Jobs que o `GET /api/jobs` lista (ver contrato da F2a/F2b). */
 function isListed(job: Job): boolean {
@@ -66,7 +67,10 @@ export function createLiveEventHandler(
         invalidateLists();
         break;
       case 'session.deleted':
-        queryClient.removeQueries({ queryKey: queryKeys.session(event.data.id), exact: true });
+        // Excluída aqui: a tela da música sai sozinha e só então o detalhe sai do cache. Excluída
+        // em outro aparelho: sai já, e a tela aberta mostra "não encontrada".
+        if (deletedHere(queryClient, event.data.id)) dropDeletedSession(queryClient, event.data.id);
+        else queryClient.removeQueries({ queryKey: queryKeys.session(event.data.id), exact: true });
         queryClient.setQueryData<Job[]>(queryKeys.jobs, (jobs) =>
           jobs?.filter((job) => job.session_id !== event.data.id),
         );

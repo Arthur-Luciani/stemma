@@ -15,6 +15,7 @@ import {
 } from '../../api/endpoints';
 import type { Job, Session, SessionPatch, SessionSourceReplace } from '../../api/types';
 import { queryKeys } from '../../app/queryKeys';
+import { deleteSessionKey, dropDeletedSession } from '../../app/sessionCache';
 import { useErrorToast } from '../../app/useErrorToast';
 import { STEMS } from '../../audio/stems';
 import type { StemPeaksMap } from '../../ui/waveGrid';
@@ -117,9 +118,10 @@ export function useDeleteSession() {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
   return useMutation({
+    mutationKey: deleteSessionKey,
     mutationFn: (session: Session) => deleteSession(session.id),
     onSuccess: (_, session) => {
-      queryClient.removeQueries({ queryKey: queryKeys.session(session.id), exact: true });
+      dropDeletedSession(queryClient, session.id);
       void queryClient.invalidateQueries({ queryKey: queryKeys.sessionLists });
       void queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
     },

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.34.0](https://github.com/Arthur-Luciani/stemma/compare/v1.33.2...v1.34.0) (2026-12-17)
+
+
+### Features
+
+* página temporária de teste de MIDI por Bluetooth ([#276](https://github.com/Arthur-Luciani/stemma/issues/276)) ([15da906](https://github.com/Arthur-Luciani/stemma/commit/15da906e5141e7dc68a31948d7a09f91d9557bdd))
+
+
+### Bug Fixes
+
+* tela da música não pede a música de novo depois de Descartar ([#277](https://github.com/Arthur-Luciani/stemma/issues/277)) ([e0a9d48](https://github.com/Arthur-Luciani/stemma/commit/e0a9d48252304f6ccb3ba1ffb0ac1442319885b3))
+
 ## [1.33.2](https://github.com/Arthur-Luciani/stemma/compare/v1.33.1...v1.33.2) (2026-12-17)
 
 

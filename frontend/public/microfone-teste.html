@@ -1,0 +1,1551 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Teste do microfone no pad</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..800;1,62..125,800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e4, #14130f);
+        --paper: light-dark(#fffdf7, #1f1d18);
+        --ink: light-dark(#14130f, #f3ecdc);
+        --muted: light-dark(#57524a, #b3ac9e);
+        --faint: light-dark(#cdc6b6, #3a362e);
+        --orange: #d0602f;
+        --on-orange: #14130f;
+        --good: light-dark(#1b6b4f, #7fd1ae);
+        --bad: light-dark(#9e1f18, #f5a39b);
+        --warn: light-dark(#8a5a00, #e2b878);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 'Archivo',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px 16px 64px;
+      }
+      h1 {
+        font:
+          italic 800 clamp(32px, 8vw, 48px)/1.05 'Archivo',
+          sans-serif;
+        font-stretch: 118%;
+        margin: 8px 0 6px;
+      }
+      h2 {
+        font-weight: 800;
+        font-size: 22px;
+        line-height: 1.15;
+        margin: 0 0 10px;
+        font-stretch: 110%;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .lead {
+        color: var(--muted);
+        margin-bottom: 20px;
+      }
+      .card {
+        background: var(--paper);
+        border: 3px solid var(--ink);
+        box-shadow: 6px 6px 0 var(--orange);
+        padding: 16px;
+        margin: 0 6px 28px 0;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+      }
+      button {
+        min-height: 48px;
+        padding: 10px 16px;
+        border: 3px solid var(--ink);
+        background: var(--paper);
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button.main {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--orange);
+        outline-offset: 2px;
+      }
+      select,
+      input[type='number'] {
+        min-height: 48px;
+        border: 2px solid var(--ink);
+        background: var(--paper);
+        padding: 8px 10px;
+        width: 100%;
+      }
+      input[type='range'] {
+        width: 100%;
+        min-height: 44px;
+        accent-color: var(--orange);
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      .check {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 44px;
+        font-size: 16px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .check input {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--orange);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .row > button {
+        flex: 1 1 200px;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .status {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border: 3px solid var(--ink);
+        background: var(--paper);
+        margin: 0 6px 24px 0;
+        box-shadow: 6px 6px 0 var(--orange);
+      }
+      .status div {
+        padding: 12px;
+        border-inline-start: 2px solid var(--faint);
+      }
+      .status div:first-child {
+        border: 0;
+      }
+      .status b {
+        display: block;
+        font-size: clamp(22px, 6vw, 36px);
+        line-height: 1;
+        font-stretch: 112%;
+      }
+      .status span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      ol,
+      ul {
+        margin: 0 0 8px;
+        padding-inline-start: 22px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      .diag {
+        list-style: none;
+        padding: 0;
+        margin: 12px 0 0;
+        font-size: 14px;
+      }
+      .diag li {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        border-top: 1px solid var(--faint);
+        padding: 6px 0;
+        margin: 0;
+      }
+      .dot {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--faint);
+        transform: translateY(1px);
+      }
+      .ok .dot {
+        background: var(--good);
+      }
+      .no .dot {
+        background: var(--bad);
+      }
+      .meh .dot {
+        background: var(--warn);
+      }
+      .msg {
+        padding: 10px 12px;
+        border: 2px solid var(--ink);
+        margin-top: 12px;
+        font-weight: 600;
+      }
+      .msg.bad {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      .msg.good {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      .msg.meh {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: start;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--faint);
+        white-space: nowrap;
+      }
+      th {
+        font-weight: 700;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      tr.on td:first-child {
+        box-shadow: inset 4px 0 0 var(--orange);
+      }
+      td.miss {
+        color: var(--bad);
+        font-weight: 700;
+      }
+      .meter {
+        position: relative;
+        height: 36px;
+        border: 2px solid var(--ink);
+        background: var(--paper);
+        margin: 12px 0 4px;
+        overflow: hidden;
+      }
+      .meter .lvl {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0;
+        background: var(--faint);
+      }
+      .meter .thr {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--ink);
+      }
+      .meter .hitflag {
+        position: absolute;
+        right: 6px;
+        top: 4px;
+        bottom: 4px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        font-weight: 800;
+        font-size: 14px;
+        background: var(--orange);
+        color: var(--on-orange);
+        opacity: 0;
+      }
+      .meter .hitflag.on {
+        opacity: 1;
+      }
+      .beat {
+        display: flex;
+        gap: 8px;
+        margin: 14px 0;
+      }
+      .beat i {
+        flex: 1;
+        height: 28px;
+        border: 2px solid var(--ink);
+        background: var(--paper);
+      }
+      .beat i.on {
+        background: var(--orange);
+      }
+      .big {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .big div {
+        border: 2px solid var(--ink);
+        padding: 10px;
+      }
+      .big div.hard {
+        border-color: var(--orange);
+        border-width: 3px;
+      }
+      .big b {
+        display: block;
+        font-size: 28px;
+        line-height: 1.1;
+        font-stretch: 112%;
+      }
+      .big span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .wave {
+        overflow-x: auto;
+        border: 2px solid var(--ink);
+        background: var(--paper);
+        margin: 8px 0;
+      }
+      .wave canvas {
+        display: block;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .legend i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-inline-end: 4px;
+        vertical-align: -1px;
+      }
+      details {
+        border-top: 2px solid var(--ink);
+        padding-top: 10px;
+        margin-top: 10px;
+      }
+      summary {
+        font-weight: 700;
+        cursor: pointer;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .val {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 480px) {
+        .big b {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Teste do microfone no pad</h1>
+      <p class="lead">
+        Confere se o microfone deste celular ouve as batidas no pad enquanto o clique toca no
+        alto-falante, inclusive quando a batida cai em cima do clique. Página temporária: sai do
+        Stemma depois do teste.
+      </p>
+
+      <div class="status" aria-live="polite">
+        <div><b id="sMic">Desligado</b><span>microfone</span></div>
+        <div><b id="sLat">–</b><span>atraso do som (ida e volta)</span></div>
+        <div><b id="sLast">–</b><span>último teste</span></div>
+      </div>
+
+      <section class="card">
+        <h2>1. Preparar</h2>
+        <ol>
+          <li>
+            Ponha o celular parado, perto do pad (meio metro a um metro), com o alto-falante livre.
+          </li>
+          <li>
+            Volume de mídia alto. Sem fone Bluetooth: o clique precisa sair pelo alto-falante.
+          </li>
+          <li>Deixe a tela acesa e o Chrome na frente durante os testes.</li>
+        </ol>
+        <div class="row">
+          <button id="bMic" class="main">Ligar o microfone</button>
+          <button id="bCal" disabled>Medir o clique</button>
+        </div>
+        <label class="check"
+          ><input id="aec" type="checkbox" /> Filtro de eco do celular (deixe desligado no
+          começo)</label
+        >
+        <div class="meter" aria-hidden="true">
+          <span id="lvl" class="lvl"></span><span id="thrMark" class="thr"></span
+          ><span id="hitflag" class="hitflag">Ouvi</span>
+        </div>
+        <p class="note">
+          A barra mostra o que o microfone ouve na faixa das batidas. Bata no pad: o aviso
+          <b>Ouvi</b> acende a cada batida que passa do traço.
+        </p>
+        <p class="note">
+          <b>Medir o clique</b> toca 8 cliques com você parado e mede quanto tempo o som leva do
+          alto-falante até o microfone.
+        </p>
+        <div id="micMsg"></div>
+        <details>
+          <summary>Diagnóstico do navegador</summary>
+          <ul id="diag" class="diag"></ul>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>2. Teste com clique</h2>
+        <p>
+          Depois de 4 cliques de contagem, toque no pad junto com o clique, alternando as mãos.
+          Fique parado durante a contagem: a página usa esses cliques para se calibrar.
+        </p>
+        <div class="grid2">
+          <div>
+            <label for="bpm">Andamento</label
+            ><input id="bpm" type="number" inputmode="numeric" min="40" max="220" value="80" />
+          </div>
+          <div>
+            <label for="beats">Cliques</label
+            ><select id="beats">
+              <option>16</option>
+              <option selected>32</option>
+              <option>64</option>
+            </select>
+          </div>
+          <div>
+            <label for="sub">Batidas por clique</label
+            ><select id="sub">
+              <option value="1" selected>1 (em cima do clique)</option>
+              <option value="2">2 (colcheias)</option>
+              <option value="4">4 (semicolcheias)</option>
+            </select>
+          </div>
+          <div>
+            <label for="tone">Som do clique</label
+            ><select id="tone">
+              <option value="4000" selected>Agudo (4 kHz)</option>
+              <option value="6000">Bem agudo (6 kHz)</option>
+              <option value="2000">Comum (2 kHz)</option>
+            </select>
+          </div>
+        </div>
+        <p id="plan" class="note"></p>
+        <div class="row">
+          <button id="bRun" class="main" disabled>Começar o teste</button
+          ><button id="bStop" disabled>Parar</button>
+        </div>
+        <div id="beat" class="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <p id="runMsg" class="note">Ligue o microfone na seção 1 primeiro.</p>
+        <div id="result"></div>
+        <details id="adj">
+          <summary>Ajustes da análise</summary>
+          <p class="note">
+            Mudam só a análise. A última gravação é analisada de novo na hora, sem precisar tocar
+            outra vez.
+          </p>
+          <label for="sens"
+            >Sensibilidade: <span id="sensV" class="val"></span> acima do silêncio</label
+          ><input id="sens" type="range" min="4" max="30" step="1" value="12" />
+          <label for="gap"
+            >Intervalo mínimo entre batidas: <span id="gapV" class="val"></span></label
+          ><input id="gap" type="range" min="20" max="120" step="5" value="40" />
+          <label class="check"
+            ><input id="lowpass" type="checkbox" checked /> Ignorar a faixa aguda do clique</label
+          >
+          <label class="check"
+            ><input id="subtract" type="checkbox" checked /> Tirar o som do clique antes de procurar
+            batidas</label
+          >
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>3. Comparar testes</h2>
+        <p class="note">
+          Vale repetir em andamentos diferentes, com 1 e com 4 batidas por clique, e com o clique
+          comum, para ver o que muda.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Teste</th>
+                <th>Ouvidas</th>
+                <th>Em cima do clique</th>
+                <th>A mais</th>
+                <th>Atraso</th>
+                <th>Variação</th>
+              </tr>
+            </thead>
+            <tbody id="hist"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top: 12px">
+          <button id="bCopy">Copiar resultados</button
+          ><button id="bClearHist">Apagar histórico</button>
+        </div>
+        <p id="copyMsg" class="note"></p>
+      </section>
+    </main>
+
+    <script>
+      /* ANALISE-INICIO: funções puras (testadas fora do navegador). */
+      const Analise = (() => {
+        function coef(type, f, q, sr) {
+          const w = (2 * Math.PI * f) / sr,
+            c = Math.cos(w),
+            s = Math.sin(w),
+            a = s / (2 * q),
+            a0 = 1 + a;
+          let b;
+          if (type === 'lp') b = [(1 - c) / 2, 1 - c, (1 - c) / 2];
+          else if (type === 'hp') b = [(1 + c) / 2, -(1 + c), (1 + c) / 2];
+          else b = [a, 0, -a];
+          return [b[0] / a0, b[1] / a0, b[2] / a0, (-2 * c) / a0, (1 - a) / a0];
+        }
+        function filt(x, stages) {
+          const y = Float32Array.from(x);
+          for (const [b0, b1, b2, a1, a2] of stages) {
+            let x1 = 0,
+              x2 = 0,
+              y1 = 0,
+              y2 = 0;
+            for (let i = 0; i < y.length; i++) {
+              const xi = y[i],
+                yi = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+              x2 = x1;
+              x1 = xi;
+              y2 = y1;
+              y1 = yi;
+              y[i] = yi;
+            }
+          }
+          return y;
+        }
+        // Faixa das batidas: sem graves de manuseio e, com o filtro, abaixo do clique.
+        // Passa-baixa Butterworth de 8ª ordem na metade da frequência do clique (corta ~48 dB nele).
+        const loCut = (tone) => Math.round(tone * 0.5);
+        function loStages(sr, tone, lowpass) {
+          const s = [coef('hp', 40, 0.7071, sr)];
+          if (lowpass)
+            for (const q of [0.5098, 0.6013, 0.9, 2.5629]) s.push(coef('lp', loCut(tone), q, sr));
+          return s;
+        }
+        const hiStages = (sr, tone) => [coef('bp', tone, 3, sr), coef('bp', tone, 3, sr)];
+        // Energia em dB por milissegundo (janela de 2 ms).
+        function envDb(y, H) {
+          const n = Math.floor(y.length / H),
+            d = new Float32Array(n);
+          for (let k = 0; k < n; k++) {
+            const a = k * H,
+              b = Math.min(y.length, a + 2 * H);
+            let s = 0;
+            for (let i = a; i < b; i++) s += y[i] * y[i];
+            d[k] = 10 * Math.log10(s / (b - a) + 1e-12);
+          }
+          return d;
+        }
+        function pct(arr, a, b, p) {
+          const v = [];
+          for (let i = Math.max(0, a); i < Math.min(arr.length, b); i++)
+            if (arr[i] > -115) v.push(arr[i]);
+          if (!v.length) return -100;
+          v.sort((x, y) => x - y);
+          return v[Math.min(v.length - 1, Math.floor(p * v.length))];
+        }
+        function median(a) {
+          if (!a.length) return NaN;
+          const s = [...a].sort((x, y) => x - y),
+            m = s.length >> 1;
+          return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+        }
+        function peakAt(y, a, b) {
+          let p = Math.max(0, a),
+            v = -1;
+          for (let i = Math.max(0, a); i < Math.min(y.length, b); i++)
+            if (Math.abs(y[i]) > v) {
+              v = Math.abs(y[i]);
+              p = i;
+            }
+          return p;
+        }
+        // Início do som: volta do pico até um trecho quieto (abaixo de ratio do pico) de W amostras.
+        function onsetBack(y, p, ratio, W, maxBack) {
+          const thr = Math.abs(y[p]) * ratio,
+            lim = Math.max(0, p - maxBack);
+          let quiet = 0,
+            n = p,
+            from = lim;
+          for (n = p; n > lim; n--) {
+            if (Math.abs(y[n]) < thr) {
+              if (++quiet >= W) {
+                from = n + W;
+                break;
+              }
+            } else quiet = 0;
+          }
+          for (let i = from; i <= p; i++) if (Math.abs(y[i]) >= thr) return i;
+          return p;
+        }
+        // Onde o clique cai na gravação, procurando na faixa do clique.
+        function findClick(hi, hiD, H, sr, a, b, thr) {
+          let best = -1,
+            bv = -Infinity;
+          for (let k = Math.max(0, Math.floor(a / H)); k < Math.min(hiD.length, b / H); k++)
+            if (hiD[k] > bv) {
+              bv = hiD[k];
+              best = k;
+            }
+          if (best < 0 || bv < thr) return null;
+          const p = peakAt(hi, best * H - H, best * H + 3 * H);
+          return {
+            on: onsetBack(hi, p, 0.5, Math.round(0.0005 * sr), Math.round(0.02 * sr)),
+            db: bv,
+          };
+        }
+        // Clique "limpo" pela mesma faixa: quanto o detector se atrasa por conta própria.
+        function selfDelay(wave, sr, tone) {
+          const pad = new Float32Array(wave.length + Math.round(0.01 * sr));
+          pad.set(wave, Math.round(0.005 * sr));
+          const hi = filt(pad, hiStages(sr, tone)),
+            p = peakAt(hi, 0, hi.length);
+          return (
+            onsetBack(hi, p, 0.5, Math.round(0.0005 * sr), Math.round(0.02 * sr)) -
+            Math.round(0.005 * sr)
+          );
+        }
+
+        /*
+         * rec: { x (Float32Array), sr, clicks (índices na gravação), count (cliques de contagem),
+         *        spb (segundos por clique), sub, tone, wave (o clique tocado), preEnd (fim do silêncio) }
+         * opt: { sens (dB), gap (ms), lowpass, subtract, fallbackL (amostras ou null) }
+         */
+        function analyze(rec, opt) {
+          const { x, sr, clicks, count } = rec,
+            H = Math.max(1, Math.round(sr / 1000)),
+            ms = (v) => Math.round((v * sr) / 1000);
+          const hi = filt(x, hiStages(sr, rec.tone)),
+            hiD = envDb(hi, H);
+          const pre0 = ms(50),
+            preEnd = rec.preEnd;
+          const floorHi = pct(hiD, pre0 / H, preEnd / H, 0.9),
+            thrHi = floorHi + 12;
+          const d0 = selfDelay(rec.wave, sr, rec.tone);
+          const spbS = Math.round(rec.spb * sr);
+
+          // Atraso medido em cada clique. Contagem: janela larga, sem batidas por perto.
+          const meas = clicks.map(() => null),
+            heardDb = [];
+          for (let j = 0; j < Math.min(count, clicks.length); j++) {
+            const f = findClick(
+              hi,
+              hiD,
+              H,
+              sr,
+              clicks[j] + ms(3),
+              clicks[j] + Math.min(ms(700), spbS - ms(10)),
+              thrHi,
+            );
+            if (f) {
+              meas[j] = f.on - d0 - clicks[j];
+              heardDb.push(f.db - floorHi);
+            }
+          }
+          const calL = meas.slice(0, count).filter((v) => v != null);
+          let L = calL.length ? Math.round(median(calL)) : null,
+            Lsource = 'contagem';
+          if (L == null && opt.fallbackL != null) {
+            L = opt.fallbackL;
+            Lsource = 'medição anterior';
+          }
+          if (L == null)
+            return {
+              ok: false,
+              why: 'nolat',
+              heard: 0,
+              count,
+              floorHi,
+            };
+          for (let j = count; j < clicks.length; j++) {
+            const f = findClick(
+              hi,
+              hiD,
+              H,
+              sr,
+              clicks[j] + L + d0 - ms(15),
+              clicks[j] + L + d0 + ms(20),
+              thrHi,
+            );
+            if (f) meas[j] = f.on - d0 - clicks[j];
+          }
+          // Atraso local: mediana dos cliques vizinhos (resiste a um clique encoberto por batida).
+          const Lloc = clicks.map((_, j) => {
+            const near = [];
+            for (let i = Math.max(0, j - 4); i <= Math.min(clicks.length - 1, j + 4); i++)
+              if (meas[i] != null && Math.abs(meas[i] - L) < ms(8)) near.push(meas[i]);
+            return near.length >= 3 ? Math.round(median(near)) : L;
+          });
+          const Lall = meas.filter((v) => v != null && Math.abs(v - L) < ms(8));
+          const Lspread = Lall.length ? ((Math.max(...Lall) - Math.min(...Lall)) * 1000) / sr : NaN;
+
+          // Faixa das batidas e molde do clique (mediana dos cliques da contagem).
+          const lo = filt(x, loStages(sr, rec.tone, opt.lowpass)),
+            loRaw = Float32Array.from(lo);
+          const tPre = ms(3),
+            tLen = ms(90);
+          const segs = [];
+          for (let j = 0; j < count; j++) {
+            const a = clicks[j] + L - tPre;
+            if (meas[j] != null && a >= 0 && a + tLen <= lo.length)
+              segs.push(lo.subarray(a, a + tLen));
+          }
+          let tpl = null;
+          if (opt.subtract && segs.length >= 2) {
+            tpl = new Float32Array(tLen);
+            const col = new Float64Array(segs.length);
+            for (let i = 0; i < tLen; i++) {
+              for (let s = 0; s < segs.length; s++) col[s] = segs[s][i];
+              tpl[i] = median(Array.from(col));
+            }
+            // Acerto fino de até 3 amostras por clique, só no começo do molde (antes de uma batida
+            // encostada) e só quando melhora bem.
+            const fit = Math.min(tLen, tPre + ms(4));
+            for (let j = 0; j < clicks.length; j++) {
+              const a0 = clicks[j] + Lloc[j] - tPre;
+              let best = 0,
+                be = Infinity,
+                e0 = 0;
+              for (let sh = -3; sh <= 3; sh++) {
+                let e = 0;
+                for (let i = 0; i < fit; i++) {
+                  const q = a0 + sh + i;
+                  if (q >= 0 && q < lo.length) e += (lo[q] - tpl[i]) ** 2;
+                }
+                if (sh === 0) e0 = e;
+                if (e < be) {
+                  be = e;
+                  best = sh;
+                }
+              }
+              const a = a0 + (be < 0.6 * e0 ? best : 0);
+              for (let i = 0; i < tLen; i++)
+                if (a + i >= 0 && a + i < lo.length) lo[a + i] -= tpl[i];
+            }
+          }
+          const loD = envDb(lo, H),
+            loRawD = envDb(loRaw, H);
+          const floorLo = pct(loD, pre0 / H, preEnd / H, 0.9),
+            thr = floorLo + opt.sens;
+          // Quanto o clique aparece na faixa das batidas, antes e depois de tirá-lo.
+          const leakOf = (D) =>
+            median(
+              clicks.slice(0, count).map((c) => {
+                let m = -120;
+                for (let k = Math.floor((c + L) / H); k < Math.floor((c + L + ms(40)) / H); k++)
+                  if (k < D.length) m = Math.max(m, D[k]);
+                return m;
+              }),
+            ) - floorLo;
+          const leakBefore = leakOf(loRawD),
+            leakAfter = leakOf(loD);
+
+          // Grade esperada: sub batidas por clique depois da contagem.
+          const grid = [];
+          for (let j = count; j < clicks.length; j++)
+            for (let m = 0; m < rec.sub; m++)
+              grid.push({
+                at: clicks[j] + Lloc[j] + Math.round((m * spbS) / rec.sub),
+                click: j - count,
+                m,
+              });
+          const space = spbS / rec.sub,
+            half = Math.min(space / 2, ms(120));
+          const regionA = grid.length ? grid[0].at - half : 0,
+            regionB = grid.length ? grid[grid.length - 1].at + half : 0;
+
+          // Batidas: pico local acima do limiar, com subida de 6 dB nos 30 ms anteriores.
+          const hits = [],
+            R = 30,
+            Wl = 4,
+            gapS = ms(opt.gap);
+          const k0 = Math.max(R, Math.floor((preEnd - ms(100)) / H)),
+            k1 = loD.length - Wl;
+          for (let k = k0; k < k1; k++) {
+            const v = loD[k];
+            if (v < thr) continue;
+            let isMax = true;
+            for (let j = k - Wl; j <= k + Wl; j++)
+              if (j !== k && (loD[j] > v || (loD[j] === v && j < k))) {
+                isMax = false;
+                break;
+              }
+            if (!isMax) continue;
+            let valley = Infinity;
+            for (let j = k - R; j < k; j++) valley = Math.min(valley, loD[j]);
+            if (v - valley < 6) continue;
+            const p = peakAt(lo, k * H - H, k * H + 3 * H),
+              on = onsetBack(lo, p, 0.25, ms(2), ms(25));
+            if (hits.length && on - hits[hits.length - 1].on < gapS) continue;
+            hits.push({ on, db: v - floorLo });
+          }
+
+          // Liga cada ponto da grade à batida mais próxima (pares mais próximos primeiro).
+          const pairs = [];
+          grid.forEach((g, gi) =>
+            hits.forEach((h, hi2) => {
+              const d = h.on - g.at;
+              if (Math.abs(d) <= half) pairs.push([Math.abs(d), gi, hi2, d]);
+            }),
+          );
+          pairs.sort((a, b) => a[0] - b[0]);
+          const gUsed = new Map(),
+            hUsed = new Set();
+          for (const [, gi, hi2, d] of pairs) {
+            if (gUsed.has(gi) || hUsed.has(hi2)) continue;
+            gUsed.set(gi, { hit: hi2, err: (d * 1000) / sr });
+            hUsed.add(hi2);
+          }
+          grid.forEach((g, gi) => {
+            const u = gUsed.get(gi);
+            g.err = u ? u.err : null;
+            g.hit = u ? u.hit : null;
+          });
+          const extras = hits
+            .map((h, i) => ({ ...h, i }))
+            .filter((h) => !hUsed.has(h.i) && h.on >= regionA && h.on <= regionB);
+          const clickPos = clicks.map((c, j) => c + Lloc[j]);
+          const extraOnClick = extras.filter((h) =>
+            clickPos.some((c) => Math.abs(h.on - c) < ms(12)),
+          ).length;
+          const errs = grid.filter((g) => g.err != null).map((g) => g.err);
+          const on = grid.filter((g) => g.m === 0),
+            off = grid.filter((g) => g.m !== 0);
+          const st = (a) => {
+            if (!a.length) return { m: NaN, sd: NaN, med: NaN, min: NaN, max: NaN };
+            const m = a.reduce((s, v) => s + v, 0) / a.length;
+            const sd = Math.sqrt(
+              a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1),
+            );
+            return { m, sd, med: median(a), min: Math.min(...a), max: Math.max(...a) };
+          };
+          return {
+            ok: true,
+            sr,
+            H,
+            L,
+            Lms: (L * 1000) / sr,
+            Lsource,
+            Lspread,
+            heard: calL.length,
+            heardDb: median(heardDb),
+            count,
+            floorLo,
+            thr,
+            leakBefore,
+            leakAfter,
+            subtracted: !!tpl,
+            hits,
+            grid,
+            extras,
+            extraOnClick,
+            expected: grid.length,
+            matched: errs.length,
+            onExp: on.length,
+            onHit: on.filter((g) => g.err != null).length,
+            offExp: off.length,
+            offHit: off.filter((g) => g.err != null).length,
+            stAll: st(errs),
+            stOn: st(on.filter((g) => g.err != null).map((g) => g.err)),
+            stOff: st(off.filter((g) => g.err != null).map((g) => g.err)),
+            loD,
+            loRawD,
+            clickPos,
+          };
+        }
+        return { analyze, coef, loStages, loCut };
+      })();
+      /* ANALISE-FIM */
+    </script>
+
+    <script>
+      {
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const fmt = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '–');
+        const sgn = (x, d = 1) => (Number.isFinite(x) ? (x > 0 ? '+' : '') + fmt(x, d) : '–');
+        const pctTxt = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '–');
+
+        let ctx = null,
+          stream = null,
+          src = null,
+          node = null,
+          run = null,
+          last = null,
+          calL = null,
+          wake = null;
+        let hist = [];
+        try {
+          hist = JSON.parse(localStorage.getItem('micTesteHist') || '[]');
+        } catch (e) {}
+
+        /* Diagnóstico */
+        function policy(f) {
+          try {
+            const p = document.permissionsPolicy || document.featurePolicy;
+            return p ? p.allowsFeature(f) : null;
+          } catch (e) {
+            return null;
+          }
+        }
+        let trackInfo = null;
+        function diag() {
+          const items = [
+            [isSecureContext, 'Conexão segura (https)', 'Página sem https: o microfone não liga.'],
+            [
+              !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+              'Navegador pode usar o microfone',
+              'Este navegador não dá acesso ao microfone.',
+            ],
+            [
+              policy('microphone'),
+              'Esta página pode pedir o microfone',
+              'O quadro onde a página abriu bloqueia o microfone.',
+            ],
+            [
+              typeof AudioWorkletNode !== 'undefined',
+              'Navegador grava áudio com precisão (AudioWorklet)',
+              'Falta o AudioWorklet. Use o Chrome atualizado.',
+            ],
+            [
+              'wakeLock' in navigator,
+              'Pode manter a tela acesa',
+              'Não dá para manter a tela acesa: cuide para ela não apagar.',
+            ],
+          ];
+          const extra = [];
+          if (ctx)
+            extra.push(
+              `Áudio: ${ctx.sampleRate} Hz · latência base ${fmt((ctx.baseLatency || 0) * 1000)} ms · saída ${fmt((ctx.outputLatency || 0) * 1000)} ms`,
+            );
+          if (trackInfo) extra.push('Microfone: ' + trackInfo);
+          $('diag').innerHTML =
+            items
+              .map(([v, ok, no]) => {
+                const c = v === true ? 'ok' : v === false ? 'no' : 'meh';
+                const t = v === false ? no : v === null ? ok + ' (não deu para saber)' : ok;
+                return `<li class="${c}"><span class="dot"></span><span>${esc(t)}</span></li>`;
+              })
+              .join('') +
+            extra.map((t) => `<li><span class="dot"></span><span>${esc(t)}</span></li>`).join('') +
+            `<li><span class="dot"></span><span>${esc(navigator.userAgent)}</span></li>`;
+        }
+        diag();
+
+        /* Gravação: AudioWorklet no mesmo relógio do clique. Junta 1024 amostras por mensagem. */
+        const WORKLET = `class Rec extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(1024); this.n = 0; this.f0 = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    const len = ch ? ch.length : 128;
+    if (this.n === 0) this.f0 = currentFrame;
+    if (ch) this.buf.set(ch, this.n); else this.buf.fill(0, this.n, this.n + len);
+    this.n += len;
+    if (this.n >= 1024) {
+      const out = this.buf;
+      this.port.postMessage({ f: this.f0, d: out }, [out.buffer]);
+      this.buf = new Float32Array(1024);
+      this.n = 0;
+    }
+    return true;
+  }
+}
+registerProcessor('rec', Rec);`;
+
+        /* Medidor ao vivo: mesma faixa das batidas, limiar sobre um piso que se ajusta devagar. */
+        const live = { st: [], h: [], acc: 0, cnt: 0, floor: -60, prev: [], last: -1e9, t: 0 };
+        function liveSetup() {
+          const sens = Number($('sens').value);
+          live.stages = Analise.loStages(
+            ctx.sampleRate,
+            Number($('tone').value),
+            $('lowpass').checked,
+          );
+          live.h = live.stages.map(() => [0, 0, 0, 0]);
+          live.H = Math.round(ctx.sampleRate / 1000);
+          live.sens = sens;
+        }
+        function liveFeed(d) {
+          if (!live.stages) return;
+          for (let i = 0; i < d.length; i++) {
+            let v = d[i];
+            for (let s = 0; s < live.stages.length; s++) {
+              const [b0, b1, b2, a1, a2] = live.stages[s],
+                z = live.h[s];
+              const y = b0 * v + b1 * z[0] + b2 * z[1] - a1 * z[2] - a2 * z[3];
+              z[1] = z[0];
+              z[0] = v;
+              z[3] = z[2];
+              z[2] = y;
+              v = y;
+            }
+            live.acc += v * v;
+            if (++live.cnt >= live.H) {
+              const db = 10 * Math.log10(live.acc / live.cnt + 1e-12);
+              live.acc = 0;
+              live.cnt = 0;
+              live.t++;
+              live.floor = db < live.floor ? db : live.floor + 0.002;
+              live.prev.push(db);
+              if (live.prev.length > 30) live.prev.shift();
+              const thr = live.floor + live.sens;
+              live.cur = Math.max(live.cur || -120, db);
+              if (db >= thr && db - Math.min(...live.prev) >= 6 && live.t - live.last > 60) {
+                live.last = live.t;
+                live.flash = performance.now();
+              }
+            }
+          }
+        }
+        function meterLoop() {
+          if (!ctx) return;
+          const toPct = (db) => Math.max(0, Math.min(100, ((db + 90) / 90) * 100));
+          $('lvl').style.width = toPct(live.cur || -120) + '%';
+          $('thrMark').style.left = toPct(live.floor + live.sens) + '%';
+          $('hitflag').classList.toggle('on', performance.now() - (live.flash || 0) < 120);
+          live.cur = -120;
+          requestAnimationFrame(meterLoop);
+        }
+
+        async function micOn() {
+          $('micMsg').innerHTML = '';
+          try {
+            ctx =
+              ctx ||
+              new (window.AudioContext || window.webkitAudioContext)({
+                latencyHint: 'interactive',
+              });
+            await ctx.resume();
+            if (!node) {
+              const url = URL.createObjectURL(
+                new Blob([WORKLET], { type: 'application/javascript' }),
+              );
+              await ctx.audioWorklet.addModule(url);
+              node = new AudioWorkletNode(ctx, 'rec', { numberOfInputs: 1, numberOfOutputs: 1 });
+              const mute = ctx.createGain();
+              mute.gain.value = 0;
+              node.connect(mute).connect(ctx.destination);
+              node.port.onmessage = (e) => onChunk(e.data.f, e.data.d);
+            }
+            if (stream) stream.getTracks().forEach((t) => t.stop());
+            if (src) src.disconnect();
+            const aec = $('aec').checked;
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: aec,
+                noiseSuppression: false,
+                autoGainControl: false,
+                channelCount: 1,
+              },
+            });
+            const tr = stream.getAudioTracks()[0],
+              s = tr.getSettings ? tr.getSettings() : {};
+            const yn = (v) => (v === true ? 'ligado' : v === false ? 'desligado' : '?');
+            trackInfo = `${tr.label || 'sem nome'} · eco ${yn(s.echoCancellation)} · ganho automático ${yn(s.autoGainControl)} · redução de ruído ${yn(s.noiseSuppression)}${s.sampleRate ? ' · ' + s.sampleRate + ' Hz' : ''}${s.latency ? ' · latência ' + fmt(s.latency * 1000) + ' ms' : ''}`;
+            src = ctx.createMediaStreamSource(stream);
+            src.connect(node);
+            liveSetup();
+            $('sMic').textContent = 'Ligado';
+            $('bMic').textContent = 'Religar o microfone';
+            $('bCal').disabled = false;
+            $('bRun').disabled = false;
+            $('runMsg').textContent = '';
+            const warn = [];
+            if (!aec && s.echoCancellation === true) warn.push('o filtro de eco continuou ligado');
+            if (s.autoGainControl === true) warn.push('o ganho automático continuou ligado');
+            if (s.noiseSuppression === true) warn.push('a redução de ruído continuou ligada');
+            $('micMsg').innerHTML = warn.length
+              ? `<div class="msg meh">Microfone ligado, mas ${esc(warn.join(', '))}. Pode atrapalhar; anote no resultado.</div>`
+              : '<div class="msg good">Microfone ligado. Bata no pad e veja a barra.</div>';
+            diag();
+            if (!live.loop) live.loop = requestAnimationFrame(meterLoop);
+          } catch (e) {
+            const n = (e && e.name) || 'Erro';
+            const why =
+              n === 'NotAllowedError' || n === 'SecurityError'
+                ? 'O Chrome não deixou usar o microfone. Libere em Configurações do site, no cadeado da barra de endereço.'
+                : n === 'NotFoundError'
+                  ? 'Nenhum microfone encontrado.'
+                  : 'Não deu para ligar o microfone.';
+            $('micMsg').innerHTML =
+              `<div class="msg bad">${esc(why)} <small>(${esc(n)}: ${esc((e && e.message) || '')})</small></div>`;
+          }
+        }
+        $('bMic').addEventListener('click', micOn);
+        $('aec').addEventListener('change', () => {
+          if (stream) micOn();
+        });
+        ['tone', 'lowpass'].forEach((id) =>
+          $(id).addEventListener('change', () => {
+            if (ctx) liveSetup();
+          }),
+        );
+
+        /* Clique: rajada senoidal curta, sempre igual (para poder ser tirada da gravação). */
+        function clickWave(sr, tone) {
+          const n = Math.round(0.03 * sr),
+            w = new Float32Array(n),
+            att = Math.round(0.002 * sr);
+          for (let i = 0; i < n; i++) {
+            const env =
+              i < att
+                ? 0.5 - 0.5 * Math.cos((Math.PI * i) / att)
+                : Math.exp(-(i - att) / (0.006 * sr));
+            w[i] = 0.9 * env * Math.sin((2 * Math.PI * tone * i) / sr);
+          }
+          return w;
+        }
+
+        function onChunk(f, d) {
+          liveFeed(d);
+          if (!run) return;
+          run.lastChunk = performance.now();
+          const at = f - run.F0;
+          if (at + d.length <= 0 || at >= run.x.length) {
+            if (at >= run.x.length) run.full = true;
+            return;
+          }
+          const s = Math.max(0, -at);
+          run.x.set(d.subarray(s, Math.min(d.length, run.x.length - at)), at + s);
+          run.got = Math.max(run.got, at + d.length);
+        }
+
+        async function start(kind) {
+          if (!ctx || !stream) return;
+          await ctx.resume();
+          const sr = ctx.sampleRate,
+            tone = Number($('tone').value);
+          const calib = kind === 'cal';
+          const bpm = calib ? 100 : Math.min(220, Math.max(40, Number($('bpm').value) || 80)),
+            n = calib ? 0 : Number($('beats').value),
+            sub = calib ? 1 : Number($('sub').value),
+            count = calib ? 8 : 4,
+            spb = 60 / bpm;
+          const now = ctx.currentTime,
+            F0 = Math.ceil(now * sr) + 256,
+            pre = 0.75,
+            firstF = F0 + Math.round(pre * sr),
+            spbF = Math.round(spb * sr),
+            total = count + n;
+          const len = Math.round(pre * sr) + total * spbF + Math.round(Math.max(spb, 0.8) * sr);
+          const wave = clickWave(sr, tone),
+            buf = ctx.createBuffer(1, wave.length, sr);
+          buf.copyToChannel(wave, 0);
+          const clicks = [];
+          for (let k = 0; k < total; k++) {
+            const fr = firstF + k * spbF,
+              b = ctx.createBufferSource();
+            b.buffer = buf;
+            b.connect(ctx.destination);
+            b.start(fr / sr);
+            clicks.push(fr - F0);
+          }
+          run = {
+            kind,
+            bpm,
+            n,
+            sub,
+            count,
+            spb,
+            sr,
+            tone,
+            wave,
+            F0,
+            x: new Float32Array(len),
+            got: 0,
+            clicks,
+            preEnd: Math.round(pre * sr) - Math.round(0.03 * sr),
+            lastChunk: performance.now(),
+            aec: $('aec').checked,
+          };
+          try {
+            wake = 'wakeLock' in navigator ? await navigator.wakeLock.request('screen') : null;
+          } catch (e) {
+            wake = null;
+          }
+          $('bRun').disabled = true;
+          $('bCal').disabled = true;
+          $('bStop').disabled = false;
+          if (!calib) $('result').innerHTML = '';
+          const cells = [...$('beat').children];
+          run.timer = setInterval(() => {
+            if (!run) return;
+            const t = ctx.currentTime * sr - firstF,
+              k = Math.floor(t / spbF);
+            cells.forEach((c, j) => c.classList.toggle('on', k >= 0 && k < total && k % 4 === j));
+            $('runMsg').textContent =
+              k < 0
+                ? 'Prepare-se, fique parado…'
+                : k < count
+                  ? calib
+                    ? `Medindo: clique ${k + 1} de ${count}. Fique parado.`
+                    : `Contagem: ${k + 1} de ${count}. Fique parado.`
+                  : k < total
+                    ? `Clique ${k - count + 1} de ${n}`
+                    : 'Analisando…';
+            if (run.got >= run.x.length || run.full) return finish();
+            if (ctx.state !== 'running' || performance.now() - run.lastChunk > 1500)
+              return abort(
+                'O áudio parou no meio do teste (a tela apagou, o Chrome saiu da frente ou outro app pegou o som). Refaça com a tela acesa.',
+              );
+          }, 40);
+        }
+        function stopRun() {
+          if (!run) return;
+          clearInterval(run.timer);
+          run = null;
+          if (wake) wake.release().catch(() => {});
+          wake = null;
+          $('bRun').disabled = false;
+          $('bCal').disabled = false;
+          $('bStop').disabled = true;
+          [...$('beat').children].forEach((c) => c.classList.remove('on'));
+        }
+        function abort(msg) {
+          stopRun();
+          $('runMsg').textContent = msg;
+        }
+        $('bStop').addEventListener('click', () => abort('Teste parado.'));
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && run)
+            abort('O teste parou porque a página saiu da frente. Refaça com a tela acesa.');
+        });
+        $('bCal').addEventListener('click', () => start('cal'));
+        $('bRun').addEventListener('click', () => start('run'));
+
+        const opts = () => ({
+          sens: Number($('sens').value),
+          gap: Number($('gap').value),
+          lowpass: $('lowpass').checked,
+          subtract: $('subtract').checked,
+          fallbackL: calL,
+        });
+
+        function finish() {
+          const r = run;
+          stopRun();
+          $('runMsg').textContent = '';
+          if (r.kind === 'cal') return showCal(r, Analise.analyze(r, opts()));
+          last = r;
+          showRun(r, Analise.analyze(r, opts()), true);
+        }
+
+        function showCal(r, a) {
+          if (!a.ok || a.heard < 4) {
+            $('micMsg').innerHTML =
+              `<div class="msg bad">O microfone só ouviu ${a.heard || 0} de ${r.count} cliques. Aumente o volume de mídia, confira se o som sai pelo alto-falante e, se o filtro de eco estiver ligado, desligue.</div>`;
+            return;
+          }
+          calL = a.L;
+          $('sLat').textContent = fmt(a.Lms, 0) + ' ms';
+          const leak =
+            a.leakBefore < 6
+              ? 'Na faixa das batidas o clique quase não aparece, ótimo.'
+              : `Na faixa das batidas o clique ainda aparece ${fmt(a.leakBefore, 0)} dB acima do silêncio${a.subtracted ? `; depois de tirado, ${fmt(a.leakAfter, 0)} dB` : ''}.`;
+          $('micMsg').innerHTML =
+            `<div class="msg ${a.heard === r.count ? 'good' : 'meh'}">O microfone ouviu ${a.heard} de ${r.count} cliques, ${fmt(a.heardDb, 0)} dB acima do silêncio. O som leva ${fmt(a.Lms, 1)} ms do alto-falante ao microfone (varia ${fmt(a.Lspread, 2)} ms). ${esc(leak)}</div>`;
+        }
+
+        function verdict(a) {
+          const rate = a.expected ? a.matched / a.expected : 0,
+            onRate = a.onExp ? a.onHit / a.onExp : 0,
+            offRate = a.offExp ? a.offHit / a.offExp : null;
+          if (a.extraOnClick > 0)
+            return [
+              'bad',
+              `O clique foi contado como batida ${a.extraOnClick} ${a.extraOnClick === 1 ? 'vez' : 'vezes'}. Veja se "Tirar o som do clique" está ligado ou baixe a sensibilidade em Ajustes.`,
+            ];
+          if (onRate >= 0.97 && rate >= 0.97)
+            return [
+              'good',
+              'O microfone ouviu as batidas, inclusive as que caíram em cima do clique.',
+            ];
+          if (offRate != null && offRate - onRate >= 0.05)
+            return [
+              'bad',
+              'Perdeu mais batidas em cima do clique do que entre os cliques: o clique atrapalha.',
+            ];
+          if (rate < 0.9)
+            return [
+              'bad',
+              'Perdeu batidas demais. Aproxime o celular do pad ou aumente a sensibilidade em Ajustes. Se você mesmo pulou alguma, desconte.',
+            ];
+          return [
+            'meh',
+            'Perdeu poucas batidas. Se você sabe que pulou alguma, desconte; senão, veja onde no gráfico.',
+          ];
+        }
+
+        function showRun(r, a, save) {
+          if (!a.ok) {
+            $('result').innerHTML =
+              '<div class="msg bad">O microfone não ouviu o clique da contagem, então não dá para medir o tempo. Aumente o volume, desligue o filtro de eco ou use Medir o clique na seção 1.</div>';
+            return;
+          }
+          const v = verdict(a),
+            hard = r.sub === 1 ? 'todas as batidas caem no clique' : 'só a primeira de cada clique';
+          $('result').innerHTML = `<div class="big">
+  <div><b>${a.matched} de ${a.expected}</b><span>batidas ouvidas (${pctTxt(a.matched, a.expected)})</span></div>
+  <div class="hard"><b>${a.onHit} de ${a.onExp}</b><span>em cima do clique (${esc(hard)})</span></div>
+  <div><b>${a.extras.length}</b><span>batidas a mais${a.extraOnClick ? `, ${a.extraOnClick} no clique` : ''}</span></div>
+  <div><b>${fmt(a.stAll.sd)} ms</b><span>variação do tempo (desvio padrão); atraso médio ${sgn(a.stAll.m)} ms</span></div>
+</div>
+<div class="msg ${v[0]}">${esc(v[1])}</div>
+<p class="note" style="margin-top:10px">${r.sub > 1 ? `Entre os cliques: ${a.offHit} de ${a.offExp}, variação ${fmt(a.stOff.sd)} ms. Em cima do clique: variação ${fmt(a.stOn.sd)} ms. ` : ''}Som do alto-falante ao microfone: ${fmt(a.Lms, 1)} ms (${esc(a.Lsource)}, varia ${fmt(a.Lspread, 2)} ms no teste). Clique na faixa das batidas: ${fmt(a.leakBefore, 0)} dB acima do silêncio${a.subtracted ? `, ${fmt(a.leakAfter, 0)} dB depois de tirado` : ''}.</p>
+<p class="note">Atraso positivo é batida depois do clique. Variação até uns 20 ms é normal de quem toca; compare com o teste de MIDI.</p>
+<div class="wave"><canvas id="cv"></canvas></div>
+<div class="legend"><span><i style="background:var(--orange)"></i>clique</span><span><i style="background:var(--ink)"></i>batida ouvida</span><span><i style="background:var(--bad)"></i>batida esperada e não ouvida</span><span><i style="background:var(--faint)"></i>som antes de tirar o clique</span></div>
+<details><summary>Batida por batida</summary><div class="scroll"><table><thead><tr><th>Clique</th><th>Batida</th><th>Onde</th><th>Erro</th></tr></thead><tbody>${a.grid
+            .map(
+              (g) =>
+                `<tr class="${g.m === 0 ? 'on' : ''}"><td>${g.click + 1}</td><td>${g.m + 1} de ${r.sub}</td><td>${g.m === 0 ? 'em cima do clique' : 'entre cliques'}</td>${g.err == null ? '<td class="miss">não ouvida</td>' : `<td>${sgn(g.err)} ms</td>`}</tr>`,
+            )
+            .join('')}</tbody></table></div></details>`;
+          draw(r, a);
+          $('sLast').textContent = `${a.matched}/${a.expected}`;
+          if (save) {
+            r.histId = Date.now();
+            hist.unshift({
+              id: r.histId,
+              when: new Date().toLocaleString('pt-BR'),
+              bpm: r.bpm,
+              n: r.n,
+              sub: r.sub,
+              tone: r.tone,
+              aec: r.aec,
+              ...summary(a),
+            });
+            hist = hist.slice(0, 30);
+          } else {
+            const h = hist.find((e) => e.id === r.histId);
+            if (h) Object.assign(h, summary(a));
+          }
+          storeHist();
+          renderHist();
+        }
+        function summary(a) {
+          const o = opts();
+          return {
+            matched: a.matched,
+            expected: a.expected,
+            onHit: a.onHit,
+            onExp: a.onExp,
+            extra: a.extras.length,
+            extraOnClick: a.extraOnClick,
+            m: a.stAll.m,
+            sd: a.stAll.sd,
+            sdOn: a.stOn.sd,
+            sdOff: a.stOff.sd,
+            L: a.Lms,
+            leak: a.leakBefore,
+            sens: o.sens,
+            gap: o.gap,
+            lowpass: o.lowpass,
+            subtract: o.subtract,
+          };
+        }
+        function storeHist() {
+          try {
+            localStorage.setItem('micTesteHist', JSON.stringify(hist));
+          } catch (e) {}
+        }
+
+        /* Gráfico: energia na faixa das batidas ao longo do teste. */
+        function draw(r, a) {
+          const cv = $('cv');
+          if (!cv) return;
+          const cs = getComputedStyle(document.body),
+            col = (n) => cs.getPropertyValue(n).trim();
+          const ink = col('--ink'),
+            orange = col('--orange'),
+            bad = col('--bad'),
+            faint = col('--faint'),
+            muted = col('--muted');
+          const pxs = 160,
+            from = Math.max(0, r.clicks[0] - Math.round(0.2 * r.sr)),
+            to = r.x.length,
+            Wd = Math.max(300, Math.round(((to - from) / r.sr) * pxs)),
+            Ht = 150,
+            dpr = Math.min(window.devicePixelRatio || 1, 16000 / Wd);
+          cv.width = Math.round(Wd * dpr);
+          cv.height = Math.round(Ht * dpr);
+          cv.style.width = Wd + 'px';
+          cv.style.height = Ht + 'px';
+          const g = cv.getContext('2d');
+          g.scale(dpr, dpr);
+          const lo = a.floorLo - 6,
+            hi = Math.max(a.thr + 20, ...a.hits.map((h) => h.db + a.floorLo)) + 3;
+          const X = (s) => ((s - from) / r.sr) * pxs,
+            Y = (db) => Ht - 14 - ((Math.max(lo, Math.min(hi, db)) - lo) / (hi - lo)) * (Ht - 24);
+          const per = (a.H * pxs) / r.sr;
+          const line = (D, color, w) => {
+            g.strokeStyle = color;
+            g.lineWidth = w;
+            g.beginPath();
+            for (let px = 0; px < Wd; px++) {
+              const k0 = Math.floor(from / a.H + px / per),
+                k1 = Math.floor(from / a.H + (px + 1) / per);
+              let m = -200;
+              for (let k = k0; k <= Math.max(k0, k1 - 1) && k < D.length; k++)
+                m = Math.max(m, D[k]);
+              px ? g.lineTo(px, Y(m)) : g.moveTo(px, Y(m));
+            }
+            g.stroke();
+          };
+          g.fillStyle = orange;
+          a.clickPos.forEach((c) => g.fillRect(X(c) - 1, 0, 2, Ht));
+          if (a.subtracted) line(a.loRawD, faint, 1);
+          line(a.loD, ink, 1.25);
+          g.strokeStyle = muted;
+          g.setLineDash([4, 4]);
+          g.beginPath();
+          g.moveTo(0, Y(a.thr));
+          g.lineTo(Wd, Y(a.thr));
+          g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = ink;
+          a.hits.forEach((h) => {
+            g.beginPath();
+            g.arc(X(h.on), 8, 4, 0, 7);
+            g.fill();
+          });
+          g.fillStyle = bad;
+          a.grid
+            .filter((p) => p.err == null)
+            .forEach((p) => {
+              const x0 = X(p.at);
+              g.beginPath();
+              g.moveTo(x0 - 6, Ht - 1);
+              g.lineTo(x0 + 6, Ht - 1);
+              g.lineTo(x0, Ht - 12);
+              g.fill();
+            });
+        }
+
+        /* Ajustes: refaz a análise da última gravação. */
+        function syncAdj() {
+          $('sensV').textContent = $('sens').value + ' dB';
+          $('gapV').textContent = $('gap').value + ' ms';
+          if (ctx) live.sens = Number($('sens').value);
+        }
+        syncAdj();
+        ['sens', 'gap', 'lowpass', 'subtract'].forEach((id) =>
+          $(id).addEventListener(id === 'sens' || id === 'gap' ? 'input' : 'change', () => {
+            syncAdj();
+            if (last && !run) showRun(last, Analise.analyze(last, opts()), false);
+          }),
+        );
+        function plan() {
+          const n = Number($('beats').value),
+            sub = Number($('sub').value);
+          $('plan').textContent = `Total esperado: ${n * sub} batidas (${n} cliques × ${sub}).`;
+        }
+        ['beats', 'sub'].forEach((id) => $(id).addEventListener('change', plan));
+        plan();
+
+        /* Histórico */
+        const toneName = (t) =>
+          ({ 4000: 'agudo', 6000: 'bem agudo', 2000: 'comum' })[t] || t + ' Hz';
+        function renderHist() {
+          $('hist').innerHTML = hist.length
+            ? hist
+                .map(
+                  (h) =>
+                    `<tr><td>${esc(h.bpm)} bpm · ${esc(h.sub)}/clique · ${esc(toneName(h.tone))}${h.aec ? ' · eco' : ''}</td><td>${esc(h.matched)}/${esc(h.expected)}</td><td>${esc(h.onHit)}/${esc(h.onExp)}</td><td>${esc(h.extra)}</td><td>${sgn(h.m)} ms</td><td>${fmt(h.sd)} ms</td></tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="6" class="note">Nenhum teste ainda.</td></tr>';
+        }
+        renderHist();
+        $('bClearHist').addEventListener('click', () => {
+          hist = [];
+          try {
+            localStorage.removeItem('micTesteHist');
+          } catch (e) {}
+          renderHist();
+        });
+        $('bCopy').addEventListener('click', async () => {
+          const txt = [
+            'Teste do microfone no pad',
+            navigator.userAgent,
+            ctx
+              ? `Áudio ${ctx.sampleRate} Hz, latência base ${fmt((ctx.baseLatency || 0) * 1000)} ms, saída ${fmt((ctx.outputLatency || 0) * 1000)} ms`
+              : 'Áudio não iniciado',
+            'Microfone: ' + (trackInfo || 'não ligado'),
+            'Medição do clique: ' +
+              (calL != null && ctx ? fmt((calL * 1000) / ctx.sampleRate) + ' ms' : 'não feita'),
+            '',
+            ...hist.map(
+              (h) =>
+                `${h.when} · ${h.bpm} bpm · ${h.n} cliques · ${h.sub}/clique · clique ${toneName(h.tone)}${h.aec ? ' · filtro de eco' : ''} · ouvidas ${h.matched}/${h.expected} · em cima do clique ${h.onHit}/${h.onExp} · a mais ${h.extra} (no clique ${h.extraOnClick}) · atraso ${sgn(h.m)} ms · variação ${fmt(h.sd)} ms (no clique ${fmt(h.sdOn)}, entre ${fmt(h.sdOff)}) · som ${fmt(h.L)} ms · clique na faixa ${fmt(h.leak, 0)} dB · sens ${h.sens} dB, intervalo ${h.gap} ms${h.lowpass ? '' : ', sem filtro'}${h.subtract ? '' : ', sem tirar o clique'}`,
+            ),
+          ].join('\n');
+          try {
+            await navigator.clipboard.writeText(txt);
+            $('copyMsg').textContent = 'Copiado. Cole na conversa com o Claude.';
+          } catch (e) {
+            $('copyMsg').textContent = 'Não deu para copiar. Tire um print desta seção.';
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

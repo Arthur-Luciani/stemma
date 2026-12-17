@@ -26,7 +26,8 @@ export default defineConfig({
         // Só o app shell. Stems, peaks, exports e API nunca passam pelo cache do SW.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/health/],
+        // /microfone-teste.html: página temporária do teste do microfone no pad; sai com ela.
+        navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/health/, /^\/microfone-teste/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
       },

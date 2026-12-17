@@ -26,8 +26,7 @@ export default defineConfig({
         // Só o app shell. Stems, peaks, exports e API nunca passam pelo cache do SW.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: '/index.html',
-        // /midi-teste.html: página temporária do teste de MIDI por Bluetooth; sai com ela.
-        navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/health/, /^\/midi-teste/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/health/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
       },

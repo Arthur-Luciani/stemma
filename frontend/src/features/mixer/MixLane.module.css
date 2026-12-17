@@ -147,8 +147,9 @@
 
 /*
  * Mixagem em pé (R19, ADR 0026): faixas de altura fixa, para os 4 stems caberem no lugar do "Ir
- * para". O fader mantém os 44 px de alvo e sobra para baixo, por cima da borda e do vão; o
- * polegar fica com 28 px, dentro da faixa.
+ * para". O fader mantém os 44 px de alvo e sobra para baixo, por cima da borda e do vão, mas o
+ * desenho dele (trilho e polegar) fica dentro da faixa, no espaço que sobra abaixo dos botões
+ * (#282): quanto mais baixa a faixa, menores o trilho e o polegar.
  */
 .dense {
   /* A altura real vem do SimpleMixer (a área dos stems, 72–92 px); 92 é o valor sem contêiner. */
@@ -160,13 +161,18 @@
 }
 
 .dense .lane {
+  /* O que sobra na faixa abaixo dos botões: 37 px a 92, 21 a 76, 17 a 72. */
+  --lane-room: calc(var(--lane-h) - 2 * var(--stroke) - var(--lane-pad-top) - var(--touch-min));
+  --lane-thumb-h: clamp(12px, calc(var(--lane-room) - 6px), 26px);
+  --lane-thumb-top: calc((var(--lane-room) - var(--lane-thumb-h)) / 2);
+  --lane-track-h: clamp(8px, calc(var(--lane-room) - 10px), 12px);
+  --lane-track-top: calc((var(--lane-room) - var(--lane-track-h)) / 2);
+
   display: flex;
   flex-direction: column;
   height: var(--lane-h);
   box-sizing: border-box;
   padding: var(--lane-pad-top) var(--space-2) 0;
-  --lane-thumb-top: 9px;
-  --lane-thumb-h: 26px;
 }
 
 .dense .lane > :last-child {

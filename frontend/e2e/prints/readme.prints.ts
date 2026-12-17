@@ -47,25 +47,32 @@ async function sessionUrl(page: Page, code: string): Promise<string> {
 
 /**
  * Abre a música e põe o trecho em loop (o loop não é salvo, ADR 0022): no celular pelo "Ir para",
- * no PC pela lista da coluna de trechos. Nos dois, o 1º toque vai ao começo e o 2º liga o loop.
+ * no PC pela lista da coluna de trechos. O toque vai ao começo e, com o cursor nele, liga o loop;
+ * toca até o rótulo dizer que está em loop (no máximo 3 vezes, para não desligar sem querer).
  */
 async function openSongInLoop(page: Page, isMobile: boolean): Promise<void> {
   await page.goto(await sessionUrl(page, SONG));
   await expect(page.getByRole('radiogroup', { name: 'Presets' })).toBeVisible();
-  const [go, loop, on] = isMobile
-    ? [
-        `^Ir para ${SECTION}, em `,
-        `^Ouvir ${SECTION} em loop, em `,
-        `^Desligar o loop de ${SECTION}, em `,
-      ]
-    : [
-        `^${SECTION}, .*Toque para ir para o começo`,
-        `^${SECTION}, .*Toque para ouvir em loop`,
-        `^${SECTION}, .*em loop\\. Toque para desligar`,
-      ];
-  await page.getByRole('button', { name: new RegExp(go) }).click();
-  await page.getByRole('button', { name: new RegExp(loop) }).click();
-  await expect(page.getByRole('button', { name: new RegExp(on) })).toBeVisible();
+  const key = page.getByRole('button', {
+    name: new RegExp(
+      isMobile ? `^(Ir para|Ouvir|Desligar o loop de) ${SECTION}( em loop)?, em ` : `^${SECTION}, `,
+    ),
+  });
+  const looping = isMobile
+    ? new RegExp(`^Desligar o loop de ${SECTION}, em `)
+    : new RegExp(`^${SECTION}, .*em loop\\. Toque para desligar`);
+  for (let tap = 0; tap < 3; tap += 1) {
+    const label = (await key.getAttribute('aria-label')) ?? '';
+    process.stdout.write(`[prints] ${label}\n`);
+    if (looping.test(label)) break;
+    await key.click();
+    await page.waitForTimeout(300);
+  }
+  // No PC, se o toque não ligou o loop, o atalho L liga o loop do trecho do cursor.
+  if (!isMobile && !looping.test((await key.getAttribute('aria-label')) ?? '')) {
+    await page.keyboard.press('l');
+  }
+  await expect(key).toHaveAccessibleName(looping);
 }
 
 test.describe('celular', () => {

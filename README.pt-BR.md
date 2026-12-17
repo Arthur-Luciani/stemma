@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arthur-Luciani/stemma/releases/latest"><img src="https://img.shields.io/github/v/release/Arthur-Luciani/stemma?label=vers%C3%A3o&color=c18a3a" alt="Última versão"></a>
+  <a href="https://github.com/Arthur-Luciani/stemma/releases/latest"><img src="https://img.shields.io/github/v/release/Arthur-Luciani/stemma?label=vers%C3%A3o&color=d0602f" alt="Última versão"></a>
   <a href="https://github.com/Arthur-Luciani/stemma/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Arthur-Luciani/stemma/ci.yml?branch=main&label=CI" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Windows-GPU%20NVIDIA-3fb896" alt="Windows com GPU NVIDIA">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-6cb8f0" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/Windows-GPU%20NVIDIA-1f9373" alt="Windows com GPU NVIDIA">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-2f86c9" alt="Licença MIT"></a>
 </p>
 
 <p align="center">
@@ -30,10 +30,12 @@
 <p align="center">
   <img src="docs/assets/celular-biblioteca.png" width="250" alt="Biblioteca no celular: músicas com capas em painel de LED, busca e filtros">
   &nbsp;
-  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer no celular: Turn It On Again com presets de um toque, capa em LED e controles de reprodução">
+  <img src="docs/assets/celular-mixer.png" width="250" alt="Mixer no celular: Turn It On Again com o Refrão em loop, presets de um toque, capa em LED e controles de reprodução">
   &nbsp;
   <img src="docs/assets/celular-ajustar.png" width="250" alt="Mixagem no celular: fader, pan, mute e solo de voz, bateria, baixo e outros">
 </p>
+
+> As imagens mostram uma biblioteca de demonstração que qualquer um refaz a partir do repositório (veja [Para desenvolvedores](#para-desenvolvedores)).
 
 ## Para que serve
 
@@ -56,15 +58,19 @@ O Stemma roda no seu PC e abre no celular como app (PWA), com HTTPS, pelo [Tails
   &nbsp;
   <img src="docs/assets/celular-trechos.png" width="250" alt="Tela Trechos no celular: trechos nomeados como Refrão salvos para repetir em loop A–B">
   &nbsp;
-  <img src="docs/assets/celular-treino.png" width="250" alt="Tela Treino no celular: controle de velocidade em BPM sem alterar o tom, aceleração gradual no loop e clique">
+  <img src="docs/assets/celular-treino.png" width="250" alt="Gaveta do Treino no celular: velocidade em BPM sem alterar o tom, aceleração aos poucos no loop e clique">
 </p>
 
 ## E no desktop
 
-As quatro faixas com forma de onda colorida lado a lado, presets, trechos salvos, faixa de clique, painel de treino e atalhos de teclado.
+As quatro faixas com forma de onda colorida lado a lado, presets, trechos salvos, faixa de clique, painel de treino e atalhos de teclado. A biblioteca vira uma tabela com capas, estado e os seus repertórios.
 
 <p align="center">
-  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: Turn It On Again com quatro faixas coloridas, preset Sem bateria ativo e trecho Refrão em loop A–B">
+  <img src="docs/assets/mixer-desktop.png" alt="Mixer do Stemma no desktop: Turn It On Again com quatro faixas coloridas, a bateria silenciada e o trecho Refrão em loop A–B">
+</p>
+
+<p align="center">
+  <img src="docs/assets/biblioteca-desktop.png" alt="Biblioteca do Stemma no desktop: músicas com capas em LED, duração, andamento e estado, além de filtros e repertórios">
 </p>
 
 ## Recursos
@@ -74,8 +80,10 @@ As quatro faixas com forma de onda colorida lado a lado, presets, trechos salvos
 | 🎚️ **Mixer por stem** | Volume, pan, mute e solo em voz, bateria, baixo, outros e faixa de clique. |
 | ⚡ **Presets editáveis** | Presets prontos (Original, Sem voz, Sem bateria, Sem baixo, Só voz) e mixagens personalizadas. |
 | 🔁 **Trechos e loop A–B** | Salve partes da música (como Intro, Refrão ou Solo) e repita em loop com um toque. |
-| 🥁 **Treino em BPM e clique** | Mude a velocidade (50–150%) sem mudar o tom, acelere aos poucos a cada repetição do loop e ative um clique sincronizado com as batidas. |
-| 📚 **Biblioteca com capas em LED** | Busca, filtros, tema claro e escuro, prévia de 30 segundos, capas em painel de LED e o mix de cada música salvo. |
+| 🥁 **Gaveta do Treino** | Mude a velocidade (50–150%) em BPM sem mudar o tom, acelere um pouco a cada repetição do loop e ligue um clique que segue as batidas da música, com o Tempo 1 ajustável. |
+| 📚 **Biblioteca com capas em LED** | Busca, filtros, tema claro e escuro, prévia de 30 segundos, capas encontradas sozinhas e desenhadas em painel de LED, e o mix de cada música salvo. |
+| 📋 **Repertórios** | Junte músicas na ordem do show, filtre a biblioteca pelo repertório e ensaie o set de cima a baixo. |
+| ▶️ **Continua tocando** | A música segue enquanto você navega pelo app, com a capa em LED e os controles na tela de bloqueio e nas notificações. |
 | ☁️ **Google Drive opcional** | Backup da biblioteca na sua própria conta, limite de disco local com download sob demanda e restauração em um PC novo. |
 | 💾 **Exportar** | Baixe a sua mixagem em MP3 ou WAV. |
 | 📊 **Loudness** | LUFS e true peak de cada música. |
@@ -107,7 +115,7 @@ O Stemma é feito para estudo e uso pessoal. Respeite os direitos autorais e os 
 
 ## Para desenvolvedores
 
-Backend em FastAPI + SQLite, frontend em React + TypeScript, servidos juntos por um único processo que roda como serviço do Windows. Para rodar em dev, veja [docs/desenvolvimento.md](docs/desenvolvimento.md). Arquitetura, regras e comandos estão no [CLAUDE.md](CLAUDE.md), e as decisões de arquitetura em [docs/decisions](docs/decisions).
+Backend em FastAPI + SQLite, frontend em React + TypeScript, servidos juntos por um único processo que roda como serviço do Windows. Para rodar em dev, veja [docs/desenvolvimento.md](docs/desenvolvimento.md). As imagens daqui e do site saem de uma biblioteca de demonstração ([docs/demo/biblioteca.json](docs/demo/biblioteca.json)) com os dados, capas e ondas das músicas, sem o áudio, refeitas com `npm run prints` ou pelo workflow **Prints**. Arquitetura, regras e comandos estão no [CLAUDE.md](CLAUDE.md), e as decisões de arquitetura em [docs/decisions](docs/decisions).
 
 ## Licença
 

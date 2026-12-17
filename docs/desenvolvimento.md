@@ -60,6 +60,12 @@ Mudanças em `deploy/` disparam o job `installer` da CI (Pester e build do insta
 - [docs/SESSION_PROMPT.md](SESSION_PROMPT.md): prompt padrão para sessões do Claude Code
 - [docs/issues.md](issues.md): como abrir e ler issues
 
-## Prints do README
+## Prints do README e do site
 
-Os prints em `docs/assets/` foram tirados do app em dev com o Chrome headless: desktop a 1440×900 e celular a 390×844 com escala 2 e emulação de toque.
+As imagens em `docs/assets/` (README e GitHub Pages) saem de uma **biblioteca de demonstração** versionada em `docs/demo/biblioteca.json`: as 8 músicas com metadados, capas, ondas, batidas, trechos, mixagens, um repertório e os resultados de uma busca. O áudio não vai para o repositório (direito autoral): a carga grava silêncio no lugar dos stems, e as ondas vêm do arquivo.
+
+- **Carga inicial:** `uv run python -m app.cli demo-seed --fixture ../docs/demo/biblioteca.json` num banco vazio (recusa se já houver músicas). Com `STEMMA_FAKE_PIPELINE=1` e `DEMO_FIXTURE` apontando para o arquivo, a busca do Adicionar devolve os resultados da demo.
+- **Gerar as imagens:** no GitHub, Actions → **Prints** → Run workflow numa branch que não seja a `main`. O workflow tira os prints (celular a 412×915 com escala 2, desktop a 1440×900, relógio fixo no `now` da demo) e commita na branch as imagens que mudaram. O commit do robô não dispara o CI: abra o PR (ou mande outro commit) depois. Num PR que mexe na demo ou no roteiro, ele roda sozinho. Localmente, `cd frontend && npm run prints` faz o mesmo (precisa do Chrome do Playwright e do ffmpeg).
+- **Trocar as músicas:** no PC com a biblioteca de verdade, `uv run python -m app.cli demo-export --out ../docs/demo/biblioteca.json --codes ST-001,ST-002,...` grava metadados, capas, ondas, trechos, mixagens e repertórios das músicas escolhidas (sem áudio e mantendo o bloco `search`). Confira o arquivo antes de commitar: ele vai público.
+- **Roteiro:** `frontend/e2e/prints/readme.prints.ts` (configuração em `frontend/playwright.prints.config.ts`, porta 8012). Tela nova no README = um passo novo ali.
+- **Site:** o workflow do Pages copia `docs/assets/*.png` para `site/assets/` na publicação, então as imagens não ficam duplicadas no repositório.

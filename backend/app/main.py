@@ -18,6 +18,7 @@ from app.api import (
     jobs,
     media,
     mix,
+    practice,
     presets,
     previews,
     search,
@@ -240,6 +241,7 @@ def create_app(
     app.include_router(mix.router)
     app.include_router(sections.router)
     app.include_router(presets.router)
+    app.include_router(practice.router)
     app.include_router(setlists.router)
     app.include_router(artists.router)
     app.include_router(jobs.router)

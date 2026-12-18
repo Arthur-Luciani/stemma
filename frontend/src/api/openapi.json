@@ -867,6 +867,29 @@
         "title": "DownbeatIn",
         "type": "object"
       },
+      "EnfeiteOut": {
+        "description": "Notas de enfeite logo antes da principal: `n` 1 = flam, 2 = drag.",
+        "properties": {
+          "mao": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Mao",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mao",
+          "n"
+        ],
+        "title": "EnfeiteOut",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -1132,6 +1155,17 @@
         ],
         "title": "ExportUpdatedEvent",
         "type": "object"
+      },
+      "Familia": {
+        "description": "Família do rudimento na folha da PAS; escolhe o emblema na lista.",
+        "enum": [
+          "Rulos",
+          "Diddles",
+          "Flams",
+          "Drags"
+        ],
+        "title": "Familia",
+        "type": "string"
       },
       "HealthOut": {
         "properties": {
@@ -1526,6 +1560,49 @@
         "title": "MixStateOut",
         "type": "object"
       },
+      "NotaOut": {
+        "description": "Uma nota principal do ciclo. A pausa é a posição da grade sem nota.",
+        "properties": {
+          "acento": {
+            "default": false,
+            "title": "Acento",
+            "type": "boolean"
+          },
+          "enfeite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnfeiteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mao": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Mao",
+            "type": "string"
+          },
+          "pos": {
+            "title": "Pos",
+            "type": "integer"
+          },
+          "rufo": {
+            "default": false,
+            "title": "Rufo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pos",
+          "mao"
+        ],
+        "title": "NotaOut",
+        "type": "object"
+      },
       "PresetCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1819,6 +1896,62 @@
         ],
         "title": "RestoreState",
         "type": "string"
+      },
+      "RudimentListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RudimentOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RudimentListOut",
+        "type": "object"
+      },
+      "RudimentOut": {
+        "properties": {
+          "familia": {
+            "$ref": "#/components/schemas/Familia"
+          },
+          "grade": {
+            "title": "Grade",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "notas": {
+            "items": {
+              "$ref": "#/components/schemas/NotaOut"
+            },
+            "title": "Notas",
+            "type": "array"
+          },
+          "tempos": {
+            "title": "Tempos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n",
+          "nome",
+          "familia",
+          "grade",
+          "tempos",
+          "notas"
+        ],
+        "title": "RudimentOut",
+        "type": "object"
       },
       "SearchOut": {
         "properties": {
@@ -3990,6 +4123,57 @@
         "summary": "Discard Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/practice/rudiments": {
+      "get": {
+        "operationId": "list_rudiments_api_practice_rudiments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RudimentListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "List Rudiments",
+        "tags": [
+          "practice"
         ]
       }
     },

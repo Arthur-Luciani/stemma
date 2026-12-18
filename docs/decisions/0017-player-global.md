@@ -19,7 +19,7 @@ O `AudioEngine` nascia e morria com o mixer: sair para a Biblioteca ou o Descobr
 - **Abrir outra sessão** (`player.open(outra)`): o engine anterior é descartado antes de carregar o novo. Abrir a mesma sessão reaproveita o engine, sem recarregar nem cortar.
 - **Erro ao carregar os stems**: o engine é solto e o erro fica no snapshot; a barrinha se fecha.
 - Recarregar a página/fechar a aba solta tudo, como qualquer `AudioContext`.
-- Nunca há mais de um `AudioContext` aberto.
+- ~~Nunca há mais de um `AudioContext` aberto.~~ Desde a [0039](0039-engine-de-pratica.md): nunca dois `AudioContext` **tocando** ao mesmo tempo. A Prática abre o próprio contexto só durante a tentativa e pausa a música do player ao começar.
 
 ### Mix fora do mixer
 - O mix só muda dentro do mixer. O engine guarda `setMix`/`setLoop`, então continua com o último mix ao sair da tela. O flush do save no unmount (0013) continua igual.

@@ -2,6 +2,7 @@
 
 - **Status:** aceita (2026-11-29)
 - Substitui a navegação de 3 destinos (Descobrir · Biblioteca · Mixer) do design da F3/F4. Muda um item da [0011](0011-frontend-dados-ao-vivo-e-url.md): a busca do Descobrir empilhava `?q=`. Mexe na pilha do celular da [0017](0017-player-global.md).
+- **Revista pela [0038](0038-abas-musicas-partituras-pratica.md)** (2026-12-18): o app ganhou abas no pé (Músicas, Partituras e Prática). A Biblioteca continua sendo a tela inicial, como raiz de Músicas; o pé do celular passa a começar pelas abas, com a barrinha e o Adicionar acima delas.
 - Issue [#67](https://github.com/Arthur-Luciani/stemma/issues/67), item 2 da [F7](../plan/F7-impresso.md). Direção visual: painel Impresso ([`exploracao-identidade.md`](../design/exploracao-identidade.md), Sessão 2).
 
 ## Contexto
@@ -33,6 +34,8 @@ O `start_url` do PWA continua `/`, e agora abre na Biblioteca. O código do Adic
 - **Separar abre a tela da música** (`/sessions/:id`) no lugar do Adicionar: primeiro fecha o pick (o pop que o `useUrlParam` empilhou) e depois troca o `/add` pela música. O histórico fica Biblioteca → música. O toast "entrou na fila" perde o "Acompanhar", porque a tela já está aberta. O rascunho mantido (falha no `process`) continua no Adicionar, com "Continuar" no toast.
 
 ### Celular: sem bottom nav
+> Desde a [0038](0038-abas-musicas-partituras-pratica.md), o celular tem a barra de abas no pé (64 px), fora das telas em tela cheia. O empilhamento abaixo continua, mas começa acima das abas: safe area → abas → barrinha → Adicionar → toast.
+
 - ~~**No pé da tela fica uma linha fixa**: a pílula de processamento ocupa o resto da linha, e **Adicionar** fica à direita. A barrinha (0017) fica acima da linha.~~ Desde a #124 (itens 5 e 6b da issue [#124](https://github.com/Arthur-Luciani/stemma/issues/124)), **a barrinha (0017) fica no pé**, como num app de música, e o **Adicionar** (tinta cheia, moldura deslocada, 56px, só na Biblioteca) fica à direita e **sobe acima dela** quando há música; sem música, desce para o pé. Empilhamento: safe area → 12 → barrinha (64) → 8 → Adicionar (56) → toast. `--player-offset` (barrinha + respiro) levanta o Adicionar, e `--foot-offset` (Adicionar + respiro) é lido pelos toasts e pelo respiro da lista.
 - ~~**A pílula de processamento** ao lado do Adicionar.~~ Saiu do pé: espremida entre o Adicionar e a barrinha, ela aparecia como um bloco em branco no celular (a causa exata não foi reproduzida; o componente saiu). O processamento é um **ícone de aviso no cabeçalho da Biblioteca**, ao lado do ⓘ, só quando há job: anel de progresso, selo com a quantidade (cor do estado do job em destaque) e o mesmo sheet `?jobs=1`. Fora da Biblioteca não há ícone; a tela da música acompanha a separação.
 - **O ✕ da barrinha fica**: é o que solta o player (`AudioContext`) e a notificação de mídia do Android (0017).
@@ -42,6 +45,8 @@ O `start_url` do PWA continua `/`, e agora abre na Biblioteca. O código do Adic
 - ~~**Os avisos do topo** (versão nova, yt-dlp) ficam só na Biblioteca.~~ Desde a #83 não há faixas: o cabeçalho da Biblioteca tem o chip "vX disponível" e o ⓘ (com um ponto quando o yt-dlp está atrasado), que abrem o `/sobre`.
 
 ### PC: topbar sem abas
+> Desde a [0038](0038-abas-musicas-partituras-pratica.md), o PC também tem as três seções; onde elas ficam, a #291 decide com print e registra na 0038.
+
 Logo (vai para `/`) e, à direita: aviso de versão nova, Sobre, yt-dlp, Abrir no celular e **+ Adicionar** (com moldura). O aviso de versão nova e o Sobre abrem o diálogo do Sobre em `?sobre=1` (#83; o back fecha); o `?atualizacao=1` antigo vira `?sobre=1`. O `/add` no PC continua uma página. O painel de duas colunas sobre a Biblioteca escurecida é da #85.
 
 ### Ponte entre Biblioteca e Adicionar

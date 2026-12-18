@@ -2,30 +2,34 @@
 
 import pytest
 
-from app.domain.rudiments import DRAG, FLAM, RUDIMENTS, Familia, Rudimento
+from app.domain.rudiments import DRAG, FLAM, RUDIMENTS, Enfeite, Familia, Rudimento
 
 # A sequência conhecida de cada rudimento, na ordem da folha da PAS: mão principal em
 # maiúscula, enfeite em minúscula colado na frente, `>` acento, `z` rufo. Sem as pausas:
 # aqui se confere o que se toca; o ritmo é conferido pela grade, nos testes de baixo.
 SEQUENCIAS: dict[int, tuple[str, Familia, str]] = {
     1: ("Single Stroke Roll", Familia.RULOS, "R L R L R L R L"),
-    2: ("Single Stroke Four", Familia.RULOS, "R L R L> L R L R>"),
-    3: ("Single Stroke Seven", Familia.RULOS, "R L R L R L R> L R L R L R L>"),
+    2: ("Single Stroke Four", Familia.RULOS, "R L R L R L R L"),
+    3: ("Single Stroke Seven", Familia.RULOS, "R L R L R L R"),
     4: ("Multiple Bounce Roll", Familia.RULOS, "Rz Lz Rz Lz Rz Lz Rz Lz"),
-    5: ("Triple Stroke Roll", Familia.RULOS, "R R R L L L"),
+    5: ("Triple Stroke Roll", Familia.RULOS, "R R R L L L R R R L L L"),
     6: ("Double Stroke Open Roll", Familia.RULOS, "R R L L R R L L"),
     7: ("Five Stroke Roll", Familia.RULOS, "R R L L R> L L R R L>"),
-    8: ("Six Stroke Roll", Familia.RULOS, "R> L L R R L>"),
-    9: ("Seven Stroke Roll", Familia.RULOS, "R R L L R R L>"),
+    8: ("Six Stroke Roll", Familia.RULOS, "R> L L R R L> R> L L R R L>"),
+    9: ("Seven Stroke Roll", Familia.RULOS, "R R L L R R L> R R L L R R L>"),
     10: ("Nine Stroke Roll", Familia.RULOS, "R R L L R R L L R> L L R R L L R R L>"),
-    11: ("Ten Stroke Roll", Familia.RULOS, "R R L L R R L L R> L>"),
-    12: ("Eleven Stroke Roll", Familia.RULOS, "R R L L R R L L R R L>"),
+    11: ("Ten Stroke Roll", Familia.RULOS, "R R L L R R L L R> L> R R L L R R L L R> L>"),
+    12: ("Eleven Stroke Roll", Familia.RULOS, "R R L L R R L L R R L> R R L L R R L L R R L>"),
     13: (
         "Thirteen Stroke Roll",
         Familia.RULOS,
         "R R L L R R L L R R L L R> L L R R L L R R L L R R L>",
     ),
-    14: ("Fifteen Stroke Roll", Familia.RULOS, "R R L L R R L L R R L L R R L>"),
+    14: (
+        "Fifteen Stroke Roll",
+        Familia.RULOS,
+        "R R L L R R L L R R L L R R L> R R L L R R L L R R L L R R L>",
+    ),
     15: (
         "Seventeen Stroke Roll",
         Familia.RULOS,
@@ -34,28 +38,28 @@ SEQUENCIAS: dict[int, tuple[str, Familia, str]] = {
     16: ("Single Paradiddle", Familia.DIDDLES, "R> L R R L> R L L"),
     17: ("Double Paradiddle", Familia.DIDDLES, "R> L R L R R L> R L R L L"),
     18: ("Triple Paradiddle", Familia.DIDDLES, "R> L R L R L R R L> R L R L R L L"),
-    19: ("Single Paradiddle-Diddle", Familia.DIDDLES, "R> L R R L L"),
-    20: ("Flam", Familia.FLAMS, "lR> rL>"),
+    19: ("Single Paradiddle-Diddle", Familia.DIDDLES, "R> L R R L L R> L R R L L"),
+    20: ("Flam", Familia.FLAMS, "lR rL"),
     21: ("Flam Accent", Familia.FLAMS, "lR> L R rL> R L"),
-    22: ("Flam Tap", Familia.FLAMS, "lR> R rL> L"),
+    22: ("Flam Tap", Familia.FLAMS, "lR> R rL> L lR> R rL> L"),
     23: ("Flamacue", Familia.FLAMS, "lR L> R L lR"),
     24: ("Flam Paradiddle", Familia.FLAMS, "lR> L R R rL> R L L"),
     25: ("Single Flammed Mill", Familia.FLAMS, "lR> R L R rL> L R L"),
     26: ("Flam Paradiddle-Diddle", Familia.FLAMS, "lR> L R R L L rL> R L L R R"),
-    27: ("Pataflafla", Familia.FLAMS, "lR> L R rL>"),
-    28: ("Swiss Army Triplet", Familia.FLAMS, "lR> R L"),
-    29: ("Inverted Flam Tap", Familia.FLAMS, "lR> L rL> R"),
+    27: ("Pataflafla", Familia.FLAMS, "lR> L R rL> lR> L R rL>"),
+    28: ("Swiss Army Triplet", Familia.FLAMS, "lR> R L lR> R L"),
+    29: ("Inverted Flam Tap", Familia.FLAMS, "lR> L rL> R lR> L rL> R"),
     30: ("Flam Drag", Familia.FLAMS, "lR> L L R rL> R R L"),
     31: ("Drag", Familia.DRAGS, "llR rrL"),
     32: ("Single Drag Tap", Familia.DRAGS, "llR L> rrL R>"),
     33: ("Double Drag Tap", Familia.DRAGS, "llR llR L> rrL rrL R>"),
-    34: ("Lesson 25", Familia.DRAGS, "llR L R>"),
-    35: ("Single Dragadiddle", Familia.DRAGS, "rrR> L R R llL> R L L"),
+    34: ("Lesson 25", Familia.DRAGS, "llR L R> llR L R>"),
+    35: ("Single Dragadiddle", Familia.DRAGS, "R> R L R R L> L R L L"),
     36: ("Drag Paradiddle #1", Familia.DRAGS, "R> llR L R R L> rrL R L L"),
     37: ("Drag Paradiddle #2", Familia.DRAGS, "R> llR llR L R R L> rrL rrL R L L"),
     38: ("Single Ratamacue", Familia.DRAGS, "llR L R L> rrL R L R>"),
-    39: ("Double Ratamacue", Familia.DRAGS, "llR llR L R L>"),
-    40: ("Triple Ratamacue", Familia.DRAGS, "llR llR llR L R L>"),
+    39: ("Double Ratamacue", Familia.DRAGS, "llR llR L R L> rrL rrL R L R>"),
+    40: ("Triple Ratamacue", Familia.DRAGS, "llR llR llR L R L> rrL rrL rrL R L R>"),
 }
 
 
@@ -115,28 +119,46 @@ def test_rufo_so_no_multiple_bounce_roll() -> None:
     assert com_rufo == {4}
 
 
-def test_exemplos_do_desenho_da_engine() -> None:
-    """Os três exemplos da ADR 0039 e do desenho da engine, casa por casa."""
+def _casas(r: Rudimento) -> list[tuple[int, str, bool]]:
+    return [(n.pos, n.mao, n.acento) for n in r.notas]
+
+
+def test_ritmo_de_alguns_como_na_folha() -> None:
+    """Casa por casa, um de cada jeito de escrever da folha."""
     por_n = {r.n: r for r in RUDIMENTS}
 
+    # Semicolcheias, acento no começo de cada metade (exemplo da ADR 0039).
     paradiddle = por_n[16]
     assert (paradiddle.grade, paradiddle.tempos) == (4, 2)
-    assert [(n.pos, n.mao, n.acento) for n in paradiddle.notas] == [
+    assert _casas(paradiddle) == [
         (0, "R", True), (1, "L", False), (2, "R", False), (3, "R", False),
         (4, "L", True), (5, "R", False), (6, "L", False), (7, "L", False),
     ]  # fmt: skip
 
+    # Semínimas com flam, sem acento na folha.
     flam = por_n[20]
     assert (flam.grade, flam.tempos) == (1, 2)
-    assert [(n.pos, n.mao, n.acento, n.enfeite and n.enfeite.mao) for n in flam.notas] == [
-        (0, "R", True, "L"),
-        (1, "L", True, "R"),
+    assert [(n.pos, n.mao, n.acento, n.enfeite) for n in flam.notas] == [
+        (0, "R", False, Enfeite("L", FLAM)),
+        (1, "L", False, Enfeite("R", FLAM)),
     ]
 
+    # Rulo em fusas: quatro batidas e o acento na colcheia de cima; a outra metade troca a mão.
     five = por_n[7]
-    assert five.grade == 4
-    # Quatro semicolcheias, o R acentuado no tempo 2 e três casas de pausa.
-    assert [(n.pos, n.mao, n.acento) for n in five.notas[:5]] == [
+    assert (five.grade, five.tempos) == (8, 2)
+    assert _casas(five) == [
         (0, "R", False), (1, "R", False), (2, "L", False), (3, "L", False), (4, "R", True),
+        (8, "L", False), (9, "L", False), (10, "R", False), (11, "R", False), (12, "L", True),
     ]  # fmt: skip
-    assert five.notas[5].pos == 8
+
+    # Tercina de semicolcheias e uma colcheia, sem acento.
+    four = por_n[2]
+    assert (four.grade, four.tempos) == (6, 2)
+    assert [n.pos for n in four.notas] == [0, 1, 2, 3, 6, 7, 8, 9]
+
+    # Colcheia, colcheia com drag e quatro semicolcheias (a primeira com drag).
+    dp2 = por_n[37]
+    assert (dp2.grade, dp2.tempos) == (4, 4)
+    assert [(n.pos, n.enfeite is not None) for n in dp2.notas[:6]] == [
+        (0, False), (2, True), (4, True), (5, False), (6, False), (7, False),
+    ]  # fmt: skip

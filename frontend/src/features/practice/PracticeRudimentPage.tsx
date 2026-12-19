@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { isApiError } from '../../api/client';
 import type { Rudiment } from '../../api/types';
@@ -20,6 +20,7 @@ import { measuresSummary } from './measures';
 import { midiNeedsAction, midiShortStatus } from './midiText';
 import { takePendingBpm } from './pendingBpm';
 import { PortIcon } from './PortIcon';
+import { historyUrl, type HistoryState } from './links';
 import type { ResultState } from './PracticeResultPage';
 import styles from './PracticeRudimentPage.module.css';
 import { progressOf, type RudimentProgress } from './progress';
@@ -180,7 +181,16 @@ function PracticeScreen({
             {counting ? tp.countingTitle : tp.playingTitle}
           </span>
         ) : (
-          <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
+          <>
+            <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
+            <Link
+              to={historyUrl(rudiment.n)}
+              state={{ from: 'praticar' } satisfies HistoryState}
+              className={styles.historyLink}
+            >
+              {strings.practice.history.link}
+            </Link>
+          </>
         )}
       </div>
       <Frame className={styles.card}>

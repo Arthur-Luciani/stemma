@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 
 import { http, HttpResponse } from 'msw';
 
-import { makeRudiments } from '../../test/fixtures';
+import { makeRudiments, makeSummary } from '../../test/fixtures';
 import { renderApp, renderWithProviders } from '../../test/render';
 import { server } from '../../test/server';
 import { ContinueCard, RudimentRow } from './PracticeListPage';
+import { trainingOf } from './training';
 import { TrainingPanel } from './TrainingPanel';
 
 const rud = (nome: string) => {
@@ -132,20 +133,21 @@ describe('lista dos rudimentos (#292)', () => {
   });
 
   it('o Seu treino: 7 semanas até hoje, com o dia de hoje marcado e os números do mês', () => {
-    const today = new Date(2026, 11, 17);
     renderWithProviders(
       <TrainingPanel
         played={6}
         total={40}
-        today={today}
-        summary={{
-          perDay: new Map([
-            ['2026-12-15', 2],
-            ['2026-12-16', 3],
-          ]),
-          gain: { sum: 30, rudiments: 4 },
-          minutes: 47,
-        }}
+        summary={trainingOf(
+          makeSummary({
+            dias: [
+              { dia: '2026-12-15', tentativas: 2 },
+              { dia: '2026-12-16', tentativas: 3 },
+            ],
+            dias_nesta_semana: 2,
+            ganho: { bpm: 30, rudimentos: 4, desde: '2026-11-17' },
+            tocado_ms_mapa: 47 * 60000,
+          }),
+        )}
       />,
     );
     expect(screen.getByText('2 dias nesta semana')).toBeInTheDocument();
@@ -158,5 +160,8 @@ describe('lista dos rudimentos (#292)', () => {
     expect(screen.getByText('somando 4 rudimentos que subiram desde 17/11')).toBeInTheDocument();
     expect(screen.getByText('47 min')).toBeInTheDocument();
     expect(screen.getByText('hoje, sem treino ainda')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Abrir Seu treino: 2 dias nesta semana' }),
+    ).toHaveAttribute('href', '/pratica/treino');
   });
 });

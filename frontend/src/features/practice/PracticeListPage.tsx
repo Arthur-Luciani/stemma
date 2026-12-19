@@ -12,10 +12,11 @@ import { SkeletonList } from '../../ui/Skeleton';
 import { useIsDesktop } from '../../ui/useMediaQuery';
 import { AboutLinks } from '../about/AboutEntry';
 import { FamilyEmblem } from './FamilyEmblem';
-import { useRudiments } from './hooks';
+import { usePracticeSummary, useRudiments } from './hooks';
 import styles from './PracticeListPage.module.css';
 import { evolution, progressMap, shortDate, shortTime, type RudimentProgress } from './progress';
 import { groupRudiments, LIST_FILTERS, type ListFilter } from './rudiment';
+import { trainingOf } from './training';
 import { TrainingPanel } from './TrainingPanel';
 
 const p = strings.practice;
@@ -24,10 +25,7 @@ const p = strings.practice;
 const QUERY_PARAM = 'q';
 const FILTER_PARAM = 'f';
 
-/**
- * O treino de cada rudimento. Chega com as tentativas (#295) e o histórico (#297); até lá, nenhum
- * rudimento foi tocado e a lista mostra só o que já existe.
- */
+/** O treino de cada rudimento, enquanto a lista não chegou. */
 const NO_PROGRESS: ReadonlyMap<number, RudimentProgress> = new Map();
 
 function parseFilter(value: string | null): ListFilter {
@@ -71,12 +69,17 @@ function CleanBpm({ progress, large = false }: { progress?: RudimentProgress; la
 export function RudimentRow({
   rudiment,
   progress,
+  to,
+  state,
 }: {
   rudiment: Rudiment;
   progress?: RudimentProgress;
+  /** Para onde a linha leva: a tela de praticar, ou o histórico no Seu treino. */
+  to?: string;
+  state?: unknown;
 }) {
   return (
-    <Link to={`/pratica/${String(rudiment.n)}`} className={styles.row}>
+    <Link to={to ?? `/pratica/${String(rudiment.n)}`} state={state} className={styles.row}>
       <FamilyEmblem
         family={rudiment.familia}
         n={rudiment.n}
@@ -141,6 +144,11 @@ export function ContinueCard({
 export function PracticeListPage() {
   const isDesktop = useIsDesktop();
   const query = useRudiments();
+  const summary = usePracticeSummary();
+  const training = useMemo(
+    () => (summary.data ? trainingOf(summary.data) : undefined),
+    [summary.data],
+  );
   const [params, setParams] = useSearchParams();
   const q = params.get(QUERY_PARAM) ?? '';
   const filter = parseFilter(params.get(FILTER_PARAM));
@@ -233,7 +241,7 @@ export function PracticeListPage() {
         </div>
       )}
       {lastPlayed && <ContinueCard rudiment={lastPlayed.r} progress={lastPlayed.p} />}
-      <TrainingPanel played={playedCount} total={rudiments?.length ?? 40} />
+      <TrainingPanel played={playedCount} total={rudiments?.length ?? 40} summary={training} />
       <label className={styles.search}>
         <Icon name="search" size={20} />
         <input

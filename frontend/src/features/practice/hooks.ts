@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 
-import { createPracticeAttempt, getPracticeAttempt, listRudiments } from '../../api/endpoints';
+import {
+  createPracticeAttempt,
+  getPracticeAttempt,
+  getPracticeSummary,
+  listPracticeAttempts,
+  listRudiments,
+} from '../../api/endpoints';
 import { queryKeys } from '../../app/queryKeys';
 import { attemptBody } from '../../practice/attempt';
 import type { Tentativa } from '../../practice/types';
@@ -26,7 +32,10 @@ export function useSaveAttempt() {
     onSuccess: (attempt) => {
       // A tela de resultado abre com o que o POST devolveu, sem ir ao PC de novo.
       queryClient.setQueryData(queryKeys.practiceAttempt(attempt.id), attempt);
-      return queryClient.invalidateQueries({ queryKey: queryKeys.rudiments });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.rudiments }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.practiceProgress }),
+      ]);
     },
   });
 }
@@ -37,6 +46,36 @@ export function usePracticeAttempt(id: string) {
     queryKey: queryKeys.practiceAttempt(id),
     queryFn: ({ signal }) => getPracticeAttempt(id, signal),
     staleTime: Infinity,
+  });
+}
+
+/**
+ * As tentativas da mais nova à mais antiga (#297): de um rudimento, com o histórico dele, ou de
+ * todos (`null`, as últimas tentativas do Seu treino). Só mudam quando uma tentativa é guardada.
+ */
+export function usePracticeAttempts(rudiment: number | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.practiceAttempts(rudiment),
+    queryFn: ({ signal }) => listPracticeAttempts(rudiment, signal),
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+/** Minutos da hora local do aparelho menos o UTC (−180 em Brasília). */
+export function tzOffset(now = new Date()): number {
+  return -now.getTimezoneOffset();
+}
+
+/**
+ * Os números do Seu treino (#297), nos dias do aparelho. "Hoje" muda à meia-noite, então o resumo
+ * vale até a próxima visita (sem `staleTime` infinito) e cai a cada tentativa guardada.
+ */
+export function usePracticeSummary() {
+  const offset = tzOffset();
+  return useQuery({
+    queryKey: queryKeys.practiceSummary(offset),
+    queryFn: ({ signal }) => getPracticeSummary(offset, signal),
   });
 }
 

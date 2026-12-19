@@ -37,6 +37,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Histórico" no topo (#297): link sublinhado, como o do protótipo. */
+.historyLink {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--touch-min);
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.historyLink:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
 .topSpace {
   flex: none;
   width: calc(var(--touch-min) - var(--space-3));

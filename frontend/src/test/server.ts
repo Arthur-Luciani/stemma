@@ -10,6 +10,7 @@ import {
   ATTEMPT_EXAMPLES,
   makeAttempt,
   makeRudiments,
+  makeSummary,
   makeSystemUpdate,
   makeYtDlpStatus,
   sessionList,
@@ -28,6 +29,9 @@ export const server = setupServer(
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
   http.get('*/health', () => HttpResponse.json(makeHealth())),
   http.get('*/api/practice/rudiments', () => HttpResponse.json({ items: makeRudiments() })),
+  // Nenhuma tentativa guardada: o histórico e o Seu treino vazios (#297).
+  http.get('*/api/practice/attempts', () => HttpResponse.json({ items: [], history: null })),
+  http.get('*/api/practice/summary', () => HttpResponse.json(makeSummary())),
   // As tentativas de exemplo (#296), pelo id.
   http.get('*/api/practice/attempts/:id', ({ params }) => {
     const found = ATTEMPT_EXAMPLES.map((k) => makeAttempt(k)).find((a) => a.id === params.id);

@@ -41,6 +41,22 @@ HANDS_SAME_MS = 6.0  # Mãos: direita e esquerda são "iguais" com menos de 6 ms
 SOFT_EVEN = 8 / 127
 SOFT_SOME = 14 / 127
 
+# Histórico e Seu treino (#297), como no protótipo.
+# As tendências comparam as 3 primeiras tentativas com as 3 últimas. Com menos de 4 tentativas,
+# o Tempo diz só se as últimas estão firmes (até ±10 ms).
+TREND_ATTEMPTS = 3
+TREND_MIN_ATTEMPTS = 4
+# Mudança de até 1 ms na firmeza ou na diferença entre as mãos é "igual".
+TREND_SAME_MS = 1.0
+# A aba Notas do histórico olha as últimas 5 tentativas; uma nota "saiu fora" numa tentativa
+# quando o desvio médio dela passou de 9 ms.
+NOTES_ATTEMPTS = 5
+NOTE_OUT_MS = REASON_NOTE_MS
+# Seu treino: o mapa tem 7 semanas (de segunda a domingo, terminando na semana de hoje) e o mês
+# são os últimos 30 dias.
+CALENDAR_WEEKS = 7
+MONTH_DAYS = 30
+
 # Sobe quando a análise mudar o resultado de uma tentativa guardada: as batidas brutas ficam
 # guardadas para recalcular.
 ANALYSIS_VERSION = 1

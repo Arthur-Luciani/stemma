@@ -16,6 +16,8 @@ import type {
   MixStateIn,
   PracticeAttempt,
   PracticeAttemptCreate,
+  PracticeAttemptList,
+  PracticeSummary,
   PresetCreate,
   PresetUpdate,
   Rudiment,
@@ -409,6 +411,29 @@ export function getPracticeAttempt(id: string, signal?: AbortSignal): Promise<Pr
       params: { path: { attempt_id: id } },
       signal,
     }),
+  );
+}
+
+/** As tentativas da mais nova à mais antiga; com `rudiment`, só as dele e o histórico (#297). */
+export function listPracticeAttempts(
+  rudiment: number | null,
+  signal?: AbortSignal,
+): Promise<PracticeAttemptList> {
+  return call(() =>
+    apiClient.GET('/api/practice/attempts', {
+      params: { query: rudiment === null ? {} : { rudiment } },
+      signal,
+    }),
+  );
+}
+
+/** Os números do Seu treino nos dias do aparelho (`tzOffset` = minutos da hora local menos UTC). */
+export function getPracticeSummary(
+  tzOffset: number,
+  signal?: AbortSignal,
+): Promise<PracticeSummary> {
+  return call(() =>
+    apiClient.GET('/api/practice/summary', { params: { query: { tz_offset: tzOffset } }, signal }),
   );
 }
 

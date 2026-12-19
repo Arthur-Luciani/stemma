@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.practice.analysis import Resultado
 from app.domain.practice.constants import MAX_BARS, MAX_BPM, MAX_HITS, MIN_BPM, Entrada
+from app.domain.practice.history import TendenciasDoHistorico
 from app.domain.rudiments import RUDIMENTS, Familia
 
 
@@ -117,3 +118,48 @@ class PracticeAttemptOut(BaseModel):
     clean_bpm_before: int | None
     new_clean_bpm: bool
     result: Resultado
+
+
+class PracticeAttemptItemOut(BaseModel):
+    """Uma tentativa nas listas do histórico e do Seu treino (#297): o que as linhas e os gráficos
+    mostram, sem o resultado inteiro (que abre na tela da tentativa)."""
+
+    id: uuid.UUID
+    rudiment: int
+    bpm: int
+    input: Entrada
+    created_at: datetime
+    clean: bool
+    # Subiu o BPM limpo do rudimento quando foi tocada.
+    new_clean_bpm: bool
+    played_ms: float
+    pct_in_time: float
+    # Firmeza (±ms) e a média de cada mão; `None` sem batida bastante.
+    firmness_ms: float | None
+    right_ms: float | None
+    left_ms: float | None
+    accents: int
+    # `None` quando a porta não mediu a força.
+    accents_strong: int | None
+    strong_misplaced: int | None
+
+
+class RudimentHistoryOut(BaseModel):
+    """O cartão e as tendências do histórico de um rudimento."""
+
+    attempts: int
+    clean_attempts: int
+    # Tempo tocando: a soma da duração tocada das tentativas.
+    played_ms: float
+    first_at: datetime
+    clean_bpm: int | None
+    first_clean: CleanMark | None
+    trends: TendenciasDoHistorico
+
+
+class PracticeAttemptListOut(BaseModel):
+    """As tentativas, da mais nova à mais antiga. Com `rudiment`, vem também o histórico dele
+    (`None` se ainda não foi tocado)."""
+
+    items: list[PracticeAttemptItemOut]
+    history: RudimentHistoryOut | None

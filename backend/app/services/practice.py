@@ -7,6 +7,7 @@ limpo, primeira limpa, última tentativa) são calculados na hora, a partir das 
 import logging
 import uuid
 from dataclasses import asdict
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -17,13 +18,28 @@ from app.db.types import utcnow
 from app.domain.errors import InvalidInputError, NotFoundError
 from app.domain.practice.align import Batida
 from app.domain.practice.analysis import analisar, notas_esperadas
-from app.domain.practice.constants import ANALYSIS_VERSION, BEATS_PER_BAR, MIN_NOTES
+from app.domain.practice.constants import (
+    ANALYSIS_VERSION,
+    BEATS_PER_BAR,
+    MIN_NOTES,
+    NOTES_ATTEMPTS,
+)
+from app.domain.practice.history import (
+    ResumoDoTreino,
+    TentativaResumo,
+    marcas_de_limpo,
+    resumo,
+    tendencias,
+)
 from app.domain.rudiments import RUDIMENTS, Rudimento
 from app.schemas.practice import (
     CleanMark,
     LastAttempt,
     PracticeAttemptCreate,
+    PracticeAttemptItemOut,
+    PracticeAttemptListOut,
     PracticeAttemptOut,
+    RudimentHistoryOut,
     RudimentOut,
     RudimentProgressOut,
 )
@@ -38,6 +54,46 @@ def _rudiment(n: int) -> Rudimento:
     if rud is None:
         raise InvalidInputError("rudiment_unknown", "Rudimento desconhecido.")
     return rud
+
+
+# Os números de cada tentativa que as listas usam, lidos do JSON do resultado no próprio SQLite
+# (sem carregar as notas de todas as tentativas).
+_T = PracticeAttemptModel.result["tentativa"]
+_RESUMO_COLS = (
+    PracticeAttemptModel.id,
+    PracticeAttemptModel.rudiment,
+    PracticeAttemptModel.bpm,
+    PracticeAttemptModel.input,
+    PracticeAttemptModel.created_at,
+    PracticeAttemptModel.clean,
+    PracticeAttemptModel.played_ms,
+    _T["pct_no_tempo"].as_float(),
+    _T["firmeza_ms"].as_float(),
+    _T["direita"]["media_ms"].as_float(),
+    _T["esquerda"]["media_ms"].as_float(),
+    _T["acentos"].as_integer(),
+    _T["acentos_fortes"].as_integer(),
+    _T["fortes_fora"].as_integer(),
+)
+
+
+def _resumo(row: Any) -> TentativaResumo:
+    return TentativaResumo(
+        id=row[0],
+        rudimento=row[1],
+        bpm=row[2],
+        entrada=row[3],
+        quando=row[4],
+        limpa=row[5],
+        tocado_ms=row[6],
+        pct_no_tempo=row[7] or 0.0,
+        firmeza_ms=row[8],
+        direita_ms=row[9],
+        esquerda_ms=row[10],
+        acentos=row[11] or 0,
+        acentos_fortes=row[12],
+        fortes_fora=row[13],
+    )
 
 
 def attempt_not_found() -> NotFoundError:
@@ -106,6 +162,68 @@ class PracticeService:
         if row is None:
             raise attempt_not_found()
         return self._out(row)
+
+    def attempts(self, rudiment: int | None = None) -> PracticeAttemptListOut:
+        """As tentativas da mais nova à mais antiga; com `rudiment`, só as dele e o histórico."""
+        rud = _rudiment(rudiment) if rudiment is not None else None
+        tentativas = self._tentativas(rud.n if rud else None)
+        novas = marcas_de_limpo(tentativas)
+        items = [
+            PracticeAttemptItemOut(
+                id=t.id,
+                rudiment=t.rudimento,
+                bpm=t.bpm,
+                input=t.entrada,
+                created_at=t.quando,
+                clean=t.limpa,
+                new_clean_bpm=t.id in novas,
+                played_ms=t.tocado_ms,
+                pct_in_time=t.pct_no_tempo,
+                firmness_ms=t.firmeza_ms,
+                right_ms=t.direita_ms,
+                left_ms=t.esquerda_ms,
+                accents=t.acentos,
+                accents_strong=t.acentos_fortes,
+                strong_misplaced=t.fortes_fora,
+            )
+            for t in reversed(tentativas)
+        ]
+        history = self._history(rud, tentativas) if rud and tentativas else None
+        return PracticeAttemptListOut(items=items, history=history)
+
+    def summary(self, tz_offset_min: int = 0) -> ResumoDoTreino:
+        """Os números do Seu treino, nos dias do aparelho (`tz_offset_min` = local menos UTC)."""
+        return resumo(self._tentativas(None), utcnow(), timedelta(minutes=tz_offset_min))
+
+    def _tentativas(self, rudiment: int | None) -> list[TentativaResumo]:
+        """As tentativas na ordem em que foram tocadas."""
+        query = select(*_RESUMO_COLS).order_by(PracticeAttemptModel.created_at)
+        if rudiment is not None:
+            query = query.where(PracticeAttemptModel.rudiment == rudiment)
+        return [_resumo(row) for row in self.db.execute(query).all()]
+
+    def _history(self, rud: Rudimento, tentativas: list[TentativaResumo]) -> RudimentHistoryOut:
+        ultimas = self.db.scalars(
+            select(PracticeAttemptModel.result)
+            .where(PracticeAttemptModel.rudiment == rud.n)
+            .order_by(PracticeAttemptModel.created_at.desc())
+            .limit(NOTES_ATTEMPTS)
+        ).all()
+        desvios = [
+            [p.get("desvio_medio_ms") for p in result.get("posicoes", [])]
+            for result in reversed(ultimas)
+        ]
+        limpas = [t for t in tentativas if t.limpa]
+        primeira = limpas[0] if limpas else None
+        return RudimentHistoryOut(
+            attempts=len(tentativas),
+            clean_attempts=len(limpas),
+            played_ms=round(sum(t.tocado_ms for t in tentativas), 1),
+            first_at=tentativas[0].quando,
+            clean_bpm=max((t.bpm for t in limpas), default=None),
+            first_clean=CleanMark(bpm=primeira.bpm, at=primeira.quando) if primeira else None,
+            trends=tendencias(rud, tentativas, desvios),
+        )
 
     def _out(self, row: PracticeAttemptModel) -> PracticeAttemptOut:
         before = self.db.scalar(

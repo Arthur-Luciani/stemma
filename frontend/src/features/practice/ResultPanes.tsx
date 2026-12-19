@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import type { AttemptResult, PracticeAttempt, Rudiment } from '../../api/types';
+import type { AttemptResult, HistoryTrends, PracticeAttempt, Rudiment } from '../../api/types';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { AnalysisSheet, ForceBar, SpreadLine, type CellLook } from './AnalysisSheet';
@@ -27,6 +27,7 @@ import {
   wrongForce,
   type Answer,
 } from './result';
+import { trendNotesAnswer, trendNotesText } from './training';
 import styles from './ResultPanes.module.css';
 
 const t = strings.practice.result;
@@ -47,7 +48,7 @@ export function AnswerBadge({ answer }: { answer: Answer }) {
   );
 }
 
-function QHead({ question, answer }: { question: string; answer: Answer }) {
+export function QHead({ question, answer }: { question: string; answer: Answer }) {
   return (
     <div className={styles.qhead}>
       <h2 className={styles.question}>{question}</h2>
@@ -566,6 +567,83 @@ export function NotesPane({
         <span className={styles.keyRed} />{' '}
         {t.notas.legend(forceMeasured, result.tentativa.criterio_ms)}
       </p>
+    </div>
+  );
+}
+
+/**
+ * Notas do histórico (#297): "Qual nota escapa sempre?" — o atraso médio de cada nota da sequência
+ * nas últimas 5 tentativas, na mesma folha da aba Mãos do resultado.
+ */
+export function HistoryNotesPane({
+  rudiment,
+  trends,
+  page,
+  onPage,
+}: {
+  rudiment: Rudiment;
+  trends: HistoryTrends;
+  page: number;
+  onPage: (p: number) => void;
+}) {
+  const h = strings.practice.history.notas;
+  const { ref, layout } = useSheetLayout(rudiment.grade, 2);
+  const pages = cyclePages(rudiment, layout.pageBeats);
+  const p = Math.min(page, pages - 1);
+  const items = cyclePage(rudiment, layout.pageBeats, p);
+  const n = trends.notas;
+  const worst = n?.escapa;
+  const look = (it: { indice: number }): CellLook => {
+    const pos = n?.posicoes[it.indice];
+    const nivel = pos?.nivel ?? 'ok';
+    const isWorst = worst === it.indice;
+    return {
+      tone: nivel === 'escapes' ? 'bad' : nivel === 'loose' ? 'loose' : undefined,
+      edge: isWorst ? 'mark' : nivel === 'escapes' ? 'bad' : undefined,
+      below: pos?.desvio_medio_ms == null ? '' : signed(pos.desvio_medio_ms),
+      belowTone: isWorst ? 'mark' : nivel === 'escapes' ? 'bad' : undefined,
+    };
+  };
+  const keys = (
+    <span className={styles.keys} aria-hidden="true">
+      <span>
+        <span className={cx(styles.keyBox, styles.keyLoose)} />
+        {t.maos.legendLoose}
+      </span>
+      <span>
+        <span className={cx(styles.keyBox, styles.keyEscapes)} />
+        {t.maos.legendEscapes}
+      </span>
+    </span>
+  );
+  return (
+    <div ref={ref}>
+      <QHead question={h.question} answer={trendNotesAnswer(rudiment, trends)} />
+      <Caption
+        text={h.caption(n?.tentativas ?? 0)}
+        right={
+          pages > 1 ? (
+            <PageChips
+              pages={pages}
+              page={p}
+              label={(i) => pageLabel(layout.pageBeats, i)}
+              onPage={onPage}
+            />
+          ) : (
+            keys
+          )
+        }
+      />
+      <AnalysisSheet
+        items={items}
+        grade={rudiment.grade}
+        rowBeats={layout.rowBeats}
+        cell={layout.cell}
+        firstBeat={p * layout.pageBeats}
+        look={look}
+        label={h.sheetLabel}
+      />
+      <p className={styles.trendText}>{trendNotesText(rudiment, trends)}</p>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 import type { PortaId } from '../../practice/ports/mede';
+import type { PerfilMic } from '../../practice/ports/micDetector';
+import type { TipoDeSom } from '../../practice/types';
 import { strings } from '../../strings';
 import { BEATS_PER_BAR } from './rudiment';
 
@@ -81,15 +83,22 @@ export interface SavedLatency {
   at: string;
 }
 
+/** A calibração do microfone (#298): como este celular ouve o próprio app e um toque no pad. */
+export interface SavedMicProfile extends PerfilMic {
+  /** Quando foi medida (ISO 8601, com fuso). */
+  at: string;
+}
+
 /**
- * Preferências da Prática neste aparelho: a entrada, o clique, a duração padrão e a latência
- * medida de cada entrada.
+ * Preferências da Prática neste aparelho: a entrada, o clique, a duração padrão, a latência
+ * medida de cada entrada e a calibração do microfone.
  */
 export interface PracticeSettings {
   input: PortaId;
   click: boolean;
   duration: Duration;
   latency: Partial<Record<PortaId, SavedLatency>>;
+  mic?: SavedMicProfile;
 }
 
 export const PRACTICE_STORAGE_KEY = 'stemma.practice';
@@ -141,6 +150,39 @@ function readLatency(v: unknown): PracticeSettings['latency'] {
   return out;
 }
 
+const TIPOS: readonly TipoDeSom[] = ['clique', 'cliqueForte', 'toque', 'acento', 'enfeite'];
+const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+function readMic(v: unknown): SavedMicProfile | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const o = v as Partial<Record<keyof SavedMicProfile, unknown>>;
+  const vaz = o.vazamento as Partial<Record<TipoDeSom, unknown>> | undefined;
+  if (
+    !finito(o.latencia) ||
+    o.latencia < 0 ||
+    o.latencia > 2000 ||
+    !finito(o.variacao) ||
+    !finito(o.clique) ||
+    !(o.toque === null || finito(o.toque)) ||
+    typeof o.at !== 'string' ||
+    typeof vaz !== 'object' ||
+    !TIPOS.every((t) => {
+      const p = vaz[t];
+      return Array.isArray(p) && p.length > 0 && p.every(finito);
+    })
+  ) {
+    return undefined;
+  }
+  return {
+    latencia: o.latencia,
+    variacao: o.variacao,
+    clique: o.clique,
+    toque: o.toque,
+    vazamento: vaz as Record<TipoDeSom, number[]>,
+    at: o.at,
+  };
+}
+
 export function readPracticeSettings(): PracticeSettings {
   try {
     const raw = window.localStorage.getItem(PRACTICE_STORAGE_KEY);
@@ -151,6 +193,7 @@ export function readPracticeSettings(): PracticeSettings {
       click: typeof o.click === 'boolean' ? o.click : DEFAULTS.click,
       duration: readDuration(o.duration),
       latency: readLatency(o.latency),
+      ...(readMic(o.mic) ? { mic: readMic(o.mic) } : {}),
     };
   } catch {
     return DEFAULTS;
@@ -180,6 +223,17 @@ export function updatePracticeSettings(patch: Partial<PracticeSettings>): void {
 /** Guarda a latência medida de uma entrada, mantendo a das outras. */
 export function savePracticeLatency(port: PortaId, latency: SavedLatency): void {
   updatePracticeSettings({ latency: { ...snapshot().latency, [port]: latency } });
+}
+
+/** Guarda a calibração do microfone e o atraso dele, como o de cada entrada. */
+export function savePracticeMic(perfil: PerfilMic, at: string): void {
+  updatePracticeSettings({
+    mic: { ...perfil, at },
+    latency: {
+      ...snapshot().latency,
+      microfone: { ms: perfil.latencia, variacao: perfil.variacao, at },
+    },
+  });
 }
 
 /** Para os testes: esquece o que foi lido do storage. */

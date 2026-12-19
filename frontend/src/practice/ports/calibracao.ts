@@ -1,5 +1,5 @@
 import type { AgendaDeSom } from '../types';
-import type { Latencia } from './types';
+import type { Latencia, PlanoDeCalibracao } from './types';
 
 /**
  * A calibração (#294, ADR 0039): tocar junto com alguns cliques e medir quanto as batidas chegam
@@ -16,6 +16,22 @@ export const CALIB_CLIQUES = 12;
 export const CALIB_MINIMO = 8;
 /** Acima disto (ms) o atraso varia demais: a tela sugere medir de novo. */
 export const VARIACAO_ALTA = 25;
+
+/** O plano padrão (MIDI): um compasso de contagem e 12 cliques medidos, a 80 BPM. */
+export function planoPadrao(): PlanoDeCalibracao {
+  const beatS = 60 / CALIB_BPM;
+  return {
+    bpm: CALIB_BPM,
+    folgaS: 0.15,
+    caudaS: 0.6 * beatS,
+    passos: Array.from({ length: CALIB_CONTAGEM + CALIB_CLIQUES }, (_, k) => ({
+      batida: k,
+      tipo: k % CALIB_CONTAGEM === 0 ? ('cliqueForte' as const) : ('clique' as const),
+      fase: k < CALIB_CONTAGEM ? ('count' as const) : ('measure' as const),
+      medir: k >= CALIB_CONTAGEM,
+    })),
+  };
+}
 
 export class ErroCalibracao extends Error {
   constructor(

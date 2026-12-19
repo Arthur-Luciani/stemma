@@ -23,18 +23,19 @@ const STICK: Record<'toque' | 'acento' | 'enfeite', StickSpec> = {
   enfeite: { hz: 2600, gain: 0.18 },
 };
 
-function renderClick(ctx: BaseAudioContext, hz: number): AudioBuffer {
-  const rate = ctx.sampleRate || 44100;
+/** Os cliques tocam em seno: 1100 Hz no tempo, 1650 Hz no tempo 1 (a porta do microfone ouve nessa faixa). */
+export const CLICK_TONES_HZ: readonly number[] = [CLICK_HZ.clique, CLICK_HZ.cliqueForte];
+
+function clickSamples(rate: number, hz: number): Float32Array {
   const length = Math.max(1, Math.round(CLICK_S * rate));
-  const buffer = ctx.createBuffer(1, length, rate);
-  const data = buffer.getChannelData(0);
+  const data = new Float32Array(length);
   const attack = Math.max(1, Math.round(0.0005 * rate));
   for (let i = 0; i < length; i++) {
     const t = i / rate;
     data[i] =
       Math.sin(2 * Math.PI * hz * t) * Math.exp(-t * 70) * Math.min(1, (i + 1) / attack) * 0.9;
   }
-  return buffer;
+  return data;
 }
 
 /** Pseudoaleatório fixo: o mesmo ruído a cada tentativa (e nos testes). */
@@ -47,11 +48,9 @@ function noise(seed: number): () => number {
 }
 
 /** Ruído com decaimento rápido, passado num passa-faixa (biquad, Q 0,9) calculado aqui mesmo. */
-function renderStick(ctx: BaseAudioContext, spec: StickSpec): AudioBuffer {
-  const rate = ctx.sampleRate || 44100;
+function stickSamples(rate: number, spec: StickSpec): Float32Array {
   const length = Math.max(1, Math.round(STICK_S * rate));
-  const buffer = ctx.createBuffer(1, length, rate);
-  const data = buffer.getChannelData(0);
+  const data = new Float32Array(length);
   const w = (2 * Math.PI * spec.hz) / rate;
   const alpha = Math.sin(w) / (2 * 0.9);
   const a0 = 1 + alpha;
@@ -73,17 +72,31 @@ function renderStick(ctx: BaseAudioContext, spec: StickSpec): AudioBuffer {
     y1 = y;
     data[i] = Math.max(-1, Math.min(1, y * spec.gain * 2.5));
   }
-  return buffer;
+  return data;
+}
+
+/**
+ * As amostras de um som, sem `AudioContext`: as mesmas que a tentativa toca (os testes do
+ * microfone montam o áudio sintético com elas, e a porta mede o atraso do próprio filtro).
+ */
+export function soundSamples(rate: number, tipo: TipoDeSom): Float32Array {
+  return tipo === 'clique' || tipo === 'cliqueForte'
+    ? clickSamples(rate, CLICK_HZ[tipo])
+    : stickSamples(rate, STICK[tipo]);
 }
 
 export type SoundBank = Record<TipoDeSom, AudioBuffer>;
 
+const TIPOS: readonly TipoDeSom[] = ['clique', 'cliqueForte', 'toque', 'acento', 'enfeite'];
+
 export function renderSounds(ctx: BaseAudioContext): SoundBank {
-  return {
-    clique: renderClick(ctx, CLICK_HZ.clique),
-    cliqueForte: renderClick(ctx, CLICK_HZ.cliqueForte),
-    toque: renderStick(ctx, STICK.toque),
-    acento: renderStick(ctx, STICK.acento),
-    enfeite: renderStick(ctx, STICK.enfeite),
-  };
+  const rate = ctx.sampleRate || 44100;
+  const bank = {} as SoundBank;
+  for (const tipo of TIPOS) {
+    const data = soundSamples(rate, tipo);
+    const buffer = ctx.createBuffer(1, data.length, rate);
+    buffer.getChannelData(0).set(data);
+    bank[tipo] = buffer;
+  }
+  return bank;
 }

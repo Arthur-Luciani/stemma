@@ -1,24 +1,21 @@
-import { CALIB_BPM, CALIB_CLIQUES, CALIB_CONTAGEM } from './ports/calibracao';
-import type { Latencia, PortaDeEntrada } from './ports/types';
+import { planoPadrao } from './ports/calibracao';
+import type { FaseDeCalibracao, Latencia, PortaDeEntrada } from './ports/types';
 import { renderSounds } from './sounds';
 import type { SomAgendado } from './types';
 
 /**
- * A calibração da entrada (#294): um compasso de contagem e alguns cliques num `AudioContext`
- * próprio, aberto só enquanto mede; a pessoa bate junto e a porta mede quanto as batidas chegam
- * depois do clique. Fora do React, como o motor da tentativa.
+ * A calibração da entrada (#294, #298): o que a porta pede (o padrão é um compasso de contagem e
+ * alguns cliques) num `AudioContext` próprio, aberto só enquanto mede. A pessoa bate junto, ou fica
+ * em silêncio enquanto o microfone ouve o próprio app, e a porta mede. Fora do React, como o motor
+ * da tentativa.
  */
 
-/** Folga entre o toque em Calibrar e o primeiro clique (s). */
-const LEAD_S = 0.15;
-/** Depois do último clique, espera meio tempo pela última batida antes de medir. */
-const TAIL_BEATS = 0.6;
 const TICK_MS = 40;
 
 export interface CalibrationProgress {
-  /** Contando (o compasso antes) ou medindo. */
-  phase: 'count' | 'measure';
-  /** Clique da vez: 1 a 4 na contagem, 1 a 12 medindo. */
+  /** Contando, medindo (MIDI), em silêncio ou batendo junto (microfone). */
+  phase: FaseDeCalibracao;
+  /** Tempo da vez dentro da fase, a partir de 1. */
   n: number;
   total: number;
 }
@@ -56,27 +53,36 @@ export class Calibration {
     onProgress: (p: CalibrationProgress) => void = () => undefined,
   ): Promise<Latencia> {
     this.cancel();
+    const plano = port.planoDeCalibracao?.() ?? planoPadrao();
     const ctx = this.createContext();
     void ctx.resume();
     const out = ctx.createGain();
     out.connect(ctx.destination);
     const sounds = renderSounds(ctx);
-    const beatS = 60 / CALIB_BPM;
-    const t0 = ctx.currentTime + LEAD_S;
-    const total = CALIB_CONTAGEM + CALIB_CLIQUES;
+    const beatS = 60 / plano.bpm;
+    const t0 = ctx.currentTime + plano.folgaS;
     const sources: AudioBufferSourceNode[] = [];
     const sons: SomAgendado[] = [];
-    for (let k = 0; k < total; k++) {
-      const at = t0 + k * beatS;
-      const tipo = k % CALIB_CONTAGEM === 0 ? 'cliqueForte' : 'clique';
+    for (const passo of plano.passos) {
+      const at = t0 + passo.batida * beatS;
       const source = ctx.createBufferSource();
-      source.buffer = sounds[tipo];
+      source.buffer = sounds[passo.tipo];
       source.connect(out);
       source.start(at);
       sources.push(source);
-      // Só os cliques depois da contagem entram na medida.
-      if (k >= CALIB_CONTAGEM) sons.push({ t: at * 1000, tipo });
+      if (passo.medir) sons.push({ t: at * 1000, tipo: passo.tipo });
     }
+    // A fase de cada tempo inteiro, e a posição dele dentro da fase.
+    const fases = new Map<number, { phase: FaseDeCalibracao; n: number }>();
+    const totais = new Map<FaseDeCalibracao, number>();
+    for (const passo of plano.passos) {
+      if (!Number.isInteger(passo.batida) || fases.has(passo.batida)) continue;
+      const n = (totais.get(passo.fase) ?? 0) + 1;
+      totais.set(passo.fase, n);
+      fases.set(passo.batida, { phase: passo.fase, n });
+    }
+    const ultimo = Math.max(...plano.passos.map((p) => p.batida));
+    const primeira = plano.passos[0]?.fase ?? 'count';
     const agenda = { sons };
     void port.iniciar(ctx, agenda);
 
@@ -108,7 +114,7 @@ export class Calibration {
       };
       const tick = () => {
         const k = Math.floor((ctx.currentTime - t0) / beatS);
-        if (ctx.currentTime >= t0 + (total - 1 + TAIL_BEATS) * beatS) {
+        if (ctx.currentTime >= t0 + ultimo * beatS + plano.caudaS) {
           port.calibrar(agenda).then(
             (lat) => {
               if (closed) return;
@@ -123,14 +129,10 @@ export class Calibration {
           );
           return;
         }
-        const p: CalibrationProgress =
-          k < CALIB_CONTAGEM
-            ? { phase: 'count', n: Math.max(1, k + 1), total: CALIB_CONTAGEM }
-            : {
-                phase: 'measure',
-                n: Math.min(CALIB_CLIQUES, k - CALIB_CONTAGEM + 1),
-                total: CALIB_CLIQUES,
-              };
+        const f = fases.get(Math.max(0, Math.min(ultimo, k)));
+        const p: CalibrationProgress = f
+          ? { phase: f.phase, n: f.n, total: totais.get(f.phase) ?? f.n }
+          : { phase: primeira, n: 1, total: totais.get(primeira) ?? 1 };
         const key = `${p.phase}${String(p.n)}`;
         if (key !== last) {
           last = key;

@@ -1,8 +1,10 @@
 import { MEDE, PORTAS, type Mede, type PortaId } from '../../practice/ports/mede';
+import type { EstadoMic } from '../../practice/ports/mic';
 import type { EstadoMidi } from '../../practice/ports/midi';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';
+import { MicSettings } from './MicSettings';
 import { MidiSettings } from './MidiSettings';
 import { PortIcon } from './PortIcon';
 import {
@@ -44,6 +46,8 @@ interface SettingsSheetProps {
   onInput: (port: PortaId) => void;
   /** O estado da bateria MIDI (#294). */
   midi: EstadoMidi;
+  /** O estado do microfone (#298). */
+  mic: EstadoMic;
   bpm: number;
   duration: Duration;
   defaultDuration: Duration;
@@ -54,7 +58,8 @@ interface SettingsSheetProps {
 
 /**
  * Ajustes da tela de praticar (#292): a entrada (MIDI ou microfone), com o comparativo do que cada
- * uma mede lido da declaração `mede` das portas, a bateria MIDI com a calibração (#294) e a duração (compassos ou minutos), que pode
+ * uma mede lido da declaração `mede` das portas, a bateria MIDI (#294) ou o microfone (#298) com a
+ * calibração e a duração (compassos ou minutos), que pode
  * valer só nesta tentativa ou virar o padrão.
  */
 export function SettingsSheet({
@@ -63,6 +68,7 @@ export function SettingsSheet({
   input,
   onInput,
   midi,
+  mic,
   bpm,
   duration,
   defaultDuration,
@@ -154,6 +160,7 @@ export function SettingsSheet({
       </section>
 
       {input === 'midi' && <MidiSettings estado={midi} />}
+      {input === 'microfone' && <MicSettings estado={mic} />}
 
       <section className={styles.section}>
         <span className={styles.durationHead}>

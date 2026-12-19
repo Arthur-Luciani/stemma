@@ -487,6 +487,8 @@ export const strings = {
       of: (total: number) => `de ${String(total)}`,
       position: (bar: number, total: number) => `Compasso ${String(bar)} de ${String(total)}`,
       listening: 'ouvindo',
+      /** O microfone ouve com atraso: a tentativa acabou e as últimas batidas ainda chegam. */
+      finishing: 'ouvindo as últimas batidas…',
       cancel: 'Cancelar',
       stop: 'Parar e ver',
       hand: (h: 'R' | 'L') => (h === 'R' ? 'direita' : 'esquerda'),
@@ -709,6 +711,51 @@ export const strings = {
         total > 0
           ? `Só ${String(found)} de ${String(total)} batidas chegaram junto com o clique. Bata uma vez a cada clique e tente de novo.`
           : 'Não deu para medir. Tente de novo.',
+    },
+    mic: {
+      /** A linha curta da entrada na tela de praticar, quando o microfone não está pronto. */
+      short: {
+        noSupport: 'este navegador não grava áudio',
+        asking: 'pedindo o microfone…',
+        denied: 'microfone bloqueado pelo navegador',
+        noMic: 'nenhum microfone encontrado',
+        error: 'não deu para ligar o microfone',
+        uncalibrated: 'calibre o microfone nos Ajustes',
+      },
+      /** Tocando sem o microfone pronto: a tentativa segue, sem batidas. */
+      liveOff: 'sem o microfone calibrado, nada é medido',
+      section: 'Microfone',
+      status: {
+        noSupport: 'Este navegador não grava áudio. Abra o Stemma no Chrome do celular.',
+        asking: 'Pedindo o microfone ao navegador…',
+        denied:
+          'O navegador bloqueou o microfone. Dá para liberar nas configurações do site, no cadeado da barra de endereço.',
+        noMic: 'Nenhum microfone encontrado neste aparelho.',
+        error:
+          'Não deu para ligar o microfone. Feche outros apps que estejam usando o som e tente de novo.',
+        ready: 'Microfone ligado. Deixe o celular perto do pad, com o alto-falante livre.',
+      },
+      calibrationTitle: 'Calibração',
+      calibrationNone:
+        'Ainda não calibrado. Sem calibrar, nada é medido: o microfone ouviria o próprio clique.',
+      calibrationValue: (ms: number) => `Atraso do som: ${String(ms)} ms`,
+      calibrationDate: (date: string) => `calibrado em ${date}`,
+      calibrationHint:
+        'Deixe o celular onde vai ficar no treino, com o volume que vai usar. Primeiro fique em silêncio enquanto o app toca o clique e o som do rudimento; depois bata junto com cada clique, como uma nota normal.',
+      calibrate: 'Calibrar',
+      calibrateAgain: 'Calibrar de novo',
+      calibrateNeedsMic: 'Ligue o microfone para calibrar.',
+      listening: (n: number, total: number) =>
+        `Fique em silêncio, o app está se ouvindo: ${String(n)} de ${String(total)}`,
+      tapping: (n: number, total: number) =>
+        `Bata junto com o clique, como uma nota normal: ${String(n)} de ${String(total)}`,
+      starting: 'Ligando o microfone…',
+      cancel: 'Cancelar',
+      failedClick: (found: number, total: number) =>
+        `O microfone ouviu só ${String(found)} de ${String(total)} cliques. Aumente o volume de mídia, confira se o som sai pelo alto-falante do celular e tente de novo.`,
+      failedTaps: (found: number, total: number) =>
+        `Ouvi só ${String(found)} de ${String(total)} batidas. Deixe o celular mais perto do pad, bata uma vez a cada clique e tente de novo.`,
+      failed: 'Não deu para calibrar. Tente de novo.',
     },
     ports: {
       midi: { name: 'MIDI', desc: 'Bateria eletrônica por Bluetooth' },

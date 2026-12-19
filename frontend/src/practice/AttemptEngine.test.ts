@@ -259,4 +259,81 @@ describe('motor da tentativa (#293)', () => {
     engine.cancel();
     expect(parar).toHaveBeenCalledTimes(1);
   });
+
+  /** Uma porta que, como o microfone, ainda entrega batidas depois do fim (#298). */
+  function portaQueDrena() {
+    let emit: ((b: Batida) => void) | null = null;
+    let soltar: (() => void) | null = null;
+    const drenar = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          soltar = resolve;
+        }),
+    );
+    const port: PortaDeEntrada = {
+      id: 'microfone',
+      mede: { tempo: 'medido', acento: 'estimado', ondeBateu: false, mao: false },
+      latencia: { ms: 550, variacao: 0.5 },
+      calibrar: () => Promise.reject(new Error('não usado')),
+      iniciar: () => Promise.resolve(),
+      parar: vi.fn(),
+      aoBater: (cb) => {
+        emit = cb;
+        return () => {
+          emit = null;
+        };
+      },
+      drenar,
+    };
+    return {
+      port,
+      drenar,
+      bater: (b: Batida) => {
+        emit?.(b);
+      },
+      soltar: () => {
+        soltar?.();
+      },
+    };
+  }
+
+  it('espera as últimas batidas da porta antes de fechar a tentativa (#298)', async () => {
+    const p = portaQueDrena();
+    const { engine, run, ends, phases, ctx } = setup(p.port);
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'microfone', click: true });
+    run(START_LEAD_S + 4 + 8.05);
+    // A tentativa acabou, mas a porta ainda ouve: o contexto fica aberto e nada foi entregue.
+    expect(engine.phase).toBe('finishing');
+    expect(phases).toContain('finishing');
+    expect(ends).toHaveLength(0);
+    expect(ctx.state).toBe('running');
+    const t0 = (START_LEAD_S + 4) * 1000;
+    expect(p.drenar).toHaveBeenCalledWith(expect.closeTo(t0 + 8000 + 125, 1));
+    // A última batida chega agora, com o atraso do som.
+    p.bater({ t: t0 + 7750, forca: 0.5, origem: 'microfone' });
+    p.soltar();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(ends).toHaveLength(1);
+    expect(engine.phase).toBe('idle');
+    expect(ends[0]?.tentativa?.batidas).toEqual([
+      { t: t0 + 7750, forca: 0.5, origem: 'microfone' },
+    ]);
+    expect(ends[0]?.tentativa?.latencia).toBe(550);
+    expect(ctx.state).toBe('closed');
+    // Parar e ver enquanto espera não faz nada.
+    expect(engine.stop()).toBeNull();
+  });
+
+  it('tocar de novo enquanto espera descarta a espera', async () => {
+    const p = portaQueDrena();
+    const { engine, run, ends } = setup(p.port);
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'microfone', click: true });
+    run(START_LEAD_S + 4 + 8.05);
+    expect(engine.phase).toBe('finishing');
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'microfone', click: true });
+    expect(engine.phase).toBe('counting');
+    p.soltar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ends).toHaveLength(0);
+  });
 });

@@ -36,7 +36,11 @@ const MAX_LATE_S = 0.03;
 /** O contexto fecha um pouco depois do fim, para o último som não ser cortado. */
 const CLOSE_DELAY_MS = 250;
 
-export type AttemptPhase = 'idle' | 'counting' | 'playing';
+/**
+ * `finishing`: a tentativa acabou e espera as últimas batidas da porta (o microfone ouve com
+ * atraso); a tela continua como no fim do tocando até o resultado.
+ */
+export type AttemptPhase = 'idle' | 'counting' | 'playing' | 'finishing';
 
 export interface AttemptRequest {
   rudiment: Rudiment;
@@ -113,6 +117,8 @@ export class AttemptEngine {
     end: new Set(),
   };
   private run: Running | null = null;
+  /** A tentativa que acabou e espera as últimas batidas da porta. */
+  private closing: Running | null = null;
   private _phase: AttemptPhase = 'idle';
   private _view: AttemptView = IDLE_VIEW;
   private _click = true;
@@ -212,7 +218,7 @@ export class AttemptEngine {
     if (!port) return;
     run.port = port;
     run.unlisten = port.aoBater((b) => {
-      if (this.run === run) this.record(b);
+      if (this.run === run || this.closing === run) run.batidas.push(b);
     });
     const agenda: AgendaDeSom = {
       get sons() {
@@ -229,7 +235,7 @@ export class AttemptEngine {
 
   /** Uma batida que chegou de uma porta (#294, #298), já no relógio do contexto. */
   record(batida: Batida): void {
-    const run = this.run;
+    const run = this.run ?? this.closing;
     if (!run || this._phase === 'idle') return;
     run.batidas.push(batida);
   }
@@ -238,6 +244,7 @@ export class AttemptEngine {
    * Parar e ver: encerra antes. Na contagem só cancela (nada foi tocado) e devolve `null`.
    */
   stop(): AttemptEnd | null {
+    // Esperando as últimas batidas: o fim já foi pedido.
     if (!this.run) return null;
     if (this._phase === 'counting') {
       this.cancel();
@@ -248,6 +255,13 @@ export class AttemptEngine {
 
   /** Cancela sem montar a tentativa (Cancelar na contagem, sair da tela). */
   cancel(): void {
+    const closing = this.closing;
+    if (closing) {
+      this.closing = null;
+      this.unlisten(closing);
+      this.release(closing, 0);
+      if (!this.run) this.setPhase('idle');
+    }
     const run = this.run;
     if (!run) return;
     this.run = null;
@@ -337,11 +351,39 @@ export class AttemptEngine {
     if (!run) return null;
     this.run = null;
     this.clearTimer();
-    this.unlisten(run);
     const plan = run.plan;
     const raw = Math.max(0, run.ctx.currentTime - run.t0);
     const parou = raw < plan.durationS - 1e-6;
     const elapsed = parou ? raw : plan.durationS;
+    const notas = notesPlayed(plan, elapsed);
+    const port = run.port;
+    if (port?.drenar && notas >= MIN_NOTES) {
+      // A porta ainda ouve as últimas batidas (o microfone, com o atraso do som): o contexto fica
+      // aberto até ela entregar tudo, mas o que ainda ia soar para já em "Parar e ver".
+      if (parou) this.silence(run);
+      this.closing = run;
+      this.setView(IDLE_VIEW);
+      this.setPhase('finishing');
+      const endMs = (run.t0 + elapsed) * 1000 + (plan.slotS * 1000) / 2;
+      void port.drenar(endMs).then(() => {
+        if (this.closing !== run) return;
+        this.closing = null;
+        this.complete(run, elapsed, parou, 0);
+      });
+      return null;
+    }
+    return this.complete(run, elapsed, parou, parou ? 0 : CLOSE_DELAY_MS);
+  }
+
+  /** Monta a tentativa, fecha o contexto e avisa o fim. */
+  private complete(
+    run: Running,
+    elapsed: number,
+    parou: boolean,
+    closeDelayMs: number,
+  ): AttemptEnd {
+    this.unlisten(run);
+    const plan = run.plan;
     const notas = notesPlayed(plan, elapsed);
     const compassosTocados = parou ? barsPlayed(plan, elapsed) : plan.bars;
     const endMs = (run.t0 + elapsed) * 1000;
@@ -360,7 +402,7 @@ export class AttemptEngine {
             batidas: run.batidas.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
           };
     // Parar e ver corta o que ainda ia soar; no fim natural o último som termina.
-    this.release(run, parou ? 0 : CLOSE_DELAY_MS);
+    this.release(run, closeDelayMs);
     const end: AttemptEnd = {
       tentativa,
       parou,
@@ -372,6 +414,13 @@ export class AttemptEngine {
     this.setPhase('idle');
     for (const l of this.listeners.end) l(end);
     return end;
+  }
+
+  /** Para o que ainda ia soar, sem fechar o contexto. */
+  private silence(run: Running): void {
+    for (const source of run.pendingClicks.keys()) this.stopSource(source);
+    run.pendingClicks.clear();
+    run.out.gain.value = 0;
   }
 
   private release(run: Running, delayMs: number): void {

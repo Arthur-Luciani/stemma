@@ -40,6 +40,28 @@ describe('agenda da tentativa (#293)', () => {
     expect(plan.durationS).toBeCloseTo(16);
   });
 
+  it('o compasso da contagem toca o rudimento, emendando no primeiro compasso', () => {
+    const plan = planAttempt(rud(PARADIDDLE), 60, 1);
+    // Um compasso de semicolcheias antes do primeiro tempo, igual ao primeiro compasso.
+    expect(plan.countInNotes).toHaveLength(16);
+    expect(plan.countInNotes[0]?.t).toBeCloseTo(-4);
+    expect(plan.countInNotes.at(-1)?.t).toBeCloseTo(-0.25);
+    expect(plan.countInNotes.map((s) => s.tipo)).toEqual(plan.notes.map((s) => s.tipo));
+    // Não conta nota.
+    expect(plan.mainTimes).toHaveLength(16);
+    expect(plan.mainTimes[0]).toBe(0);
+  });
+
+  it('no preparo, o enfeite do flam também sai antes da principal', () => {
+    const plan = planAttempt(rud(FLAM), 60, 1);
+    const go = graceOffset(plan.slotS);
+    const primeiro = plan.countInNotes.slice(0, 2);
+    expect(primeiro[0]).toMatchObject({ tipo: 'enfeite' });
+    expect(primeiro[0]?.t).toBeCloseTo(-4 - go);
+    expect(primeiro[1]?.t).toBeCloseTo(-4);
+    expect(plan.countInNotes.every((s) => s.t < 0)).toBe(true);
+  });
+
   it('o paradiddle em semicolcheias: uma nota por casa, acento no R de cada metade', () => {
     const plan = planAttempt(rud(PARADIDDLE), 120, 1);
     // 120 BPM: tempo de 0,5 s, semicolcheia de 0,125 s; 1 compasso = 16 notas.

@@ -42,6 +42,11 @@ export interface AttemptPlan {
   durationS: number;
   /** Os 4 cliques da contagem, o primeiro forte. */
   countIn: PlannedSound[];
+  /**
+   * O som do rudimento no compasso da contagem, para entrar no ritmo: o ciclo corre para trás a
+   * partir do primeiro tempo, emendando no primeiro compasso. Não conta nota nem vai para a análise.
+   */
+  countInNotes: PlannedSound[];
   /** Um clique por tempo; o tempo 1 de cada compasso é forte. */
   clicks: PlannedSound[];
   /** O som do rudimento, em ordem de tempo (o enfeite vem antes da principal). */
@@ -79,16 +84,25 @@ export function planAttempt(rudiment: Rudiment, bpm: number, bars: number): Atte
     clicks.push({ t: b * beatS, tipo: b % BEATS_PER_BAR === 0 ? 'cliqueForte' : 'clique' });
   }
 
+  /** A nota da casa `k` (negativa na contagem) e o enfeite antes dela; o instante da principal. */
+  const noteAt = (k: number, into: PlannedSound[]): number | null => {
+    const note = byPos.get(((k % cycle) + cycle) % cycle);
+    if (!note) return null;
+    const t = k * slotS;
+    const n = note.enfeite?.n ?? 0;
+    for (let g = 0; g < n; g++) into.push({ t: t - go * (n - g), tipo: 'enfeite' });
+    into.push({ t, tipo: note.acento ? 'acento' : 'toque' });
+    return t;
+  };
+
+  const countInNotes: PlannedSound[] = [];
+  for (let k = -COUNT_IN_BEATS * rudiment.grade; k < 0; k++) noteAt(k, countInNotes);
+
   const notes: PlannedSound[] = [];
   const mainTimes: number[] = [];
   for (let k = 0; k < totalSlots; k++) {
-    const note = byPos.get(k % cycle);
-    if (!note) continue;
-    const t = k * slotS;
-    const n = note.enfeite?.n ?? 0;
-    for (let g = 0; g < n; g++) notes.push({ t: t - go * (n - g), tipo: 'enfeite' });
-    notes.push({ t, tipo: note.acento ? 'acento' : 'toque' });
-    mainTimes.push(t);
+    const t = noteAt(k, notes);
+    if (t !== null) mainTimes.push(t);
   }
 
   return {
@@ -101,6 +115,7 @@ export function planAttempt(rudiment: Rudiment, bpm: number, bars: number): Atte
     totalSlots,
     durationS: totalSlots * slotS,
     countIn,
+    countInNotes,
     clicks,
     notes,
     mainTimes,

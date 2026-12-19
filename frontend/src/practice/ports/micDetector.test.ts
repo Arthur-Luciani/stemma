@@ -47,6 +47,9 @@ function sonsDaTentativa(n: number, bpm: number, bars: number, t0: number, cliqu
   if (clique)
     for (const s of [...plan.countIn, ...plan.clicks])
       sons.push({ t: t0 + s.t * 1000, tipo: s.tipo });
+  // O som do rudimento no compasso da contagem (preparo), como o motor toca.
+  for (const s of plan.countInNotes)
+    sons.push({ t: t0 + s.t * 1000, tipo: s.tipo, preparo: true as const });
   for (const s of plan.notes) sons.push({ t: t0 + s.t * 1000, tipo: s.tipo });
   return { plan, sons };
 }
@@ -234,6 +237,36 @@ describe('detecção das batidas no pad (#298)', () => {
     });
     const { detector } = detectar(x, sons, perfil);
     expect(Math.abs((detector.latencia?.ms ?? 0) - ATRASO)).toBeLessThanOrEqual(1);
+  });
+
+  it.each([
+    ['celular', ATRASO],
+    ['computador', 60],
+  ])('toca junto já no preparo e ainda mede o atraso na contagem (%s)', (_, atraso) => {
+    const perfil = calibrar({ atraso });
+    const bpm = 80;
+    const t0 = 400 + 4 * (60000 / bpm);
+    const { plan, sons } = sonsDaTentativa(20, bpm, 2, t0); // Flam: o enfeite antes do clique
+    const notas = [...plan.countInNotes, ...plan.notes].filter((s) => s.tipo !== 'enfeite');
+    const tocadas = notas.map((s, i) => t0 + s.t * 1000 + ((i * 5) % 13) - 6);
+    const x = gravar({
+      taxa: TAXA,
+      atraso,
+      sons,
+      batidas: tocadas.map((t) => ({ t, amp: 0.35 })),
+      duracao: t0 + plan.durationS * 1000 + 1500,
+    });
+    const { batidas, detector } = detectar(x, sons, perfil);
+    expect(Math.abs((detector.latencia?.ms ?? 0) - atraso)).toBeLessThanOrEqual(1);
+    expect(detector.latencia?.batidas).toBe(4);
+    // As batidas da tentativa saem todas (as do preparo a análise descarta).
+    const daTentativa = tocadas.filter((t) => t >= t0 - 50);
+    const r = casar(
+      batidas.filter((b) => b.t >= t0 - 50),
+      daTentativa,
+    );
+    expect(r.achadas).toBe(daTentativa.length);
+    expect(r.extras).toEqual([]);
   });
 
   it('com o Clique desligado usa o atraso da calibração', () => {

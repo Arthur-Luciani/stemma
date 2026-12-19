@@ -1,5 +1,13 @@
 import { FakeAudioContext } from '../../test/audio';
-import { amostrarRelogio, guardarPar, PARES_MAX, paraContexto, type ParDeRelogio } from './clock';
+import {
+  amostrarRelogio,
+  ATRASO_SAIDA_MAX_S,
+  guardarPar,
+  instanteOuvido,
+  PARES_MAX,
+  paraContexto,
+  type ParDeRelogio,
+} from './clock';
 
 describe('relógio das batidas para o do áudio (#294)', () => {
   it('converte pelo par de getOutputTimestamp', () => {
@@ -55,5 +63,27 @@ describe('relógio das batidas para o do áudio (#294)', () => {
     for (let i = 0; i < PARES_MAX + 5; i++) guardarPar(pares, { contexto: i, performance: i });
     expect(pares).toHaveLength(PARES_MAX);
     expect(pares[0]?.contexto).toBe(5);
+  });
+
+  it('o instante ouvido agora vem do par de getOutputTimestamp', () => {
+    const ctx = Object.assign(new FakeAudioContext(), {
+      // O som do instante 4,8 s saiu em 9 000 ms; o contexto já entregou até 5 s.
+      getOutputTimestamp: () => ({ contextTime: 4.8, performanceTime: 9_000 }),
+    });
+    ctx.currentTime = 5;
+    expect(instanteOuvido(ctx as unknown as AudioContext, 9_050)).toBeCloseTo(4.85);
+    // Nunca depois do que o contexto já entregou.
+    expect(instanteOuvido(ctx as unknown as AudioContext, 9_500)).toBe(5);
+  });
+
+  it('sem o par, o instante ouvido desconta a latência de saída declarada, até um limite', () => {
+    const ctx = Object.assign(new FakeAudioContext(), { outputLatency: 0.14 });
+    ctx.currentTime = 5;
+    // 140 ms de saída + 10 ms de base do contexto falso.
+    expect(instanteOuvido(ctx as unknown as AudioContext, 1_000)).toBeCloseTo(4.85);
+    ctx.outputLatency = 3;
+    expect(instanteOuvido(ctx as unknown as AudioContext, 1_000)).toBeCloseTo(
+      5 - ATRASO_SAIDA_MAX_S,
+    );
   });
 });

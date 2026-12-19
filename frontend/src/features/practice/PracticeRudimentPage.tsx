@@ -7,17 +7,19 @@ import { useUrlParam } from '../../app/useUrlParam';
 import { MEDE } from '../../practice/ports/mede';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
+import { cx } from '../../ui/cx';
 import { ErrorState } from '../../ui/EmptyState';
 import { Frame } from '../../ui/Frame';
 import { MetronomeIcon } from '../../ui/MetronomeIcon';
 import { SkeletonList } from '../../ui/Skeleton';
 import { FamilyEmblem } from './FamilyEmblem';
 import { useFitRows, useRudiments } from './hooks';
+import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
 import { PortIcon } from './PortIcon';
 import styles from './PracticeRudimentPage.module.css';
 import type { RudimentProgress } from './progress';
-import { clampBpm } from './rudiment';
+import { clampBpm, startText } from './rudiment';
 import { SEQUENCE_GAP, SEQUENCE_ROW, SequenceSheet } from './SequenceSheet';
 import {
   barsFor,
@@ -29,8 +31,10 @@ import {
 } from './settings';
 import { SettingsSheet } from './SettingsSheet';
 import { TempoControl, type VisorFocus } from './TempoControl';
+import { useAttempt } from './useAttempt';
 
 const t = strings.practice.rudiment;
+const tp = strings.practice.playing;
 
 /** Os Ajustes são uma gaveta com URL (`?ajustes=1`): o back do Android fecha. */
 export const SETTINGS_PARAM = 'ajustes';
@@ -96,12 +100,29 @@ function PracticeScreen({
   const spacer = useRef<HTMLDivElement>(null);
   const rows = useFitRows(root, spacer, SEQUENCE_ROW + SEQUENCE_GAP, MAX_ROWS);
 
+  const attempt = useAttempt();
   const setBpm = (next: number) => {
+    attempt.clearEnd();
     const search = new URLSearchParams(params);
     search.set(BPM_PARAM, String(next));
     setParams(search, { replace: true, state: location.state as unknown });
   };
   const port = settings.input;
+  const live = attempt.phase !== 'idle';
+  const counting = attempt.phase === 'counting';
+  const play = () => {
+    attempt.start({ rudiment, bpm, bars, input: port, click: settings.click });
+  };
+  const toggleClick = () => {
+    updatePracticeSettings({ click: !settings.click });
+    attempt.setClick(!settings.click);
+  };
+  const ended = attempt.end;
+  const endNote = ended
+    ? ended.tentativa
+      ? tp.played(ended.compassosTocados, ended.compassosPedidos)
+      : tp.tooShort
+    : null;
   const saveDefault = () => {
     updatePracticeSettings({ duration });
     setOnce(null);
@@ -110,7 +131,14 @@ function PracticeScreen({
   return (
     <div ref={root} className={styles.page}>
       <div className={styles.top}>
-        <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
+        {live ? (
+          <span className={cx(styles.liveTitle, counting && styles.liveCount)}>
+            <span className={styles.liveDot} aria-hidden="true" />
+            {counting ? tp.countingTitle : tp.playingTitle}
+          </span>
+        ) : (
+          <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
+        )}
       </div>
       <Frame className={styles.card}>
         <RudimentHead rudiment={rudiment} progress={progress} />
@@ -123,10 +151,28 @@ function PracticeScreen({
           duration={duration}
           onDuration={setOnce}
           defaultDuration={settings.duration}
+          live={
+            !live ? undefined : counting ? (
+              <CountStrip engine={attempt.engine} />
+            ) : (
+              <PlayStrip engine={attempt.engine} bars={bars} />
+            )
+          }
         />
-        <SequenceSheet rudiment={rudiment} bars={bars} rows={rows} />
+        <SequenceSheet
+          rudiment={rudiment}
+          bars={bars}
+          rows={rows}
+          engine={live ? attempt.engine : undefined}
+        />
       </Frame>
-      {onceDiffers && (
+      {counting && <p className={styles.note}>{startText(rudiment)}</p>}
+      {!live && endNote && (
+        <p className={styles.note} role="status">
+          {endNote}
+        </p>
+      )}
+      {!live && !endNote && onceDiffers && (
         <div className={styles.once}>
           <span className={styles.onceText}>{t.onceNote(durationText(settings.duration))}</span>
           <span className={styles.onceActions}>
@@ -146,43 +192,63 @@ function PracticeScreen({
         </div>
       )}
       <div ref={spacer} className={styles.spacer} />
-      <button
-        type="button"
-        className={styles.input}
-        aria-haspopup="dialog"
-        onClick={() => {
-          openSettings('1');
-        }}
-      >
-        <PortIcon port={port} />
-        <span className={styles.inputText}>
-          <span className={styles.inputName}>{strings.practice.ports[port].name}</span>
-          <span className={styles.inputSub}>
-            {measuresSummary(MEDE[port])} · {t.countIn}
+      {live ? (
+        <div className={cx(styles.input, styles.inputLive)}>
+          <PortIcon port={port} />
+          <span className={styles.inputText}>
+            <span className={styles.inputName}>{strings.practice.ports[port].name}</span>
+            <span className={styles.inputSub}>{tp.listening}</span>
           </span>
-        </span>
-        <span className={styles.inputLink}>{t.settings}</span>
-      </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={styles.input}
+          aria-haspopup="dialog"
+          onClick={() => {
+            openSettings('1');
+          }}
+        >
+          <PortIcon port={port} />
+          <span className={styles.inputText}>
+            <span className={styles.inputName}>{strings.practice.ports[port].name}</span>
+            <span className={styles.inputSub}>
+              {measuresSummary(MEDE[port])} · {t.countIn}
+            </span>
+          </span>
+          <span className={styles.inputLink}>{t.settings}</span>
+        </button>
+      )}
       <div className={styles.transport}>
         <button
           type="button"
           className={styles.click}
           aria-pressed={settings.click}
           aria-label={t.clickLabel}
-          onClick={() => {
-            updatePracticeSettings({ click: !settings.click });
-          }}
+          onClick={toggleClick}
         >
           <MetronomeIcon size={26} />
           <span>{t.click}</span>
         </button>
-        {/* Tocar entra com a tela de tocar (#293). */}
-        <button type="button" className={styles.play} disabled>
-          <svg width="26" height="30" viewBox="0 0 30 34" aria-hidden="true" focusable="false">
-            <path d="M3 1L29 17L3 33Z" />
-          </svg>
-          <span>{t.play}</span>
-        </button>
+        {counting ? (
+          <button type="button" className={cx(styles.play, styles.cancel)} onClick={attempt.stop}>
+            {tp.cancel}
+          </button>
+        ) : live ? (
+          <button type="button" className={styles.play} onClick={attempt.stop}>
+            <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+              <rect x="1" y="1" width="24" height="24" />
+            </svg>
+            <span>{tp.stop}</span>
+          </button>
+        ) : (
+          <button type="button" className={styles.play} onClick={play}>
+            <svg width="26" height="30" viewBox="0 0 30 34" aria-hidden="true" focusable="false">
+              <path d="M3 1L29 17L3 33Z" />
+            </svg>
+            <span>{t.play}</span>
+          </button>
+        )}
       </div>
       <SettingsSheet
         open={settingsOpen !== null}

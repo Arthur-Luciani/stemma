@@ -1,10 +1,11 @@
 import type { Rudiment, RudimentFamily } from '../../api/types';
+import { BEATS_PER_BAR } from '../../practice/schedule';
+import { strings } from '../../strings';
+
+export { BEATS_PER_BAR };
 
 /** A ordem da folha da PAS e dos grupos da lista. */
 export const FAMILIES: readonly RudimentFamily[] = ['Rulos', 'Diddles', 'Flams', 'Drags'];
-
-/** Compasso de 4 tempos (ADR 0039: a duração conta em compassos de 4/4). */
-export const BEATS_PER_BAR = 4;
 
 /** Uma casa da grade: nota (com mão, acento, enfeite, rufo) ou pausa. */
 export type Slot =
@@ -88,6 +89,17 @@ export function stickingText(r: Rudiment): string {
   return cycleSlots(r)
     .flatMap((s) => (s.rest ? [] : [`${s.grace}${s.hand}`]))
     .join(' ');
+}
+
+/** Com que mão o rudimento começa, para a contagem: "Começa com a direita, acentuada". */
+export function startText(r: Rudiment): string {
+  const first = [...r.notas].sort((a, b) => a.pos - b.pos)[0];
+  if (!first) return '';
+  const p = strings.practice.playing;
+  const hand = p.hand(first.mao);
+  return first.enfeite
+    ? p.startsWithGrace(p.hand(first.enfeite.mao), hand, first.acento)
+    : p.startsWith(hand, first.acento);
 }
 
 export type ListFilter = 'Todos' | 'Já toquei' | RudimentFamily;

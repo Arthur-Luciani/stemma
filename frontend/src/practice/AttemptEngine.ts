@@ -1,0 +1,391 @@
+import type { Rudiment } from '../api/types';
+import type { PlaybackState } from '../audio/AudioEngine';
+import type { PortaId } from './ports/mede';
+import {
+  barsPlayed,
+  MIN_NOTES,
+  notesPlayed,
+  planAttempt,
+  positionAt,
+  type AttemptPlan,
+  type AttemptPosition,
+  type PlannedSound,
+} from './schedule';
+import { renderSounds, type SoundBank } from './sounds';
+import type { AgendaDeSom, Batida, SomAgendado, Tentativa } from './types';
+
+/**
+ * O motor da tentativa (#293, ADR 0039): toca a contagem, o clique e o som do rudimento numa
+ * agenda única no relógio de um `AudioContext` próprio, aberto só durante a tentativa, e diz a
+ * cada casa da grade onde a tentativa está. Fica fora do React, como o `AudioEngine`: a tela só
+ * escuta. O relógio anda por timers, nunca por `requestAnimationFrame` (que para com a tela
+ * apagada); a tela fica acesa pelo wake lock, que segue o `state`.
+ */
+
+/** Folga entre o toque em Tocar e o primeiro clique da contagem (s). */
+export const START_LEAD_S = 0.12;
+/** Quanto à frente os sons são agendados (s). Curto: desligar o Clique corta o que já foi. */
+export const LOOKAHEAD_S = 0.2;
+/** Intervalo máximo do laço (ms); perto da próxima casa ele acorda antes. */
+const MAX_TICK_MS = 25;
+const MIN_TICK_MS = 4;
+/** Um som que já deveria ter saído há mais que isto não toca mais atrasado. */
+const MAX_LATE_S = 0.03;
+/** O contexto fecha um pouco depois do fim, para o último som não ser cortado. */
+const CLOSE_DELAY_MS = 250;
+
+export type AttemptPhase = 'idle' | 'counting' | 'playing';
+
+export interface AttemptRequest {
+  rudiment: Rudiment;
+  bpm: number;
+  bars: number;
+  input: PortaId;
+  click: boolean;
+}
+
+export interface AttemptView extends AttemptPosition {
+  /** A agenda da tentativa da vez (grade, compassos), para a tela desenhar. */
+  plan: AttemptPlan | null;
+}
+
+/** O fim de uma tentativa: a tentativa montada, ou `null` com menos de 8 notas. */
+export interface AttemptEnd {
+  tentativa: Tentativa | null;
+  /** Parou antes do último compasso (Parar e ver). */
+  parou: boolean;
+  /** Notas principais que saíram até o fim. */
+  notas: number;
+  compassosTocados: number;
+  compassosPedidos: number;
+}
+
+interface AttemptEvents {
+  phase: AttemptPhase;
+  view: AttemptView;
+  end: AttemptEnd;
+}
+
+type Listener<T> = (payload: T) => void;
+
+export interface AttemptEngineOptions {
+  createContext?: () => AudioContext;
+}
+
+const IDLE_VIEW: AttemptView = {
+  phase: 'count',
+  countBeat: -1,
+  bar: -1,
+  beat: -1,
+  slot: -1,
+  plan: null,
+};
+
+interface Running {
+  req: AttemptRequest;
+  plan: AttemptPlan;
+  ctx: AudioContext;
+  out: GainNode;
+  sounds: SoundBank;
+  /** Primeiro tempo depois da contagem, no relógio do contexto (s). */
+  t0: number;
+  /** Próximo som de cada fila a agendar. */
+  next: { countIn: number; clicks: number; notes: number };
+  /** Os cliques agendados que ainda podem ser cortados (desligar o Clique no meio). */
+  pendingClicks: Map<AudioBufferSourceNode, SomAgendado>;
+  agenda: SomAgendado[];
+  batidas: Batida[];
+}
+
+export class AttemptEngine {
+  private readonly createContext: () => AudioContext;
+  private readonly listeners: { [K in keyof AttemptEvents]: Set<Listener<AttemptEvents[K]>> } = {
+    phase: new Set(),
+    view: new Set(),
+    end: new Set(),
+  };
+  private run: Running | null = null;
+  private _phase: AttemptPhase = 'idle';
+  private _view: AttemptView = IDLE_VIEW;
+  private _click = true;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly stateListeners = new Set<(state: PlaybackState) => void>();
+
+  constructor(options: AttemptEngineOptions = {}) {
+    this.createContext = options.createContext ?? (() => new AudioContext());
+  }
+
+  get phase(): AttemptPhase {
+    return this._phase;
+  }
+
+  get view(): AttemptView {
+    return this._view;
+  }
+
+  get click(): boolean {
+    return this._click;
+  }
+
+  /** A agenda de tudo o que o app tocou nesta tentativa (a porta do microfone vai ler). */
+  get agenda(): AgendaDeSom {
+    return { sons: this.run ? [...this.run.agenda] : [] };
+  }
+
+  /** Para o wake lock (`keepScreenOnWhilePlaying`): "tocando" da contagem ao fim. */
+  get state(): PlaybackState {
+    return this._phase === 'idle' ? 'idle' : 'playing';
+  }
+
+  on<K extends keyof AttemptEvents>(event: K, listener: Listener<AttemptEvents[K]>): () => void;
+  on(event: 'state', listener: (state: PlaybackState) => void): () => void;
+  on(event: string, listener: Listener<never>): () => void {
+    if (event === 'state') {
+      const l = listener as (state: PlaybackState) => void;
+      this.stateListeners.add(l);
+      return () => this.stateListeners.delete(l);
+    }
+    const set = this.listeners[event as keyof AttemptEvents] as Set<Listener<never>>;
+    set.add(listener);
+    return () => set.delete(listener);
+  }
+
+  /** Começa a tentativa (chamar a partir do toque em Tocar: o navegador exige o gesto). */
+  start(req: AttemptRequest): void {
+    this.cancel();
+    const ctx = this.createContext();
+    void ctx.resume();
+    const out = ctx.createGain();
+    out.connect(ctx.destination);
+    const plan = planAttempt(req.rudiment, req.bpm, req.bars);
+    this._click = req.click;
+    this.run = {
+      req,
+      plan,
+      ctx,
+      out,
+      sounds: renderSounds(ctx),
+      t0: ctx.currentTime + START_LEAD_S + plan.countIn.length * plan.beatS,
+      next: { countIn: 0, clicks: 0, notes: 0 },
+      pendingClicks: new Map(),
+      agenda: [],
+      batidas: [],
+    };
+    this.setPhase('counting');
+    this.tick();
+  }
+
+  /** O botão Clique: liga e desliga o clique da tentativa (o som do rudimento continua). */
+  setClick(enabled: boolean): void {
+    if (enabled === this._click) return;
+    this._click = enabled;
+    const run = this.run;
+    if (!run) return;
+    if (!enabled) {
+      for (const [source, som] of run.pendingClicks) {
+        this.stopSource(source);
+        const i = run.agenda.indexOf(som);
+        if (i >= 0) run.agenda.splice(i, 1);
+      }
+      run.pendingClicks.clear();
+    }
+  }
+
+  /** Uma batida que chegou de uma porta (#294, #298), já no relógio do contexto. */
+  record(batida: Batida): void {
+    const run = this.run;
+    if (!run || this._phase === 'idle') return;
+    run.batidas.push(batida);
+  }
+
+  /**
+   * Parar e ver: encerra antes. Na contagem só cancela (nada foi tocado) e devolve `null`.
+   */
+  stop(): AttemptEnd | null {
+    if (!this.run) return null;
+    if (this._phase === 'counting') {
+      this.cancel();
+      return null;
+    }
+    return this.finish();
+  }
+
+  /** Cancela sem montar a tentativa (Cancelar na contagem, sair da tela). */
+  cancel(): void {
+    const run = this.run;
+    if (!run) return;
+    this.run = null;
+    this.clearTimer();
+    this.release(run, 0);
+    this.setView(IDLE_VIEW);
+    this.setPhase('idle');
+  }
+
+  dispose(): void {
+    this.cancel();
+    for (const set of Object.values(this.listeners)) set.clear();
+    this.stateListeners.clear();
+  }
+
+  // ---------------------------------------------------------------- laço
+
+  private tick = (): void => {
+    this.timer = null;
+    const run = this.run;
+    if (!run) return;
+    const now = run.ctx.currentTime;
+    const elapsed = now - run.t0;
+    this.schedule(run, now);
+
+    const pos = positionAt(run.plan, elapsed);
+    if (pos.phase === 'end') {
+      this.finish();
+      return;
+    }
+    if (pos.phase === 'play' && this._phase === 'counting') this.setPhase('playing');
+    this.setView({ ...pos, plan: run.plan });
+
+    // Acorda na próxima casa da grade (ou antes, para agendar os sons à frente).
+    const nextAt =
+      pos.phase === 'count'
+        ? run.t0 + (pos.countBeat + 1 - run.plan.countIn.length) * run.plan.beatS
+        : run.t0 + (pos.slot + 1) * run.plan.slotS;
+    const wait = Math.min(MAX_TICK_MS, Math.max(MIN_TICK_MS, (nextAt - now) * 1000 + 1));
+    this.timer = setTimeout(this.tick, wait);
+  };
+
+  private schedule(run: Running, now: number): void {
+    const horizon = now + LOOKAHEAD_S;
+    const queue = (
+      list: PlannedSound[],
+      key: keyof Running['next'],
+      play: boolean,
+      onFire?: (source: AudioBufferSourceNode, som: SomAgendado) => void,
+    ) => {
+      for (; run.next[key] < list.length; run.next[key]++) {
+        const s = list[run.next[key]];
+        if (!s) break;
+        const at = run.t0 + s.t;
+        if (at > horizon) break;
+        if (!play || at < now - MAX_LATE_S) continue;
+        const som: SomAgendado = { t: at * 1000, tipo: s.tipo };
+        const source = this.fire(run, som, Math.max(at, now));
+        onFire?.(source, som);
+      }
+    };
+    queue(run.plan.countIn, 'countIn', this._click, (source, som) => {
+      run.pendingClicks.set(source, som);
+    });
+    queue(run.plan.clicks, 'clicks', this._click, (source, som) => {
+      run.pendingClicks.set(source, som);
+    });
+    queue(run.plan.notes, 'notes', true);
+  }
+
+  private fire(run: Running, som: SomAgendado, when: number): AudioBufferSourceNode {
+    const source = run.ctx.createBufferSource();
+    source.buffer = run.sounds[som.tipo];
+    source.connect(run.out);
+    source.onended = () => {
+      run.pendingClicks.delete(source);
+      source.disconnect();
+    };
+    source.start(when);
+    run.agenda.push(som);
+    return source;
+  }
+
+  private finish(): AttemptEnd | null {
+    const run = this.run;
+    if (!run) return null;
+    this.run = null;
+    this.clearTimer();
+    const plan = run.plan;
+    const raw = Math.max(0, run.ctx.currentTime - run.t0);
+    const parou = raw < plan.durationS - 1e-6;
+    const elapsed = parou ? raw : plan.durationS;
+    const notas = notesPlayed(plan, elapsed);
+    const compassosTocados = parou ? barsPlayed(plan, elapsed) : plan.bars;
+    const endMs = (run.t0 + elapsed) * 1000;
+    const tentativa: Tentativa | null =
+      notas < MIN_NOTES
+        ? null
+        : {
+            rudimento: run.req.rudiment.n,
+            bpm: run.req.bpm,
+            entrada: run.req.input,
+            compassosPedidos: plan.bars,
+            compassosTocados,
+            tocadoMs: elapsed * 1000,
+            t0: run.t0 * 1000,
+            batidas: run.batidas.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
+          };
+    // Parar e ver corta o que ainda ia soar; no fim natural o último som termina.
+    this.release(run, parou ? 0 : CLOSE_DELAY_MS);
+    const end: AttemptEnd = {
+      tentativa,
+      parou,
+      notas,
+      compassosTocados,
+      compassosPedidos: plan.bars,
+    };
+    this.setView(IDLE_VIEW);
+    this.setPhase('idle');
+    for (const l of this.listeners.end) l(end);
+    return end;
+  }
+
+  private release(run: Running, delayMs: number): void {
+    const close = () => {
+      run.out.disconnect();
+      run.ctx.close().catch(() => undefined);
+    };
+    if (delayMs <= 0) {
+      for (const source of run.pendingClicks.keys()) this.stopSource(source);
+      close();
+    } else {
+      setTimeout(close, delayMs);
+    }
+  }
+
+  private stopSource(source: AudioBufferSourceNode): void {
+    source.onended = null;
+    try {
+      source.stop();
+    } catch {
+      // Já terminou.
+    }
+    source.disconnect();
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  private setPhase(phase: AttemptPhase): void {
+    if (phase === this._phase) return;
+    const was = this.state;
+    this._phase = phase;
+    for (const l of this.listeners.phase) l(phase);
+    const state = this.state;
+    if (state !== was) for (const l of this.stateListeners) l(state);
+  }
+
+  private setView(view: AttemptView): void {
+    const v = this._view;
+    if (
+      v.plan === view.plan &&
+      v.phase === view.phase &&
+      v.countBeat === view.countBeat &&
+      v.slot === view.slot
+    ) {
+      return;
+    }
+    this._view = view;
+    for (const l of this.listeners.view) l(view);
+  }
+}
+
+/** O motor do app: um só, como o `player` (a tentativa é uma de cada vez). */
+export const attemptEngine = new AttemptEngine();

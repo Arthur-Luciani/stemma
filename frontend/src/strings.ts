@@ -382,6 +382,28 @@ export const strings = {
       sequenceLabel: (sticking: string, bars: number) =>
         `Sequência ${sticking} em ${String(bars)} ${bars === 1 ? 'compasso' : 'compassos'}, acentos em caixa cheia`,
     },
+    playing: {
+      counting: 'contando',
+      countingTitle: 'Contagem',
+      playingTitle: 'Tocando',
+      bar: 'compasso',
+      beat: 'tempo',
+      of: (total: number) => `de ${String(total)}`,
+      position: (bar: number, total: number) => `Compasso ${String(bar)} de ${String(total)}`,
+      listening: 'ouvindo',
+      cancel: 'Cancelar',
+      stop: 'Parar e ver',
+      hand: (h: 'R' | 'L') => (h === 'R' ? 'direita' : 'esquerda'),
+      startsWith: (hand: string, accent: boolean) =>
+        `Começa com a ${hand}${accent ? ', acentuada' : ''}`,
+      startsWithGrace: (grace: string, hand: string, accent: boolean) =>
+        `Começa com o enfeite da ${grace} e a ${hand} logo atrás${accent ? ', acentuada' : ''}`,
+      tooShort: 'Tentativa curta demais para medir. Nada foi guardado.',
+      played: (bars: number, total: number) =>
+        bars === total
+          ? `Tentativa de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} tocada. O resultado aparece quando a análise no PC ficar pronta.`
+          : `Parou no compasso ${String(bars)} de ${String(total)}. O resultado aparece quando a análise no PC ficar pronta.`,
+    },
     ports: {
       midi: { name: 'MIDI', desc: 'Bateria eletrônica por Bluetooth' },
       microfone: { name: 'Microfone', desc: 'Ouve o pad pelo celular, junto com o clique' },

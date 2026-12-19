@@ -1,0 +1,169 @@
+import type { Rudiment } from '../api/types';
+import { FakeAudioContext, type FakeBufferSource } from '../test/audio';
+import { makeRudiments } from '../test/fixtures';
+import { AttemptEngine, START_LEAD_S, type AttemptEnd, type AttemptPhase } from './AttemptEngine';
+
+const rud = (n: number): Rudiment => {
+  const r = makeRudiments().find((x) => x.n === n);
+  if (!r) throw new Error(`rudimento ${String(n)}`);
+  return r;
+};
+
+function setup() {
+  const ctx = new FakeAudioContext();
+  const engine = new AttemptEngine({ createContext: () => ctx as unknown as AudioContext });
+  const phases: AttemptPhase[] = [];
+  const ends: AttemptEnd[] = [];
+  engine.on('phase', (p) => phases.push(p));
+  engine.on('end', (e) => ends.push(e));
+  /** Anda o relógio do contexto e deixa os timers rodarem. */
+  const run = (seconds: number, step = 0.01) => {
+    for (let t = 0; t < seconds - 1e-9; t += step) {
+      ctx.currentTime += step;
+      vi.advanceTimersByTime(step * 1000);
+    }
+  };
+  const live = () => ctx.bursts.filter((b: FakeBufferSource) => !b.stopped);
+  return { ctx, engine, phases, ends, run, live };
+}
+
+const PARADIDDLE = 16;
+
+describe('motor da tentativa (#293)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('toca a contagem, o clique e o som do rudimento nos instantes esperados', () => {
+    const { ctx, engine, run, phases } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 1, input: 'midi', click: true });
+    expect(ctx.state).toBe('running');
+    expect(engine.phase).toBe('counting');
+    run(START_LEAD_S + 4 + 4.1);
+    const t0 = START_LEAD_S + 4;
+    const sons = engine.agenda.sons;
+    // Depois do fim a agenda é da tentativa que acabou: vazia.
+    expect(sons).toEqual([]);
+    const starts = ctx.bursts.map((b) => b.startedAt ?? NaN).sort((a, b) => a - b);
+    // 4 cliques da contagem + 4 cliques + 16 notas.
+    expect(starts).toHaveLength(24);
+    expect(starts[0]).toBeCloseTo(START_LEAD_S);
+    expect(starts[3]).toBeCloseTo(START_LEAD_S + 3);
+    // O primeiro tempo: o clique forte e a primeira nota juntos.
+    expect(starts[4]).toBeCloseTo(t0);
+    expect(starts[5]).toBeCloseTo(t0);
+    expect(starts[6]).toBeCloseTo(t0 + 0.25);
+    expect(phases).toEqual(['counting', 'playing', 'idle']);
+    // O contexto fecha um pouco depois, para o último som não ser cortado.
+    expect(ctx.state).toBe('running');
+    vi.advanceTimersByTime(300);
+    expect(ctx.state).toBe('closed');
+  });
+
+  it('a agenda única guarda, em ms do relógio, tudo o que foi agendado', () => {
+    const { engine, run } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 120, bars: 2, input: 'midi', click: true });
+    run(START_LEAD_S + 2 + 0.3);
+    const sons = engine.agenda.sons;
+    const t0 = (START_LEAD_S + 2) * 1000;
+    expect(sons.filter((s) => s.tipo === 'cliqueForte').map((s) => s.t)).toEqual([
+      expect.closeTo(START_LEAD_S * 1000, 6),
+      expect.closeTo(t0, 6),
+    ]);
+    expect(sons.some((s) => s.tipo === 'acento' && Math.abs(s.t - t0) < 1e-6)).toBe(true);
+  });
+
+  it('desligar o Clique corta os cliques agendados; o som do rudimento continua', () => {
+    const { engine, run, live, ctx } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'midi', click: true });
+    run(START_LEAD_S + 4.95);
+    engine.setClick(false);
+    const before = ctx.bursts.length;
+    run(2);
+    const after = ctx.bursts.slice(before);
+    expect(after.length).toBeGreaterThan(0);
+    expect(engine.agenda.sons.slice(-after.length).every((s) => !s.tipo.startsWith('clique'))).toBe(
+      true,
+    );
+    expect(live().length).toBeGreaterThan(0);
+  });
+
+  it('a duração fecha no fim do último compasso e monta a tentativa', () => {
+    const { engine, run, ends } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 120, bars: 4, input: 'microfone', click: true });
+    run(START_LEAD_S + 2 + 7.9);
+    expect(engine.phase).toBe('playing');
+    engine.record({ t: (START_LEAD_S + 2.5) * 1000, forca: 0.8, origem: 'microfone' });
+    run(0.2);
+    expect(engine.phase).toBe('idle');
+    const [end] = ends;
+    expect(end?.parou).toBe(false);
+    expect(end?.tentativa).toMatchObject({
+      rudimento: PARADIDDLE,
+      bpm: 120,
+      entrada: 'microfone',
+      compassosPedidos: 4,
+      compassosTocados: 4,
+      tocadoMs: 8000,
+      t0: expect.closeTo((START_LEAD_S + 2) * 1000, 6) as number,
+    });
+    expect(end?.tentativa?.batidas).toHaveLength(1);
+    expect(end?.tentativa?.latencia).toBeUndefined();
+  });
+
+  it('Parar e ver guarda os compassos começados e o total previsto', () => {
+    const { engine, run } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 8, input: 'midi', click: true });
+    run(START_LEAD_S + 4 + 5.5);
+    const end = engine.stop();
+    expect(end?.parou).toBe(true);
+    expect(end?.compassosTocados).toBe(2);
+    expect(end?.compassosPedidos).toBe(8);
+    expect(end?.tentativa?.tocadoMs).toBeCloseTo(5500, 0);
+    expect(engine.phase).toBe('idle');
+  });
+
+  it('com menos de 8 notas não há tentativa', () => {
+    const { engine, run } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 4, input: 'midi', click: true });
+    run(START_LEAD_S + 4 + 1.5);
+    const end = engine.stop();
+    expect(end?.notas).toBe(7);
+    expect(end?.tentativa).toBeNull();
+  });
+
+  it('parar na contagem só cancela, e o contexto fecha', () => {
+    const { engine, run, ctx, ends } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 4, input: 'midi', click: true });
+    run(1);
+    expect(engine.stop()).toBeNull();
+    expect(ends).toEqual([]);
+    expect(ctx.state).toBe('closed');
+    expect(engine.phase).toBe('idle');
+  });
+
+  it('a tela fica acesa (state) da contagem ao fim', () => {
+    const { engine, run } = setup();
+    const states: string[] = [];
+    engine.on('state', (s) => states.push(s));
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 120, bars: 1, input: 'midi', click: true });
+    expect(engine.state).toBe('playing');
+    run(START_LEAD_S + 2 + 2.1);
+    expect(states).toEqual(['playing', 'idle']);
+  });
+
+  it('a vista anda casa por casa pelo relógio', () => {
+    const { engine, run } = setup();
+    const slots: number[] = [];
+    engine.on('view', (v) => {
+      if (v.slot >= 0) slots.push(v.slot);
+    });
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 1, input: 'midi', click: true });
+    run(START_LEAD_S + 4 + 1.01);
+    expect(slots).toEqual([0, 1, 2, 3, 4]);
+    expect(engine.view).toMatchObject({ bar: 0, beat: 1, slot: 4 });
+  });
+});

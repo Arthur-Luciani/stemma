@@ -230,3 +230,12 @@
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
+
+/* Tocando (#293): o − e o + somem sem mexer no visor. */
+.hidden {
+  visibility: hidden;
+}
+
+.visorButton:disabled {
+  cursor: default;
+}

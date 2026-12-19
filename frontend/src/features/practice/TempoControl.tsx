@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { clampBpm, tempoKeys } from './rudiment';
@@ -50,6 +52,11 @@ interface TempoControlProps {
   onDuration: (d: Duration) => void;
   /** A duração padrão, para marcar o atalho que é o padrão. */
   defaultDuration: Duration;
+  /**
+   * Tocando (#293): o − e o + somem (o lugar fica), o visor fica no andamento e a fileira dos
+   * atalhos dá lugar a esta (a contagem, depois o compasso e o tempo).
+   */
+  live?: ReactNode;
 }
 
 /**
@@ -66,8 +73,10 @@ export function TempoControl({
   duration,
   onDuration,
   defaultDuration,
+  live,
 }: TempoControlProps) {
-  const isTempo = focus === 'tempo';
+  const isLive = live !== undefined;
+  const isTempo = isLive || focus === 'tempo';
   const minutes = duration.mode === 'minutes';
   const bars = barsFor(duration, bpm);
   const durBig = minutes ? clock(duration.minutes * 60) : String(bars);
@@ -107,8 +116,10 @@ export function TempoControl({
       <div className={styles.row}>
         <button
           type="button"
-          className={styles.step}
+          className={cx(styles.step, isLive && styles.hidden)}
           aria-label={stepLabel(-1)}
+          aria-hidden={isLive || undefined}
+          tabIndex={isLive ? -1 : undefined}
           onClick={() => {
             step(-1);
           }}
@@ -120,6 +131,7 @@ export function TempoControl({
             type="button"
             className={styles.visorButton}
             aria-label={t.visorLabel(current, next)}
+            disabled={isLive}
             onClick={() => {
               onFocus(isTempo ? 'duration' : 'tempo');
             }}
@@ -146,8 +158,10 @@ export function TempoControl({
         </div>
         <button
           type="button"
-          className={styles.step}
+          className={cx(styles.step, isLive && styles.hidden)}
           aria-label={stepLabel(1)}
+          aria-hidden={isLive || undefined}
+          tabIndex={isLive ? -1 : undefined}
           onClick={() => {
             step(1);
           }}
@@ -155,7 +169,9 @@ export function TempoControl({
           +
         </button>
       </div>
-      {isTempo ? (
+      {isLive ? (
+        live
+      ) : isTempo ? (
         <div className={styles.keys}>
           {tempoKeys(cleanBpm).map((k) => (
             <button

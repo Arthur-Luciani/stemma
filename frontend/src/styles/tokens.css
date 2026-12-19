@@ -118,6 +118,8 @@
   /* Layout */
   --topbar-height: 60px;
   --foot-row-height: 56px;
+  /* Abas das seções no pé do celular (ADR 0038), sem contar a borda de cima. */
+  --tabbar-height: 64px;
   --foot-gap: 12px;
   --content-max: 1200px;
   --z-player: 20;

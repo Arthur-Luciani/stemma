@@ -4,7 +4,7 @@ import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
-import { Icon } from '../../ui/Icon';
+import { InfoGlyph } from '../../ui/Emblem';
 import { Spinner } from '../../ui/Spinner';
 import { useSystemUpdate } from '../update/hooks';
 import { showsNotice, updateView } from '../update/status';
@@ -62,13 +62,13 @@ export function VersionChip() {
   );
 }
 
-/** PC: o ⓘ da topbar abre o diálogo do Sobre. */
+/** PC: o ⓘ da topbar (o "i" no quadrado, #287) abre o diálogo do Sobre. */
 export function AboutButton() {
   const [, open] = useUrlParam(ABOUT_PARAM);
   return (
     <Button
       variant="ghost"
-      icon="info"
+      icon={<InfoGlyph size={22} />}
       iconOnly
       label={strings.about.title}
       aria-haspopup="dialog"
@@ -98,7 +98,7 @@ export function AboutLinks() {
         className={styles.info}
         aria-label={ytdlp.show ? strings.about.staleLabel : strings.about.title}
       >
-        <Icon name="info" size={24} />
+        <InfoGlyph />
         {ytdlp.show && <span className={cx(styles.dot, styles.infoDot)} aria-hidden="true" />}
       </Link>
     </span>

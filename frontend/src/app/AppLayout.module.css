@@ -7,18 +7,21 @@
 }
 
 /*
- * Celular (ADR 0020, #124), de baixo para cima: safe area → 12 → barrinha (64, quando há música)
- * → 8 → Adicionar (56, só na Biblioteca) → toast. A barrinha fica no pé e o Adicionar sobe
- * acima dela, à direita; sem música, ele desce para o pé. `--foot-offset` (Adicionar + respiro)
- * e `--player-offset` (barrinha + respiro) são lidos pelos toasts e pelo respiro da lista.
+ * Celular (ADR 0020, #124, ADR 0038), de baixo para cima: safe area → abas (64 + a borda) → 12 →
+ * barrinha (64, quando há música) → 8 → Adicionar (56, só na Biblioteca) → toast. As abas ficam
+ * na borda; a barrinha logo acima delas e o Adicionar acima dela, à direita; sem música, ele
+ * desce para cima das abas. `--tabs-offset` (abas), `--foot-offset` (Adicionar + respiro) e
+ * `--player-offset` (barrinha + respiro) são lidos pela barrinha, pelos toasts e pelo respiro
+ * da lista. A tela cheia (mixer, Sobre) não tem abas: lá `--tabs-offset` não existe (0).
  */
 .mobile {
   --foot-offset: 0px;
+  --tabs-offset: calc(var(--tabbar-height) + var(--stroke));
 
   padding-top: env(safe-area-inset-top);
   padding-bottom: calc(
-    var(--foot-gap) + var(--foot-offset) + var(--player-offset, 0px) + var(--space-4) +
-      env(safe-area-inset-bottom)
+    var(--tabs-offset) + var(--foot-gap) + var(--foot-offset) + var(--player-offset, 0px) +
+      var(--space-4) + env(safe-area-inset-bottom)
   );
 }
 
@@ -30,7 +33,10 @@
   position: fixed;
   left: var(--space-3);
   right: var(--space-3);
-  bottom: calc(var(--foot-gap) + var(--player-offset, 0px) + env(safe-area-inset-bottom));
+  bottom: calc(
+    var(--tabs-offset, 0px) + var(--foot-gap) + var(--player-offset, 0px) +
+      env(safe-area-inset-bottom)
+  );
   z-index: var(--z-dock);
   display: flex;
   align-items: flex-start;

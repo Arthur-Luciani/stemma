@@ -4,7 +4,7 @@ import { useUrlParam } from '../../app/useUrlParam';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';
-import { Icon } from '../../ui/Icon';
+import { BellGlyph } from '../../ui/Emblem';
 import { useJobs, useProcessingJobs } from './hooks';
 import styles from './ProcessingButton.module.css';
 import { ProcessingList } from './ProcessingList';
@@ -75,7 +75,7 @@ export function ProcessingButton() {
           }}
         >
           <Ring summary={summary} />
-          <Icon name="notifications" size={22} />
+          <BellGlyph size={22} />
           <span className={cx(styles.badge, tone)} aria-hidden="true">
             {jobs.length}
           </span>

@@ -280,6 +280,23 @@ export const strings = {
     add: 'Adicionar',
     backToLibrary: 'Voltar para a biblioteca',
   },
+  tabs: {
+    label: 'Seções',
+    musicas: 'Músicas',
+    partituras: 'Partituras',
+    pratica: 'Prática',
+  },
+  sheets: {
+    title: 'Partituras',
+    emptyTitle: 'Ainda não há partituras',
+    emptyBody:
+      'A bateria de cada música escrita em notas, para ler e tirar trechos. Chega numa próxima versão.',
+  },
+  practice: {
+    title: 'Prática',
+    emptyTitle: 'Os rudimentos estão chegando',
+    emptyBody: 'Escolha um rudimento, toque no pad ou na bateria MIDI e veja como foi no fim.',
+  },
   phone: {
     open: 'Abrir no celular',
     qrLabel: (url: string) => `QR code de ${url}`,

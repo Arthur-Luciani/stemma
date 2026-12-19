@@ -1,0 +1,53 @@
+/* Mesma folga e título da Biblioteca: as seções novas abrem com a mesma cara. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) 0;
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-display-size);
+  font-weight: var(--text-display-weight);
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+  color: var(--ink);
+}
+
+/* O tracejado de "ainda não" (o mesmo do `EmptyState`), com o emblema apagado. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: var(--stroke) dashed var(--faint-line);
+  color: var(--muted);
+}
+
+.cardTitle {
+  margin: var(--space-2) 0 0;
+  font-size: 17px;
+  font-weight: var(--text-strong-weight);
+  color: var(--ink);
+}
+
+.body {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .page {
+    padding: var(--space-6) var(--space-5) 0;
+  }
+}

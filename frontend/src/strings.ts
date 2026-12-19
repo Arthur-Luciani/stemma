@@ -399,10 +399,13 @@ export const strings = {
       startsWithGrace: (grace: string, hand: string, accent: boolean) =>
         `Começa com o enfeite da ${grace} e a ${hand} logo atrás${accent ? ', acentuada' : ''}`,
       tooShort: 'Tentativa curta demais para medir. Nada foi guardado.',
-      played: (bars: number, total: number) =>
+      nothingMeasured: 'Nenhuma batida chegou. Nada foi guardado.',
+      saving: 'Guardando a tentativa no PC…',
+      saveFailed: 'Não deu para guardar a tentativa no PC.',
+      saved: (bars: number, total: number) =>
         bars === total
-          ? `Tentativa de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} tocada. O resultado aparece quando a análise no PC ficar pronta.`
-          : `Parou no compasso ${String(bars)} de ${String(total)}. O resultado aparece quando a análise no PC ficar pronta.`,
+          ? `Tentativa de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} guardada.`
+          : `Parou no compasso ${String(bars)} de ${String(total)}. Tentativa guardada.`,
     },
     midi: {
       /** O nome da entrada com a bateria conectada, como no protótipo: "MIDI · TD-07". */

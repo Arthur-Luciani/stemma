@@ -1,8 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { http, HttpResponse } from 'msw';
+
 import { makeRudiments } from '../../test/fixtures';
 import { renderApp, renderWithProviders } from '../../test/render';
+import { server } from '../../test/server';
 import { ContinueCard, RudimentRow } from './PracticeListPage';
 import { TrainingPanel } from './TrainingPanel';
 
@@ -51,6 +54,49 @@ describe('lista dos rudimentos (#292)', () => {
     expect(screen.getByText('Nenhum rudimento tocado ainda.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Todos' }));
     expect(familyNames()).toHaveLength(5);
+  });
+
+  it('o treino de cada rudimento vem das tentativas guardadas (#295)', async () => {
+    server.use(
+      http.get('*/api/practice/rudiments', () =>
+        HttpResponse.json({
+          items: makeRudiments({
+            16: {
+              attempts: 5,
+              clean_bpm: 84,
+              first_clean: { bpm: 72, at: '2026-11-10T22:40:00Z' },
+              last_attempt: {
+                id: '0b6f0d1e-6a84-4a3b-9d5e-2f3a1c7b8e90',
+                at: '2026-12-18T22:00:00Z',
+                bpm: 88,
+                clean: false,
+              },
+            },
+            1: {
+              attempts: 2,
+              last_attempt: {
+                id: '1b6f0d1e-6a84-4a3b-9d5e-2f3a1c7b8e90',
+                at: '2026-12-10T22:00:00Z',
+                bpm: 100,
+                clean: false,
+              },
+            },
+          }),
+        }),
+      ),
+    );
+    renderApp('/pratica');
+    const paradiddle = await screen.findByRole('link', { name: /^Single Paradiddle\s?\+12 BPM/ });
+    expect(paradiddle).toHaveTextContent('+12 BPM desde 10/11');
+    expect(screen.getByRole('link', { name: /^Single Stroke Roll/ })).toHaveTextContent(
+      '2 tentativas, nenhuma limpa ainda',
+    );
+    expect(screen.getAllByText('nunca tocado')).toHaveLength(38);
+    // O Continuar é o tocado por último, 4 acima do limpo.
+    expect(screen.getByRole('link', { name: 'Praticar a 88 BPM' })).toHaveAttribute(
+      'href',
+      '/pratica/16?bpm=88',
+    );
   });
 
   it('a linha mostra a evolução em texto e o BPM limpo', () => {

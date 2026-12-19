@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router';
 
+import { isApiError } from '../../api/client';
 import type { Rudiment } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
 import { useUrlParam } from '../../app/useUrlParam';
@@ -13,13 +14,13 @@ import { Frame } from '../../ui/Frame';
 import { MetronomeIcon } from '../../ui/MetronomeIcon';
 import { SkeletonList } from '../../ui/Skeleton';
 import { FamilyEmblem } from './FamilyEmblem';
-import { useFitRows, useRudiments } from './hooks';
+import { useFitRows, useRudiments, useSaveAttempt } from './hooks';
 import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
 import { midiNeedsAction, midiShortStatus } from './midiText';
 import { PortIcon } from './PortIcon';
 import styles from './PracticeRudimentPage.module.css';
-import type { RudimentProgress } from './progress';
+import { progressOf, type RudimentProgress } from './progress';
 import { clampBpm, startText } from './rudiment';
 import { SEQUENCE_GAP, SEQUENCE_ROW, SequenceSheet } from './SequenceSheet';
 import {
@@ -33,6 +34,7 @@ import {
 import { SettingsSheet } from './SettingsSheet';
 import { TempoControl, type VisorFocus } from './TempoControl';
 import { useAttempt } from './useAttempt';
+import type { AttemptEnd } from '../../practice/AttemptEngine';
 import { useMidi } from './useMidi';
 
 const t = strings.practice.rudiment;
@@ -45,6 +47,15 @@ export const BPM_PARAM = 'bpm';
 
 /** Até 3 linhas da sequência; numa tela mais baixa, as que couberem sem rolar. */
 const MAX_ROWS = 3;
+
+/** A linha do fim, até a tela de resultado (#296): o que aconteceu com a tentativa. */
+function endText(end: AttemptEnd, save: ReturnType<typeof useSaveAttempt>): string {
+  if (!end.tentativa) return tp.tooShort;
+  if (end.tentativa.batidas.length === 0) return tp.nothingMeasured;
+  if (save.isError) return isApiError(save.error) ? save.error.message : tp.saveFailed;
+  if (save.isSuccess) return tp.saved(end.compassosTocados, end.compassosPedidos);
+  return tp.saving;
+}
 
 function statusText(p: RudimentProgress | undefined): string {
   if (!p || p.attempts === 0) return t.statusNever;
@@ -102,7 +113,12 @@ function PracticeScreen({
   const spacer = useRef<HTMLDivElement>(null);
   const rows = useFitRows(root, spacer, SEQUENCE_ROW + SEQUENCE_GAP, MAX_ROWS);
 
-  const attempt = useAttempt();
+  const save = useSaveAttempt();
+  const attempt = useAttempt(undefined, (end) => {
+    // Sem batida nenhuma (a bateria não estava conectada), nada é medido nem guardado.
+    if (end.tentativa && end.tentativa.batidas.length > 0) save.mutate(end.tentativa);
+    else save.reset();
+  });
   const setBpm = (next: number) => {
     attempt.clearEnd();
     const search = new URLSearchParams(params);
@@ -126,11 +142,7 @@ function PracticeScreen({
     attempt.setClick(!settings.click);
   };
   const ended = attempt.end;
-  const endNote = ended
-    ? ended.tentativa
-      ? tp.played(ended.compassosTocados, ended.compassosPedidos)
-      : tp.tooShort
-    : null;
+  const endNote = ended ? endText(ended, save) : null;
   const saveDefault = () => {
     updatePracticeSettings({ duration });
     setOnce(null);
@@ -324,5 +336,7 @@ export function PracticeRudimentPage() {
       </div>
     );
   }
-  return <PracticeScreen key={rudiment.n} rudiment={rudiment} />;
+  return (
+    <PracticeScreen key={rudiment.n} rudiment={rudiment} progress={progressOf(rudiment.progress)} />
+  );
 }

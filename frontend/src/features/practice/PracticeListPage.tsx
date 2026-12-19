@@ -14,7 +14,7 @@ import { AboutLinks } from '../about/AboutEntry';
 import { FamilyEmblem } from './FamilyEmblem';
 import { useRudiments } from './hooks';
 import styles from './PracticeListPage.module.css';
-import { evolution, shortDate, shortTime, type RudimentProgress } from './progress';
+import { evolution, progressMap, shortDate, shortTime, type RudimentProgress } from './progress';
 import { groupRudiments, LIST_FILTERS, type ListFilter } from './rudiment';
 import { TrainingPanel } from './TrainingPanel';
 
@@ -144,7 +144,6 @@ export function PracticeListPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get(QUERY_PARAM) ?? '';
   const filter = parseFilter(params.get(FILTER_PARAM));
-  const progress = NO_PROGRESS;
 
   const update = (key: string, value: string, empty: string) => {
     const search = new URLSearchParams(params);
@@ -154,6 +153,7 @@ export function PracticeListPage() {
   };
 
   const rudiments = query.data;
+  const progress = useMemo(() => (rudiments ? progressMap(rudiments) : NO_PROGRESS), [rudiments]);
   const groups = useMemo(
     () =>
       rudiments

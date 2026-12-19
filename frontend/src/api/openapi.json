@@ -41,6 +41,26 @@
         "title": "BeatsOut",
         "type": "object"
       },
+      "CleanMark": {
+        "description": "A primeira tentativa limpa: é dela que a evolução conta (\"+16 BPM desde 10/11\").",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "bpm": {
+            "title": "Bpm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bpm",
+          "at"
+        ],
+        "title": "CleanMark",
+        "type": "object"
+      },
       "ClickMix": {
         "additionalProperties": false,
         "description": "O clique do Treino (#214): só volume e mudo. Não é um stem: fica fora do solo e do export.",
@@ -554,6 +574,51 @@
         "title": "CloudUpdatedEvent",
         "type": "object"
       },
+      "CompassoResultado": {
+        "properties": {
+          "compasso": {
+            "title": "Compasso",
+            "type": "integer"
+          },
+          "forca_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca Ok"
+          },
+          "no_tempo": {
+            "title": "No Tempo",
+            "type": "integer"
+          },
+          "notas": {
+            "title": "Notas",
+            "type": "integer"
+          },
+          "pct_no_tempo": {
+            "title": "Pct No Tempo",
+            "type": "number"
+          },
+          "tempo_ok": {
+            "title": "Tempo Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "compasso",
+          "notas",
+          "no_tempo",
+          "pct_no_tempo",
+          "tempo_ok",
+          "forca_ok"
+        ],
+        "title": "CompassoResultado",
+        "type": "object"
+      },
       "CoverChoice": {
         "properties": {
           "choice": {
@@ -867,6 +932,41 @@
         "title": "DownbeatIn",
         "type": "object"
       },
+      "EnfeiteNota": {
+        "properties": {
+          "achados": {
+            "title": "Achados",
+            "type": "integer"
+          },
+          "chapado": {
+            "title": "Chapado",
+            "type": "boolean"
+          },
+          "distancia_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distancia Ms"
+          },
+          "pedidos": {
+            "title": "Pedidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pedidos",
+          "achados",
+          "distancia_ms",
+          "chapado"
+        ],
+        "title": "EnfeiteNota",
+        "type": "object"
+      },
       "EnfeiteOut": {
         "description": "Notas de enfeite logo antes da principal: `n` 1 = flam, 2 = drag.",
         "properties": {
@@ -1156,6 +1256,37 @@
         "title": "ExportUpdatedEvent",
         "type": "object"
       },
+      "Extra": {
+        "description": "Batida que não casou com nota nenhuma.",
+        "properties": {
+          "compasso": {
+            "title": "Compasso",
+            "type": "integer"
+          },
+          "forca": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca"
+          },
+          "t_ms": {
+            "title": "T Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t_ms",
+          "compasso",
+          "forca"
+        ],
+        "title": "Extra",
+        "type": "object"
+      },
       "Familia": {
         "description": "Família do rudimento na folha da PAS; escolhe o emblema na lista.",
         "enum": [
@@ -1166,6 +1297,176 @@
         ],
         "title": "Familia",
         "type": "string"
+      },
+      "FatoDinamica": {
+        "properties": {
+          "acentos": {
+            "title": "Acentos",
+            "type": "integer"
+          },
+          "codigo": {
+            "enum": [
+              "not_measured",
+              "no_accents",
+              "all",
+              "weak",
+              "extra_strong"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "fortes_fora": {
+            "title": "Fortes Fora",
+            "type": "integer"
+          },
+          "fracos": {
+            "title": "Fracos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "codigo",
+          "acentos",
+          "fracos",
+          "fortes_fora"
+        ],
+        "title": "FatoDinamica",
+        "type": "object"
+      },
+      "FatoMaos": {
+        "properties": {
+          "escapa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotaQueEscapa"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "esquerda_menos_direita_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esquerda Menos Direita Ms"
+          }
+        },
+        "required": [
+          "escapa",
+          "esquerda_menos_direita_ms"
+        ],
+        "title": "FatoMaos",
+        "type": "object"
+      },
+      "FatoNotas": {
+        "properties": {
+          "compassos_com_erro": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Compassos Com Erro",
+            "type": "array"
+          }
+        },
+        "required": [
+          "compassos_com_erro"
+        ],
+        "title": "FatoNotas",
+        "type": "object"
+      },
+      "FatoTempo": {
+        "properties": {
+          "aceleracao_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aceleracao Ms"
+          },
+          "codigo": {
+            "enum": [
+              "on_click",
+              "rushed_end",
+              "dragged_end",
+              "ahead",
+              "behind",
+              "loose"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "firmeza_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmeza Ms"
+          },
+          "media_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Ms"
+          }
+        },
+        "required": [
+          "codigo",
+          "media_ms",
+          "firmeza_ms",
+          "aceleracao_ms"
+        ],
+        "title": "FatoTempo",
+        "type": "object"
+      },
+      "Fatos": {
+        "properties": {
+          "dinamica": {
+            "$ref": "#/components/schemas/FatoDinamica"
+          },
+          "maos": {
+            "$ref": "#/components/schemas/FatoMaos"
+          },
+          "motivo": {
+            "items": {
+              "$ref": "#/components/schemas/Motivo"
+            },
+            "title": "Motivo",
+            "type": "array"
+          },
+          "notas": {
+            "$ref": "#/components/schemas/FatoNotas"
+          },
+          "tempo": {
+            "$ref": "#/components/schemas/FatoTempo"
+          }
+        },
+        "required": [
+          "tempo",
+          "maos",
+          "dinamica",
+          "notas"
+        ],
+        "title": "Fatos",
+        "type": "object"
       },
       "HealthOut": {
         "properties": {
@@ -1231,6 +1532,61 @@
           "ytdlp"
         ],
         "title": "HealthOut",
+        "type": "object"
+      },
+      "HitIn": {
+        "additionalProperties": false,
+        "description": "Uma batida bruta (ADR 0039): o instante e o que a porta mede. Sem medida, fica ausente.",
+        "properties": {
+          "forca": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca"
+          },
+          "peca": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peca"
+          },
+          "t": {
+            "title": "T",
+            "type": "number"
+          },
+          "zona": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pele",
+                  "aro"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zona"
+          }
+        },
+        "required": [
+          "t"
+        ],
+        "title": "HitIn",
         "type": "object"
       },
       "JobKind": {
@@ -1472,6 +1828,36 @@
         "title": "JobUpdatedEvent",
         "type": "object"
       },
+      "LastAttempt": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "bpm": {
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "clean": {
+            "title": "Clean",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "bpm",
+          "clean"
+        ],
+        "title": "LastAttempt",
+        "type": "object"
+      },
       "LiveEvent": {
         "discriminator": {
           "mapping": {
@@ -1500,6 +1886,87 @@
             "$ref": "#/components/schemas/CloudUpdatedEvent"
           }
         ]
+      },
+      "MaoResultado": {
+        "properties": {
+          "batidas": {
+            "title": "Batidas",
+            "type": "integer"
+          },
+          "firmeza_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmeza Ms"
+          },
+          "media_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Ms"
+          },
+          "notas": {
+            "title": "Notas",
+            "type": "integer"
+          },
+          "pct_no_tempo": {
+            "title": "Pct No Tempo",
+            "type": "number"
+          }
+        },
+        "required": [
+          "notas",
+          "batidas",
+          "media_ms",
+          "firmeza_ms",
+          "pct_no_tempo"
+        ],
+        "title": "MaoResultado",
+        "type": "object"
+      },
+      "Medido": {
+        "properties": {
+          "forca": {
+            "anyOf": [
+              {
+                "enum": [
+                  "medido",
+                  "estimado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca"
+          },
+          "onde_bateu": {
+            "title": "Onde Bateu",
+            "type": "boolean"
+          },
+          "tempo": {
+            "title": "Tempo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tempo",
+          "forca",
+          "onde_bateu"
+        ],
+        "title": "Medido",
+        "type": "object"
       },
       "MixStateIn": {
         "additionalProperties": false,
@@ -1560,6 +2027,115 @@
         "title": "MixStateOut",
         "type": "object"
       },
+      "Motivo": {
+        "description": "Um motivo de não ficar limpa.\n\n- `time`: faltou `faltou_pct` no tempo, porque (`porque`): `missed` (`quantos` faltas),\n  `rushed`/`dragged` (`ms` do começo ao fim), `ahead`/`behind` (`ms` no geral), `note` (a nota\n  `indice`, mão `mao`, chega `ms` adiantada se negativo) ou `spread` (variou ±`ms`).\n- `weak_accents`: `quantos` de `de` acentos saíram fracos.\n- `strong_misplaced`: `quantos` notas fortes fora do lugar.",
+        "properties": {
+          "codigo": {
+            "enum": [
+              "time",
+              "weak_accents",
+              "strong_misplaced"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "de": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "De"
+          },
+          "faltou_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faltou Pct"
+          },
+          "indice": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indice"
+          },
+          "mao": {
+            "anyOf": [
+              {
+                "enum": [
+                  "R",
+                  "L"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mao"
+          },
+          "ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ms"
+          },
+          "porque": {
+            "anyOf": [
+              {
+                "enum": [
+                  "missed",
+                  "rushed",
+                  "dragged",
+                  "ahead",
+                  "behind",
+                  "note",
+                  "spread"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Porque"
+          },
+          "quantos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantos"
+          }
+        },
+        "required": [
+          "codigo"
+        ],
+        "title": "Motivo",
+        "type": "object"
+      },
       "NotaOut": {
         "description": "Uma nota principal do ciclo. A pausa é a posição da grade sem nota.",
         "properties": {
@@ -1601,6 +2177,409 @@
           "mao"
         ],
         "title": "NotaOut",
+        "type": "object"
+      },
+      "NotaQueEscapa": {
+        "properties": {
+          "desvio_medio_ms": {
+            "title": "Desvio Medio Ms",
+            "type": "number"
+          },
+          "indice": {
+            "title": "Indice",
+            "type": "integer"
+          },
+          "mao": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Mao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "indice",
+          "mao",
+          "desvio_medio_ms"
+        ],
+        "title": "NotaQueEscapa",
+        "type": "object"
+      },
+      "NotaResultado": {
+        "properties": {
+          "acento": {
+            "title": "Acento",
+            "type": "boolean"
+          },
+          "compasso": {
+            "title": "Compasso",
+            "type": "integer"
+          },
+          "desvio_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desvio Ms"
+          },
+          "enfeite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnfeiteNota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forca": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca"
+          },
+          "forte": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forte"
+          },
+          "indice": {
+            "title": "Indice",
+            "type": "integer"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "mao": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Mao",
+            "type": "string"
+          },
+          "no_tempo": {
+            "title": "No Tempo",
+            "type": "boolean"
+          },
+          "peca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peca"
+          },
+          "pos": {
+            "title": "Pos",
+            "type": "integer"
+          },
+          "tempo": {
+            "title": "Tempo",
+            "type": "integer"
+          },
+          "zona": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zona"
+          }
+        },
+        "required": [
+          "k",
+          "compasso",
+          "tempo",
+          "indice",
+          "pos",
+          "mao",
+          "acento",
+          "desvio_ms",
+          "no_tempo",
+          "forca",
+          "forte",
+          "peca",
+          "zona",
+          "enfeite"
+        ],
+        "title": "NotaResultado",
+        "type": "object"
+      },
+      "PosicaoResultado": {
+        "description": "Uma nota da sequência (\"a 4ª, o L\"), somada em todos os ciclos.",
+        "properties": {
+          "acento": {
+            "title": "Acento",
+            "type": "boolean"
+          },
+          "batidas": {
+            "title": "Batidas",
+            "type": "integer"
+          },
+          "desvio_medio_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desvio Medio Ms"
+          },
+          "escaparam": {
+            "title": "Escaparam",
+            "type": "integer"
+          },
+          "faltas": {
+            "title": "Faltas",
+            "type": "integer"
+          },
+          "forca_media": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca Media"
+          },
+          "indice": {
+            "title": "Indice",
+            "type": "integer"
+          },
+          "mao": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Mao",
+            "type": "string"
+          },
+          "notas": {
+            "title": "Notas",
+            "type": "integer"
+          },
+          "pos": {
+            "title": "Pos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "indice",
+          "pos",
+          "mao",
+          "acento",
+          "notas",
+          "batidas",
+          "faltas",
+          "desvio_medio_ms",
+          "escaparam",
+          "forca_media"
+        ],
+        "title": "PosicaoResultado",
+        "type": "object"
+      },
+      "PracticeAttemptCreate": {
+        "additionalProperties": false,
+        "description": "A tentativa montada no celular ao fim (ADR 0039, \"O que vai para o PC ao fim\").",
+        "properties": {
+          "bars_played": {
+            "maximum": 400.0,
+            "minimum": 1.0,
+            "title": "Bars Played",
+            "type": "integer"
+          },
+          "bars_requested": {
+            "maximum": 400.0,
+            "minimum": 1.0,
+            "title": "Bars Requested",
+            "type": "integer"
+          },
+          "bpm": {
+            "maximum": 160.0,
+            "minimum": 40.0,
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/HitIn"
+            },
+            "maxItems": 20000,
+            "title": "Hits",
+            "type": "array"
+          },
+          "input": {
+            "enum": [
+              "midi",
+              "microfone"
+            ],
+            "title": "Input",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "played_ms": {
+            "minimum": 0.0,
+            "title": "Played Ms",
+            "type": "number"
+          },
+          "rudiment": {
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Rudiment",
+            "type": "integer"
+          },
+          "t0_ms": {
+            "title": "T0 Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rudiment",
+          "bpm",
+          "input",
+          "bars_requested",
+          "bars_played",
+          "played_ms",
+          "t0_ms",
+          "hits"
+        ],
+        "title": "PracticeAttemptCreate",
+        "type": "object"
+      },
+      "PracticeAttemptOut": {
+        "description": "Uma tentativa guardada, com o resultado completo da análise.",
+        "properties": {
+          "analysis_version": {
+            "title": "Analysis Version",
+            "type": "integer"
+          },
+          "bars_played": {
+            "title": "Bars Played",
+            "type": "integer"
+          },
+          "bars_requested": {
+            "title": "Bars Requested",
+            "type": "integer"
+          },
+          "bpm": {
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "clean": {
+            "title": "Clean",
+            "type": "boolean"
+          },
+          "clean_bpm_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clean Bpm Before"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "input": {
+            "enum": [
+              "midi",
+              "microfone"
+            ],
+            "title": "Input",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "new_clean_bpm": {
+            "title": "New Clean Bpm",
+            "type": "boolean"
+          },
+          "played_ms": {
+            "title": "Played Ms",
+            "type": "number"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Resultado"
+          },
+          "rudiment": {
+            "title": "Rudiment",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rudiment",
+          "bpm",
+          "input",
+          "bars_requested",
+          "bars_played",
+          "played_ms",
+          "latency_ms",
+          "created_at",
+          "analysis_version",
+          "clean",
+          "clean_bpm_before",
+          "new_clean_bpm",
+          "result"
+        ],
+        "title": "PracticeAttemptOut",
         "type": "object"
       },
       "PresetCreate": {
@@ -1897,6 +2876,58 @@
         "title": "RestoreState",
         "type": "string"
       },
+      "Resultado": {
+        "properties": {
+          "compassos": {
+            "items": {
+              "$ref": "#/components/schemas/CompassoResultado"
+            },
+            "title": "Compassos",
+            "type": "array"
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/Extra"
+            },
+            "title": "Extras",
+            "type": "array"
+          },
+          "fatos": {
+            "$ref": "#/components/schemas/Fatos"
+          },
+          "medido": {
+            "$ref": "#/components/schemas/Medido"
+          },
+          "notas": {
+            "items": {
+              "$ref": "#/components/schemas/NotaResultado"
+            },
+            "title": "Notas",
+            "type": "array"
+          },
+          "posicoes": {
+            "items": {
+              "$ref": "#/components/schemas/PosicaoResultado"
+            },
+            "title": "Posicoes",
+            "type": "array"
+          },
+          "tentativa": {
+            "$ref": "#/components/schemas/TentativaResultado"
+          }
+        },
+        "required": [
+          "medido",
+          "tentativa",
+          "posicoes",
+          "compassos",
+          "notas",
+          "extras",
+          "fatos"
+        ],
+        "title": "Resultado",
+        "type": "object"
+      },
       "RudimentListOut": {
         "properties": {
           "items": {
@@ -1937,6 +2968,9 @@
             "title": "Notas",
             "type": "array"
           },
+          "progress": {
+            "$ref": "#/components/schemas/RudimentProgressOut"
+          },
           "tempos": {
             "title": "Tempos",
             "type": "integer"
@@ -1948,9 +2982,53 @@
           "familia",
           "grade",
           "tempos",
-          "notas"
+          "notas",
+          "progress"
         ],
         "title": "RudimentOut",
+        "type": "object"
+      },
+      "RudimentProgressOut": {
+        "description": "O treino de um rudimento, calculado na hora a partir das tentativas guardadas.",
+        "properties": {
+          "attempts": {
+            "default": 0,
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "clean_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clean Bpm"
+          },
+          "first_clean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CleanMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RudimentProgressOut",
         "type": "object"
       },
       "SearchOut": {
@@ -3111,6 +4189,200 @@
         "title": "TempoStatus",
         "type": "string"
       },
+      "TentativaResultado": {
+        "properties": {
+          "aceleracao_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aceleracao Ms"
+          },
+          "acentos": {
+            "title": "Acentos",
+            "type": "integer"
+          },
+          "acentos_fortes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acentos Fortes"
+          },
+          "batidas": {
+            "title": "Batidas",
+            "type": "integer"
+          },
+          "contraste": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contraste"
+          },
+          "direita": {
+            "$ref": "#/components/schemas/MaoResultado"
+          },
+          "enfeite_medio_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enfeite Medio Ms"
+          },
+          "enfeites_achados": {
+            "title": "Enfeites Achados",
+            "type": "integer"
+          },
+          "enfeites_chapados": {
+            "title": "Enfeites Chapados",
+            "type": "integer"
+          },
+          "enfeites_pedidos": {
+            "title": "Enfeites Pedidos",
+            "type": "integer"
+          },
+          "esquerda": {
+            "$ref": "#/components/schemas/MaoResultado"
+          },
+          "esquerda_menos_direita_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esquerda Menos Direita Ms"
+          },
+          "extras": {
+            "title": "Extras",
+            "type": "integer"
+          },
+          "faltas": {
+            "title": "Faltas",
+            "type": "integer"
+          },
+          "firmeza_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmeza Ms"
+          },
+          "fortes_fora": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fortes Fora"
+          },
+          "limpa": {
+            "title": "Limpa",
+            "type": "boolean"
+          },
+          "media_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Ms"
+          },
+          "mediana_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediana Ms"
+          },
+          "no_tempo": {
+            "title": "No Tempo",
+            "type": "integer"
+          },
+          "notas": {
+            "title": "Notas",
+            "type": "integer"
+          },
+          "pct_no_tempo": {
+            "title": "Pct No Tempo",
+            "type": "number"
+          },
+          "quartos_ms": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Quartos Ms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "notas",
+          "batidas",
+          "faltas",
+          "extras",
+          "no_tempo",
+          "pct_no_tempo",
+          "media_ms",
+          "mediana_ms",
+          "firmeza_ms",
+          "quartos_ms",
+          "aceleracao_ms",
+          "direita",
+          "esquerda",
+          "esquerda_menos_direita_ms",
+          "acentos",
+          "acentos_fortes",
+          "fortes_fora",
+          "contraste",
+          "enfeites_pedidos",
+          "enfeites_achados",
+          "enfeites_chapados",
+          "enfeite_medio_ms",
+          "limpa"
+        ],
+        "title": "TentativaResultado",
+        "type": "object"
+      },
       "UpdateRunOut": {
         "description": "Uma atualização (do Stemma ou do yt-dlp) pedida pelo app ou pela tarefa diária.",
         "properties": {
@@ -4123,6 +5395,130 @@
         "summary": "Discard Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/practice/attempts": {
+      "post": {
+        "operationId": "create_attempt_api_practice_attempts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAttemptCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAttemptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Create Attempt",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/attempts/{attempt_id}": {
+      "get": {
+        "operationId": "get_attempt_api_practice_attempts__attempt_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAttemptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Get Attempt",
+        "tags": [
+          "practice"
         ]
       }
     },

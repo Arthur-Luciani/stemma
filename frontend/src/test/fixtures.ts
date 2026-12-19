@@ -12,6 +12,7 @@ import type {
   MixState,
   PresetStem,
   Rudiment,
+  RudimentProgressOut,
   SearchResult,
   Section,
   Session,
@@ -374,7 +375,22 @@ export function solidPanel(r: number, g: number, b: number, cols = 48, rows = 48
   return panelOf(() => [r, g, b], cols, rows);
 }
 
-/** Os 40 rudimentos como o `GET /api/practice/rudiments` devolve (copiados do backend, #290). */
-export function makeRudiments(): Rudiment[] {
-  return rudiments as Rudiment[];
+const NO_PROGRESS: RudimentProgressOut = {
+  attempts: 0,
+  clean_bpm: null,
+  first_clean: null,
+  last_attempt: null,
+};
+
+/**
+ * Os 40 rudimentos como o `GET /api/practice/rudiments` devolve (o dado copiado do backend, #290),
+ * com o treino de cada um (#295): nunca tocados, a não ser os de `progress`, pelo número.
+ */
+export function makeRudiments(
+  progress: Record<number, Partial<RudimentProgressOut>> = {},
+): Rudiment[] {
+  return (rudiments as Omit<Rudiment, 'progress'>[]).map((r) => ({
+    ...r,
+    progress: { ...NO_PROGRESS, ...progress[r.n] },
+  }));
 }

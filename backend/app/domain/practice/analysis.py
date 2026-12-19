@@ -1,0 +1,606 @@
+"""O resultado da tentativa em quatro níveis, do mais fino ao veredito (ADR 0039, "Análise no PC").
+
+Só avalia o que a porta mediu: sem força, os campos de força ficam `None` e só o tempo decide se
+a tentativa ficou limpa. A mão é sempre a que a sequência pede. As frases ficam no front: aqui
+saem fatos com código e números (os selos das abas e o motivo de não ficar limpa).
+"""
+
+import bisect
+import math
+import statistics
+from dataclasses import dataclass, field
+from typing import Literal
+
+from app.domain.practice.align import Batida, Casamento, alinhar
+from app.domain.practice.constants import (
+    CENTER_MS,
+    CLEAN_PCT,
+    DRIFT_MS,
+    FIRM_SD_MS,
+    GRACE_FLAT_MS,
+    GRACE_MAX_MS,
+    ON_TIME_MS,
+    REASON_NOTE_MS,
+    REASON_TENDENCY_MS,
+    STRONG,
+    WORST_NOTE_MS,
+    Entrada,
+)
+from app.domain.practice.grid import Esperada, grade_esperada, slot_ms
+from app.domain.rudiments import Mao, Rudimento
+
+# ---------------------------------------------------------------------------- códigos
+
+# O selo da aba Tempo ("Ficou no clique?").
+CodigoTempo = Literal["on_click", "rushed_end", "dragged_end", "ahead", "behind", "loose"]
+# O selo da aba Dinâmica ("Os acentos saíram?").
+CodigoDinamica = Literal["not_measured", "no_accents", "all", "weak", "extra_strong"]
+CodigoMotivo = Literal["time", "weak_accents", "strong_misplaced"]
+# Por que faltou porcentagem no tempo.
+Porque = Literal["missed", "rushed", "dragged", "ahead", "behind", "note", "spread"]
+ForcaMedida = Literal["medido", "estimado"]
+
+# ---------------------------------------------------------------------------- níveis
+
+
+@dataclass(frozen=True, slots=True)
+class EnfeiteNota:
+    pedidos: int
+    achados: int
+    # Da primeira batida do enfeite até a principal, em ms; `None` sem enfeite achado.
+    distancia_ms: float | None
+    # As duas caíram juntas (menos de 5 ms).
+    chapado: bool
+
+
+@dataclass(frozen=True, slots=True)
+class NotaResultado:
+    k: int
+    compasso: int
+    tempo: int
+    indice: int
+    pos: int
+    mao: Mao
+    acento: bool
+    # ms da batida menos o esperado (negativo = adiantada); `None` = falta.
+    desvio_ms: float | None
+    no_tempo: bool
+    forca: float | None
+    forte: bool | None
+    peca: str | None
+    zona: str | None
+    enfeite: EnfeiteNota | None
+
+
+@dataclass(frozen=True, slots=True)
+class PosicaoResultado:
+    """Uma nota da sequência ("a 4ª, o L"), somada em todos os ciclos."""
+
+    indice: int
+    pos: int
+    mao: Mao
+    acento: bool
+    notas: int
+    batidas: int
+    faltas: int
+    desvio_medio_ms: float | None
+    # Batidas a mais de 25 ms do clique.
+    escaparam: int
+    forca_media: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class CompassoResultado:
+    compasso: int
+    notas: int
+    no_tempo: int
+    pct_no_tempo: float
+    # Nenhuma nota a mais de 25 ms e nenhuma falta.
+    tempo_ok: bool
+    # Todos os acentos fortes e nenhuma forte fora do lugar; `None` sem força medida.
+    forca_ok: bool | None
+
+
+@dataclass(frozen=True, slots=True)
+class MaoResultado:
+    notas: int
+    batidas: int
+    media_ms: float | None
+    firmeza_ms: float | None
+    pct_no_tempo: float
+
+
+@dataclass(frozen=True, slots=True)
+class TentativaResultado:
+    notas: int
+    batidas: int
+    faltas: int
+    extras: int
+    no_tempo: int
+    pct_no_tempo: float
+    # Tendência: média (o "Em média" do protótipo) e mediana dos desvios.
+    media_ms: float | None
+    mediana_ms: float | None
+    # Firmeza: desvio padrão dos desvios (±ms).
+    firmeza_ms: float | None
+    # Desvio médio de cada quarto da tentativa, pela ordem das notas.
+    quartos_ms: list[float | None]
+    # Fim contra começo (último quarto menos o primeiro): negativo = acelerou.
+    aceleracao_ms: float | None
+    direita: MaoResultado
+    esquerda: MaoResultado
+    # Esquerda menos direita: positivo = a esquerda chega depois.
+    esquerda_menos_direita_ms: float | None
+    acentos: int
+    acentos_fortes: int | None
+    fortes_fora: int | None
+    # Força média dos acentos sobre a das outras notas.
+    contraste: float | None
+    enfeites_pedidos: int
+    enfeites_achados: int
+    enfeites_chapados: int
+    enfeite_medio_ms: float | None
+    limpa: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Extra:
+    """Batida que não casou com nota nenhuma."""
+
+    t_ms: float
+    compasso: int
+    forca: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class Medido:
+    tempo: bool
+    # "medido" (MIDI), "estimado" (microfone, pelo volume) ou `None` (nenhuma força chegou).
+    forca: ForcaMedida | None
+    onde_bateu: bool
+
+
+# ---------------------------------------------------------------------------- fatos
+
+
+@dataclass(frozen=True, slots=True)
+class FatoTempo:
+    codigo: CodigoTempo
+    media_ms: float | None
+    firmeza_ms: float | None
+    aceleracao_ms: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class NotaQueEscapa:
+    indice: int
+    mao: Mao
+    desvio_medio_ms: float
+
+
+@dataclass(frozen=True, slots=True)
+class FatoMaos:
+    # Nenhuma nota passa de 8 ms em média: `None`.
+    escapa: NotaQueEscapa | None
+    esquerda_menos_direita_ms: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class FatoDinamica:
+    codigo: CodigoDinamica
+    acentos: int
+    fracos: int
+    fortes_fora: int
+
+
+@dataclass(frozen=True, slots=True)
+class FatoNotas:
+    compassos_com_erro: list[int]
+
+
+@dataclass(frozen=True, slots=True)
+class Motivo:
+    """Um motivo de não ficar limpa.
+
+    - `time`: faltou `faltou_pct` no tempo, porque (`porque`): `missed` (`quantos` faltas),
+      `rushed`/`dragged` (`ms` do começo ao fim), `ahead`/`behind` (`ms` no geral), `note` (a nota
+      `indice`, mão `mao`, chega `ms` adiantada se negativo) ou `spread` (variou ±`ms`).
+    - `weak_accents`: `quantos` de `de` acentos saíram fracos.
+    - `strong_misplaced`: `quantos` notas fortes fora do lugar.
+    """
+
+    codigo: CodigoMotivo
+    faltou_pct: int | None = None
+    porque: Porque | None = None
+    ms: float | None = None
+    indice: int | None = None
+    mao: Mao | None = None
+    quantos: int | None = None
+    de: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Fatos:
+    tempo: FatoTempo
+    maos: FatoMaos
+    dinamica: FatoDinamica
+    notas: FatoNotas
+    motivo: list[Motivo] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class Resultado:
+    medido: Medido
+    tentativa: TentativaResultado
+    posicoes: list[PosicaoResultado]
+    compassos: list[CompassoResultado]
+    notas: list[NotaResultado]
+    extras: list[Extra]
+    fatos: Fatos
+
+
+# ---------------------------------------------------------------------------- cálculo
+
+
+def notas_esperadas(rudimento: Rudimento, bpm: float, compassos: int, tocado_ms: float) -> int:
+    return len(grade_esperada(rudimento, bpm, compassos, tocado_ms))
+
+
+def analisar(
+    rudimento: Rudimento,
+    bpm: float,
+    compassos: int,
+    tocado_ms: float,
+    batidas: list[Batida],
+    entrada: Entrada,
+) -> Resultado:
+    """Analisa a tentativa. `batidas` em ms desde o primeiro tempo, já sem a latência."""
+    esperadas = grade_esperada(rudimento, bpm, compassos, tocado_ms)
+    meio = slot_ms(rudimento, bpm) / 2
+    # Fora da janela da tentativa (a contagem, o que chegou depois do fim) não conta nada.
+    fim = (esperadas[-1].t if esperadas else 0.0) + meio
+    dentro = sorted((b for b in batidas if -meio - GRACE_MAX_MS <= b.t <= fim), key=lambda b: b.t)
+    casamentos = alinhar(esperadas, dentro, meio)
+
+    usadas: set[int] = set()
+    for c in casamentos:
+        if c.principal is not None:
+            usadas.add(c.principal)
+        usadas.update(c.enfeites)
+    _rufos(esperadas, casamentos, dentro, meio, usadas)
+
+    forca_medida = any(
+        dentro[c.principal].forca is not None for c in casamentos if c.principal is not None
+    )
+    notas = [_nota(e, c, dentro, forca_medida) for e, c in zip(esperadas, casamentos, strict=True)]
+    tempo_ms = 60000.0 / bpm
+    extras = [
+        Extra(
+            t_ms=round(b.t, 1),
+            compasso=max(1, int(b.t / tempo_ms // 4) + 1),
+            forca=b.forca,
+        )
+        for i, b in enumerate(dentro)
+        if i not in usadas
+    ]
+    tentativa = _tentativa(notas, len(extras), forca_medida)
+    posicoes = _posicoes(rudimento, notas)
+    compassos_res = _compassos(notas, forca_medida)
+    medido = Medido(
+        tempo=True,
+        forca=None if not forca_medida else ("estimado" if entrada == "microfone" else "medido"),
+        onde_bateu=any(n.peca is not None for n in notas),
+    )
+    fatos = _fatos(rudimento, tentativa, posicoes, compassos_res, forca_medida)
+    return Resultado(
+        medido=medido,
+        tentativa=tentativa,
+        posicoes=posicoes,
+        compassos=compassos_res,
+        notas=notas,
+        extras=extras,
+        fatos=fatos,
+    )
+
+
+def _rufos(
+    esperadas: list[Esperada],
+    casamentos: list[Casamento],
+    batidas: list[Batida],
+    meio: float,
+    usadas: set[int],
+) -> None:
+    """No rufo fechado conta a continuidade, não o número de batidas: os rebotes dentro da janela
+    da nota não são batidas a mais."""
+    ts = [b.t for b in batidas]
+    for e, c in zip(esperadas, casamentos, strict=True):
+        if not e.rufo or c.principal is None:
+            continue
+        i = bisect.bisect_left(ts, e.t - meio)
+        while i < len(ts) and ts[i] <= e.t + meio:
+            usadas.add(i)
+            i += 1
+
+
+def _nota(e: Esperada, c: Casamento, batidas: list[Batida], forca_medida: bool) -> NotaResultado:
+    enfeite = None
+    if e.enfeite:
+        if c.principal is not None and c.enfeites:
+            dist = batidas[c.principal].t - batidas[c.enfeites[0]].t
+            enfeite = EnfeiteNota(
+                pedidos=e.enfeite,
+                achados=len(c.enfeites),
+                distancia_ms=round(dist, 1),
+                chapado=dist < GRACE_FLAT_MS,
+            )
+        else:
+            enfeite = EnfeiteNota(pedidos=e.enfeite, achados=0, distancia_ms=None, chapado=False)
+    b = batidas[c.principal] if c.principal is not None else None
+    desvio = None if b is None else b.t - e.t
+    forca = b.forca if b is not None else None
+    forte: bool | None
+    if not forca_medida:
+        forte = None
+    elif b is None:
+        forte = False
+    else:
+        forte = forca is not None and forca >= STRONG
+    return NotaResultado(
+        k=e.k,
+        compasso=e.compasso,
+        tempo=e.tempo,
+        indice=e.indice,
+        pos=e.pos,
+        mao=e.mao,
+        acento=e.acento,
+        desvio_ms=None if desvio is None else round(desvio, 1),
+        no_tempo=desvio is not None and abs(desvio) <= ON_TIME_MS,
+        forca=forca,
+        forte=forte,
+        peca=b.peca if b is not None else None,
+        zona=b.zona if b is not None else None,
+        enfeite=enfeite,
+    )
+
+
+def _r(x: float | None, nd: int = 1) -> float | None:
+    return None if x is None else round(x, nd)
+
+
+def _media(xs: list[float]) -> float | None:
+    return statistics.fmean(xs) if xs else None
+
+
+def _dp(xs: list[float]) -> float | None:
+    return statistics.pstdev(xs) if xs else None
+
+
+def _pct(n: int, de: int) -> float:
+    return round(n / de * 100, 1) if de else 0.0
+
+
+def _mao(notas: list[NotaResultado], mao: Mao) -> MaoResultado:
+    daqui = [n for n in notas if n.mao == mao]
+    d = [n.desvio_ms for n in daqui if n.desvio_ms is not None]
+    return MaoResultado(
+        notas=len(daqui),
+        batidas=len(d),
+        media_ms=_r(_media(d)),
+        firmeza_ms=_r(_dp(d)),
+        pct_no_tempo=_pct(sum(n.no_tempo for n in daqui), len(daqui)),
+    )
+
+
+def _quartos(notas: list[NotaResultado]) -> list[float | None]:
+    grupos: list[list[float]] = [[], [], [], []]
+    total = len(notas)
+    for i, n in enumerate(notas):
+        if n.desvio_ms is not None:
+            grupos[min(3, i * 4 // total)].append(n.desvio_ms)
+    return [_r(_media(g)) for g in grupos]
+
+
+def arredondar_pct(pct: float) -> int:
+    """Como no protótipo (`Math.round`): meio para cima."""
+    return math.floor(pct + 0.5)
+
+
+def _tentativa(notas: list[NotaResultado], extras: int, forca_medida: bool) -> TentativaResultado:
+    d = [n.desvio_ms for n in notas if n.desvio_ms is not None]
+    no_tempo = sum(n.no_tempo for n in notas)
+    pct = _pct(no_tempo, len(notas))
+    quartos = _quartos(notas)
+    q0, q3 = quartos[0], quartos[3]
+    direita, esquerda = _mao(notas, "R"), _mao(notas, "L")
+    acentos = [n for n in notas if n.acento]
+    outras = [n for n in notas if not n.acento]
+    fortes: int | None = None
+    fora: int | None = None
+    contraste: float | None = None
+    if forca_medida:
+        fortes = sum(bool(n.forte) for n in acentos)
+        fora = sum(bool(n.forte) for n in outras)
+        fa = _media([n.forca for n in acentos if n.forca is not None])
+        fo = _media([n.forca for n in outras if n.forca is not None])
+        contraste = _r(fa / fo, 2) if fa is not None and fo else None
+    enfeites = [n.enfeite for n in notas if n.enfeite is not None]
+    achados = [en for en in enfeites if en.distancia_ms is not None]
+    tempo_ok = arredondar_pct(pct) >= CLEAN_PCT
+    forca_ok = not forca_medida or (fortes == len(acentos) and fora == 0)
+    return TentativaResultado(
+        notas=len(notas),
+        batidas=len(d),
+        faltas=len(notas) - len(d),
+        extras=extras,
+        no_tempo=no_tempo,
+        pct_no_tempo=pct,
+        media_ms=_r(_media(d)),
+        mediana_ms=_r(statistics.median(d) if d else None),
+        firmeza_ms=_r(_dp(d)),
+        quartos_ms=quartos,
+        aceleracao_ms=_r(q3 - q0) if q0 is not None and q3 is not None else None,
+        direita=direita,
+        esquerda=esquerda,
+        esquerda_menos_direita_ms=(
+            _r(esquerda.media_ms - direita.media_ms)
+            if esquerda.media_ms is not None and direita.media_ms is not None
+            else None
+        ),
+        acentos=len(acentos),
+        acentos_fortes=fortes,
+        fortes_fora=fora,
+        contraste=contraste,
+        enfeites_pedidos=sum(en.pedidos for en in enfeites),
+        enfeites_achados=sum(en.achados for en in enfeites),
+        enfeites_chapados=sum(en.chapado for en in enfeites),
+        enfeite_medio_ms=_r(
+            _media([en.distancia_ms for en in achados if en.distancia_ms is not None])
+        ),
+        limpa=tempo_ok and forca_ok,
+    )
+
+
+def _posicoes(rudimento: Rudimento, notas: list[NotaResultado]) -> list[PosicaoResultado]:
+    out: list[PosicaoResultado] = []
+    for indice, nota in enumerate(rudimento.notas):
+        daqui = [n for n in notas if n.indice == indice]
+        d = [n.desvio_ms for n in daqui if n.desvio_ms is not None]
+        f = [n.forca for n in daqui if n.forca is not None]
+        out.append(
+            PosicaoResultado(
+                indice=indice,
+                pos=nota.pos,
+                mao=nota.mao,
+                acento=nota.acento,
+                notas=len(daqui),
+                batidas=len(d),
+                faltas=len(daqui) - len(d),
+                desvio_medio_ms=_r(_media(d)),
+                escaparam=sum(abs(x) > ON_TIME_MS for x in d),
+                forca_media=_r(_media(f), 3),
+            )
+        )
+    return out
+
+
+def _compassos(notas: list[NotaResultado], forca_medida: bool) -> list[CompassoResultado]:
+    out: list[CompassoResultado] = []
+    if not notas:
+        return out
+    for c in range(1, notas[-1].compasso + 1):
+        daqui = [n for n in notas if n.compasso == c]
+        no_tempo = sum(n.no_tempo for n in daqui)
+        forca_ok = None if not forca_medida else all(bool(n.forte) == n.acento for n in daqui)
+        out.append(
+            CompassoResultado(
+                compasso=c,
+                notas=len(daqui),
+                no_tempo=no_tempo,
+                pct_no_tempo=_pct(no_tempo, len(daqui)),
+                tempo_ok=no_tempo == len(daqui),
+                forca_ok=forca_ok,
+            )
+        )
+    return out
+
+
+def _fatos(
+    rudimento: Rudimento,
+    t: TentativaResultado,
+    posicoes: list[PosicaoResultado],
+    compassos: list[CompassoResultado],
+    forca_medida: bool,
+) -> Fatos:
+    escapa = _nota_que_escapa(posicoes)
+    fatos_escapa = escapa if escapa and abs(escapa.desvio_medio_ms) > WORST_NOTE_MS else None
+    fracos = t.acentos - (t.acentos_fortes or 0)
+    return Fatos(
+        tempo=FatoTempo(
+            codigo=_codigo_tempo(t),
+            media_ms=t.media_ms,
+            firmeza_ms=t.firmeza_ms,
+            aceleracao_ms=t.aceleracao_ms,
+        ),
+        maos=FatoMaos(escapa=fatos_escapa, esquerda_menos_direita_ms=t.esquerda_menos_direita_ms),
+        dinamica=FatoDinamica(
+            codigo=_codigo_dinamica(rudimento, t, forca_medida),
+            acentos=t.acentos,
+            fracos=fracos if forca_medida else 0,
+            fortes_fora=t.fortes_fora or 0,
+        ),
+        notas=FatoNotas(
+            compassos_com_erro=[
+                c.compasso for c in compassos if not c.tempo_ok or c.forca_ok is False
+            ]
+        ),
+        motivo=[] if t.limpa else _motivo(t, escapa, forca_medida),
+    )
+
+
+def _nota_que_escapa(posicoes: list[PosicaoResultado]) -> NotaQueEscapa | None:
+    """A nota da sequência com o maior desvio médio, entre as que bateram pelo menos 2 vezes."""
+    candidatas = [p for p in posicoes if p.batidas >= 2 and p.desvio_medio_ms is not None]
+    if not candidatas:
+        return None
+    p = max(candidatas, key=lambda x: abs(x.desvio_medio_ms or 0.0))
+    assert p.desvio_medio_ms is not None
+    return NotaQueEscapa(indice=p.indice, mao=p.mao, desvio_medio_ms=p.desvio_medio_ms)
+
+
+def _codigo_tempo(t: TentativaResultado) -> CodigoTempo:
+    """O selo da aba Tempo, na ordem do protótipo: o fim mudou, a média saiu do clique, solto."""
+    if t.aceleracao_ms is not None and abs(t.aceleracao_ms) >= DRIFT_MS:
+        return "rushed_end" if t.aceleracao_ms < 0 else "dragged_end"
+    if t.media_ms is not None and abs(t.media_ms) > CENTER_MS:
+        return "ahead" if t.media_ms < 0 else "behind"
+    if t.firmeza_ms is None or t.firmeza_ms > FIRM_SD_MS:
+        return "loose"
+    return "on_click"
+
+
+def _codigo_dinamica(
+    rudimento: Rudimento, t: TentativaResultado, forca_medida: bool
+) -> CodigoDinamica:
+    if not forca_medida:
+        return "not_measured"
+    if not any(n.acento for n in rudimento.notas):
+        return "no_accents" if not t.fortes_fora else "extra_strong"
+    if t.acentos_fortes is not None and t.acentos_fortes < t.acentos:
+        return "weak"
+    if t.fortes_fora:
+        return "extra_strong"
+    return "all"
+
+
+def _motivo(
+    t: TentativaResultado, escapa: NotaQueEscapa | None, forca_medida: bool
+) -> list[Motivo]:
+    """Os fatos que derrubaram o critério, na ordem do protótipo."""
+    out: list[Motivo] = []
+    pct = arredondar_pct(t.pct_no_tempo)
+    if pct < CLEAN_PCT:
+        fora = t.notas - t.no_tempo
+        out.append(_porque(t, escapa, fora, CLEAN_PCT - pct))
+    if forca_medida:
+        fracos = t.acentos - (t.acentos_fortes or 0)
+        if t.acentos and fracos:
+            out.append(Motivo(codigo="weak_accents", quantos=fracos, de=t.acentos))
+        elif t.fortes_fora:
+            out.append(Motivo(codigo="strong_misplaced", quantos=t.fortes_fora))
+    return out
+
+
+def _porque(t: TentativaResultado, escapa: NotaQueEscapa | None, fora: int, faltou: int) -> Motivo:
+    def m(porque: Porque, **kw: object) -> Motivo:
+        return Motivo(codigo="time", faltou_pct=faltou, porque=porque, **kw)  # type: ignore[arg-type]
+
+    # Faltas que pesam mais que as batidas fora do tempo são o motivo (o protótipo não tem faltas).
+    if t.faltas and t.faltas * 2 >= fora:
+        return m("missed", quantos=t.faltas)
+    if t.aceleracao_ms is not None and abs(t.aceleracao_ms) >= DRIFT_MS:
+        return m("rushed" if t.aceleracao_ms < 0 else "dragged", ms=abs(t.aceleracao_ms))
+    if t.media_ms is not None and abs(t.media_ms) >= REASON_TENDENCY_MS:
+        return m("ahead" if t.media_ms < 0 else "behind", ms=abs(t.media_ms))
+    if escapa and abs(escapa.desvio_medio_ms) >= REASON_NOTE_MS:
+        return m("note", indice=escapa.indice, mao=escapa.mao, ms=escapa.desvio_medio_ms)
+    return m("spread", ms=t.firmeza_ms)

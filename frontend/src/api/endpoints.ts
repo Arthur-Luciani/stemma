@@ -14,6 +14,8 @@ import type {
   MixState,
   Preview,
   MixStateIn,
+  PracticeAttempt,
+  PracticeAttemptCreate,
   PresetCreate,
   PresetUpdate,
   Rudiment,
@@ -394,6 +396,20 @@ export async function setMixingPresets(ids: string[]): Promise<MixPreset[]> {
 export async function listRudiments(signal?: AbortSignal): Promise<Rudiment[]> {
   const data = await call(() => apiClient.GET('/api/practice/rudiments', { signal }));
   return data.items;
+}
+
+/** Guarda a tentativa no PC e devolve o resultado da análise (ADR 0039, #295). */
+export function createPracticeAttempt(body: PracticeAttemptCreate): Promise<PracticeAttempt> {
+  return call(() => apiClient.POST('/api/practice/attempts', { body }));
+}
+
+export function getPracticeAttempt(id: string, signal?: AbortSignal): Promise<PracticeAttempt> {
+  return call(() =>
+    apiClient.GET('/api/practice/attempts/{attempt_id}', {
+      params: { path: { attempt_id: id } },
+      signal,
+    }),
+  );
 }
 
 export async function listExports(id: string, signal?: AbortSignal): Promise<Export[]> {

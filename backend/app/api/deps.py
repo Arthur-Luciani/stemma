@@ -94,8 +94,8 @@ def get_preset_service(db: DbSession) -> PresetService:
     return PresetService(db)
 
 
-def get_practice_service() -> PracticeService:
-    return PracticeService()
+def get_practice_service(db: DbSession) -> PracticeService:
+    return PracticeService(db)
 
 
 def get_setlist_service(

@@ -2,6 +2,9 @@ import type { Rudiment } from '../api/types';
 import { FakeAudioContext, type FakeBufferSource } from '../test/audio';
 import { makeRudiments } from '../test/fixtures';
 import { AttemptEngine, START_LEAD_S, type AttemptEnd, type AttemptPhase } from './AttemptEngine';
+import { MEDE_MIDI } from './ports/midi';
+import type { PortaDeEntrada } from './ports/types';
+import type { AgendaDeSom, Batida } from './types';
 
 const rud = (n: number): Rudiment => {
   const r = makeRudiments().find((x) => x.n === n);
@@ -9,9 +12,12 @@ const rud = (n: number): Rudiment => {
   return r;
 };
 
-function setup() {
+function setup(port?: PortaDeEntrada) {
   const ctx = new FakeAudioContext();
-  const engine = new AttemptEngine({ createContext: () => ctx as unknown as AudioContext });
+  const engine = new AttemptEngine({
+    createContext: () => ctx as unknown as AudioContext,
+    portFor: () => port,
+  });
   const phases: AttemptPhase[] = [];
   const ends: AttemptEnd[] = [];
   engine.on('phase', (p) => phases.push(p));
@@ -165,5 +171,92 @@ describe('motor da tentativa (#293)', () => {
     run(START_LEAD_S + 4 + 1.01);
     expect(slots).toEqual([0, 1, 2, 3, 4]);
     expect(engine.view).toMatchObject({ bar: 0, beat: 1, slot: 4 });
+  });
+
+  it('liga a porta da entrada no relógio da tentativa e desliga no fim (#294)', () => {
+    let emit: ((b: Batida) => void) | null = null;
+    let relogio: AudioContext | null = null;
+    let agenda: AgendaDeSom | null = null;
+    const parar = vi.fn();
+    const port: PortaDeEntrada = {
+      id: 'midi',
+      mede: MEDE_MIDI,
+      latencia: { ms: 30, variacao: 4 },
+      calibrar: () => Promise.reject(new Error('não usado')),
+      iniciar: (r, a) => {
+        relogio = r;
+        agenda = a;
+        return Promise.resolve();
+      },
+      parar,
+      aoBater: (cb) => {
+        emit = cb;
+        return () => {
+          emit = null;
+        };
+      },
+    };
+    const { engine, run, ctx } = setup(port);
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'midi', click: true });
+    expect(relogio).toBe(ctx);
+    run(START_LEAD_S + 4 + 0.5);
+    // A porta vê a agenda viva: o que já foi agendado está lá.
+    expect((agenda as AgendaDeSom | null)?.sons.length).toBeGreaterThan(4);
+    expect(emit).not.toBeNull();
+    // No fim, a porta para e a tentativa deixa de ouvir.
+    run(8);
+    expect(parar).toHaveBeenCalled();
+    expect(emit).toBeNull();
+  });
+
+  it('a tentativa leva as batidas da porta e a latência descontada', () => {
+    let emit: ((b: Batida) => void) | null = null;
+    const port: PortaDeEntrada = {
+      id: 'midi',
+      mede: MEDE_MIDI,
+      latencia: { ms: 30, variacao: 4 },
+      calibrar: () => Promise.reject(new Error('não usado')),
+      iniciar: () => Promise.resolve(),
+      parar: vi.fn(),
+      aoBater: (cb) => {
+        emit = cb;
+        return () => {
+          emit = null;
+        };
+      },
+    };
+    const { engine, run, ends } = setup(port);
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'midi', click: true });
+    run(START_LEAD_S + 4 + 0.5);
+    const t0 = (START_LEAD_S + 4) * 1000;
+    (emit as ((b: Batida) => void) | null)?.({
+      t: t0 + 3,
+      forca: 0.8,
+      peca: 'caixa',
+      origem: 'midi',
+    });
+    run(8);
+    expect(ends).toHaveLength(1);
+    expect(ends[0]?.tentativa?.latencia).toBe(30);
+    expect(ends[0]?.tentativa?.batidas).toEqual([
+      { t: t0 + 3, forca: 0.8, peca: 'caixa', origem: 'midi' },
+    ]);
+  });
+
+  it('cancelar para a porta', () => {
+    const parar = vi.fn();
+    const port: PortaDeEntrada = {
+      id: 'midi',
+      mede: MEDE_MIDI,
+      latencia: null,
+      calibrar: () => Promise.reject(new Error('não usado')),
+      iniciar: () => Promise.resolve(),
+      parar,
+      aoBater: () => () => undefined,
+    };
+    const { engine } = setup(port);
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 2, input: 'midi', click: true });
+    engine.cancel();
+    expect(parar).toHaveBeenCalledTimes(1);
   });
 });

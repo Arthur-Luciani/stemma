@@ -63,8 +63,8 @@ test('praticar cabe sem rolar nas três telas do celular', async ({ page }) => {
   expect(m.pageOverflow).toBeLessThanOrEqual(0);
   expect(m.rows).toBeGreaterThanOrEqual(1);
 
-  // Os Ajustes abrem com URL e o back fecha.
-  await page.getByRole('button', { name: /mede tempo, força e pad/ }).click();
+  // Os Ajustes abrem com URL e o back fecha. Sem bateria, a linha da entrada diz o porquê (#294).
+  await page.getByRole('button', { name: /^MIDI.*Ajustes$/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Ajustes' });
   await expect(sheet.getByRole('table', { name: 'O que cada entrada mede' })).toBeVisible();
   await page.goBack();

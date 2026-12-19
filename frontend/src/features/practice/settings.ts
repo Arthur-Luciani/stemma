@@ -73,16 +73,33 @@ export const DURATION_PRESETS: Record<Duration['mode'], readonly number[]> = {
   bars: [4, 8, 16],
 };
 
-/** Preferências da Prática neste aparelho: a entrada, o clique e a duração padrão. */
+/** A latência medida na calibração (#294): a bateria e o celular são deste aparelho. */
+export interface SavedLatency {
+  ms: number;
+  variacao: number;
+  /** Quando foi medida (ISO 8601, com fuso). */
+  at: string;
+}
+
+/**
+ * Preferências da Prática neste aparelho: a entrada, o clique, a duração padrão e a latência
+ * medida de cada entrada.
+ */
 export interface PracticeSettings {
   input: PortaId;
   click: boolean;
   duration: Duration;
+  latency: Partial<Record<PortaId, SavedLatency>>;
 }
 
 export const PRACTICE_STORAGE_KEY = 'stemma.practice';
 
-const DEFAULTS: PracticeSettings = { input: 'midi', click: true, duration: DEFAULT_DURATION };
+const DEFAULTS: PracticeSettings = {
+  input: 'midi',
+  click: true,
+  duration: DEFAULT_DURATION,
+  latency: {},
+};
 
 function isPorta(v: unknown): v is PortaId {
   return v === 'midi' || v === 'microfone';
@@ -103,6 +120,27 @@ function readDuration(v: unknown): Duration {
   return { mode, bars, minutes };
 }
 
+function readLatency(v: unknown): PracticeSettings['latency'] {
+  if (typeof v !== 'object' || v === null) return {};
+  const out: PracticeSettings['latency'] = {};
+  for (const port of ['midi', 'microfone'] as const) {
+    const o = (v as Record<string, unknown>)[port];
+    if (typeof o !== 'object' || o === null) continue;
+    const l = o as Partial<Record<keyof SavedLatency, unknown>>;
+    if (
+      typeof l.ms === 'number' &&
+      Number.isFinite(l.ms) &&
+      Math.abs(l.ms) <= 1000 &&
+      typeof l.variacao === 'number' &&
+      l.variacao >= 0 &&
+      typeof l.at === 'string'
+    ) {
+      out[port] = { ms: l.ms, variacao: l.variacao, at: l.at };
+    }
+  }
+  return out;
+}
+
 export function readPracticeSettings(): PracticeSettings {
   try {
     const raw = window.localStorage.getItem(PRACTICE_STORAGE_KEY);
@@ -112,6 +150,7 @@ export function readPracticeSettings(): PracticeSettings {
       input: isPorta(o.input) ? o.input : DEFAULTS.input,
       click: typeof o.click === 'boolean' ? o.click : DEFAULTS.click,
       duration: readDuration(o.duration),
+      latency: readLatency(o.latency),
     };
   } catch {
     return DEFAULTS;
@@ -136,6 +175,11 @@ export function updatePracticeSettings(patch: Partial<PracticeSettings>): void {
   listeners.forEach((listener) => {
     listener();
   });
+}
+
+/** Guarda a latência medida de uma entrada, mantendo a das outras. */
+export function savePracticeLatency(port: PortaId, latency: SavedLatency): void {
+  updatePracticeSettings({ latency: { ...snapshot().latency, [port]: latency } });
 }
 
 /** Para os testes: esquece o que foi lido do storage. */

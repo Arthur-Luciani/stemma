@@ -2,9 +2,11 @@
  * O que cada porta de entrada mede (ADR 0039, "Batida e portas de entrada"). Cada porta declara a
  * própria `mede`, e o comparativo dos Ajustes lê esta declaração em vez de ter texto fixo.
  *
- * Enquanto as portas não existem (MIDI na #294, microfone na #298), a declaração fica aqui, numa
- * constante única; a porta de verdade passa a exportar a dela com o mesmo tipo.
+ * A porta MIDI (#294) exporta a dela (`MEDE_MIDI`); a do microfone fica aqui até a porta existir
+ * (#298).
  */
+import { MEDE_MIDI } from './midi';
+
 export type PortaId = 'midi' | 'microfone';
 
 export interface Mede {
@@ -21,6 +23,6 @@ export interface Mede {
 export const PORTAS: readonly PortaId[] = ['midi', 'microfone'];
 
 export const MEDE: Record<PortaId, Mede> = {
-  midi: { tempo: 'medido', acento: 'medido', ondeBateu: true, mao: false },
+  midi: MEDE_MIDI,
   microfone: { tempo: 'medido', acento: 'estimado', ondeBateu: false, mao: false },
 };

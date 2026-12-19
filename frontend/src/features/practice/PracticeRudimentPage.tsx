@@ -16,6 +16,7 @@ import { FamilyEmblem } from './FamilyEmblem';
 import { useFitRows, useRudiments } from './hooks';
 import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
+import { midiNeedsAction, midiShortStatus } from './midiText';
 import { PortIcon } from './PortIcon';
 import styles from './PracticeRudimentPage.module.css';
 import type { RudimentProgress } from './progress';
@@ -32,6 +33,7 @@ import {
 import { SettingsSheet } from './SettingsSheet';
 import { TempoControl, type VisorFocus } from './TempoControl';
 import { useAttempt } from './useAttempt';
+import { useMidi } from './useMidi';
 
 const t = strings.practice.rudiment;
 const tp = strings.practice.playing;
@@ -108,6 +110,12 @@ function PracticeScreen({
     setParams(search, { replace: true, state: location.state as unknown });
   };
   const port = settings.input;
+  const midi = useMidi(port === 'midi');
+  const midiOff = port === 'midi' ? midiShortStatus(midi) : null;
+  const portName =
+    port === 'midi' && midi.tipo === 'conectado'
+      ? strings.practice.midi.nameWith(midi.nome)
+      : strings.practice.ports[port].name;
   const live = attempt.phase !== 'idle';
   const counting = attempt.phase === 'counting';
   const play = () => {
@@ -196,8 +204,10 @@ function PracticeScreen({
         <div className={cx(styles.input, styles.inputLive)}>
           <PortIcon port={port} />
           <span className={styles.inputText}>
-            <span className={styles.inputName}>{strings.practice.ports[port].name}</span>
-            <span className={styles.inputSub}>{tp.listening}</span>
+            <span className={styles.inputName}>{portName}</span>
+            <span className={cx(styles.inputSub, midiOff !== null && styles.inputAlert)}>
+              {midiOff === null ? tp.listening : strings.practice.midi.liveOff}
+            </span>
           </span>
         </div>
       ) : (
@@ -211,10 +221,16 @@ function PracticeScreen({
         >
           <PortIcon port={port} />
           <span className={styles.inputText}>
-            <span className={styles.inputName}>{strings.practice.ports[port].name}</span>
-            <span className={styles.inputSub}>
-              {measuresSummary(MEDE[port])} · {t.countIn}
-            </span>
+            <span className={styles.inputName}>{portName}</span>
+            {midiOff === null ? (
+              <span className={styles.inputSub}>
+                {measuresSummary(MEDE[port])} · {t.countIn}
+              </span>
+            ) : (
+              <span className={cx(styles.inputSub, midiNeedsAction(midi) && styles.inputAlert)}>
+                {midiOff}
+              </span>
+            )}
           </span>
           <span className={styles.inputLink}>{t.settings}</span>
         </button>
@@ -257,6 +273,7 @@ function PracticeScreen({
         onInput={(input) => {
           updatePracticeSettings({ input });
         }}
+        midi={midi}
         bpm={bpm}
         duration={duration}
         defaultDuration={settings.duration}

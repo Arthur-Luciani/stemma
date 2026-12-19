@@ -1,0 +1,658 @@
+/*
+ * As quatro análises do resultado (#296), como no protótipo: cada aba responde uma pergunta com o
+ * selo de resposta e um desenho; texto só nos eixos e nas legendas. Nada rola: numa tela baixa a
+ * folha encolhe (`--cell-h`, `--bar-h`, vindos da tela).
+ */
+.qhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 24px;
+}
+
+.question {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+  line-height: 1.15;
+}
+
+.subHead {
+  margin-top: var(--pane-gap, 14px);
+}
+
+/* "Direita e esquerda", com a linha de tinta em cima. */
+.ruled {
+  margin-top: 6px;
+  padding-top: var(--space-1);
+  border-top: var(--divider) solid var(--ink);
+}
+
+.lbl {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+}
+
+.answerBox {
+  width: 10px;
+  height: 10px;
+  border: var(--divider) solid currentColor;
+}
+
+.ok {
+  color: var(--good);
+}
+
+.ok .answerBox {
+  background: currentColor;
+}
+
+.bad {
+  color: var(--bad-text);
+}
+
+.badText {
+  color: var(--bad-text);
+}
+
+/* "não medido": tracejado de "ainda não", como na tabela dos Ajustes. */
+.nm {
+  display: inline-block;
+  padding: 0 6px;
+  border: var(--divider) dashed var(--faint-line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 28px;
+}
+
+.captionText {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.captionKeys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keys {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  font-size: 11px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.keys > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.keyBox {
+  width: 10px;
+  height: 10px;
+  border: var(--divider) solid var(--faint);
+}
+
+.keyLoose {
+  background: var(--warn-soft);
+}
+
+.keyEscapes {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+
+/* Os botões de página: 28 px de altura no desenho, 44 de toque (o ::after estica a área). */
+.chips {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.chip {
+  position: relative;
+  min-width: 44px;
+  height: 28px;
+  padding: 0 var(--space-1);
+  border: var(--stroke) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Tempo: as duas colunas, "Em média" e "Batida a batida". */
+.twoCols {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 10px;
+}
+
+.colStat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.colEnd {
+  align-items: flex-end;
+}
+
+.statLabel {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.statBig {
+  margin-top: var(--space-1);
+  font-size: 26px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+}
+
+.statSub {
+  margin-top: var(--space-1);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rulerWrap {
+  margin-top: 10px;
+}
+
+/* A régua: o clique no meio, a faixa no tempo hachurada, a média em laranja. */
+.ruler {
+  position: relative;
+  display: block;
+  height: 20px;
+}
+
+.rulerBig {
+  height: 40px;
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--hatch);
+}
+
+.center {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.spreadBar {
+  position: absolute;
+  top: calc(50% - 3px);
+  height: 6px;
+  background: var(--ink);
+}
+
+.mean {
+  position: absolute;
+  top: calc(50% - 7px);
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--offset);
+  border: var(--stroke) solid var(--ink);
+}
+
+.rulerBig .mean {
+  top: calc(50% - 13px);
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+}
+
+.axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 16px;
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.axisMid {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.keyHatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--faint-line);
+  background: var(--hatch);
+}
+
+.keyMean {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: var(--divider) solid var(--ink);
+  background: var(--offset);
+}
+
+.keySpread {
+  display: inline-block;
+  width: 16px;
+  height: 5px;
+  background: var(--ink);
+}
+
+.keyBar {
+  display: inline-block;
+  width: 8px;
+  height: 12px;
+  background: var(--faint-line);
+}
+
+.keyAccent {
+  background: var(--ink);
+}
+
+.keyLine {
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  background: var(--ink);
+}
+
+.missMark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--offset);
+}
+
+.quarters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.quarter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.quarterLabel {
+  flex: none;
+  width: 52px;
+  font-size: 11px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.quarterRuler {
+  flex: 1;
+}
+
+/* Mãos: direita e esquerda, cada uma com a régua e a porcentagem no tempo. */
+.hand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 26px;
+}
+
+.handLetter {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: var(--divider) solid var(--faint);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.handRuler {
+  flex: 1;
+}
+
+.handPct {
+  width: 46px;
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Dinâmica: os três números embaixo da folha. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--pane-gap, 10px);
+  border-top: var(--divider) solid var(--ink);
+  border-bottom: var(--divider) solid var(--ink);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 6px var(--space-2);
+  line-height: 1.15;
+}
+
+.stat:first-child {
+  padding-left: 0;
+}
+
+.stat + .stat {
+  border-left: var(--divider) solid var(--ink);
+}
+
+.statValue {
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* Notas: as setas para os compassos com problema e as casas numeradas. */
+.barNav {
+  display: flex;
+  gap: 6px;
+  height: var(--touch-min);
+  margin-top: 6px;
+}
+
+.arrow {
+  position: relative;
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--stroke) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.arrowMark {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 4px;
+  background: var(--bad);
+}
+
+.strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  border: var(--divider) solid var(--ink);
+  background: var(--paper);
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.casa {
+  position: relative;
+  flex: 1 0 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.casa + .casa {
+  border-left: 1px solid var(--ink);
+}
+
+.casa[aria-current='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.casaTop,
+.casaBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--bad);
+}
+
+.casaTop {
+  top: 0;
+}
+
+.casaBottom {
+  bottom: 0;
+}
+
+.stripLegend {
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: var(--text-label-weight);
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.keyRed {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  vertical-align: 2px;
+  background: var(--bad);
+}
+
+.chip:focus-visible,
+.arrow:focus-visible,
+.casa:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* Os degraus para caber (`data-density`, da tela): a régua e os números encolhem. */
+[data-density='2'] .twoCols,
+[data-density='3'] .twoCols,
+[data-density='4'] .twoCols,
+[data-density='5'] .twoCols {
+  margin-top: 4px;
+}
+
+[data-density='2'] .statBig,
+[data-density='3'] .statBig,
+[data-density='4'] .statBig,
+[data-density='5'] .statBig {
+  font-size: 22px;
+}
+
+[data-density='2'] .rulerWrap,
+[data-density='3'] .rulerWrap,
+[data-density='4'] .rulerWrap,
+[data-density='5'] .rulerWrap {
+  margin-top: 4px;
+}
+
+[data-density='2'] .rulerBig,
+[data-density='3'] .rulerBig,
+[data-density='4'] .rulerBig,
+[data-density='5'] .rulerBig {
+  height: 28px;
+}
+
+[data-density='2'] .rulerBig .mean,
+[data-density='3'] .rulerBig .mean,
+[data-density='4'] .rulerBig .mean,
+[data-density='5'] .rulerBig .mean {
+  top: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+}
+
+[data-density='2'] .quarters,
+[data-density='3'] .quarters,
+[data-density='4'] .quarters,
+[data-density='5'] .quarters {
+  gap: 2px;
+  margin-top: 2px;
+}
+
+[data-density='2'] .quarter .ruler,
+[data-density='3'] .quarter .ruler,
+[data-density='4'] .quarter .ruler,
+[data-density='5'] .quarter .ruler {
+  height: 14px;
+}
+
+[data-density='3'] .statSub,
+[data-density='3'] .statBig,
+[data-density='4'] .statSub,
+[data-density='5'] .statSub,
+[data-density='4'] .statBig,
+[data-density='5'] .statBig {
+  margin-top: 2px;
+}
+
+[data-density='3'] .caption,
+[data-density='4'] .caption,
+[data-density='5'] .caption {
+  height: 24px;
+}
+
+/* Histórico (#297): a frase embaixo da folha da aba Notas. */
+.trendText {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}

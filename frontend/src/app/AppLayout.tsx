@@ -12,13 +12,15 @@ import styles from './AppLayout.module.css';
 import { AddButton, Topbar } from './Navigation';
 import type { RouteHandle } from './routes';
 import { RotateNotice } from './RotateNotice';
+import { TabBar } from './TabBar';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useLiveEvents } from './useLiveEvents';
 
 /**
- * Casca do app (ADR 0020): topbar no PC; no celular, sem bottom nav. No pé, a barrinha de
- * reprodução (quando há música) e, na Biblioteca, o Adicionar, que sobe acima dela (#124). O
- * processamento é o ícone do cabeçalho da Biblioteca.
+ * Casca do app (ADR 0020, ADR 0038): topbar com as abas das seções no PC; no celular, as abas no
+ * pé (fora da tela cheia), a barrinha de reprodução logo acima delas (quando há música) e, na
+ * Biblioteca, o Adicionar, que sobe acima da barrinha (#124). O processamento é o ícone do
+ * cabeçalho da Biblioteca.
  */
 export function AppLayout() {
   useLiveEvents();
@@ -62,6 +64,7 @@ export function AppLayout() {
           )
         )}
         <MiniPlayer hidden={inMixer} />
+        {!isDesktop && !fullscreen && <TabBar placement="bottom" />}
         <AboutDialog />
         <DoorLayer />
         <RotateNotice />

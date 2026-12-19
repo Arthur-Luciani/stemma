@@ -1,0 +1,420 @@
+/*
+ * O resultado da tentativa (#296), como no protótipo: o cartão com o veredito, as quatro análises
+ * por ícone e o pé. Tudo numa tela sem rolar: a página tem a altura da janela menos o pé do
+ * celular, como a de praticar, e as análises ficam com o que sobra. Numa tela baixa a folha das
+ * análises encolhe (`--cell-h`, `--bar-h`).
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  height: calc(
+    100dvh - env(safe-area-inset-top) - var(--tabs-offset, 0px) - var(--foot-gap) -
+      var(--player-offset, 0px) - var(--space-4) - env(safe-area-inset-bottom)
+  );
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  overflow-y: auto;
+}
+
+.top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding-top: var(--space-2);
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.when {
+  flex: 1;
+  text-align: center;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Histórico" no topo (#297): link sublinhado, como o do protótipo. */
+.historyLink {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--touch-min);
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.historyLink:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
+.topSpace {
+  flex: none;
+  width: calc(var(--touch-min) - var(--space-3));
+}
+
+.card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: 10px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  font-style: italic;
+  letter-spacing: var(--text-display-tracking);
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  overflow: hidden;
+  font-size: var(--text-label-size);
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O visor da tela de praticar, agora com o % no tempo e o veredito. */
+.visor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+.pct {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.pctNum {
+  font-size: 44px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.pctLabel {
+  font-size: 14px;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.verdict {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.verdictText {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+}
+
+.verdictBox {
+  width: 10px;
+  height: 10px;
+  border: var(--divider) solid currentColor;
+}
+
+.good {
+  color: var(--good);
+}
+
+.good .verdictBox {
+  background: currentColor;
+}
+
+.badText {
+  color: var(--bad-text);
+}
+
+.verdictNote {
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.verdictNote.good {
+  color: var(--good);
+}
+
+.reason {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.crit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.critBox {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: var(--stroke) solid var(--bad);
+}
+
+.critOk {
+  border-color: var(--good);
+  background: var(--good);
+}
+
+.critBad {
+  border-color: var(--bad);
+}
+
+.critNm {
+  border: var(--divider) dashed var(--faint-line);
+}
+
+.critLabel {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+}
+
+.critValue {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* As análises por ícone, numa faixa leve; a aberta acende o ícone e ganha a moldura dele. */
+.tabs {
+  flex: none;
+  display: flex;
+  margin-top: var(--space-2);
+  border: var(--divider) solid var(--faint-line);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tabOn {
+  color: var(--ink);
+}
+
+.panes {
+  /* Altura da casa e da faixa de força da folha, e o respiro entre os blocos de uma aba. */
+  --cell-h: 34px;
+  --bar-h: 34px;
+  --pane-gap: 14px;
+
+  flex: 1 1 0;
+  min-height: 0;
+  padding-top: var(--space-2);
+  overflow-y: auto;
+  scrollbar-width: none;
+  animation: fade-in var(--dur-fade) var(--ease-out);
+}
+
+/* Os degraus para caber (`useFitDensity`): a folha encolhe e o que é só apoio sai. */
+.panes[data-density='1'],
+.panes[data-density='3'] {
+  --cell-h: 30px;
+  --bar-h: 26px;
+  --pane-gap: 8px;
+}
+
+.panes[data-density='2'],
+.panes[data-density='4'],
+.panes[data-density='5'] {
+  --cell-h: 26px;
+  --bar-h: 20px;
+  --pane-gap: 6px;
+}
+
+.panes[data-density='2'] [data-optional='2'],
+.panes[data-density='4'] [data-optional='2'],
+.panes[data-density='5'] [data-optional] {
+  display: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* O pé: tocar de novo e o próximo andamento (ou, vindo do histórico, praticar). */
+.transport {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.again {
+  flex: 1;
+  height: 56px;
+  padding: 0 var(--space-2);
+  border: var(--stroke) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.primary {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: 56px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.primary svg {
+  fill: currentColor;
+}
+
+.next {
+  flex: 1.2;
+}
+
+.tab:focus-visible,
+.again:focus-visible,
+.primary:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
+/* Celular baixo (360×740 e menores): o cartão e o pé ficam mais justos, para as análises. */
+@media (max-height: 780px) {
+  .card {
+    gap: 6px;
+    padding: var(--space-2) 10px;
+  }
+
+  .pctNum {
+    font-size: 36px;
+  }
+
+  .reason {
+    font-size: var(--text-label-size);
+    line-height: 1.3;
+  }
+
+  .tabs {
+    margin-top: 6px;
+  }
+
+  .again,
+  .primary {
+    height: 48px;
+  }
+
+  .transport {
+    padding-bottom: var(--space-2);
+  }
+}
+
+/* PC: a mesma coluna, no centro, com a altura do conteúdo. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .page {
+    height: auto;
+    padding-top: var(--space-5);
+    overflow: visible;
+  }
+
+  .panes {
+    flex: none;
+    overflow: visible;
+  }
+}

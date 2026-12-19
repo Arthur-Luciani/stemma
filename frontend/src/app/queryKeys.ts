@@ -48,4 +48,14 @@ export const queryKeys = {
   setlists: ['setlists'] as const,
   setlistList: (q: string, sessionId?: string) => ['setlists', 'list', q, sessionId] as const,
   setlist: (id: string) => ['setlists', 'detail', id] as const,
+  /** Prática (ADR 0039): os 40 rudimentos, que não mudam com o uso. */
+  rudiments: ['practice', 'rudiments'] as const,
+  /** Uma tentativa guardada com o resultado (#296). */
+  practiceAttempt: (id: string) => ['practice', 'attempts', id] as const,
+  /** O que muda a cada tentativa guardada: as listas de tentativas e o Seu treino (#297). */
+  practiceProgress: ['practice', 'progress'] as const,
+  /** As tentativas de um rudimento, com o histórico dele, ou de todos (`null`). */
+  practiceAttempts: (rudiment: number | null) =>
+    ['practice', 'progress', 'attempts', rudiment] as const,
+  practiceSummary: (tzOffset: number) => ['practice', 'progress', 'summary', tzOffset] as const,
 };

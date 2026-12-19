@@ -280,6 +280,520 @@ export const strings = {
     add: 'Adicionar',
     backToLibrary: 'Voltar para a biblioteca',
   },
+  tabs: {
+    label: 'Seções',
+    musicas: 'Músicas',
+    partituras: 'Partituras',
+    pratica: 'Prática',
+  },
+  sheets: {
+    title: 'Partituras',
+    emptyTitle: 'Ainda não há partituras',
+    emptyBody:
+      'A bateria de cada música escrita em notas, para ler e tirar trechos. Chega numa próxima versão.',
+  },
+  practice: {
+    title: 'Prática',
+    searchLabel: 'Buscar rudimento',
+    searchPlaceholder: 'Buscar nos 40 rudimentos',
+    filters: 'Filtros',
+    loadError: 'Não deu para carregar os rudimentos.',
+    loading: 'Carregando os rudimentos',
+    noMatch: 'Nenhum rudimento com esse nome.',
+    noPlayed: 'Nenhum rudimento tocado ainda.',
+    familyCount: (played: number, total: number) => `${String(played)} de ${String(total)} tocados`,
+    never: 'nunca tocado',
+    noClean: (n: number) =>
+      `${String(n)} ${n > 1 ? 'tentativas' : 'tentativa'}, nenhuma limpa ainda`,
+    gain: (gain: number) => `+${String(gain)} BPM`,
+    since: (date: string) => ` desde ${date}`,
+    cleanSince: (date: string) => `limpo desde ${date}`,
+    cleanBpm: 'BPM limpo',
+    noCleanShort: 'sem limpa',
+    continueTitle: 'Continuar',
+    lastTime: (date: string, time: string) => `última vez ${date} às ${time}`,
+    practiceAt: (bpm: number) => `Praticar a ${String(bpm)} BPM`,
+    training: {
+      title: 'Seu treino',
+      daysThisWeek: (n: number) => `${String(n)} ${n === 1 ? 'dia' : 'dias'} nesta semana`,
+      weeks: '7 semanas, até hoje',
+      gainTitle: 'BPM limpo no mês',
+      gainValue: (n: number) => (n > 0 ? `+${String(n)} BPM` : '0 BPM'),
+      gainNone: (since: string) => `nenhum rudimento subiu desde ${since}`,
+      gainSome: (n: number, since: string) =>
+        `somando ${String(n)} ${n > 1 ? 'rudimentos que subiram' : 'rudimento que subiu'} desde ${since}`,
+      timeTitle: 'Tempo tocando',
+      timeValue: (min: number) => `${String(min)} min`,
+      timeNote: 'total nas 7 semanas',
+      playedTitle: 'Rudimentos',
+      playedOf: (total: number) => ` de ${String(total)}`,
+      playedNote: 'já tocados',
+      legend: 'Tentativas no dia:',
+      legendMore: '3 ou mais',
+      legendToday: 'hoje, sem treino ainda',
+      calendarLabel: (days: number) =>
+        `Calendário das últimas 7 semanas, uma coluna por semana e uma linha por dia: ${String(days)} ${days === 1 ? 'dia' : 'dias'} com treino`,
+      weekdays: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] as const,
+      seeAll: 'ver tudo ›',
+      open: (days: string) => `Abrir Seu treino: ${days}`,
+    },
+    /** A página Seu treino (#297), aberta pelo painel da lista. */
+    trainingPage: {
+      title: 'Seu treino',
+      back: 'Voltar aos rudimentos',
+      loading: 'Carregando o seu treino',
+      loadError: 'Não deu para carregar o seu treino.',
+      gainSome: (n: number) => `somando ${String(n)} ${n > 1 ? 'rudimentos' : 'rudimento'}`,
+      gainNone: 'nenhum subiu ainda',
+      timeWeek: (min: number) => `${String(min)} min nesta semana`,
+      cleanTitle: 'Tentativas limpas',
+      cleanNote: 'no mês',
+      yours: 'Seus rudimentos',
+      yoursNote: 'o último tocado em cima',
+      last: 'Últimas tentativas',
+      lastNote: 'toque para ver o resultado',
+      empty: 'Nenhuma tentativa ainda. Escolha um rudimento e toque uma vez.',
+    },
+    /** O histórico de um rudimento (#297). */
+    history: {
+      link: 'Histórico',
+      title: (name: string) => `Histórico de ${name}`,
+      backPractice: 'Voltar a praticar',
+      backTraining: 'Voltar ao seu treino',
+      loading: 'Carregando o histórico',
+      loadError: 'Não deu para carregar o histórico.',
+      cleanBpm: 'BPM limpo',
+      noClean: '—',
+      gain: (n: number) => `+${String(n)}`,
+      since: (date: string) => `desde ${date}`,
+      attempts: 'Tentativas',
+      cleanCount: (n: number) => `${String(n)} ${n === 1 ? 'limpa' : 'limpas'}`,
+      playing: 'Tocando',
+      playingValue: (min: string) => `${min} min`,
+      empty: 'Nenhuma tentativa ainda. Toque uma vez em Praticar e ela aparece aqui.',
+      all: 'Todas as tentativas',
+      newClean: 'BPM limpo novo',
+      tabsLabel: 'Tendências',
+      chart: {
+        bpmLabel: 'Tentativas por BPM; a linha em degraus é o BPM limpo',
+        clean: '■ limpa',
+        notClean: '□ não limpa',
+        line: '— BPM limpo',
+        firmLabel: 'Firmeza em milissegundos por tentativa; quanto mais baixo, mais firme',
+        firmNote: 'Quanto mais baixo, mais firme. A faixa verde é até ±10 ms.',
+        handsLabel: 'Média de tempo da mão direita e da esquerda por tentativa',
+        right: '— direita',
+        left: '- - esquerda',
+        below: 'abaixo de 0: adiantada',
+        accLabel: 'Acentos certos por tentativa, em porcentagem',
+        accAll: '■ todos os acentos',
+        accMissing: '□ faltou acento',
+        accExtra: '▬ forte a mais',
+      },
+      tempo: {
+        question: 'Está ficando no clique?',
+        firm: 'firme',
+        loose: 'ainda solto',
+        firmer: (ms: number) => `mais firme, ${String(ms)} ms`,
+        looser: (ms: number) => `mais solto, ${String(ms)} ms`,
+        same: 'igual',
+      },
+      maos: {
+        question: 'As mãos estão se igualando?',
+        same: 'iguais',
+        converging: 'se igualando',
+        apart: (ms: number) => `esquerda ${String(ms)} ms fora`,
+      },
+      dinamica: {
+        question: 'Os acentos estão saindo?',
+        noAccents: 'sem acentos',
+        noAccentsText: 'Este rudimento não tem acentos.',
+        notMeasuredText: 'A força não foi medida nas últimas tentativas.',
+        ok: 'saindo',
+        missing: (n: number, of: number) => `faltou em ${String(n)} das últimas ${String(of)}`,
+      },
+      notas: {
+        question: 'Qual nota escapa sempre?',
+        none: 'nenhuma',
+        escapes: (ord: string, hand: string) => `a ${ord}, o ${hand}`,
+        caption: (n: number) => `últimas ${String(n)} · atraso médio em ms`,
+        sheetLabel: 'Atraso médio de cada nota nas últimas tentativas',
+        noneText: 'Nenhuma nota escapa de forma repetida.',
+        escapesText: (ord: string, hand: string, out: number, of: number) =>
+          `A ${ord} nota, o ${hand}, saiu fora em ${String(out)} das últimas ${String(of)} tentativas.`,
+      },
+      row: (time: string, bpm: number, pct: number, clean: boolean) =>
+        `${time}, ${String(bpm)} BPM, ${String(pct)}% no tempo, ${clean ? 'limpa' : 'não limpa'}`,
+      rowBpm: (bpm: number) => `${String(bpm)} BPM`,
+      rowPct: (pct: number) => `${String(pct)}%`,
+      rowPctLong: (pct: number) => `${String(pct)}% no tempo`,
+      mic: '≈ microfone',
+      clean: 'limpa',
+      notClean: 'não limpa',
+    },
+    rudiment: {
+      back: 'Voltar aos rudimentos',
+      notFound: 'Esse rudimento não está na lista dos 40.',
+      meta: (family: string, n: number, status: string) =>
+        `${family} · nº ${String(n)} · ${status}`,
+      statusClean: (bpm: number) => `limpo ${String(bpm)}`,
+      statusNoClean: 'sem limpa ainda',
+      statusNever: 'nunca tocado',
+      tempo: 'Andamento',
+      duration: 'Duração',
+      bpm: 'BPM',
+      minutes: 'min',
+      bars: 'comp.',
+      relSame: 'no seu limpo',
+      relAbove: (n: number) => `${String(n)} acima do limpo`,
+      relBelow: (n: number) => `${String(n)} abaixo do limpo`,
+      relNone: 'sem limpa ainda',
+      atBpm: (what: string, bpm: number) => `${what} a ${String(bpm)} BPM`,
+      barsCount: (n: number) => `${String(n)} ${n === 1 ? 'compasso' : 'compassos'}`,
+      barsWord: (n: number) => (n === 1 ? 'compasso' : 'compassos'),
+      minutesValue: (clock: string) => `${clock} min`,
+      visorLabel: (current: string, next: string) =>
+        `${current} em destaque. Tocar para destacar ${next.toLowerCase()}`,
+      bpmDown: 'Diminuir 1 BPM',
+      bpmUp: 'Aumentar 1 BPM',
+      minutesDown: 'Menos 30 segundos',
+      minutesUp: 'Mais 30 segundos',
+      barsDown: 'Menos 1 compasso',
+      barsUp: 'Mais 1 compasso',
+      keys: { slow: 'Devagar', clean: 'No limpo', up: 'Subir 4', start: 'Começar' },
+      presetDefault: 'padrão',
+      switchTo: { bars: 'comp.', minutes: 'min' },
+      switchLabel: (to: 'bars' | 'minutes') =>
+        to === 'bars'
+          ? 'Contando por tempo; trocar para compassos'
+          : 'Contando por compassos; trocar para tempo',
+      onceNote: (def: string) => `Duração só nesta vez. Padrão: ${def}`,
+      onceBack: 'Voltar',
+      onceSave: 'Guardar como padrão',
+      settings: 'Ajustes',
+      countIn: 'contagem',
+      click: 'Clique',
+      clickLabel: 'Clique no alto-falante',
+      play: 'Tocar',
+      sequenceLabel: (sticking: string, bars: number) =>
+        `Sequência ${sticking} em ${String(bars)} ${bars === 1 ? 'compasso' : 'compassos'}, acentos em caixa cheia`,
+    },
+    playing: {
+      counting: 'contando',
+      countingTitle: 'Contagem',
+      playingTitle: 'Tocando',
+      bar: 'compasso',
+      beat: 'tempo',
+      of: (total: number) => `de ${String(total)}`,
+      position: (bar: number, total: number) => `Compasso ${String(bar)} de ${String(total)}`,
+      listening: 'ouvindo',
+      /** O microfone ouve com atraso: a tentativa acabou e as últimas batidas ainda chegam. */
+      finishing: 'ouvindo as últimas batidas…',
+      cancel: 'Cancelar',
+      stop: 'Parar e ver',
+      hand: (h: 'R' | 'L') => (h === 'R' ? 'direita' : 'esquerda'),
+      startsWith: (hand: string, accent: boolean) =>
+        `Começa com a ${hand}${accent ? ', acentuada' : ''}`,
+      startsWithGrace: (grace: string, hand: string, accent: boolean) =>
+        `Começa com o enfeite da ${grace} e a ${hand} logo atrás${accent ? ', acentuada' : ''}`,
+      tooShort: 'Tentativa curta demais para medir. Nada foi guardado.',
+      nothingMeasured: 'Nenhuma batida chegou. Nada foi guardado.',
+      saving: 'Guardando a tentativa no PC…',
+      saveFailed: 'Não deu para guardar a tentativa no PC.',
+      saved: (bars: number, total: number) =>
+        bars === total
+          ? `Tentativa de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} guardada.`
+          : `Parou no compasso ${String(bars)} de ${String(total)}. Tentativa guardada.`,
+    },
+    /** A tela de resultado da tentativa (#296). As frases são montadas dos fatos da análise. */
+    result: {
+      back: 'Voltar a praticar',
+      backHistory: 'Voltar ao histórico',
+      backTraining: 'Voltar ao seu treino',
+      loading: 'Carregando o resultado',
+      loadError: 'Não deu para carregar o resultado.',
+      notFound: 'Essa tentativa não está guardada.',
+      when: (date: string, time: string) => `${date} às ${time}`,
+      sub: (bpm: number, played: number, total: number, port: string) =>
+        `a ${String(bpm)} BPM · ${String(played)} de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} · ${port}`,
+      pct: (pct: number) => `${String(pct)}%`,
+      inTime: 'no tempo',
+      clean: 'Limpa',
+      notClean: 'Não limpa',
+      stoppedAt: (bar: number) => `parou no compasso ${String(bar)}`,
+      newClean: 'BPM limpo novo',
+      criteria: 'Critério de limpa',
+      critTime: 'tempo',
+      critNeed: (pct: number) => `precisa ${String(pct)}%`,
+      critAccents: 'acentos',
+      critStrong: 'fortes',
+      critOf: (a: number, t: number) => `${String(a)} de ${String(t)}`,
+      critExtra: (n: number) => `${String(n)} a mais`,
+      critOk: 'ok',
+      critMissing: 'faltou',
+      estimated: '≈ ',
+      notMeasured: 'não medido',
+      ordinal: (n: number) => `${String(n)}ª`,
+      /** O motivo de não ficar limpa: uma frase com o que mais pesou (só o fato). */
+      reason: {
+        time: (pct: number, why: string) => `Faltou ${String(pct)}% no tempo, porque ${why}.`,
+        missed: (n: number) => (n === 1 ? 'faltou 1 nota' : `faltaram ${String(n)} notas`),
+        drift: (rushed: boolean, ms: number) =>
+          `você ${rushed ? 'acelerou' : 'atrasou'} ${String(ms)} ms do começo ao fim`,
+        side: (ahead: boolean, ms: number) =>
+          `você ficou ${ahead ? 'adiantado' : 'atrasado'} ${String(ms)} ms no geral`,
+        note: (ord: string, hand: string, ms: number, late: boolean) =>
+          `a ${ord} nota, o ${hand}, chega ${String(ms)} ms ${late ? 'atrasada' : 'adiantada'}`,
+        spread: (ms: number) => `as notas variaram ±${String(ms)} ms`,
+        and: 'E ',
+        weak: (n: number, of: number) =>
+          `${String(n)} de ${String(of)} acentos ${n > 1 ? 'saíram fracos' : 'saiu fraco'}.`,
+        strong: (n: number) =>
+          `${String(n)} ${n > 1 ? 'notas fortes' : 'nota forte'} fora do lugar.`,
+      },
+      tabs: { tempo: 'Tempo', maos: 'Mãos', dinamica: 'Dinâmica', notas: 'Notas' },
+      tabsLabel: 'Análises',
+      signedMs: (ms: number) => `${ms > 0 ? '+' : ms < 0 ? '−' : ''}${String(Math.abs(ms))}`,
+      ms: (text: string) => `${text} ms`,
+      spreadMs: (ms: number) => `±${String(ms)} ms`,
+      tempo: {
+        question: 'Ficou no clique?',
+        answer: {
+          on_click: 'sim',
+          rushed_end: 'acelerou no fim',
+          dragged_end: 'atrasou no fim',
+          ahead: 'adiantado',
+          behind: 'atrasado',
+          loose: 'solto',
+        },
+        average: 'Em média',
+        side: { on_click: 'no clique', ahead: 'adiantado', behind: 'atrasado' },
+        hits: 'Batida a batida',
+        firmness: { firm: 'firme', loose: 'ainda solto', spread: 'espalhado' },
+        rulerLabel: (side: string, firm: string) => `Régua: ${side}, ${firm}`,
+        early: '‹ adiantado',
+        click: 'clique',
+        late: 'atrasado ›',
+        legendInTime: 'no tempo',
+        legendAverage: 'média',
+        legendSpread: 'quanto variou',
+        drift: 'Do começo ao fim',
+        driftAnswer: (fim: 'same' | 'rushed' | 'dragged', ms: number) =>
+          fim === 'same'
+            ? 'não mudou'
+            : `${fim === 'rushed' ? 'acelerou' : 'atrasou'} ${String(ms)} ms`,
+        quartersLabel: 'Média por trecho, do começo ao fim',
+        quarter: (a: number, b: number) =>
+          a === b ? `c. ${String(a)}` : `c. ${String(a)}–${String(b)}`,
+      },
+      maos: {
+        question: 'Alguma nota escapa?',
+        none: 'nenhuma',
+        escapes: (ord: string, hand: string) => `a ${ord}, o ${hand}`,
+        caption: 'cada nota · atraso médio em ms',
+        captionShort: 'atraso em ms',
+        legendLoose: 'solta',
+        legendEscapes: 'escapa',
+        sheetLabel: 'Atraso médio de cada nota em ms',
+        hands: 'Direita e esquerda',
+        same: 'iguais',
+        left: (ms: number, late: boolean) =>
+          `esquerda ${String(ms)} ms ${late ? 'depois' : 'antes'}`,
+        handLabel: (hand: 'R' | 'L', ms: string, pct: number) =>
+          `${hand === 'R' ? 'direita' : 'esquerda'}: ${ms} ms, ${String(pct)}% no tempo`,
+      },
+      dinamica: {
+        question: 'Os acentos saíram?',
+        all: 'todos',
+        noAccents: 'sem acentos',
+        weak: (n: number, of: number) =>
+          `${String(n)} de ${String(of)} ${n > 1 ? 'fracos' : 'fraco'}`,
+        extra: (n: number) => `${String(n)} ${n > 1 ? 'fortes' : 'forte'} a mais`,
+        caption: (estimated: boolean) =>
+          `força de cada nota · ${estimated ? '≈ pelo volume' : 'velocidade MIDI'}`,
+        captionShort: (estimated: boolean) =>
+          `força · ${estimated ? '≈ pelo volume' : 'velocidade MIDI'}`,
+        sheetLabel: 'Força média de cada nota, com o quanto variou',
+        notMeasured: 'A força não foi medida nesta tentativa: só o tempo decidiu se ficou limpa.',
+        legendStrong: '- - - forte',
+        legendAccent: 'acento',
+        legendSoft: 'fraca',
+        legendSpread: 'quanto variou',
+        legendMissed: 'errou às vezes',
+        statAccents: 'Acentos fortes',
+        statExtra: 'Fortes a mais',
+        statGrace: 'Enfeite antes',
+        statSoft: 'Notas fracas',
+        ratio: (a: number, t: number) => `${String(a)}/${String(t)}`,
+        dash: '—',
+        soft: { even: 'iguais', some: 'variam pouco', uneven: 'variam muito' },
+      },
+      notas: {
+        question: 'Onde errou?',
+        none: 'em nenhum',
+        bars: (list: number[]) => {
+          if (list.length > 3) return `${String(list.length)} compassos`;
+          if (list.length === 1) return `compasso ${String(list[0])}`;
+          return `compassos ${list.slice(0, -1).join(', ')} e ${String(list.at(-1))}`;
+        },
+        caption: (bar: number, total: number, problems: number) =>
+          `compasso ${String(bar)} de ${String(total)} · ${
+            problems
+              ? `${String(problems)} ${problems > 1 ? 'notas' : 'nota'} com problema`
+              : 'tudo certo'
+          }`,
+        captionShort: (bar: number, total: number, problems: number) =>
+          `compasso ${String(bar)} de ${String(total)} · ${problems ? `${String(problems)} com problema` : 'tudo certo'}`,
+        sheetLabel: (bar: number) => `Compasso ${String(bar)}: força e atraso de cada nota`,
+        missed: '×',
+        prev: 'Compasso com problema anterior',
+        next: 'Próximo compasso com problema',
+        stripLabel:
+          'Compassos: faixa vermelha em cima é força com problema, embaixo é tempo com problema',
+        barLabel: (bar: number, force: boolean | null, time: boolean) =>
+          `Compasso ${String(bar)}: ${force === null ? '' : `força ${force ? 'com problema' : 'certa'}, `}tempo ${time ? 'com problema' : 'certo'}`,
+        legend: (force: boolean, ms: number) =>
+          `${force ? 'em cima: acento fora do lugar · ' : ''}embaixo: mais de ${String(ms)} ms`,
+      },
+      pageCompasso: (n: number) => `c. ${String(n)}`,
+      pageBeats: (a: number, b: number) => `t. ${String(a)}–${String(b)}`,
+      pageLabel: (text: string) => `Mostrar ${text}`,
+      again: 'Tocar de novo',
+      up: (bpm: number) => `Subir para ${String(bpm)}`,
+      down: (bpm: number) => `Descer para ${String(bpm)}`,
+      practiceAt: (bpm: number) => `Praticar a ${String(bpm)} BPM`,
+    },
+    midi: {
+      /** O nome da entrada com a bateria conectada, como no protótipo: "MIDI · TD-07". */
+      nameWith: (device: string) => `MIDI · ${device}`,
+      /** A linha curta da entrada na tela de praticar, quando a bateria não está pronta. */
+      short: {
+        noSupport: 'este navegador não tem MIDI',
+        searching: 'procurando a bateria…',
+        denied: 'MIDI bloqueado pelo navegador',
+        disconnected: 'nenhuma bateria conectada',
+        connecting: 'conectando pelo Bluetooth…',
+      },
+      /** Tocando sem bateria: a tentativa segue, sem batidas. */
+      liveOff: 'sem bateria, nada é medido',
+      connectedDesc: (device: string) => `Conectada: ${device}`,
+      section: 'Bateria',
+      status: {
+        noSupport: 'Este navegador não tem MIDI nem Bluetooth. Abra o Stemma no Chrome do celular.',
+        searching: 'Procurando a bateria…',
+        denied:
+          'O navegador bloqueou o MIDI. Dá para liberar nas configurações do site, no cadeado da barra de endereço.',
+        disconnected:
+          'Nenhuma bateria conectada. Na TD-07: botão Bluetooth, BT MIDI, ON. Não pareie nas configurações do Android: conecte por aqui.',
+        failed:
+          'Não deu para conectar pelo Bluetooth. Confira se o BT MIDI da bateria está ligado.',
+        connecting: 'Conectando pelo Bluetooth…',
+        connected: (device: string, via: 'midi' | 'bluetooth') =>
+          `Conectada: ${device}, ${via === 'bluetooth' ? 'pelo Bluetooth' : 'pelo MIDI do celular'}.`,
+      },
+      connect: 'Conectar pelo Bluetooth',
+      latencyTitle: 'Atraso da bateria',
+      latencyNone: 'Ainda não medido. Sem calibrar, nenhum atraso é descontado.',
+      latencyValue: (ms: number, sd: number) =>
+        `${String(ms)} ms, variando ±${String(sd).replace('.', ',')} ms`,
+      latencyDate: (date: string) => `medido em ${date}`,
+      latencyHint: 'Bata numa peça junto com cada clique: 4 de contagem e 12 para medir.',
+      latencyHigh: 'O atraso variou bastante. Vale medir de novo, tocando junto com o clique.',
+      calibrate: 'Calibrar',
+      calibrateAgain: 'Calibrar de novo',
+      calibrateNeedsDrum: 'Conecte a bateria para calibrar.',
+      counting: (n: number, total: number) => `Contagem: ${String(n)} de ${String(total)}`,
+      measuring: (n: number, total: number) =>
+        `Bata junto com o clique: ${String(n)} de ${String(total)}`,
+      starting: 'Preparando o clique…',
+      cancel: 'Cancelar',
+      failed: (found: number, total: number) =>
+        total > 0
+          ? `Só ${String(found)} de ${String(total)} batidas chegaram junto com o clique. Bata uma vez a cada clique e tente de novo.`
+          : 'Não deu para medir. Tente de novo.',
+    },
+    mic: {
+      /** A linha curta da entrada na tela de praticar, quando o microfone não está pronto. */
+      short: {
+        noSupport: 'este navegador não grava áudio',
+        asking: 'pedindo o microfone…',
+        denied: 'microfone bloqueado pelo navegador',
+        noMic: 'nenhum microfone encontrado',
+        error: 'não deu para ligar o microfone',
+        uncalibrated: 'calibre o microfone nos Ajustes',
+      },
+      /** Tocando sem o microfone pronto: a tentativa segue, sem batidas. */
+      liveOff: 'sem o microfone calibrado, nada é medido',
+      section: 'Microfone',
+      status: {
+        noSupport: 'Este navegador não grava áudio. Abra o Stemma no Chrome do celular.',
+        asking: 'Pedindo o microfone ao navegador…',
+        denied:
+          'O navegador bloqueou o microfone. Dá para liberar nas configurações do site, no cadeado da barra de endereço.',
+        noMic: 'Nenhum microfone encontrado neste aparelho.',
+        error:
+          'Não deu para ligar o microfone. Feche outros apps que estejam usando o som e tente de novo.',
+        ready: 'Microfone ligado. Deixe o celular perto do pad, com o alto-falante livre.',
+      },
+      calibrationTitle: 'Calibração',
+      calibrationNone:
+        'Ainda não calibrado. Sem calibrar, nada é medido: o microfone ouviria o próprio clique.',
+      calibrationValue: (ms: number) => `Atraso do som: ${String(ms)} ms`,
+      calibrationDate: (date: string) => `calibrado em ${date}`,
+      calibrationHint:
+        'Deixe o celular onde vai ficar no treino, com o volume que vai usar. Primeiro fique em silêncio enquanto o app toca o clique e o som do rudimento; depois bata junto com cada clique, como uma nota normal.',
+      calibrate: 'Calibrar',
+      calibrateAgain: 'Calibrar de novo',
+      calibrateNeedsMic: 'Ligue o microfone para calibrar.',
+      listening: (n: number, total: number) =>
+        `Fique em silêncio, o app está se ouvindo: ${String(n)} de ${String(total)}`,
+      tapping: (n: number, total: number) =>
+        `Bata junto com o clique, como uma nota normal: ${String(n)} de ${String(total)}`,
+      starting: 'Ligando o microfone…',
+      cancel: 'Cancelar',
+      failedClick: (found: number, total: number) =>
+        `O microfone ouviu só ${String(found)} de ${String(total)} cliques. Aumente o volume de mídia, confira se o som sai pelo alto-falante do celular e tente de novo.`,
+      failedTaps: (found: number, total: number) =>
+        `Ouvi só ${String(found)} de ${String(total)} batidas. Deixe o celular mais perto do pad, bata uma vez a cada clique e tente de novo.`,
+      failed: 'Não deu para calibrar. Tente de novo.',
+    },
+    ports: {
+      midi: { name: 'MIDI', desc: 'Bateria eletrônica por Bluetooth' },
+      microfone: { name: 'Microfone', desc: 'Ouve o pad pelo celular, junto com o clique' },
+    },
+    measures: {
+      summary: (parts: string[]) => {
+        const last = parts.at(-1) ?? '';
+        return `mede ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${last}` : last}`;
+      },
+      tempo: 'tempo',
+      force: 'força',
+      forceEstimated: 'força estimada',
+      pad: 'pad',
+    },
+    settings: {
+      title: 'Ajustes',
+      close: 'Fechar',
+      input: 'Entrada',
+      measuresTitle: 'O que cada entrada mede',
+      rows: { tempo: 'Tempo', acento: 'Acento', ondeBateu: 'Onde bateu', mao: 'Mão' },
+      measured: 'medido',
+      accentMeasured: 'pela força da batida',
+      accentEstimated: 'estimado pelo volume',
+      wherePad: 'pelo pad (caixa, aro, tons)',
+      notMeasured: 'não medido',
+      note: 'Não precisa dizer onde vai tocar: o Stemma identifica pelas batidas. O que a entrada não mede fica "não medido".',
+      duration: 'Duração',
+      durationDefault: (def: string) => `Padrão: ${def}. Fecha sempre no fim de um compasso.`,
+      byTime: 'Por tempo',
+      byBars: 'Por compassos',
+      durationDown: 'Menos',
+      durationUp: 'Mais',
+      onceOnly: 'Só nesta tentativa',
+      backToDefault: 'Voltar ao padrão',
+      saveDefault: 'Guardar como padrão',
+    },
+  },
   phone: {
     open: 'Abrir no celular',
     qrLabel: (url: string) => `QR code de ${url}`,

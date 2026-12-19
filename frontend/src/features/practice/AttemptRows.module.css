@@ -1,0 +1,130 @@
+/* As linhas de tentativa do histórico e do Seu treino (#297, protótipo). */
+.day {
+  margin-top: var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: var(--divider) solid var(--ink);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: var(--divider) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.row:active {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}
+
+.time {
+  flex: none;
+  width: 44px;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bpm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+
+.pct {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  font-style: normal;
+  color: var(--muted);
+}
+
+.sub {
+  font-size: var(--text-label-size);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--offset);
+}
+
+.status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.box {
+  width: 10px;
+  height: 10px;
+  border: var(--divider) solid currentColor;
+}
+
+.clean {
+  color: var(--good);
+}
+
+.clean .box {
+  background: currentColor;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}

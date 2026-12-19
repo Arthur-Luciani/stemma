@@ -2,8 +2,13 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 
 import { player } from '../audio/player';
+import { resetPracticeSettingsCache } from '../features/practice/settings';
 import { resetThemeForTests } from '../lib/theme';
+import { portaMicrofone } from '../practice/ports/mic';
+import { portaMidi } from '../practice/ports/midi';
 import { resetViewport, installMatchMedia } from './media';
+import { unstubMic } from './mic';
+import { unstubMidi } from './midi';
 import { pwaFake } from './pwaRegister';
 import { server } from './server';
 import { FakeWebSocket } from './websocket';
@@ -46,11 +51,19 @@ afterEach(() => {
   cleanup();
   // O player é do app (sobrevive ao unmount do mixer): cada teste começa com ele fechado.
   player.close();
+  // A porta MIDI também é do app: cada teste começa sem bateria e sem MIDI no navegador.
+  portaMidi.fechar();
+  unstubMidi();
+  // E a do microfone: sem microfone no navegador e sem calibração.
+  portaMicrofone.fechar();
+  portaMicrofone.definirPerfil(null);
+  unstubMic();
   server.resetHandlers();
   resetViewport();
   FakeWebSocket.instances.length = 0;
   window.localStorage.clear();
   resetThemeForTests();
+  resetPracticeSettingsCache();
   delete document.documentElement.dataset.theme;
   pwaFake.reset();
 });

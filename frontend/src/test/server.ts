@@ -7,6 +7,10 @@ import {
   makeDefaultPresets,
   makeDiskUsage,
   makeHealth,
+  ATTEMPT_EXAMPLES,
+  makeAttempt,
+  makeRudiments,
+  makeSummary,
   makeSystemUpdate,
   makeYtDlpStatus,
   sessionList,
@@ -24,6 +28,20 @@ export const server = setupServer(
   http.get('*/api/system/disk', () => HttpResponse.json(makeDiskUsage())),
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
   http.get('*/health', () => HttpResponse.json(makeHealth())),
+  http.get('*/api/practice/rudiments', () => HttpResponse.json({ items: makeRudiments() })),
+  // Nenhuma tentativa guardada: o histórico e o Seu treino vazios (#297).
+  http.get('*/api/practice/attempts', () => HttpResponse.json({ items: [], history: null })),
+  http.get('*/api/practice/summary', () => HttpResponse.json(makeSummary())),
+  // As tentativas de exemplo (#296), pelo id.
+  http.get('*/api/practice/attempts/:id', ({ params }) => {
+    const found = ATTEMPT_EXAMPLES.map((k) => makeAttempt(k)).find((a) => a.id === params.id);
+    return found
+      ? HttpResponse.json(found)
+      : HttpResponse.json(
+          { error: { code: 'practice_attempt_not_found', message: 'Tentativa não encontrada.' } },
+          { status: 404 },
+        );
+  }),
   http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus())),
   // Restaurar da nuvem (#176): sem oferta por padrão.
   http.get('*/api/cloud/restore', () => HttpResponse.json(makeCloudRestore())),

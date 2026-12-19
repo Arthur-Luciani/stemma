@@ -28,6 +28,8 @@
   --bad-text: #9e1f18;
   --bad-soft: #f7e1dc;
   --warn: #8a5a00;
+  /* Fundo do "solto, mas ainda no tempo" (nota que escapa um pouco no resultado da Prática). */
+  --warn-soft: #f4e3b0;
   --scrim: rgba(20, 19, 15, 0.5);
   /* Ponto da retícula sobre tinta (barra de progresso) e sobre cor de stem. */
   --dot: rgba(255, 253, 247, 0.35);
@@ -63,6 +65,10 @@
   --led-stuck-b: #28d26e;
   --led-crack: #781e18;
   --led-seq-step: #2e5cb8;
+  /* Mapa do Seu treino (Prática, #292): 1 e 2 tentativas no dia, em laranja apagado; 3 ou mais
+     usam o --led-drums, e o dia de hoje sem treino o --led-seq-step. */
+  --led-heat-1: #6b3c26;
+  --led-heat-2: #a5583a;
   /* Trama da capa grande (272/480 px): mais grossa e mais escura que a do ícone. */
   --led-grid-strong: rgba(13, 12, 10, 0.55);
 
@@ -83,6 +89,13 @@
   /* Retícula (pontos de impressão) por cima de blocos chapados; e a hachura do mudo. */
   --halftone: radial-gradient(var(--dot) 1.6px, transparent 1.9px) 0 0 / 7px 7px;
   --hatch: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 7px);
+  /* Retícula de tinta clara sob a sequência da Prática (#292): a folha onde as notas ficam e a
+     pausa deixa a trama aparecer. */
+  --halftone-ink: radial-gradient(
+      color-mix(in srgb, var(--ink) 20%, transparent) 0.9px,
+      transparent 1.2px
+    )
+    0 0 / 6px 6px;
 
   /* Tipografia: Archivo (self-host, src/styles/fonts.css). Negrito itálico largo só em
      títulos, nome da música e tempo; controles retos. Números com algarismos tabulares. */
@@ -118,6 +131,8 @@
   /* Layout */
   --topbar-height: 60px;
   --foot-row-height: 56px;
+  /* Abas das seções no pé do celular (ADR 0038), sem contar a borda de cima. */
+  --tabbar-height: 64px;
   --foot-gap: 12px;
   --content-max: 1200px;
   --z-player: 20;
@@ -155,6 +170,8 @@
   --dur-page-in: 380ms;
   --dur-page-out: 280ms;
   --dur-expand: 460ms;
+  /* A folha da Prática sobe uma linha quando a de cima termina (#293). */
+  --dur-row: 320ms;
   --dur-collapse: 360ms;
   /* Volta do mixer: o ícone viaja até a barrinha. */
   --dur-return: 750ms;
@@ -240,6 +257,7 @@
     --bad-text: #f5a39b;
     --bad-soft: #3a1f1b;
     --warn: #e2b878;
+    --warn-soft: #3a2f16;
     --scrim: rgba(0, 0, 0, 0.65);
     --dot: rgba(20, 19, 15, 0.45);
     --stem-vocals: #6cb8f0;
@@ -267,6 +285,7 @@
   --bad-text: #f5a39b;
   --bad-soft: #3a1f1b;
   --warn: #e2b878;
+  --warn-soft: #3a2f16;
   --scrim: rgba(0, 0, 0, 0.65);
   --dot: rgba(20, 19, 15, 0.45);
   --stem-vocals: #6cb8f0;

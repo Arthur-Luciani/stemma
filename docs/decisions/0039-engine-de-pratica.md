@@ -1,0 +1,229 @@
+# 0039 — Engine de prática: rudimento como dado, portas de entrada e análise no PC
+
+- **Status:** aceita (2026-12-18)
+- Issue [#289](https://github.com/Arthur-Luciani/stemma/issues/289), parte do épico [#288](https://github.com/Arthur-Luciani/stemma/issues/288) (Prática de rudimentos). Navegação: [ADR 0038](0038-abas-musicas-partituras-pratica.md).
+- Muda uma regra da [0017](0017-player-global.md) ("nunca há mais de um `AudioContext` aberto"; ver "Relógio e player"). Reaproveita o agendamento do clique da [0034](0034-clique-e-batidas.md).
+- Fontes: [desenho da engine](https://claude.ai/artifact/YJ64gT8SJUhmMd6nhjajj7) (formato, contrato das portas, análise, o que cada tela lê) e [protótipo da Prática](https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL) (base aprovada em 18/12).
+
+## Contexto
+
+A aba Prática serve para estudar os 40 rudimentos da PAS com método: escolher um, tocar no clique, ver o que melhorar e acompanhar o **BPM limpo** ao longo do tempo. As batidas chegam por dois caminhos bem diferentes:
+- **MIDI** da bateria eletrônica (Roland TD-07KV por Bluetooth, já testado no Chrome do celular dentro do Stemma): instante, força (velocity), peça e zona.
+- **Microfone** do celular, para o pad sem MIDI: só o instante com segurança e um volume que serve de estimativa de força. O teste achou 16 de 16 batidas sem extras, com o clique do próprio celular chegando a ~550 ms.
+
+Nenhuma das duas sabe qual mão bateu. O app precisa de uma engine que funcione com qualquer uma, sem fingir que mede o que não mede e sem rebaixar o MIDI ao que o microfone consegue.
+
+## Decisão
+
+### Rudimento é dado
+Um rudimento é um ciclo de notas numa grade, sem nada sobre peça: qualquer pad conta, e tocar na caixa, no tom ou nos dois é escolha de quem toca. A mesma estrutura alimenta as letras grandes da tela de praticar, o som do rudimento, a análise e, no futuro, a partitura.
+
+| Campo | O que é |
+|---|---|
+| `n`, `nome`, `familia` | Número na lista dos 40 da PAS, nome em inglês e família (Rulos, Diddles, Flams, Drags), que escolhe o emblema |
+| `grade` | Subdivisões por tempo: 4 = semicolcheia, 8 = fusa, 3 = tercina de colcheia, 6 = tercina de semicolcheia, 9 = tercina de semicolcheia dentro de um grupo de três colcheias |
+| `tempos` | Tamanho do ciclo em tempos |
+| `notas[].pos` | Posição na grade (0 a `grade × tempos − 1`) |
+| `notas[].mao` | `R` ou `L` |
+| `notas[].acento` | Opcional: a nota é acentuada |
+| `notas[].enfeite` | Opcional: notas de enfeite antes da principal, com `mao` e `n` (1 = flam, 2 = drag) |
+| `notas[].rufo` | Opcional, para o rufo fechado: conta a continuidade, não o número de batidas |
+
+- **Pausa não tem campo:** é a posição da grade sem nota (a tela desenha a casa tracejada).
+- **Enfeite não tem posição:** vem logo antes da principal, e essa distância é o que se mede.
+- Os 40 ficam **uma vez**, em `backend/app/domain/rudiments.py` (constante de domínio, CLAUDE.md), com um teste por rudimento (#290). O front recebe pela API.
+- **Ritmo, mãos e acentos pela folha oficial da PAS** (International Drum Rudiments, 1984), decidido em 18/12 (#290). O ciclo é o que a folha escreve na linha do rudimento, e cada batida ocupa uma casa, inclusive as dos rulos; uma nota longa deixa as casas seguintes vazias.
+  - **Rulos em fusas**, como na folha: o Five Stroke Roll cabe num tempo (quatro fusas e o acento na colcheia de cima) e a outra metade troca a mão.
+  - **Grupos de três em tercina:** o que a folha agrupa em três colcheias ou seis semicolcheias, sem compasso (Double Paradiddle, Paradiddle-diddle, Flam Accent, Flam Paradiddle-diddle, Flam Drag, Double Drag Tap, Drag Paradiddle #1, Double Ratamacue), fica com o clique no começo de cada grupo, como num 6/8.
+  - **Acentos só onde a folha tem:** Flam, Single Stroke Four e Single Stroke Seven ficam sem acento. O Multiple Bounce Roll, que a folha escreve como uma mínima em buzz, é rufo alternado em semicolcheias por dois tempos.
+- Ritmos e viradas, quando vierem, usam o mesmo formato com um campo `peca` opcional na nota; os rudimentos não usam.
+
+Exemplo, Single Paradiddle (nº 16):
+```json
+{"n": 16, "nome": "Single Paradiddle", "familia": "Diddles", "grade": 4, "tempos": 2,
+ "notas": [{"pos":0,"mao":"R","acento":true},{"pos":1,"mao":"L"},{"pos":2,"mao":"R"},{"pos":3,"mao":"R"},
+           {"pos":4,"mao":"L","acento":true},{"pos":5,"mao":"R"},{"pos":6,"mao":"L"},{"pos":7,"mao":"L"}]}
+```
+
+### A tentativa
+Uma tentativa é um rudimento, um BPM, uma entrada e uma duração, do primeiro tempo depois da contagem até o fim do último compasso. O celular cuida do tempo e da captura; a análise só começa quando a tentativa acaba (**resultado só no fim**).
+1. **Antes:** escolhe-se o BPM. A entrada (MIDI ou microfone) e a duração vêm dos Ajustes; a duração pode valer só para esta tentativa.
+2. **Contagem:** um compasso de clique, sempre ligada. A tela fica acesa (wake lock) do começo ao fim.
+3. **Tocando:** a tela é estática. A engine calcula pelo relógio do áudio o compasso, o tempo e a nota da vez, que só acendem; nada disso depende das batidas.
+4. **Som do rudimento:** o app toca a sequência junto com o clique, gerada do mesmo dado. O acento tem som próprio; o enfeite sai até 30 ms antes da principal (ou 22% do espaço da grade, o que for menor).
+5. **Fim:** no último compasso, ou antes, em "Parar e ver". A interrompida leva os compassos tocados e o total previsto; com menos de 8 notas, não há resultado.
+
+- **Duração** em compassos ou minutos, sempre fechando no compasso. **Padrão: 4 compassos.** Em minutos, `compassos = ⌈minutos × BPM ÷ 4⌉` (4/4). O ciclo do rudimento se repete até o fim do último compasso, mesmo que não feche junto com ele.
+- **O que vai para o PC ao fim:** o rudimento, o BPM, a entrada, a duração pedida e a tocada, o instante do primeiro tempo, a latência da calibração e as batidas brutas. O PC devolve o resultado pronto para a tela.
+
+### Relógio e player
+- **Um relógio só, o do `AudioContext`.** O clique e o som do rudimento ficam numa agenda única, agendada no relógio do contexto com antecedência, como o clique da 0034 (nada a 60 fps no React; `requestAnimationFrame` para com a tela apagada, então o motor usa timers e o wake lock).
+- O motor da tentativa fica em `frontend/src/practice/`, **fora do React**, como o `AudioEngine`.
+- **A Prática tem o próprio `AudioContext`, aberto só durante a tentativa** (da contagem ao fim) e fechado em seguida. Ao começar uma tentativa, **a música do player global pausa**: o clique e o som do rudimento precisam ser ouvidos sozinhos, e o microfone ouviria a música. A regra da 0017 passa a ser "**nunca dois `AudioContext` tocando ao mesmo tempo**": o do player pode continuar aberto, pausado, com a barrinha. Se a barrinha some na tela de tocar (como no protótipo de navegação), a #293 decide com a tela.
+
+### Batida e portas de entrada
+Uma batida tem o instante obrigatório e o resto opcional; **campo que a porta não mede fica ausente, nunca zero**. Toda porta converte o instante para o relógio do `AudioContext` e desconta a latência medida na calibração.
+
+```ts
+type Batida = {
+  t: number;                 // ms, no relógio do AudioContext
+  forca?: number;            // 0–1: velocity/127 no MIDI, volume relativo no microfone
+  peca?: string;             // 'caixa', 'tom1'… (só MIDI)
+  zona?: 'pele' | 'aro';     // só MIDI
+  origem: 'midi' | 'microfone';
+};
+
+interface PortaDeEntrada {
+  id: 'midi' | 'microfone';
+  mede: { tempo: 'medido'; acento: 'medido' | 'estimado'; ondeBateu: boolean; mao: false };
+  calibrar(agenda: AgendaDeSom): Promise<Latencia>;
+  iniciar(relogio: AudioContext, agenda: AgendaDeSom): Promise<void>;
+  parar(): void;
+  aoBater(cb: (b: Batida) => void): void;
+}
+```
+
+- **Cada porta declara o que mede** (`mede`), e o comparativo dos Ajustes lê essa declaração em vez de ter o texto fixo. Uma porta nova aparece no comparativo sozinha.
+
+| | MIDI (TD-07KV por Bluetooth) | Microfone (pad) |
+|---|---|---|
+| Tempo | Medido | Medido |
+| Acento | Medido pela força (velocity) | Estimado pelo volume (≈) |
+| Onde bateu | Medido pelo pad (caixa, aro, tons) | Não medido |
+| Mão | Não medido | Não medido |
+
+- **A análise avalia só o que veio** e mostra "não medido" no resto. O MIDI nunca é rebaixado ao nível do microfone.
+- **A porta recebe a agenda** de tudo o que o app toca, porque o microfone ouve o clique e o som do rudimento e precisa descartá-los. Esse filtro fica dentro da porta do microfone.
+- O pedal do chimbal (CC 4 da TD-07) não é batida e fica de fora nesta versão.
+- As portas ficam em `frontend/src/practice/ports/` (MIDI na #294, microfone na #298).
+
+### Análise no PC
+A análise roda no **backend, ao fim da tentativa**, em funções puras (`backend/app/domain/practice/`) chamadas por `services/practice.py`, testáveis com batidas sintéticas.
+- **Grade esperada** para a repetição `r` do ciclo, com `t0` o primeiro tempo depois da contagem: `t_esp = t0 + (r · tempos + pos / grade) · 60000 / BPM`.
+- **Alinhamento:** cada nota esperada fica com no máximo uma batida, na ordem, dentro de meio espaço da grade para cada lado; a atribuição é resolvida por programação dinâmica. Nota sem batida é falta e conta como fora do tempo; batida sem nota é extra.
+- **Enfeite:** a engine procura outra batida de 5 a 60 ms antes da principal. O tempo que conta é sempre o da principal; o enfeite entra como distância e fica fora da porcentagem no tempo.
+- **Quatro níveis**, do mais fino ao veredito:
+
+| Nível | O que sai | Quem usa |
+|---|---|---|
+| Nota | Compasso, posição no ciclo, mão pela sequência, desvio em ms (ou falta), força, acento pedido e se saiu forte, onde bateu, distância do enfeite | Aba Notas, ao tocar na casa de um compasso |
+| Posição no ciclo | Desvio médio, quantas escaparam e força média de cada nota da sequência ("a 4ª, o L") | Aba Mãos; aba Notas do histórico |
+| Compasso | % no tempo, se o tempo passou, se a força passou | Casas numeradas; aba Dinâmica |
+| Tentativa | % no tempo, tendência (mediana), firmeza (±ms), aceleração (fim contra começo, em quartos), R contra L, acentos certos, fortes fora do lugar, contraste forte/fraco, enfeite médio, limpa ou não | Veredito, aba Tempo, histórico, Seu treino |
+
+- **Mãos pela sequência:** as análises por mão usam a mão que o rudimento pede. A mão real fica "não medido", e a aba Mãos parte do princípio de que a sequência foi seguida.
+- **Fatos, não frases:** a análise devolve fatos com código e números (os selos das abas e o motivo de não ficar limpa). As frases em português são montadas no front (`strings.ts`).
+
+### Critérios (decisões do épico #288, confirmadas em 18/12)
+- **Tentativa limpa** (provisório): pelo menos **90% das notas principais a até 25 ms** do clique, **todos os acentos fortes** e **nenhuma nota forte fora do lugar**. Enfeites ficam fora da porcentagem. Sem força medida, só o tempo decide, e a tela avisa.
+- **Forte ou fraca** por **limiar fixo de 0,66** na escala de 0 a 1 (84 de 127) para começar, ajustado depois com dados reais. Pelo microfone a força é estimada, e o acento aparece com ≈.
+- **BPM limpo** = o maior BPM entre as tentativas limpas do rudimento.
+- **Degrau de +4 BPM fixo** ("Subir 4", "Praticar a limpo + 4"); "Devagar" a 85% do BPM limpo.
+- **Ganho no mês** (Seu treino): para cada rudimento, o BPM limpo de hoje menos o maior BPM limpo de antes dos últimos 30 dias (ou a primeira limpa dentro deles); a tela soma os ganhos positivos.
+- **Tempo tocando** = soma da duração tocada das tentativas, não o tempo com o app aberto.
+- Essas definições ficam **uma vez no backend**, iguais em todas as telas.
+
+### Guardar e recalcular
+- Tabela **`practice_attempts`** no SQLite (migration Alembic): rudimento, BPM, entrada, duração pedida e tocada, data (com timezone), latência, **batidas brutas em JSON**, resultado e **versão da análise**.
+- Se o critério de limpa mudar, as batidas guardadas permitem recalcular o histórico inteiro, e o BPM limpo acompanha. O comando de recálculo pode vir depois; o dado já fica pronto para ele.
+- **Agregados calculados na hora**, a partir das tentativas: o volume é de uma pessoa só e cabe em consulta direta. Nada de tabela de agregados.
+
+### API
+Rotas finas, em inglês, como as atuais, com os tipos do front gerados pelo `gen:api`:
+- `GET /api/practice/rudiments`: os 40, com BPM limpo, primeira limpa e última tentativa de cada um.
+- `POST /api/practice/attempts`: recebe a tentativa e devolve o resultado.
+- `GET /api/practice/attempts?rudiment=N`: o histórico de um rudimento, ou de todos, por dia.
+- `GET /api/practice/attempts/{id}`: uma tentativa com o resultado completo.
+- `GET /api/practice/summary`: os números do Seu treino.
+
+Descartado:
+
+- **Análise no celular (TypeScript):** o resultado sairia sem ida ao PC, mas a lógica ficaria no front, longe do banco que guarda e recalcula o histórico, e um futuro MCP do professor teria que reimplementá-la. Com a análise no PC há uma implementação só. Como o resultado só aparece no fim, a ida ao PC não atrasa nada que se veja tocando.
+- **Análise ao vivo, durante a tentativa:** desvia o olho do instrumento e obriga a calcular a 60 fps. O protótipo trocou isso pelo resultado no fim e pela tela de tocar estática.
+- **Um denominador comum entre MIDI e microfone:** a análise mediria só o tempo para as duas. Rebaixaria o MIDI, que mede força e peça.
+- **Inferir a mão real pelas peças** (uma mão na caixa, a outra no tom), como na versão anterior: só funciona quando as batidas vêm de duas peças e encaixam no sticking em pelo menos 90% das notas. O app nunca pede peças certas, então o caso é raro. Fica para depois.
+- **Rudimento com peça na nota:** prenderia o exercício a uma bateria. A peça fica opcional, para ritmos e viradas.
+- **Guardar só o resultado:** impediria recalcular quando o critério mudar, e o critério ainda é provisório.
+- **Tabelas de agregados** (BPM limpo por rudimento, ganho por mês): mais um lugar para ficar fora de sincronia com as tentativas, sem ganho de velocidade com o volume de uma pessoa.
+
+## Consequências
+- **A Prática precisa do PC ligado**, como o resto do Stemma: a análise, as tentativas e o histórico estão nele.
+- A engine é dividida em issues que dependem dela: #290 (os 40 como dado), #293 (tocar), #294 (MIDI), #295 (análise e tentativas), #296 (resultado), #297 (histórico e Seu treino), #298 (microfone).
+- Perguntas técnicas que ficam para o desenvolvimento, sem travar o começo: se a TD-07 manda as duas notas de um flam chapado (#294); se o microfone separa um enfeite a 15–30 ms e se a força estimada separa forte de fraco (#298); se o filtro do microfone dá conta do som do rudimento junto com o clique (#298); quanto o atraso do Bluetooth MIDI varia (#294).
+- Ficam fora desta versão: o MCP para o Claude atuar como professor (leria as mesmas métricas pela API), sessões guiadas, nuvem e o conteúdo da aba Partituras.
+
+## Adendo (2026-12-19, #292): a lista e a tela de praticar
+
+- **Rotas:** a lista é `/pratica` (busca e filtro na URL, `?q=` e `?f=`) e praticar um rudimento é `/pratica/:n`, com o andamento na URL (`?bpm=84`, trocado com `replace`; o Continuar abre direto no BPM dele) e os Ajustes como gaveta em `?ajustes=1` (o back fecha).
+- **Preferências neste aparelho** (`localStorage`, chave `stemma.practice`): a entrada, o clique e a duração padrão. A bateria MIDI e o microfone são do celular, então a escolha fica com o aparelho, como o tema. A duração "só nesta" vive na tela e volta ao padrão ao trocar de rudimento.
+- **A duração aparece em dois lugares**, que mexem no mesmo valor: no visor da tela de praticar (o protótipo aprovado) e nos Ajustes (a #292). Os atalhos em compassos são 4, 8 e 16, para o padrão de 4 estar entre eles; em minutos, 1, 2 e 5.
+- **A declaração `mede`** fica, até as portas existirem, numa constante única em `frontend/src/practice/ports/mede.ts`, com o tipo desta ADR; o comparativo dos Ajustes e a linha da entrada leem dela.
+- **A sequência cabe na tela:** a folha mostra até 3 linhas e, numa tela mais baixa (ou com a barrinha de música), as que couberem sem rolar.
+- **Até a #295 e a #297**, nenhum rudimento tem tentativa: as linhas dizem "nunca tocado", o Continuar não aparece e o Seu treino mostra os números zerados.
+
+## Adendo (2026-12-19, #293): tocar a tentativa
+
+- **A folha sobe**, como no [protótipo](https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL): a linha da vez fica no alto e, quando termina, as linhas e a retícula sobem uma (`--dur-row`). O resto do Tocando é parado: o compasso, o tempo e a nota da vez só acendem. Isso corrige "a tela é estática" do passo 3 de "A tentativa". Regra do Arthur (19/12): quando a issue e o protótipo divergirem, vale o protótipo.
+- **O motor** é o `AttemptEngine` (`frontend/src/practice/`), com a agenda em funções puras em `schedule.ts`. Os sons são agendados 200 ms à frente por timers, e a tela é avisada a cada casa da grade; a folha acende a nota da vez direto no DOM, e o React só renderiza quando muda a linha, o tempo ou o compasso.
+- **A contagem só soa com o Clique ligado** (protótipo); desligado, a faixa conta 1 2 3 4 em silêncio. Desligar o Clique no meio corta os cliques já agendados. O som do rudimento fica sempre ligado.
+- **A agenda única** (`AgendaDeSom`) guarda só o que foi agendado de fato, em ms no relógio do contexto: um clique cortado sai dela.
+- **As 8 notas** do mínimo são as notas principais da grade que passaram até o fim (as batidas só chegam com as portas, #294 e #298). "Compassos tocados" são os começados: parar no meio do 2º conta 2.
+- **A `Tentativa`** leva o rudimento, o BPM, a entrada, os compassos pedidos (a duração em minutos já fechada no compasso) e os tocados, os ms tocados, o instante do primeiro tempo e as batidas; a latência entra com as portas. Até a tela de resultado (#296), o fim mostra uma linha com os compassos tocados.
+- **A barrinha** da música continua na tela de tocar, com a música pausada ao começar; a altura da página já desconta a barrinha.
+
+## Adendo (2026-12-19, #294): a porta MIDI
+
+- **Dois caminhos até a bateria.** A porta (`frontend/src/practice/ports/midi.ts`) pede o Web MIDI ao abrir a tela de praticar com a entrada MIDI e ouve as entradas que aparecerem. Como o Chrome do Android só entrega a bateria Bluetooth ao Web MIDI depois que algum app abre a conexão, a porta também **conecta direto pelo Bluetooth da página** (Web Bluetooth no serviço BLE MIDI, como na página de teste da #276), pelo botão "Conectar pelo Bluetooth" nos Ajustes. Com a conexão direta ativa, as notas do MIDI do sistema são ignoradas, para nada entrar em dobro.
+- **Relógio.** O instante da nota (relógio de `performance.now()`) vira o do `AudioContext` da tentativa pelos pares de `getOutputTimestamp()`, guardados a cada 200 ms (sem ele, pela latência de saída que o contexto declara). Assim a batida fica no relógio do som que se ouvia quando ela chegou; o resto do atraso (Bluetooth, módulo) é o que a calibração mede. No pacote BLE, cada nota volta no tempo pelo relógio de 13 bits do próprio pacote, então as duas notas de um flam num mesmo pacote não chegam juntas.
+- **Mapa de notas da TD-07** (padrão de fábrica) em `ports/td07.ts`: caixa e tons com zona (`pele`, `aro`; o cross stick conta como aro da caixa), bumbo e pratos sem zona. A nota 44 (pedal do chimbal fechando) fica de fora junto com o CC 4: o pé apoiado não pode virar batida extra. Nota fora do mapa vira batida sem peça.
+- **Calibração nos Ajustes**, na seção "Bateria" (o protótipo não desenha a calibração; ficou ao lado da entrada, que é o que os Ajustes têm): 4 cliques de contagem e 12 medidos a 80 BPM num `AudioContext` próprio, aberto só enquanto mede, com a música do player pausada. Cada clique casa com a batida mais perto dentro de meio intervalo; com pelo menos 8 de 12, a latência é a **mediana** dos atrasos e a variação, o desvio padrão (acima de 25 ms a tela sugere medir de novo). Fica **neste aparelho** (`stemma.practice`, com a data), como a entrada, e a porta desconta da batida. A `Tentativa` leva a latência descontada.
+- **Estado da conexão na tela de praticar:** com a bateria conectada, a linha da entrada diz "MIDI · {nome}", como no protótipo; sem ela, a segunda linha diz o porquê (este navegador não tem MIDI, MIDI bloqueado, nenhuma bateria conectada). Tocar continua liberado sem bateria (o clique serve para estudar), e a linha da entrada avisa que nada é medido. Nos Ajustes, o estado por extenso e o passo da TD-07 (Bluetooth, BT MIDI, ON; não parear no Android).
+- **Contrato:** `aoBater` devolve a função que para de ouvir; `calibrar(agenda)` mede com as batidas desde o `iniciar`, comparadas com os cliques da agenda, e rejeita com `ErroCalibracao` (quantas casaram) quando são poucas. O `AttemptEngine` liga a porta da entrada no começo da tentativa e para no fim. A declaração `mede` do MIDI passou para a porta (`MEDE_MIDI`); a do microfone continua em `mede.ts` até a #298.
+
+
+## Adendo (2026-12-19, #295): a análise e as tentativas guardadas
+
+- **Onde fica:** `backend/app/domain/practice/` (`grid.py` a grade esperada, `align.py` o alinhamento, `analysis.py` os quatro níveis e os fatos, `constants.py` os critérios e os limiares dos selos), chamado por `services/practice.py`. As rotas e o envelope da tentativa são em inglês, como o resto da API; o resultado sai em português, como o dado dos rudimentos.
+- **Alinhamento:** a programação dinâmica guarda a última batida usada e escolhe, nesta ordem, o máximo de notas com batida, o máximo de enfeites achados e o menor desvio somado. Assim a principal de um flam nunca fica com a batida do enfeite, mesmo quando o enfeite está mais perto do clique. O enfeite são as batidas logo antes da principal, até 60 ms; abaixo de 5 ms as duas caíram juntas (**chapado**: enfeite achado, com a distância e a marca); acima de 60 ms a batida vira extra e o enfeite fica sem achar. A contagem e o que chega depois do fim não contam.
+- **Rufo fechado:** os rebotes dentro da janela da nota não são batidas a mais.
+- **Falta** conta como fora do tempo e, num acento, como acento que não saiu forte.
+- **Porcentagem arredondada** antes de comparar com os 90%, como no protótipo (89,6% fica limpa).
+- **Tendência:** saem a média (o "Em média" do protótipo) e a mediana (o que esta ADR dizia); os selos e o motivo usam a média, como o protótipo.
+- **Selos e motivo** com os limiares do protótipo: Tempo é "no clique" até 5 ms de média e "firme" até ±10 ms, e o fim mudou com 8 ms ou mais entre o primeiro e o último quarto; a nota que mais escapa (entre as que bateram 2 vezes ou mais) passa de 8 ms; o motivo diz, nessa ordem, aceleração de 8 ms, tendência de 8 ms, a nota de 9 ms ou a variação, e depois os acentos fracos ou, sem eles, as fortes fora do lugar. O protótipo não simula faltas: quando as faltas são a maior parte do que ficou fora do tempo, o porquê é a falta (`missed`).
+- **Rudimento sem acento tocado forte** tem fortes fora do lugar e não fica limpo, como no protótipo (forte a partir de 0,66 em qualquer nota sem acento).
+- **A posição da nota** sai como a ordem da nota principal no ciclo (`indice`) e a casa na grade (`pos`). O protótipo conta o enfeite no ordinal ("a 7ª" num ciclo com enfeites); a tela de resultado (#296) monta o ordinal com o dado do rudimento.
+- **Guardar:** a tabela tem o veredito repetido em `clean`, para o BPM limpo sair de uma consulta direta; o resto do resultado fica no JSON, com `analysis_version` 1. O `POST` devolve também o BPM limpo de antes e se a tentativa o superou ("BPM limpo novo"). A comparação com a tentativa anterior no mesmo BPM, que o protótipo calcula mas não mostra, fica para quando uma tela pedir.
+- **Recusadas, sem guardar nada:** menos de 8 notas (`practice_attempt_too_short`) e nenhuma batida (`practice_attempt_no_hits`, a bateria não estava conectada). O front nem manda uma tentativa sem batida.
+- **No front,** a tentativa vai ao PC no fim e, até a tela de resultado (#296), a linha do fim diz se foi guardada. A lista e a tela de praticar leem o treino de cada rudimento da `GET /api/practice/rudiments`, que é invalidada a cada tentativa guardada.
+
+## Adendo (2026-12-19, #296): a tela de resultado
+
+- **Rota:** o resultado é `/pratica/:n/tentativas/:id` (`GET /api/practice/attempts/{id}`), com a aba aberta na URL (`?aba=tempo|maos|dinamica|notas`, trocada com `replace`). Guardada a tentativa, a tela de praticar empilha o resultado com o que o `POST` devolveu (sem ir ao PC de novo); o back volta para ela. "Tocar de novo" e "Subir para N"/"Descer para N" (±4, o degrau) **voltam no histórico** e deixam o andamento pedido para a tela de praticar trocar o `?bpm=` (`pendingBpm.ts`), para a tela de praticar não ficar duas vezes. Aberta pelo histórico (`state.from = 'historico'`, #297), o pé é "Praticar a N BPM" (limpo + 4, ou o andamento da tentativa sem limpa). Curta demais, sem batida ou com erro ao guardar, não há resultado: a linha embaixo do cartão continua dizendo o porquê.
+- **Rótulos vêm do PC.** Para a tela não repetir limiares, a análise ganhou códigos para cada rótulo das abas (mesma versão da análise, campos com padrão): `tempo.lado` (no clique até 5 ms), `tempo.firmeza` (firme até ±10, ainda solto até ±15, espalhado), `tempo.fim` (8 ms), `maos.lados` (iguais com menos de 6 ms), `maos.niveis` por nota (solta acima de 8, escapa acima de 15), `dinamica.fracas` (desvio padrão das fracas até 8 e 14 de 127), e por posição `forca_dp` e `fortes`. A tentativa leva o critério com que foi julgada (`criterio_pct`, `criterio_ms`, `limiar_forte`), que a tela mostra ("precisa 90%", a faixa de ±25 ms, a linha do forte).
+- **Frases no front** (`strings.practice.result`, montadas em `features/practice/result.ts`). O ordinal conta os enfeites com o dado do rudimento ("a 5ª" no Flam Tap é o primeiro L). Microfone põe "≈" no acento; sem força, acentos e Dinâmica dizem "não medido" e só o tempo decide. Rudimento sem acento tocado forte mostra o critério "fortes, N a mais".
+- **A folha das análises** é a da tela de praticar em casas de até 34 px, numa página de até 2 linhas. O protótipo desenha um compasso de semicolcheias; nas grades cheias (sextina, fusa, 9 por tempo) um compasso não cabe em 2 linhas legíveis, então a página tem 2 tempos e botões "t. 1–2", "t. 3–4" trocam a página (em Mãos e Dinâmica, num ciclo maior que a página; em Notas, dentro do compasso). Em Mãos a folha não reserva a faixa de força vazia de cima (o protótipo reservava para a transição entre abas, que ficou num fade).
+- **Sem rolar:** a aba aperta em degraus até caber na altura que sobra (`data-density`): a folha encolhe, as legendas saem, a folha fica com uma linha por página e, por último, os números de apoio da Dinâmica saem. Em 360×740 o cartão e o pé também ficam mais justos. O e2e mede as quatro abas sem rolagem em 390×844, 360×740 e 412×915 para o Paradiddle, o Seventeen Stroke Roll, o Flam e o Double Ratamacue, limpa e não limpa.
+- **Fica para a #297:** o link "Histórico" do topo, que o protótipo põe no resultado.
+
+## Adendo (2026-12-19, #297): o histórico e o Seu treino
+
+- **Rotas:** o histórico de um rudimento é `/pratica/:n/historico` (a aba em `?aba=`, como no resultado) e o Seu treino é `/pratica/treino`. "Histórico" fica no topo da tela de praticar e do resultado (protótipo). Do resultado aberto pela tentativa que acabou, o histórico **toma o lugar** do resultado (`replace`), e o ‹ dele volta para a tela de praticar, como no protótipo. O resultado aberto pelo histórico ou pelo Seu treino tem o pé "Praticar a N BPM" e o ‹ volta para lá ("Voltar ao seu treino"). Os rudimentos do Seu treino abrem o histórico.
+- **API:** `GET /api/practice/attempts?rudiment=N` devolve as tentativas da mais nova à mais antiga, com o que as linhas e os gráficos usam (BPM, entrada, % no tempo, firmeza, média de cada mão, acentos, limpa, **BPM limpo novo**), e o histórico do rudimento: tentativas, limpas, tempo tocando, primeira tentativa, BPM limpo, primeira limpa e as **tendências**. Sem `rudiment`, as de todos, sem histórico (as últimas tentativas do Seu treino). `GET /api/practice/summary?tz_offset=-180` devolve os números do Seu treino. Os números de cada tentativa saem do JSON do resultado pelo próprio SQLite (`json_extract`), sem carregar as notas de todas.
+- **O dia é o do aparelho:** o celular manda a diferença do fuso dele para o UTC (`tz_offset`, em minutos), e o PC conta o mapa, a semana e o mês nesse dia. Usar o nome do fuso pediria o pacote `tzdata` no Windows; a diferença de hoje basta para uma pessoa só (o horário de verão, onde houver, pode trocar o dia de uma tentativa perto da meia-noite).
+- **Definições, todas em `app/domain/practice/history.py`:** BPM limpo novo = limpa e acima do maior BPM limpo até ali (a primeira limpa conta); o mapa são as 7 semanas de segunda a domingo terminando na semana de hoje; o mês são os últimos 30 dias, do dia de hoje menos 30 até hoje; ganho no mês e tempo tocando como em "Critérios". As **tendências** com os limiares do protótipo: Tempo compara a firmeza média das 3 primeiras com a das 3 últimas (mudança de até 1 ms é "igual"; com menos de 4 tentativas, diz só se as últimas estão firmes, até ±10 ms); Mãos, a diferença média entre as mãos (iguais com menos de 6 ms; "se igualando" quando caiu mais de 1 ms; senão, "esquerda N ms fora"); Dinâmica, nas 3 últimas com força medida, em quantas faltou acento ou saiu forte a mais (sem força, "não medido"); Notas, a média do desvio de cada nota nas últimas 5, com o nível da aba Mãos, quantas vezes passou de 9 ms e a nota que mais escapa (a partir de 8 ms). As frases ficam no front, como no resultado.
+- **Se afastam do protótipo:** a frase da aba Notas diz "a 4ª nota, o R" sem o "(R, o segundo R do RR)" do protótipo, como o motivo do resultado (#296). Na Dinâmica, sem força medida nas últimas, o selo é "não medido" (o protótipo não tem esse caso).
+- **O painel da lista** lê o mesmo resumo: o mapa, o ganho no mês e o tempo tocando vêm do PC (antes zerados), e o dia de hoje é o que o PC devolve. O Continuar continua vindo da última tentativa de cada rudimento (`GET /api/practice/rudiments`), a mesma tabela.
+
+
+## Adendo (2026-12-19, #298): a porta do microfone
+
+- **Onde fica:** a porta em `frontend/src/practice/ports/mic.ts`, o detector em `micDetector.ts` e os filtros em `micDsp.ts`, todos com o mesmo contrato da MIDI (`MEDE_MICROFONE`: tempo medido, acento estimado, onde bateu e mão não medidos). O microfone grava num `AudioWorklet` do contexto da tentativa, no mesmo relógio do clique, sem eco, ganho automático nem redução de ruído do celular.
+- **Permissão só com a entrada no microfone:** o microfone é pedido ao abrir a tela de praticar com a entrada no microfone (ou ao trocar para ela nos Ajustes) e desligado ao sair da tela ou voltar para o MIDI.
+- **Detecção** (da página de teste da #281; a v4 ficou fora do repo e a lógica veio da versão do histórico): faixa das batidas de 40 a 700 Hz (passa-baixa Butterworth de 8ª ordem), energia em dB por milissegundo numa janela de 2 ms, piso de ruído pela mediana do trecho antes do primeiro som do app (mais 5 dB), batida no pico 12 dB acima do piso, maior a 4 ms para cada lado e 6 dB acima do vale, com o início achado voltando do pico até 25% dele. O teste usava o clique a 4 kHz e cortava em 2 kHz; o clique do app é de 1100 e 1650 Hz e o som do rudimento fica em torno de 1800 e 2600 Hz, por isso o corte mais baixo.
+- **Enfeite:** duas batidas só viram uma abaixo de 6 ms (o teste usava 40 ms, que engoliria a principal do flam). Depois de uma batida, outra só vale se passar do "rabo" dela (o nível caindo 0,5 dB por ms, mais 3 dB, por 60 ms). No áudio sintético, o detector separa o enfeite a 15, 20 e 30 ms e os dois do drag, então o enfeite fica **medido**; a conferir no pad.
+- **Atraso:** medido em cada tentativa nos cliques da contagem, por consenso (cada par clique e ataque ouvido propõe um atraso e fica o que casa com mais cliques; funciona com a contagem mais rápida que o atraso, ~550 ms no celular). Com o Clique desligado, vale o da calibração. O atraso do próprio filtro é descontado.
+- **Filtro do que o app toca:** a calibração mede, quadro a quadro de 10 ms antes a 80 ms depois de o som chegar ao microfone, quanto cada som do app (os dois cliques, toque, acento e enfeite) aparece na faixa das batidas, relativo ao clique ouvido. Na tentativa, o perfil acompanha o volume pelo clique ouvido na contagem; a energia prevista dos sons da agenda (somados, mais 2 dB) sai da energia ouvida antes de procurar as batidas, e o que sobra precisa passar do próprio som: uma batida em cima do clique ou do som do rudimento só vale se for mais forte que ele.
+- **Calibração nos Ajustes**, na seção "Microfone" (o protótipo não desenha a calibração; ficou como a da bateria): a 80 BPM, 8 tempos em silêncio com o clique e, no contratempo, acento, toque e enfeite em rodízio (o atraso e o perfil), depois 8 cliques para bater junto como uma nota normal (o volume do toque; precisa ouvir 5 de 8). Fica **neste aparelho** (`stemma.practice`, chave `mic`, e o atraso também em `latency.microfone`). **Sem calibrar, a porta não mede**, porque ouviria o próprio som do rudimento como batida: a linha da entrada diz "calibre o microfone nos Ajustes" e, tocando, "sem o microfone calibrado, nada é medido".
+- **Força estimada:** o pico da batida em dB relativo ao toque da calibração, `0,47 + 0,04 × (dB − toque)`: o toque vale 0,47 (60 de 127) e 5 dB acima dele já passa do forte (0,66). O resultado mostra ≈, como na #296.
+- **O fim espera o microfone:** como o som chega ao microfone com atraso, a porta ganhou `drenar(fimMs)`, que espera as últimas batidas (até 2,5 s). Enquanto isso o motor fica na fase `finishing`: a tela continua no Tocando, a linha da entrada diz "ouvindo as últimas batidas…" e o Parar e ver fica desligado; só então a `Tentativa` é montada e vai ao PC. Tocar de novo nesse meio tempo descarta a espera. O MIDI não drena e segue como antes.
+- **A calibração aceita o plano da porta** (`planoDeCalibracao`): a MIDI usa o padrão da #294 (contagem e 12 cliques) e o microfone, o seu.

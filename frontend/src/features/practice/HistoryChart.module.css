@@ -1,0 +1,86 @@
+/* Os gráficos do histórico (#297, protótipo): tinta e papel, a grade em linha fina. */
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.grid {
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+
+.tick {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: var(--text-label-weight);
+  fill: var(--muted);
+}
+
+.zero {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.step,
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.lineLeft {
+  stroke: var(--offset);
+  stroke-dasharray: 6 4;
+}
+
+.dot {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.dotOn {
+  fill: var(--ink);
+}
+
+.dotLast {
+  fill: var(--offset);
+}
+
+.dotSolid {
+  fill: var(--ink);
+}
+
+.band {
+  fill: var(--good-soft);
+}
+
+.extra {
+  stroke: var(--offset);
+  stroke-width: 3;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 14px;
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.ink {
+  color: var(--ink);
+}
+
+.offset {
+  color: var(--offset);
+}

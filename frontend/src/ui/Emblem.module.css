@@ -1,0 +1,57 @@
+/*
+ * Emblemas geométricos (ADR 0038): traço em `currentColor` (tinta apagada ou cheia, quem decide é
+ * quem usa), papel por dentro e, aceso, o selo em laranja e a moldura deslocada atrás da forma.
+ */
+.emblem {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+
+.paper {
+  fill: var(--paper);
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.solid {
+  fill: currentColor;
+}
+
+/* Letras dentro do emblema (R e L das mãos, o ff da dinâmica). */
+.glyphText {
+  fill: currentColor;
+  font-family: var(--font-ui);
+  font-style: italic;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+/* O selo, a primeira nota e o peso do pêndulo: tinta apagada; laranja quando aceso. */
+.accent {
+  fill: currentColor;
+}
+
+.active .accent {
+  fill: var(--offset);
+}
+
+/* A moldura deslocada: a mesma forma, cheia de laranja, para baixo e para a direita. */
+.shift {
+  fill: var(--offset);
+}
+
+/* Ícones de linha (Sobre, avisos, #287): contorno, ponta reta e canto vivo. */
+.glyph {
+  flex: none;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}

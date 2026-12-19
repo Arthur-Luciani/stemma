@@ -14,8 +14,13 @@ import type {
   MixState,
   Preview,
   MixStateIn,
+  PracticeAttempt,
+  PracticeAttemptCreate,
+  PracticeAttemptList,
+  PracticeSummary,
   PresetCreate,
   PresetUpdate,
+  Rudiment,
   Section,
   SectionCreate,
   SectionUpdate,
@@ -387,6 +392,49 @@ export async function deletePreset(id: string): Promise<void> {
 export async function setMixingPresets(ids: string[]): Promise<MixPreset[]> {
   const data = await call(() => apiClient.PUT('/api/presets/mixing', { body: { ids } }));
   return data.items;
+}
+
+/** Os 40 rudimentos da PAS como dado (ADR 0039): grade, mãos, acentos, enfeites e pausas. */
+export async function listRudiments(signal?: AbortSignal): Promise<Rudiment[]> {
+  const data = await call(() => apiClient.GET('/api/practice/rudiments', { signal }));
+  return data.items;
+}
+
+/** Guarda a tentativa no PC e devolve o resultado da análise (ADR 0039, #295). */
+export function createPracticeAttempt(body: PracticeAttemptCreate): Promise<PracticeAttempt> {
+  return call(() => apiClient.POST('/api/practice/attempts', { body }));
+}
+
+export function getPracticeAttempt(id: string, signal?: AbortSignal): Promise<PracticeAttempt> {
+  return call(() =>
+    apiClient.GET('/api/practice/attempts/{attempt_id}', {
+      params: { path: { attempt_id: id } },
+      signal,
+    }),
+  );
+}
+
+/** As tentativas da mais nova à mais antiga; com `rudiment`, só as dele e o histórico (#297). */
+export function listPracticeAttempts(
+  rudiment: number | null,
+  signal?: AbortSignal,
+): Promise<PracticeAttemptList> {
+  return call(() =>
+    apiClient.GET('/api/practice/attempts', {
+      params: { query: rudiment === null ? {} : { rudiment } },
+      signal,
+    }),
+  );
+}
+
+/** Os números do Seu treino nos dias do aparelho (`tzOffset` = minutos da hora local menos UTC). */
+export function getPracticeSummary(
+  tzOffset: number,
+  signal?: AbortSignal,
+): Promise<PracticeSummary> {
+  return call(() =>
+    apiClient.GET('/api/practice/summary', { params: { query: { tz_offset: tzOffset } }, signal }),
+  );
 }
 
 export async function listExports(id: string, signal?: AbortSignal): Promise<Export[]> {

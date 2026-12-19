@@ -1,0 +1,171 @@
+/*
+ * A folha das análises do resultado (#296): a mesma da tela de praticar (borda de tinta e
+ * retícula, notas em papel por cima, pausa tracejada), em casas de até 34 px. A altura da casa e
+ * da faixa de força encolhem numa tela baixa (`--cell-h`, `--bar-h`, vindos da tela).
+ */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--bg) var(--halftone-ink);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.beat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.beatNum {
+  height: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cells {
+  display: flex;
+  gap: 2px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+/* A faixa de cima: a força de cada nota em barra. */
+.top {
+  position: relative;
+  width: var(--cell);
+  height: var(--bar-h, 34px);
+}
+
+.bar {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  background: var(--faint-line);
+}
+
+.bar.accent {
+  background: var(--ink);
+}
+
+.bar.soft {
+  background: var(--faint-line);
+}
+
+.bar.bad {
+  background: var(--bad);
+}
+
+.spread {
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* A linha do forte, tracejada, atravessando a faixa de cima da linha inteira. */
+.strong {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(17px + var(--bar-h, 34px) * (1 - var(--strong)));
+  border-top: var(--divider) dashed var(--ink);
+  pointer-events: none;
+}
+
+.cell {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell);
+  height: var(--cell-h, 34px);
+  background: var(--paper);
+  border: var(--divider) solid var(--faint);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: calc(var(--cell) * 0.6);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+}
+
+.cell.accent {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.loose {
+  background: var(--warn-soft);
+}
+
+.badBg {
+  background: var(--bad-soft);
+}
+
+.edgeBad {
+  border: var(--stroke) solid var(--bad);
+}
+
+.edgeMark {
+  border: var(--stroke) solid var(--offset);
+}
+
+.rest {
+  border-style: dashed;
+  border-color: var(--faint-line);
+  background: transparent;
+}
+
+.dash {
+  width: 40%;
+  height: 4px;
+  background: var(--muted);
+}
+
+.grace {
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: -1px;
+}
+
+.below {
+  height: 12px;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.belowBad {
+  color: var(--bad-text);
+}
+
+.belowMark {
+  color: var(--offset);
+}

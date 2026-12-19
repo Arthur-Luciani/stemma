@@ -11,6 +11,11 @@ import type {
   MixPreset,
   MixState,
   PresetStem,
+  PracticeAttempt,
+  PracticeAttemptList,
+  PracticeSummary,
+  Rudiment,
+  RudimentProgressOut,
   SearchResult,
   Section,
   Session,
@@ -21,6 +26,9 @@ import type {
   UpdateRun,
   YtDlpStatus,
 } from '../api/types';
+import practiceAttempts from './practiceAttempts.json';
+import practiceHistory from './practiceHistory.json';
+import rudiments from './rudiments.json';
 
 let seq = 0;
 const uuid = () => {
@@ -370,4 +378,66 @@ export function panelOf(
 /** Painel grande de uma cor só. */
 export function solidPanel(r: number, g: number, b: number, cols = 48, rows = 48): CoverPanel {
   return panelOf(() => [r, g, b], cols, rows);
+}
+
+const NO_PROGRESS: RudimentProgressOut = {
+  attempts: 0,
+  clean_bpm: null,
+  first_clean: null,
+  last_attempt: null,
+};
+
+/**
+ * Os 40 rudimentos como o `GET /api/practice/rudiments` devolve (o dado copiado do backend, #290),
+ * com o treino de cada um (#295): nunca tocados, a não ser os de `progress`, pelo número.
+ */
+export function makeRudiments(
+  progress: Record<number, Partial<RudimentProgressOut>> = {},
+): Rudiment[] {
+  return (rudiments as Omit<Rudiment, 'progress'>[]).map((r) => ({
+    ...r,
+    progress: { ...NO_PROGRESS, ...progress[r.n] },
+  }));
+}
+
+/**
+ * Tentativas guardadas de exemplo (#296), geradas pela análise do backend (`analisar`) com
+ * batidas sintéticas: limpa, nota que escapa com acentos fracos, acelerou e parou, microfone,
+ * sem força medida, o Seventeen Stroke Roll (fusas) e o Flam com forte fora do lugar.
+ */
+export type AttemptExample = keyof typeof practiceAttempts;
+
+export function makeAttempt(
+  key: AttemptExample,
+  overrides: Partial<PracticeAttempt> = {},
+): PracticeAttempt {
+  return { ...(practiceAttempts[key] as unknown as PracticeAttempt), ...overrides };
+}
+
+export const ATTEMPT_EXAMPLES = Object.keys(practiceAttempts) as AttemptExample[];
+
+/**
+ * O histórico do Single Paradiddle (#297) como o `GET /api/practice/attempts?rudiment=16` devolve,
+ * gerado pelo backend com as 12 tentativas do protótipo (10/11 a 15/12, duas pelo microfone).
+ */
+export function makeHistory(): PracticeAttemptList {
+  return structuredClone(practiceHistory) as unknown as PracticeAttemptList;
+}
+
+/** O Seu treino (#297) como o `GET /api/practice/summary` devolve; vazio por padrão. */
+export function makeSummary(overrides: Partial<PracticeSummary> = {}): PracticeSummary {
+  return {
+    hoje: '2026-12-17',
+    inicio_mapa: '2026-11-02',
+    dias: [],
+    dias_nesta_semana: 0,
+    ganho: { bpm: 0, rudimentos: 0, desde: '2026-11-17' },
+    tocado_ms_mapa: 0,
+    tocado_ms_semana: 0,
+    tentativas_no_mes: 0,
+    limpas_no_mes: 0,
+    rudimentos_tocados: 0,
+    rudimentos_recentes: [],
+    ...overrides,
+  };
 }

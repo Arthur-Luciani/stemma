@@ -422,6 +422,37 @@ class CloudFileModel(Base):
     last_error_code: Mapped[str | None] = mapped_column(String(64))
 
 
+class PracticeAttemptModel(Base):
+    """Uma tentativa da Prática (ADR 0039, "Guardar e recalcular"; #295).
+
+    As batidas brutas ficam guardadas para recalcular o resultado quando a análise mudar
+    (`analysis_version`). `clean` repete o veredito do resultado para o BPM limpo sair numa
+    consulta direta; os agregados são calculados na hora."""
+
+    __tablename__ = "practice_attempts"
+    __table_args__ = (Index("ix_practice_attempts_rudiment_created_at", "rudiment", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # Número do rudimento na lista dos 40 da PAS.
+    rudiment: Mapped[int]
+    bpm: Mapped[int]
+    # `midi` ou `microfone` (a porta de entrada).
+    input: Mapped[str] = mapped_column(String(16))
+    bars_requested: Mapped[int]
+    bars_played: Mapped[int]
+    played_ms: Mapped[float]
+    # Instante do primeiro tempo, em ms no relógio do `AudioContext` da tentativa.
+    t0_ms: Mapped[float]
+    # Latência da calibração, já descontada das batidas.
+    latency_ms: Mapped[float | None]
+    # [{t, force?, piece?, zone?}] como chegaram (t no relógio do `AudioContext`).
+    hits: Mapped[list[Any]] = mapped_column(JSON)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON)
+    clean: Mapped[bool]
+    analysis_version: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 def _session_storage_expression() -> Any:
     """`sessions.storage` (ADR 0030, seção 4), calculado no SELECT de cada sessão:
 

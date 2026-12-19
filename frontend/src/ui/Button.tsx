@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
 import styles from './Button.module.css';
@@ -11,7 +11,8 @@ export type ButtonSize = 'md' | 'sm' | 'lg';
 interface CommonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  icon?: string;
+  /** Nome do Material Symbols ou um ícone desenhado do app (ex.: `InfoGlyph`). */
+  icon?: string | ReactElement;
   /** Botão só com ícone (44×44): `label` vira o `aria-label`. */
   iconOnly?: boolean;
   label?: string;
@@ -46,8 +47,10 @@ function classes({
 function content({ icon, iconOnly, label, children, busy }: CommonProps) {
   return (
     <>
-      {icon && (
+      {typeof icon === 'string' ? (
         <Icon name={icon} size={iconOnly ? 22 : 20} className={busy ? styles.spin : undefined} />
+      ) : (
+        icon
       )}
       {iconOnly ? null : (children ?? label)}
     </>

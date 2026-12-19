@@ -1,0 +1,241 @@
+/* O controle do andamento e da duração (#292, opção D do protótipo): − visor + e os atalhos. */
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.step {
+  flex: none;
+  width: var(--touch-min);
+  height: 56px;
+  padding: 0;
+  border: var(--stroke) solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px 8px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+}
+
+/* O visor inteiro é o botão que troca o destaque; o texto fica por cima, sem receber o toque. */
+.visorButton {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.visorTop,
+.visorMain {
+  position: relative;
+  pointer-events: none;
+}
+
+.visorTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.visorName {
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* O outro valor, discreto, no canto. */
+.tag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  padding: 1px 6px 1px 4px;
+  border: var(--divider) solid var(--faint-line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.glyph {
+  flex: none;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+
+.tagValue {
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tagUnit {
+  font-size: 10px;
+  font-weight: var(--text-strong-weight);
+}
+
+.visorMain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: 2px;
+}
+
+.big {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.bigNum {
+  font-size: 60px;
+  line-height: 0.86;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.bigUnit {
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  color: var(--muted);
+}
+
+.sub {
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  color: var(--good);
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.durationKeys {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 64px;
+}
+
+.key {
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 10px;
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+/* Atalho escolhido em tinta cheia, como os presets do mixer. */
+.key[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.keyLabel {
+  min-height: 13px;
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.key[aria-pressed='true'] .keyLabel {
+  color: inherit;
+}
+
+.keyValue {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.keyUnit {
+  font-size: 11px;
+  font-weight: var(--text-strong-weight);
+  font-style: normal;
+  font-stretch: 100%;
+}
+
+.switch {
+  align-items: center;
+  padding: 0 var(--space-1);
+  background: transparent;
+}
+
+.switchArrow {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.switchTo {
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.step:focus-visible,
+.visorButton:focus-visible,
+.key:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+/* Tocando (#293): o − e o + somem sem mexer no visor. */
+.hidden {
+  visibility: hidden;
+}
+
+.visorButton:disabled {
+  cursor: default;
+}

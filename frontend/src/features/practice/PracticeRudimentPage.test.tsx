@@ -1,0 +1,441 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { START_LEAD_S } from '../../practice/AttemptEngine';
+import { portaMidi } from '../../practice/ports/midi';
+import { http, HttpResponse } from 'msw';
+
+import { stubAudioGlobals } from '../../test/audio';
+import { makeAttempt, makeRudiments } from '../../test/fixtures';
+import { stubMic } from '../../test/mic';
+import { stubMidi } from '../../test/midi';
+import { renderApp } from '../../test/render';
+import { apiError, server } from '../../test/server';
+import {
+  readPracticeSettings,
+  savePracticeLatency,
+  savePracticeMic,
+  updatePracticeSettings,
+} from './settings';
+import { portaMicrofone } from '../../practice/ports/mic';
+
+const visor = (name: RegExp) => screen.getByRole('button', { name });
+
+describe('tela de praticar (#292)', () => {
+  it('abre pela lista, com o rudimento, o andamento e a sequência em letras grandes', async () => {
+    const { router } = renderApp('/pratica');
+    await userEvent.click(await screen.findByRole('link', { name: /^Single Paradiddle\s?nunca/ }));
+    expect(await screen.findByRole('heading', { name: 'Single Paradiddle' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/pratica/16');
+    expect(screen.getByText('Diddles · nº 16 · nunca tocado')).toBeInTheDocument();
+    expect(visor(/Andamento em destaque/)).toBeInTheDocument();
+    expect(screen.getByText('sem limpa ainda')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Sequência R L R R L R L L em 4 compassos, acentos em caixa cheia',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeEnabled();
+    // O ‹ volta para a lista.
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar aos rudimentos' }));
+    expect(await screen.findByRole('searchbox', { name: 'Buscar rudimento' })).toBeInTheDocument();
+  });
+
+  it('as teclas e o −/+ mudam o andamento, guardado na URL', async () => {
+    const { router } = renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: /Subir/ }));
+    expect(router.state.location.search).toBe('?bpm=66');
+    expect(screen.getByRole('button', { name: /Subir/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Diminuir 1 BPM' }));
+    expect(router.state.location.search).toBe('?bpm=65');
+    expect(router.state.historyAction).toBe('REPLACE');
+    await userEvent.click(screen.getByRole('button', { name: /Devagar/ }));
+    expect(router.state.location.search).toBe('?bpm=56');
+  });
+
+  it('o andamento da URL vale ao abrir (o Continuar), dentro de 40 a 160', async () => {
+    renderApp('/pratica/16?bpm=300');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    expect(
+      within(visor(/Andamento em destaque/).parentElement as HTMLElement).getByText('160'),
+    ).toBeInTheDocument();
+  });
+
+  it('tocar no visor troca para a duração; a mudança vale só nesta até guardar como padrão', async () => {
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(visor(/Andamento em destaque/));
+    expect(visor(/Duração em destaque/)).toBeInTheDocument();
+    // 4 compassos é o padrão e já está escolhido.
+    expect(screen.getByRole('button', { name: /padrão/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: /^8/ }));
+    expect(screen.getByText('Duração só nesta vez. Padrão: 4 compassos')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /em 8 compassos/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByText(/Duração só nesta vez/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mais 1 compasso' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar como padrão' }));
+    expect(readPracticeSettings().duration).toMatchObject({ mode: 'bars', bars: 5 });
+    // Contar por tempo: a unidade troca e o visor mostra os minutos.
+    await userEvent.click(screen.getByRole('button', { name: /trocar para tempo/ }));
+    expect(screen.getByRole('button', { name: /^1:00/ })).toBeInTheDocument();
+  });
+
+  it('os Ajustes: a entrada, com o que cada uma mede; o back fecha', async () => {
+    stubMidi();
+    const { router } = renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(
+      await screen.findByRole('button', { name: /MIDI · TD-07\s?mede tempo, força e pad/ }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(within(sheet).getByRole('radio', { name: /MIDI\s?Conectada: TD-07/ })).toBeChecked();
+    expect(router.state.location.search).toBe('?ajustes=1');
+    const table = within(sheet).getByRole('table', { name: 'O que cada entrada mede' });
+    expect(within(table).getByRole('columnheader', { name: 'MIDI' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    const acento = within(table).getByRole('row', { name: /Acento/ });
+    expect(acento).toHaveTextContent('pela força da batida');
+    expect(acento).toHaveTextContent('estimado pelo volume');
+    expect(within(table).getByRole('row', { name: /Onde bateu/ })).toHaveTextContent('não medido');
+    expect(within(table).getByRole('row', { name: /Mão/ })).toHaveTextContent(
+      'não medidonão medido',
+    );
+
+    await userEvent.click(within(sheet).getByRole('radio', { name: /Microfone/ }));
+    expect(within(sheet).getByRole('radio', { name: /Microfone/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(within(table).getByRole('columnheader', { name: 'Microfone' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(readPracticeSettings().input).toBe('microfone');
+
+    await router.navigate(-1);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Ajustes' })).not.toBeInTheDocument();
+    });
+    // Sem microfone no navegador (o jsdom), a entrada diz por quê.
+    expect(
+      screen.getByRole('button', { name: /^Microfone\s?este navegador não grava áudio/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('o Clique liga e desliga, e fica guardado', async () => {
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    const click = screen.getByRole('button', { name: 'Clique no alto-falante' });
+    expect(click).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(click);
+    expect(click).toHaveAttribute('aria-pressed', 'false');
+    expect(readPracticeSettings().click).toBe(false);
+  });
+
+  it('Tocar: contagem, tocando com a folha acesa e Parar e ver (#293)', async () => {
+    const access = stubMidi();
+    const posted: unknown[] = [];
+    server.use(
+      http.post('*/api/practice/attempts', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json(makeAttempt('escapa'), { status: 201 });
+      }),
+    );
+    const { contexts } = stubAudioGlobals();
+    const { router } = renderApp('/pratica/16?bpm=60');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await screen.findByText('MIDI · TD-07');
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    const [ctx] = contexts;
+    if (!ctx) throw new Error('sem AudioContext');
+    expect(ctx.state).toBe('running');
+    // Contagem: sem o ‹, a faixa conta 1 2 3 4 e diz com que mão começa.
+    expect(screen.getByText('Contagem')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voltar aos rudimentos' })).not.toBeInTheDocument();
+    expect(screen.getByText('contando')).toBeInTheDocument();
+    expect(screen.getByText('Começa com a direita, acentuada')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+    expect(screen.getByText('ouvindo')).toBeInTheDocument();
+
+    // 3 s depois do primeiro tempo (60 BPM, semicolcheias): compasso 1, tempo 4, nota 13.
+    ctx.currentTime = START_LEAD_S + 4 + 3.1;
+    expect(await screen.findByText('Tocando')).toBeInTheDocument();
+    expect(screen.getByText('Compasso 1 de 4')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector('[data-k="12"]')).toHaveAttribute('data-state', 'now');
+    });
+    expect(document.querySelector('[data-k="11"]')).toHaveAttribute('data-state', 'past');
+    expect(document.querySelector('[data-b="3"]')).toHaveAttribute('data-state', 'now');
+
+    // Duas batidas na bateria.
+    const drum = access.inputs.get('0');
+    drum?.hit(38, 110, performance.now());
+    drum?.hit(38, 60, performance.now());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+    // Guardada, abre o resultado (#296) com o que o PC devolveu.
+    expect(await screen.findByText('Não limpa')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      `/pratica/16/tentativas/${makeAttempt('escapa').id}`,
+    );
+    // A tentativa vai para o PC (#295) com as batidas.
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toMatchObject({
+      rudiment: 16,
+      bpm: 60,
+      input: 'midi',
+      bars_requested: 4,
+      bars_played: 1,
+    });
+    const body = posted[0] as { hits: { forca?: number; peca?: string }[] };
+    expect(body.hits).toHaveLength(2);
+    expect(body.hits[0]).toMatchObject({ forca: 110 / 127, peca: 'caixa' });
+    expect(ctx.state).toBe('closed');
+    // O back volta para a tela de praticar, no mesmo andamento.
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar a praticar' }));
+    expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?bpm=60');
+  });
+
+  it('sem batida nenhuma, nada vai para o PC', async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post('*/api/practice/attempts', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ id: 'x' }, { status: 201 });
+      }),
+    );
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16?bpm=60');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    const [ctx] = contexts;
+    if (!ctx) throw new Error('sem AudioContext');
+    ctx.currentTime = START_LEAD_S + 4 + 3.1;
+    expect(await screen.findByText('Tocando')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+    expect(
+      await screen.findByText('Nenhuma batida chegou. Nada foi guardado.'),
+    ).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
+  });
+
+  it('o erro do PC aparece no lugar da linha do fim', async () => {
+    const access = stubMidi();
+    server.use(
+      http.post('*/api/practice/attempts', () =>
+        apiError(422, 'practice_attempt_too_short', 'Tentativa curta demais para medir.'),
+      ),
+    );
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16?bpm=60');
+    await screen.findByText('MIDI · TD-07');
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    const [ctx] = contexts;
+    if (!ctx) throw new Error('sem AudioContext');
+    ctx.currentTime = START_LEAD_S + 4 + 3.1;
+    expect(await screen.findByText('Tocando')).toBeInTheDocument();
+    access.inputs.get('0')?.hit(38, 100, performance.now());
+    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+    expect(await screen.findByText('Tentativa curta demais para medir.')).toBeInTheDocument();
+  });
+
+  it('o cabeçalho e o andamento partem do BPM limpo guardado (#295)', async () => {
+    server.use(
+      http.get('*/api/practice/rudiments', () =>
+        HttpResponse.json({
+          items: makeRudiments({
+            16: {
+              attempts: 3,
+              clean_bpm: 84,
+              first_clean: { bpm: 80, at: '2026-12-01T22:00:00Z' },
+            },
+          }),
+        }),
+      ),
+    );
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    expect(screen.getByText('Diddles · nº 16 · limpo 84')).toBeInTheDocument();
+    expect(
+      within(visor(/Andamento em destaque/).parentElement as HTMLElement).getByText('84'),
+    ).toBeInTheDocument();
+  });
+
+  it('Cancelar na contagem volta sem tentativa', async () => {
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+    expect(screen.queryByText(/Tentativa/)).not.toBeInTheDocument();
+    expect(contexts[0]?.state).toBe('closed');
+  });
+
+  it('rudimento que não existe', async () => {
+    renderApp('/pratica/99');
+    expect(await screen.findByText('Esse rudimento não está na lista dos 40.')).toBeInTheDocument();
+  });
+});
+
+describe('a bateria MIDI na tela de praticar (#294)', () => {
+  it('sem MIDI no navegador, a entrada e os Ajustes dizem o que fazer', async () => {
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(
+      screen.getByRole('button', { name: /^MIDI\s?este navegador não tem MIDI/ }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      within(sheet).getByText(
+        'Este navegador não tem MIDI nem Bluetooth. Abra o Stemma no Chrome do celular.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(sheet).getByText('Conecte a bateria para calibrar.')).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeDisabled();
+    expect(
+      within(sheet).queryByRole('button', { name: 'Conectar pelo Bluetooth' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('tocando sem bateria, a entrada avisa que nada é medido', async () => {
+    stubAudioGlobals();
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    expect(screen.getByText('sem bateria, nada é medido')).toBeInTheDocument();
+  });
+
+  it('com a bateria conectada, mostra o estado e a latência guardada, e aplica à porta', async () => {
+    stubMidi();
+    savePracticeLatency('midi', { ms: 28, variacao: 4.5, at: '2026-12-19T15:00:00-03:00' });
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      await within(sheet).findByText('Conectada: TD-07, pelo MIDI do celular.'),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByText('28 ms, variando ±4,5 ms · medido em 19/12'),
+    ).toBeInTheDocument();
+    expect(portaMidi.latencia).toEqual({ ms: 28, variacao: 4.5 });
+    expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
+  });
+
+  it('Calibrar toca a contagem e pode ser cancelado', async () => {
+    stubMidi();
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    const calibrar = await within(sheet).findByRole('button', { name: 'Calibrar' });
+    await waitFor(() => {
+      expect(calibrar).toBeEnabled();
+    });
+    await userEvent.click(calibrar);
+    expect(await within(sheet).findByText('Contagem: 1 de 4')).toBeInTheDocument();
+    expect(contexts[0]?.state).toBe('running');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
+    expect(await within(sheet).findByRole('button', { name: 'Calibrar' })).toBeEnabled();
+    expect(contexts[0]?.state).toBe('closed');
+  });
+});
+
+describe('o microfone na tela de praticar (#298)', () => {
+  const perfil = {
+    latencia: 548,
+    variacao: 0.4,
+    clique: -12,
+    toque: -20,
+    vazamento: {
+      clique: [-30],
+      cliqueForte: [-30],
+      toque: [-30],
+      acento: [-25],
+      enfeite: [-40],
+    },
+  };
+
+  it('pede o microfone só com a entrada no microfone', async () => {
+    const mic = stubMic();
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    expect(mic.getUserMedia).not.toHaveBeenCalled();
+    updatePracticeSettings({ input: 'microfone' });
+    await waitFor(() => {
+      expect(mic.getUserMedia).toHaveBeenCalledTimes(1);
+    });
+    expect(mic.getUserMedia.mock.calls[0]?.[0]).toMatchObject({
+      audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false },
+    });
+    // Trocar de volta desliga o microfone.
+    updatePracticeSettings({ input: 'midi' });
+    await waitFor(() => {
+      expect(mic.streams[0]?.tracks[0]?.stopped).toBe(true);
+    });
+  });
+
+  it('sem calibrar, a entrada pede a calibração e os Ajustes explicam', async () => {
+    stubMic();
+    updatePracticeSettings({ input: 'microfone' });
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Microfone\s?calibre o microfone nos Ajustes/ }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(within(sheet).getByText(/Microfone ligado/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/Ainda não calibrado/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeEnabled();
+  });
+
+  it('com o microfone negado, a entrada e os Ajustes dizem o que fazer', async () => {
+    stubMic({ deny: true });
+    updatePracticeSettings({ input: 'microfone' });
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(await within(sheet).findByText(/O navegador bloqueou o microfone/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeDisabled();
+  });
+
+  it('calibrado: mostra o atraso guardado, aplica à porta e mede tempo e força estimada', async () => {
+    stubMic();
+    updatePracticeSettings({ input: 'microfone' });
+    savePracticeMic(perfil, '2026-12-19T15:00:00-03:00');
+    renderApp('/pratica/16');
+    expect(
+      await screen.findByRole('button', { name: /^Microfone\s?mede tempo e força estimada/ }),
+    ).toBeInTheDocument();
+    expect(portaMicrofone.perfil?.latencia).toBe(548);
+    expect(readPracticeSettings().latency.microfone).toMatchObject({ ms: 548 });
+    await userEvent.click(screen.getByRole('button', { name: /^Microfone/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      within(sheet).getByText('Atraso do som: 548 ms · calibrado em 19/12'),
+    ).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
+  });
+
+  it('Calibrar começa em silêncio, ouvindo o próprio app, e pode ser cancelado', async () => {
+    stubMic();
+    const { contexts } = stubAudioGlobals();
+    updatePracticeSettings({ input: 'microfone' });
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    const calibrar = await within(sheet).findByRole('button', { name: 'Calibrar' });
+    await waitFor(() => {
+      expect(calibrar).toBeEnabled();
+    });
+    await userEvent.click(calibrar);
+    expect(
+      await within(sheet).findByText('Fique em silêncio, o app está se ouvindo: 1 de 8'),
+    ).toBeInTheDocument();
+    expect(contexts[0]?.state).toBe('running');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
+    expect(await within(sheet).findByRole('button', { name: 'Calibrar' })).toBeEnabled();
+    expect(contexts[0]?.state).toBe('closed');
+  });
+});

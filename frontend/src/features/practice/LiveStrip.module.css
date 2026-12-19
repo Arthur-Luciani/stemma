@@ -1,0 +1,104 @@
+/* A faixa leve da contagem e do tocando (#293, protótipo): borda fina, números que só acendem. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: var(--divider) solid var(--faint-line);
+}
+
+.count {
+  height: 52px;
+  padding: 0 var(--space-3);
+}
+
+.play {
+  height: var(--touch-min);
+  padding: 0 10px;
+}
+
+.label {
+  flex: none;
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.countLabel {
+  width: 64px;
+}
+
+.cells {
+  flex-basis: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Um número da faixa: apagado até chegar a vez; a vez leva o traço laranja embaixo. */
+.num {
+  flex: 1;
+  padding-bottom: 3px;
+  border-bottom: 3px solid transparent;
+  color: var(--faint-line);
+  font-size: 18px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.count .num {
+  font-size: 22px;
+  border-bottom-width: 4px;
+}
+
+.past {
+  color: var(--ink);
+}
+
+.now {
+  color: var(--ink);
+  border-bottom-color: var(--offset);
+}
+
+/* Mais de 8 compassos: "39 de 41" numa linha só. */
+.barOf {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.barOf .num {
+  flex: none;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.of {
+  font-size: 12px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.divider {
+  flex: none;
+  align-self: stretch;
+  width: var(--divider);
+  margin: var(--space-2) var(--space-1);
+  background: var(--faint-line);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

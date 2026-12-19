@@ -7,17 +7,20 @@
 }
 
 .viewport {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  position: relative;
   overflow: hidden;
 }
 
+/* Cada linha no seu lugar (passo de 66 + 6 px); tocando, sobem uma por vez. */
 .line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   gap: 10px;
   height: 66px;
-  flex: none;
+  transition: transform var(--dur-row) var(--ease-out);
 }
 
 .beat {
@@ -96,4 +99,41 @@
 .buzz {
   right: 3px;
   bottom: 2px;
+}
+
+/* Tocando (#293): a retícula sobe junto com as linhas, na mesma curva. */
+.sheet {
+  transition: background-position var(--dur-row) var(--ease-out);
+}
+
+/* A nota da vez: o laranja da Bateria, com texto escuro. */
+.cell[data-state='now'] {
+  background: var(--offset);
+  border-color: var(--ink);
+  color: var(--on-offset);
+}
+
+.rest[data-state='now'] {
+  border-style: solid;
+}
+
+/* As já tocadas da linha de cima apagam. */
+.cell[data-state='past'] {
+  opacity: 0.4;
+}
+
+/* O número do tempo da vez: tinta com o traço laranja embaixo. */
+.beatNum[data-state='now'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--offset);
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .line {
+    transition: none;
+  }
 }

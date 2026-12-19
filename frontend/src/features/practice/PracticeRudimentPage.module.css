@@ -68,6 +68,44 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Tocando (#293): no lugar do ‹, o que está acontecendo, com o quadradinho laranja. */
+.liveTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--touch-min);
+  margin: 0 auto;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-strong-weight);
+  color: var(--offset);
+}
+
+.liveDot {
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+}
+
+/* Na contagem, tudo em cinza: ainda não começou. */
+.liveCount {
+  color: var(--muted);
+}
+
+.liveCount .liveDot {
+  background: var(--faint-line);
+}
+
+/* Com que mão começa (contagem) e como acabou a tentativa, embaixo do cartão. */
+.note {
+  flex: none;
+  margin: 10px 0 0;
+  padding: 0 var(--space-1);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  line-height: 1.3;
+}
+
 /* A duração desta vez difere do padrão: voltar ou guardar, logo embaixo do cartão. */
 .once {
   flex: none;
@@ -163,6 +201,12 @@
   text-underline-offset: 4px;
 }
 
+/* Tocando: a entrada só mostra que está ouvindo, tracejada e sem abrir nada. */
+.inputLive {
+  border-style: dashed;
+  cursor: default;
+}
+
 /* O transporte, como o do mixer: Clique 84×80 e Tocar em tinta ocupando o resto. */
 .transport {
   flex: none;
@@ -214,6 +258,13 @@
 
 .play svg {
   fill: currentColor;
+}
+
+/* Cancelar a contagem: papel com contorno, para não parecer o Tocar. */
+.cancel {
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .play:disabled {

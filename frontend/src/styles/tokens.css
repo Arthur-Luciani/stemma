@@ -168,6 +168,8 @@
   --dur-page-in: 380ms;
   --dur-page-out: 280ms;
   --dur-expand: 460ms;
+  /* A folha da Prática sobe uma linha quando a de cima termina (#293). */
+  --dur-row: 320ms;
   --dur-collapse: 360ms;
   /* Volta do mixer: o ícone viaja até a barrinha. */
   --dur-return: 750ms;

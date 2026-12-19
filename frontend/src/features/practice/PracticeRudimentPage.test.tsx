@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { START_LEAD_S } from '../../practice/AttemptEngine';
+import { stubAudioGlobals } from '../../test/audio';
 import { renderApp } from '../../test/render';
 import { readPracticeSettings } from './settings';
 
@@ -20,8 +22,7 @@ describe('tela de praticar (#292)', () => {
         name: 'Sequência R L R R L R L L em 4 compassos, acentos em caixa cheia',
       }),
     ).toBeInTheDocument();
-    // Tocar entra com a tela de tocar (#293).
-    expect(screen.getByRole('button', { name: 'Tocar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeEnabled();
     // O ‹ volta para a lista.
     await userEvent.click(screen.getByRole('button', { name: 'Voltar aos rudimentos' }));
     expect(await screen.findByRole('searchbox', { name: 'Buscar rudimento' })).toBeInTheDocument();
@@ -113,6 +114,51 @@ describe('tela de praticar (#292)', () => {
     await userEvent.click(click);
     expect(click).toHaveAttribute('aria-pressed', 'false');
     expect(readPracticeSettings().click).toBe(false);
+  });
+
+  it('Tocar: contagem, tocando com a folha acesa e Parar e ver (#293)', async () => {
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16?bpm=60');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    const [ctx] = contexts;
+    if (!ctx) throw new Error('sem AudioContext');
+    expect(ctx.state).toBe('running');
+    // Contagem: sem o ‹, a faixa conta 1 2 3 4 e diz com que mão começa.
+    expect(screen.getByText('Contagem')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voltar aos rudimentos' })).not.toBeInTheDocument();
+    expect(screen.getByText('contando')).toBeInTheDocument();
+    expect(screen.getByText('Começa com a direita, acentuada')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+    expect(screen.getByText('ouvindo')).toBeInTheDocument();
+
+    // 3 s depois do primeiro tempo (60 BPM, semicolcheias): compasso 1, tempo 4, nota 13.
+    ctx.currentTime = START_LEAD_S + 4 + 3.1;
+    expect(await screen.findByText('Tocando')).toBeInTheDocument();
+    expect(screen.getByText('Compasso 1 de 4')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector('[data-k="12"]')).toHaveAttribute('data-state', 'now');
+    });
+    expect(document.querySelector('[data-k="11"]')).toHaveAttribute('data-state', 'past');
+    expect(document.querySelector('[data-b="3"]')).toHaveAttribute('data-state', 'now');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+    expect(
+      await screen.findByText(/Parou no compasso 1 de 4\. O resultado aparece/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+    expect(ctx.state).toBe('closed');
+  });
+
+  it('Cancelar na contagem volta sem tentativa', async () => {
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+    expect(screen.queryByText(/Tentativa/)).not.toBeInTheDocument();
+    expect(contexts[0]?.state).toBe('closed');
   });
 
   it('rudimento que não existe', async () => {

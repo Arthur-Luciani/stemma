@@ -1,6 +1,8 @@
 import type { Rudiment } from '../api/types';
 import type { PlaybackState } from '../audio/AudioEngine';
 import type { PortaId } from './ports/mede';
+import { portaDe } from './ports/registro';
+import type { PortaDeEntrada } from './ports/types';
 import {
   barsPlayed,
   MIN_NOTES,
@@ -70,6 +72,8 @@ type Listener<T> = (payload: T) => void;
 
 export interface AttemptEngineOptions {
   createContext?: () => AudioContext;
+  /** A porta de cada entrada (#294); sem porta, a tentativa não tem batidas. */
+  portFor?: (id: PortaId) => PortaDeEntrada | undefined;
 }
 
 const IDLE_VIEW: AttemptView = {
@@ -95,10 +99,14 @@ interface Running {
   pendingClicks: Map<AudioBufferSourceNode, SomAgendado>;
   agenda: SomAgendado[];
   batidas: Batida[];
+  /** A porta que manda as batidas, e a função que para de ouvir. */
+  port: PortaDeEntrada | null;
+  unlisten: () => void;
 }
 
 export class AttemptEngine {
   private readonly createContext: () => AudioContext;
+  private readonly portFor: (id: PortaId) => PortaDeEntrada | undefined;
   private readonly listeners: { [K in keyof AttemptEvents]: Set<Listener<AttemptEvents[K]>> } = {
     phase: new Set(),
     view: new Set(),
@@ -113,6 +121,7 @@ export class AttemptEngine {
 
   constructor(options: AttemptEngineOptions = {}) {
     this.createContext = options.createContext ?? (() => new AudioContext());
+    this.portFor = options.portFor ?? portaDe;
   }
 
   get phase(): AttemptPhase {
@@ -170,7 +179,10 @@ export class AttemptEngine {
       pendingClicks: new Map(),
       agenda: [],
       batidas: [],
+      port: null,
+      unlisten: () => undefined,
     };
+    this.listen(this.run);
     this.setPhase('counting');
     this.tick();
   }
@@ -189,6 +201,30 @@ export class AttemptEngine {
       }
       run.pendingClicks.clear();
     }
+  }
+
+  /**
+   * Liga a porta da entrada à tentativa: ela converte as batidas para o relógio deste contexto e
+   * recebe a agenda viva (o microfone, #298, descarta o que o próprio app tocou).
+   */
+  private listen(run: Running): void {
+    const port = this.portFor(run.req.input);
+    if (!port) return;
+    run.port = port;
+    run.unlisten = port.aoBater((b) => {
+      if (this.run === run) this.record(b);
+    });
+    const agenda: AgendaDeSom = {
+      get sons() {
+        return run.agenda;
+      },
+    };
+    void port.iniciar(run.ctx, agenda);
+  }
+
+  private unlisten(run: Running): void {
+    run.unlisten();
+    run.port?.parar();
   }
 
   /** Uma batida que chegou de uma porta (#294, #298), já no relógio do contexto. */
@@ -216,6 +252,7 @@ export class AttemptEngine {
     if (!run) return;
     this.run = null;
     this.clearTimer();
+    this.unlisten(run);
     this.release(run, 0);
     this.setView(IDLE_VIEW);
     this.setPhase('idle');
@@ -300,6 +337,7 @@ export class AttemptEngine {
     if (!run) return null;
     this.run = null;
     this.clearTimer();
+    this.unlisten(run);
     const plan = run.plan;
     const raw = Math.max(0, run.ctx.currentTime - run.t0);
     const parou = raw < plan.durationS - 1e-6;
@@ -318,6 +356,7 @@ export class AttemptEngine {
             compassosTocados,
             tocadoMs: elapsed * 1000,
             t0: run.t0 * 1000,
+            ...(run.port?.latencia ? { latencia: run.port.latencia.ms } : {}),
             batidas: run.batidas.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
           };
     // Parar e ver corta o que ainda ia soar; no fim natural o último som termina.

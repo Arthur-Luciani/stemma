@@ -45,6 +45,7 @@ describe('preferências da Prática', () => {
       input: 'midi',
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
+      latency: {},
     });
   });
 
@@ -53,12 +54,24 @@ describe('preferências da Prática', () => {
     expect(readPracticeSettings()).toMatchObject({ input: 'microfone', duration: bars(8) });
     window.localStorage.setItem(
       PRACTICE_STORAGE_KEY,
-      JSON.stringify({ input: 'teclado', click: 'sim', duration: { mode: 'x', bars: -2 } }),
+      JSON.stringify({
+        input: 'teclado',
+        click: 'sim',
+        duration: { mode: 'x', bars: -2 },
+        latency: { midi: { ms: 'muito' }, microfone: 3 },
+      }),
     );
     expect(readPracticeSettings()).toEqual({
       input: 'midi',
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
+      latency: {},
     });
+  });
+
+  it('guarda a latência medida de cada entrada (#294)', () => {
+    const midi = { ms: 28, variacao: 4.5, at: '2026-12-19T10:00:00.000Z' };
+    updatePracticeSettings({ latency: { midi } });
+    expect(readPracticeSettings().latency).toEqual({ midi });
   });
 });

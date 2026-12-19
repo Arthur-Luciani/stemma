@@ -1,7 +1,9 @@
 import { MEDE, PORTAS, type Mede, type PortaId } from '../../practice/ports/mede';
+import type { EstadoMidi } from '../../practice/ports/midi';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';
+import { MidiSettings } from './MidiSettings';
 import { PortIcon } from './PortIcon';
 import {
   barsFor,
@@ -40,6 +42,8 @@ interface SettingsSheetProps {
   onClose: () => void;
   input: PortaId;
   onInput: (port: PortaId) => void;
+  /** O estado da bateria MIDI (#294). */
+  midi: EstadoMidi;
   bpm: number;
   duration: Duration;
   defaultDuration: Duration;
@@ -50,7 +54,7 @@ interface SettingsSheetProps {
 
 /**
  * Ajustes da tela de praticar (#292): a entrada (MIDI ou microfone), com o comparativo do que cada
- * uma mede lido da declaração `mede` das portas, e a duração (compassos ou minutos), que pode
+ * uma mede lido da declaração `mede` das portas, a bateria MIDI com a calibração (#294) e a duração (compassos ou minutos), que pode
  * valer só nesta tentativa ou virar o padrão.
  */
 export function SettingsSheet({
@@ -58,6 +62,7 @@ export function SettingsSheet({
   onClose,
   input,
   onInput,
+  midi,
   bpm,
   duration,
   defaultDuration,
@@ -98,7 +103,11 @@ export function SettingsSheet({
               <PortIcon port={port} />
               <span className={styles.optionText}>
                 <span className={styles.optionName}>{strings.practice.ports[port].name}</span>
-                <span className={styles.optionDesc}>{strings.practice.ports[port].desc}</span>
+                <span className={styles.optionDesc}>
+                  {port === 'midi' && midi.tipo === 'conectado'
+                    ? strings.practice.midi.connectedDesc(midi.nome)
+                    : strings.practice.ports[port].desc}
+                </span>
               </span>
             </button>
           ))}
@@ -143,6 +152,8 @@ export function SettingsSheet({
         </div>
         <p className={styles.note}>{s.note}</p>
       </section>
+
+      {input === 'midi' && <MidiSettings estado={midi} />}
 
       <section className={styles.section}>
         <span className={styles.durationHead}>

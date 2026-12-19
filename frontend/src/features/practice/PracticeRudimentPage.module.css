@@ -201,6 +201,11 @@
   text-underline-offset: 4px;
 }
 
+/* A bateria não está pronta (#294): a linha da entrada diz o porquê. */
+.inputAlert {
+  color: var(--bad-text);
+}
+
 /* Tocando: a entrada só mostra que está ouvindo, tracejada e sem abrir nada. */
 .inputLive {
   border-style: dashed;

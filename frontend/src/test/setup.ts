@@ -4,7 +4,9 @@ import { cleanup } from '@testing-library/react';
 import { player } from '../audio/player';
 import { resetPracticeSettingsCache } from '../features/practice/settings';
 import { resetThemeForTests } from '../lib/theme';
+import { portaMidi } from '../practice/ports/midi';
 import { resetViewport, installMatchMedia } from './media';
+import { unstubMidi } from './midi';
 import { pwaFake } from './pwaRegister';
 import { server } from './server';
 import { FakeWebSocket } from './websocket';
@@ -47,6 +49,9 @@ afterEach(() => {
   cleanup();
   // O player é do app (sobrevive ao unmount do mixer): cada teste começa com ele fechado.
   player.close();
+  // A porta MIDI também é do app: cada teste começa sem bateria e sem MIDI no navegador.
+  portaMidi.fechar();
+  unstubMidi();
   server.resetHandlers();
   resetViewport();
   FakeWebSocket.instances.length = 0;

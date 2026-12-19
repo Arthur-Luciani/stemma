@@ -404,6 +404,55 @@ export const strings = {
           ? `Tentativa de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} tocada. O resultado aparece quando a análise no PC ficar pronta.`
           : `Parou no compasso ${String(bars)} de ${String(total)}. O resultado aparece quando a análise no PC ficar pronta.`,
     },
+    midi: {
+      /** O nome da entrada com a bateria conectada, como no protótipo: "MIDI · TD-07". */
+      nameWith: (device: string) => `MIDI · ${device}`,
+      /** A linha curta da entrada na tela de praticar, quando a bateria não está pronta. */
+      short: {
+        noSupport: 'este navegador não tem MIDI',
+        searching: 'procurando a bateria…',
+        denied: 'MIDI bloqueado pelo navegador',
+        disconnected: 'nenhuma bateria conectada',
+        connecting: 'conectando pelo Bluetooth…',
+      },
+      /** Tocando sem bateria: a tentativa segue, sem batidas. */
+      liveOff: 'sem bateria, nada é medido',
+      connectedDesc: (device: string) => `Conectada: ${device}`,
+      section: 'Bateria',
+      status: {
+        noSupport: 'Este navegador não tem MIDI nem Bluetooth. Abra o Stemma no Chrome do celular.',
+        searching: 'Procurando a bateria…',
+        denied:
+          'O navegador bloqueou o MIDI. Dá para liberar nas configurações do site, no cadeado da barra de endereço.',
+        disconnected:
+          'Nenhuma bateria conectada. Na TD-07: botão Bluetooth, BT MIDI, ON. Não pareie nas configurações do Android: conecte por aqui.',
+        failed:
+          'Não deu para conectar pelo Bluetooth. Confira se o BT MIDI da bateria está ligado.',
+        connecting: 'Conectando pelo Bluetooth…',
+        connected: (device: string, via: 'midi' | 'bluetooth') =>
+          `Conectada: ${device}, ${via === 'bluetooth' ? 'pelo Bluetooth' : 'pelo MIDI do celular'}.`,
+      },
+      connect: 'Conectar pelo Bluetooth',
+      latencyTitle: 'Atraso da bateria',
+      latencyNone: 'Ainda não medido. Sem calibrar, nenhum atraso é descontado.',
+      latencyValue: (ms: number, sd: number) =>
+        `${String(ms)} ms, variando ±${String(sd).replace('.', ',')} ms`,
+      latencyDate: (date: string) => `medido em ${date}`,
+      latencyHint: 'Bata numa peça junto com cada clique: 4 de contagem e 12 para medir.',
+      latencyHigh: 'O atraso variou bastante. Vale medir de novo, tocando junto com o clique.',
+      calibrate: 'Calibrar',
+      calibrateAgain: 'Calibrar de novo',
+      calibrateNeedsDrum: 'Conecte a bateria para calibrar.',
+      counting: (n: number, total: number) => `Contagem: ${String(n)} de ${String(total)}`,
+      measuring: (n: number, total: number) =>
+        `Bata junto com o clique: ${String(n)} de ${String(total)}`,
+      starting: 'Preparando o clique…',
+      cancel: 'Cancelar',
+      failed: (found: number, total: number) =>
+        total > 0
+          ? `Só ${String(found)} de ${String(total)} batidas chegaram junto com o clique. Bata uma vez a cada clique e tente de novo.`
+          : 'Não deu para medir. Tente de novo.',
+    },
     ports: {
       midi: { name: 'MIDI', desc: 'Bateria eletrônica por Bluetooth' },
       microfone: { name: 'Microfone', desc: 'Ouve o pad pelo celular, junto com o clique' },

@@ -23,6 +23,8 @@ export interface SomAgendado {
   /** ms, no relógio do `AudioContext` da tentativa. */
   t: number;
   tipo: TipoDeSom;
+  /** O som do rudimento no compasso da contagem (para entrar no ritmo): fora da tentativa. */
+  preparo?: true;
 }
 
 /**

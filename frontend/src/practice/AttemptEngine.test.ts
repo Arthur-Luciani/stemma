@@ -54,14 +54,18 @@ describe('motor da tentativa (#293)', () => {
     // Depois do fim a agenda é da tentativa que acabou: vazia.
     expect(sons).toEqual([]);
     const starts = ctx.bursts.map((b) => b.startedAt ?? NaN).sort((a, b) => a - b);
-    // 4 cliques da contagem + 4 cliques + 16 notas.
-    expect(starts).toHaveLength(24);
-    expect(starts[0]).toBeCloseTo(START_LEAD_S);
-    expect(starts[3]).toBeCloseTo(START_LEAD_S + 3);
+    // 4 cliques da contagem + 16 notas no preparo + 4 cliques + 16 notas.
+    expect(starts).toHaveLength(40);
+    const preparo = starts.slice(0, 20);
+    expect(preparo.every((t) => t < t0 - 1e-6)).toBe(true);
+    // O preparo começa no primeiro clique da contagem, com o rudimento junto.
+    expect(preparo[0]).toBeCloseTo(START_LEAD_S);
+    expect(preparo[1]).toBeCloseTo(START_LEAD_S);
+    expect(preparo[2]).toBeCloseTo(START_LEAD_S + 0.25);
     // O primeiro tempo: o clique forte e a primeira nota juntos.
-    expect(starts[4]).toBeCloseTo(t0);
-    expect(starts[5]).toBeCloseTo(t0);
-    expect(starts[6]).toBeCloseTo(t0 + 0.25);
+    expect(starts[20]).toBeCloseTo(t0);
+    expect(starts[21]).toBeCloseTo(t0);
+    expect(starts[22]).toBeCloseTo(t0 + 0.25);
     expect(phases).toEqual(['counting', 'playing', 'idle']);
     // O contexto fecha um pouco depois, para o último som não ser cortado.
     expect(ctx.state).toBe('running');
@@ -159,6 +163,84 @@ describe('motor da tentativa (#293)', () => {
     expect(engine.state).toBe('playing');
     run(START_LEAD_S + 2 + 2.1);
     expect(states).toEqual(['playing', 'idle']);
+  });
+
+  it('toca o rudimento no compasso da contagem, marcado como preparo, mesmo sem o Clique', () => {
+    const { engine, run } = setup();
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 1, input: 'midi', click: false });
+    run(START_LEAD_S + 3.7);
+    expect(engine.phase).toBe('counting');
+    const sons = engine.agenda.sons;
+    expect(sons.length).toBeGreaterThan(0);
+    // Sem o Clique a contagem fica muda, mas o rudimento soa; tudo antes do primeiro tempo é preparo.
+    expect(sons.every((s) => !s.tipo.startsWith('clique') && s.preparo === true)).toBe(true);
+    expect(sons[0]?.tipo).toBe('acento');
+    expect(sons[0]?.t).toBeCloseTo(START_LEAD_S * 1000, 6);
+    run(0.4);
+    const depois = engine.agenda.sons.filter((s) => s.t >= (START_LEAD_S + 4) * 1000 - 1e-6);
+    expect(depois.length).toBeGreaterThan(0);
+    expect(depois.every((s) => s.preparo === undefined)).toBe(true);
+  });
+
+  it('a vista anda pelo que sai no alto-falante, não pelo que foi agendado', () => {
+    const { ctx, engine, run, phases } = setup();
+    // O celular declara 150 ms do contexto ao alto-falante (com os 10 ms de base do falso).
+    (ctx as unknown as { outputLatency: number }).outputLatency = 0.14;
+    const slots: number[] = [];
+    engine.on('view', (v) => {
+      if (v.slot >= 0) slots.push(v.slot);
+    });
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 1, input: 'midi', click: true });
+    const t0 = START_LEAD_S + 4;
+    run(t0 + 0.1);
+    // O primeiro tempo já foi agendado, mas ainda não saiu: a contagem segue no 4.
+    expect(engine.phase).toBe('counting');
+    expect(engine.view.countBeat).toBe(3);
+    run(0.07);
+    expect(engine.phase).toBe('playing');
+    expect(slots).toEqual([0]);
+    // Cada casa acende 150 ms depois do instante agendado (a segunda, em t0 + 0,25 s).
+    run(0.21);
+    expect(slots).toEqual([0]);
+    run(0.04);
+    expect(slots).toEqual([0, 1]);
+    // O fim espera o último som sair.
+    run(3.7);
+    expect(phases.at(-1)).toBe('playing');
+    run(0.05);
+    expect(phases.at(-1)).toBe('idle');
+  });
+
+  it('com o par de getOutputTimestamp, a vista segue o instante que sai agora', () => {
+    let perf = 1000;
+    const ctx = new FakeAudioContext();
+    const fake = ctx as unknown as AudioContext;
+    // O som do instante `currentTime − 0,2 s` sai agora.
+    fake.getOutputTimestamp = () => ({
+      contextTime: Math.max(0, ctx.currentTime - 0.2),
+      performanceTime: perf,
+    });
+    const engine = new AttemptEngine({
+      createContext: () => fake,
+      portFor: () => undefined,
+      now: () => perf,
+    });
+    engine.start({ rudiment: rud(PARADIDDLE), bpm: 60, bars: 1, input: 'midi', click: true });
+    const t0 = START_LEAD_S + 4;
+    for (let t = 0; t < t0 + 0.15; t += 0.01) {
+      ctx.currentTime += 0.01;
+      perf += 10;
+      vi.advanceTimersByTime(10);
+    }
+    expect(engine.phase).toBe('counting');
+    for (let t = 0; t < 0.1; t += 0.01) {
+      ctx.currentTime += 0.01;
+      perf += 10;
+      vi.advanceTimersByTime(10);
+    }
+    expect(engine.phase).toBe('playing');
+    expect(engine.view.slot).toBe(0);
+    engine.cancel();
   });
 
   it('a vista anda casa por casa pelo relógio', () => {

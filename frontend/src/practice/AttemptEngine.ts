@@ -1,6 +1,7 @@
 import type { Rudiment } from '../api/types';
 import type { PlaybackState } from '../audio/AudioEngine';
 import type { PortaId } from './ports/mede';
+import { instanteOuvido } from './ports/clock';
 import { portaDe } from './ports/registro';
 import type { PortaDeEntrada } from './ports/types';
 import {
@@ -22,6 +23,10 @@ import type { AgendaDeSom, Batida, SomAgendado, Tentativa } from './types';
  * cada casa da grade onde a tentativa está. Fica fora do React, como o `AudioEngine`: a tela só
  * escuta. O relógio anda por timers, nunca por `requestAnimationFrame` (que para com a tela
  * apagada); a tela fica acesa pelo wake lock, que segue o `state`.
+ *
+ * Os sons são agendados no relógio do contexto, mas saem do alto-falante depois (no celular,
+ * 100 ms ou mais). A vista anda pelo que se ouve agora (`audibleTime`), o mesmo relógio em que a
+ * porta MIDI põe as batidas: a casa acende junto com o som dela, não quando ele é agendado.
  */
 
 /** Folga entre o toque em Tocar e o primeiro clique da contagem (s). */
@@ -78,6 +83,8 @@ export interface AttemptEngineOptions {
   createContext?: () => AudioContext;
   /** A porta de cada entrada (#294); sem porta, a tentativa não tem batidas. */
   portFor?: (id: PortaId) => PortaDeEntrada | undefined;
+  /** O relógio de `performance.now()` (ms), para saber o que se ouve agora. */
+  now?: () => number;
 }
 
 const IDLE_VIEW: AttemptView = {
@@ -98,7 +105,9 @@ interface Running {
   /** Primeiro tempo depois da contagem, no relógio do contexto (s). */
   t0: number;
   /** Próximo som de cada fila a agendar. */
-  next: { countIn: number; clicks: number; notes: number };
+  next: { countIn: number; countInNotes: number; clicks: number; notes: number };
+  /** O último instante ouvido (s, relógio do contexto): a vista nunca volta. */
+  heard: number;
   /** Os cliques agendados que ainda podem ser cortados (desligar o Clique no meio). */
   pendingClicks: Map<AudioBufferSourceNode, SomAgendado>;
   agenda: SomAgendado[];
@@ -111,6 +120,7 @@ interface Running {
 export class AttemptEngine {
   private readonly createContext: () => AudioContext;
   private readonly portFor: (id: PortaId) => PortaDeEntrada | undefined;
+  private readonly now: () => number;
   private readonly listeners: { [K in keyof AttemptEvents]: Set<Listener<AttemptEvents[K]>> } = {
     phase: new Set(),
     view: new Set(),
@@ -128,6 +138,7 @@ export class AttemptEngine {
   constructor(options: AttemptEngineOptions = {}) {
     this.createContext = options.createContext ?? (() => new AudioContext());
     this.portFor = options.portFor ?? portaDe;
+    this.now = options.now ?? (() => performance.now());
   }
 
   get phase(): AttemptPhase {
@@ -181,7 +192,8 @@ export class AttemptEngine {
       out,
       sounds: renderSounds(ctx),
       t0: ctx.currentTime + START_LEAD_S + plan.countIn.length * plan.beatS,
-      next: { countIn: 0, clicks: 0, notes: 0 },
+      next: { countIn: 0, countInNotes: 0, clicks: 0, notes: 0 },
+      heard: -Infinity,
       pendingClicks: new Map(),
       agenda: [],
       batidas: [],
@@ -285,10 +297,10 @@ export class AttemptEngine {
     const run = this.run;
     if (!run) return;
     const now = run.ctx.currentTime;
-    const elapsed = now - run.t0;
     this.schedule(run, now);
+    const heard = this.audibleTime(run);
 
-    const pos = positionAt(run.plan, elapsed);
+    const pos = positionAt(run.plan, heard - run.t0);
     if (pos.phase === 'end') {
       this.finish();
       return;
@@ -301,9 +313,15 @@ export class AttemptEngine {
       pos.phase === 'count'
         ? run.t0 + (pos.countBeat + 1 - run.plan.countIn.length) * run.plan.beatS
         : run.t0 + (pos.slot + 1) * run.plan.slotS;
-    const wait = Math.min(MAX_TICK_MS, Math.max(MIN_TICK_MS, (nextAt - now) * 1000 + 1));
+    const wait = Math.min(MAX_TICK_MS, Math.max(MIN_TICK_MS, (nextAt - heard) * 1000 + 1));
     this.timer = setTimeout(this.tick, wait);
   };
+
+  /** O instante que sai no alto-falante agora (s); nunca anda para trás (a leitura oscila). */
+  private audibleTime(run: Running): number {
+    run.heard = Math.max(run.heard, instanteOuvido(run.ctx, this.now()));
+    return run.heard;
+  }
 
   private schedule(run: Running, now: number): void {
     const horizon = now + LOOKAHEAD_S;
@@ -312,6 +330,7 @@ export class AttemptEngine {
       key: keyof Running['next'],
       play: boolean,
       onFire?: (source: AudioBufferSourceNode, som: SomAgendado) => void,
+      preparo = false,
     ) => {
       for (; run.next[key] < list.length; run.next[key]++) {
         const s = list[run.next[key]];
@@ -319,7 +338,11 @@ export class AttemptEngine {
         const at = run.t0 + s.t;
         if (at > horizon) break;
         if (!play || at < now - MAX_LATE_S) continue;
-        const som: SomAgendado = { t: at * 1000, tipo: s.tipo };
+        const som: SomAgendado = {
+          t: at * 1000,
+          tipo: s.tipo,
+          ...(preparo ? { preparo: true as const } : {}),
+        };
         const source = this.fire(run, som, Math.max(at, now));
         onFire?.(source, som);
       }
@@ -327,6 +350,8 @@ export class AttemptEngine {
     queue(run.plan.countIn, 'countIn', this._click, (source, som) => {
       run.pendingClicks.set(source, som);
     });
+    // O som do rudimento já no compasso da contagem, para entrar no ritmo (fica ligado sem o Clique).
+    queue(run.plan.countInNotes, 'countInNotes', true, undefined, true);
     queue(run.plan.clicks, 'clicks', this._click, (source, som) => {
       run.pendingClicks.set(source, som);
     });

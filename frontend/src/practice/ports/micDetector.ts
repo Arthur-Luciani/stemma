@@ -83,6 +83,8 @@ export const PERFIL_DEPOIS_MS = 80;
 export const ATRASO_MAX_MS = 1200;
 /** Um clique da contagem casa com o ataque que cair a até 4 ms do atraso escolhido. */
 const CASA_MS = 4;
+/** No empate de cliques casados, um atraso cujos ataques ficam este tanto (dB) abaixo perde. */
+const EMPATE_DB = 6;
 /** Quanto de áudio a fita guarda (s): cobre a espera pelo atraso e a volta até o início do som. */
 const FITA_S = 6;
 /** O piso sai de no máximo 1,5 s de áudio antes do primeiro som do app. */
@@ -289,8 +291,10 @@ export interface Consenso {
 
 /**
  * O atraso do alto-falante ao microfone pelos cliques: cada par (clique, ataque ouvido depois dele)
- * propõe um atraso, e fica o que casa com mais cliques (no empate, o menor). Com a contagem mais
- * rápida que o atraso, o eco de um clique cai depois do clique seguinte; o consenso não confunde.
+ * propõe um atraso, e fica o que casa com mais cliques (no empate, o de ataques mais fortes e, entre
+ * os de volume parecido, o menor). Com a contagem mais rápida que o atraso, o eco de um clique cai
+ * depois do clique seguinte; o consenso não confunde. O som do rudimento no preparo (o enfeite antes
+ * do clique) casa tão bem quanto o clique, mas bem mais fraco na faixa dele.
  */
 export function consensoDoAtraso(
   cliques: readonly SomAgendado[],
@@ -305,15 +309,28 @@ export function consensoDoAtraso(
       if (d > 5 && d < ATRASO_MAX_MS) candidatos.push(d);
     }
   }
-  let melhor: { L: number; casados: number } | null = null;
-  for (const L of candidatos) {
-    let casados = 0;
+  const avaliados = candidatos.map((L) => {
+    const niveis: number[] = [];
     for (const c of cliques) {
-      if (ataques.some((a) => Math.abs(ouvido(a, c) - L) <= CASA_MS)) casados++;
+      let achado: { d: number; db: number } | null = null;
+      for (const a of ataques) {
+        const d = Math.abs(ouvido(a, c) - L);
+        if (d <= CASA_MS && (!achado || d < achado.d)) achado = { d, db: a.db };
+      }
+      if (achado) niveis.push(achado.db);
     }
-    if (!melhor || casados > melhor.casados || (casados === melhor.casados && L < melhor.L)) {
-      melhor = { L, casados };
-    }
+    return { L, casados: niveis.length, nivel: niveis.length ? mediana(niveis) : -Infinity };
+  });
+  const maxCasados = Math.max(0, ...avaliados.map((a) => a.casados));
+  const empatados = avaliados.filter((a) => a.casados === maxCasados);
+  // O som do rudimento no preparo também passa pela faixa do clique, mais fraco: o enfeite antes do
+  // clique casaria tão bem quanto ele, um pouco antes. Entre os empatados, só os de volume perto do
+  // mais alto; deles, o menor atraso (o eco de um clique depois do seguinte tem o mesmo volume).
+  const maisAlto = Math.max(-Infinity, ...empatados.map((a) => a.nivel));
+  let melhor: { L: number; casados: number } | null = null;
+  for (const a of empatados) {
+    if (a.nivel < maisAlto - EMPATE_DB) continue;
+    if (!melhor || a.L < melhor.L) melhor = a;
   }
   if (!melhor) return null;
   const desvios: number[] = [];
@@ -439,8 +456,9 @@ export class DetectorMic {
 
   private decidirAtraso(): void {
     const sons = this.opts.sons();
+    // O som do rudimento no preparo (o compasso da contagem) não encerra a contagem.
     const primeiroOutro = sons.reduce(
-      (min, s) => (ehClique(s.tipo) ? min : Math.min(min, s.t)),
+      (min, s) => (ehClique(s.tipo) || s.preparo ? min : Math.min(min, s.t)),
       Infinity,
     );
     const contagem = sons
@@ -547,14 +565,27 @@ export class DetectorMic {
    */
   private medirPiso(sons: readonly SomAgendado[], atraso: number): number | null {
     const env = this.batida.env;
-    const primeiroOutro = sons.find((s) => !ehClique(s.tipo));
-    const ate = primeiroOutro
-      ? Math.floor((((primeiroOutro.t + atraso - 20) / 1000) * this.taxa - (this.F0 ?? 0)) / this.H)
-      : Infinity;
+    const quadro = (ms: number) => Math.floor(((ms / 1000) * this.taxa - (this.F0 ?? 0)) / this.H);
+    const primeiroOutro = sons.find((s) => !ehClique(s.tipo) && !s.preparo);
+    const ate = primeiroOutro ? quadro(primeiroOutro.t + atraso - 20) : Infinity;
     const fim = Math.min(env.fim, ate);
     if (fim < env.fim || env.fim - env.inicio >= PISO_MAX_MS) {
-      const v: number[] = [];
-      for (let k = Math.max(env.inicio, fim - PISO_MAX_MS); k < fim; k++) v.push(env.get(k));
+      // O som do rudimento no preparo (e quem toca junto com ele) fica de fora: o piso é o que
+      // sobra entre um som e outro, como era a contagem só com o clique.
+      const fora: [number, number][] = sons
+        .filter((s) => s.preparo)
+        .map((s) => [
+          quadro(s.t + atraso - PERFIL_ANTES_MS - 10),
+          quadro(s.t + atraso + PERFIL_DEPOIS_MS + 20),
+        ]);
+      const todos: number[] = [];
+      const livres: number[] = [];
+      for (let k = Math.max(env.inicio, fim - PISO_MAX_MS); k < fim; k++) {
+        const e = env.get(k);
+        todos.push(e);
+        if (!fora.some(([de, ate]) => k >= de && k <= ate)) livres.push(e);
+      }
+      const v = livres.length >= 50 ? livres : todos;
       if (v.length >= 50) return mediana(v) + 5;
       if (fim < env.fim) return v.length ? mediana(v) + 5 : null;
     }

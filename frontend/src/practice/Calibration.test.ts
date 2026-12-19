@@ -23,7 +23,10 @@ function setup() {
     requestMIDIAccess: () => Promise.resolve(access as unknown as MIDIAccess),
     agora: () => ctx.currentTime * 1000 + 500,
   }));
-  const calibration = new Calibration({ createContext: () => ctx as unknown as AudioContext });
+  const calibration = new Calibration({
+    createContext: () => ctx as unknown as AudioContext,
+    now: () => ctx.currentTime * 1000 + 500,
+  });
   const progress: CalibrationProgress[] = [];
   const run = (seconds: number, step = 0.02, onStep?: (t: number) => void) => {
     for (let t = 0; t < seconds - 1e-9; t += step) {
@@ -120,5 +123,40 @@ describe('calibração da entrada (#294)', () => {
     expect(progress[0]).toEqual({ phase: 'listen', n: 1, total: 8 });
     expect(progress).toContainEqual({ phase: 'tap', n: 1, total: 8 });
     expect(progress.at(-1)).toEqual({ phase: 'tap', n: 8, total: 8 });
+  });
+
+  it('o tempo da vez segue o som que sai do alto-falante, não o agendado', () => {
+    const ctx = Object.assign(new FakeAudioContext(), {
+      // O som sai 300 ms depois de entregue.
+      getOutputTimestamp(this: FakeAudioContext) {
+        return {
+          contextTime: Math.max(0.001, this.currentTime - 0.3),
+          performanceTime: this.currentTime * 1000 + 500,
+        };
+      },
+    });
+    const calibration = new Calibration({
+      createContext: () => ctx as unknown as AudioContext,
+      now: () => ctx.currentTime * 1000 + 500,
+    });
+    const port = {
+      iniciar: () => Promise.resolve(),
+      parar: () => undefined,
+      calibrar: () => new Promise<never>(() => undefined),
+    } as unknown as PortaDeEntrada;
+    const quando: { p: CalibrationProgress; t: number }[] = [];
+    const done = calibration.start(port, (p) => quando.push({ p, t: ctx.currentTime }));
+    done.catch(() => undefined);
+    for (let t = 0; t < 0.15 + (CALIB_CONTAGEM + 1) * beatS + 0.4; t += 0.02) {
+      ctx.currentTime += 0.02;
+      vi.advanceTimersByTime(20);
+    }
+    const primeiroMedido = quando.find((q) => q.p.phase === 'measure');
+    expect(primeiroMedido).toBeDefined();
+    // O primeiro clique medido é agendado em 0,15 + 4 tempos e sai 300 ms depois.
+    expect(primeiroMedido?.t ?? 0).toBeGreaterThanOrEqual(
+      0.15 + CALIB_CONTAGEM * beatS + 0.3 - 1e-6,
+    );
+    calibration.cancel();
   });
 });

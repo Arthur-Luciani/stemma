@@ -1,4 +1,5 @@
 import { planoPadrao } from './ports/calibracao';
+import { instanteOuvido } from './ports/clock';
 import type { FaseDeCalibracao, Latencia, PortaDeEntrada } from './ports/types';
 import { renderSounds } from './sounds';
 import type { SomAgendado } from './types';
@@ -29,14 +30,18 @@ export class CalibrationCancelled extends Error {
 
 export interface CalibrationOptions {
   createContext?: () => AudioContext;
+  /** O relógio de `performance.now()` (ms), para saber o que se ouve agora. */
+  now?: () => number;
 }
 
 export class Calibration {
   private readonly createContext: () => AudioContext;
+  private readonly now: () => number;
   private stopRun: (() => void) | null = null;
 
   constructor(options: CalibrationOptions = {}) {
     this.createContext = options.createContext ?? (() => new AudioContext());
+    this.now = options.now ?? (() => performance.now());
   }
 
   get running(): boolean {
@@ -113,8 +118,11 @@ export class Calibration {
         reject(new CalibrationCancelled());
       };
       const tick = () => {
-        const k = Math.floor((ctx.currentTime - t0) / beatS);
-        if (ctx.currentTime >= t0 + ultimo * beatS + plano.caudaS) {
+        // O tempo da vez é o que se ouve agora, não o que foi agendado (sai do alto-falante
+        // depois): quem bate junto com o número na tela bate junto com o som.
+        const ouvido = instanteOuvido(ctx, this.now());
+        const k = Math.floor((ouvido - t0) / beatS);
+        if (ouvido >= t0 + ultimo * beatS + plano.caudaS) {
           port.calibrar(agenda).then(
             (lat) => {
               if (closed) return;

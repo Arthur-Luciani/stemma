@@ -46,3 +46,19 @@ export function paraContexto(p: number, pares: readonly ParDeRelogio[]): number 
   if (!melhor) return null;
   return melhor.contexto * 1000 + (p - melhor.performance);
 }
+
+/** O atraso de saída que se aceita descontar (s): acima disto a leitura do navegador é ruim. */
+export const ATRASO_SAIDA_MAX_S = 1;
+
+/**
+ * O instante do contexto (s) cujo som sai no alto-falante agora (`agora`, ms de
+ * `performance.now()`): o mesmo relógio em que a porta MIDI põe as batidas. A tela que acende no
+ * tempo usa este, e não `currentTime`, que é quando o som é entregue (no celular, 100 ms ou mais
+ * antes de soar). Fica entre `currentTime − ATRASO_SAIDA_MAX_S` e `currentTime`.
+ */
+export function instanteOuvido(ctx: AudioContext, agora: number): number {
+  const now = ctx.currentTime;
+  const ms = paraContexto(agora, [amostrarRelogio(ctx, agora)]);
+  const ouvido = ms === null ? now : ms / 1000;
+  return Math.min(now, Math.max(now - ATRASO_SAIDA_MAX_S, ouvido));
+}

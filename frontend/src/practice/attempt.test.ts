@@ -12,6 +12,8 @@ const base: Tentativa = {
   tocadoMs: 11428.6,
   t0: 5234.5,
   latencia: 38,
+  saida: 'speaker',
+  saidaMs: 296,
   batidas: [
     { t: 5234, forca: 0.8, peca: 'caixa', zona: 'pele', origem: 'midi' },
     { t: 5410, origem: 'microfone' },
@@ -29,8 +31,13 @@ describe('attemptBody', () => {
       played_ms: 11428.6,
       t0_ms: 5234.5,
       latency_ms: 38,
+      audio_output: 'speaker',
       hits: [{ t: 5234, forca: 0.8, peca: 'caixa', zona: 'pele' }, { t: 5410 }],
     });
+  });
+
+  it('leva a saída do som pelo Bluetooth', () => {
+    expect(attemptBody({ ...base, saida: 'bluetooth' }).audio_output).toBe('bluetooth');
   });
 
   it('sem calibração, sem latência', () => {

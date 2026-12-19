@@ -15,6 +15,7 @@ export function attemptBody(t: Tentativa): PracticeAttemptCreate {
     played_ms: t.tocadoMs,
     t0_ms: t.t0,
     ...(t.latencia !== undefined ? { latency_ms: t.latencia } : {}),
+    audio_output: t.saida,
     hits: t.batidas.map(hit),
   };
 }

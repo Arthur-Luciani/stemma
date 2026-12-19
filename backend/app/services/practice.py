@@ -131,7 +131,16 @@ class PracticeService:
         batidas = [
             Batida(t=h.t - data.t0_ms, forca=h.forca, peca=h.peca, zona=h.zona) for h in data.hits
         ]
-        result = analisar(rud, data.bpm, data.bars_requested, played_ms, batidas, data.input)
+        result = analisar(
+            rud,
+            data.bpm,
+            data.bars_requested,
+            played_ms,
+            batidas,
+            data.input,
+            saida=data.audio_output,
+            latencia_ms=data.latency_ms,
+        )
         row = PracticeAttemptModel(
             rudiment=rud.n,
             bpm=data.bpm,
@@ -141,6 +150,7 @@ class PracticeService:
             played_ms=played_ms,
             t0_ms=data.t0_ms,
             latency_ms=data.latency_ms,
+            audio_output=data.audio_output,
             hits=[h.model_dump(exclude_none=True) for h in data.hits],
             result=asdict(result),
             clean=result.tentativa.limpa,
@@ -245,6 +255,7 @@ class PracticeService:
             "bars_played": row.bars_played,
             "played_ms": row.played_ms,
             "latency_ms": row.latency_ms,
+            "audio_output": row.audio_output,
             "created_at": row.created_at,
             "analysis_version": row.analysis_version,
             "clean": row.clean,

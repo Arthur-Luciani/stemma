@@ -5,7 +5,7 @@ import { cx } from '../../ui/cx';
 import { canConnectBluetooth, midiNeedsAction, midiStatusText } from './midiText';
 import styles from './MidiSettings.module.css';
 import { shortDate } from './progress';
-import { usePracticeSettings } from './settings';
+import { outputChanged, updatePracticeSettings, usePracticeSettings } from './settings';
 import { useCalibration } from './useMidi';
 
 const m = strings.practice.midi;
@@ -21,7 +21,10 @@ export function MidiSettings({
   estado: EstadoMidi;
   port?: PortaMidi;
 }) {
-  const saved = usePracticeSettings().latency.midi;
+  const settings = usePracticeSettings();
+  const saved = settings.latency.midi;
+  const output = settings.audioOutput;
+  const changed = outputChanged(settings, 'midi');
   const { state, start, cancel } = useCalibration(port);
   const connected = estado.tipo === 'conectado';
   const running = state.status === 'running';
@@ -57,6 +60,30 @@ export function MidiSettings({
       )}
 
       <div className={styles.latency}>
+        <span className={styles.latencyTitle} id="pratica-saida">
+          {m.outputTitle}
+        </span>
+        <span className={styles.segment} role="group" aria-labelledby="pratica-saida">
+          {(['speaker', 'bluetooth'] as const).map((o) => (
+            <button
+              key={o}
+              type="button"
+              className={styles.segmentKey}
+              aria-pressed={output === o}
+              onClick={() => {
+                updatePracticeSettings({ audioOutput: o });
+              }}
+            >
+              {o === 'speaker' ? m.outputSpeaker : m.outputBluetooth}
+            </button>
+          ))}
+        </span>
+        <p className={styles.hint}>
+          {output === 'speaker' ? m.outputSpeakerHint : m.outputBluetoothHint}
+        </p>
+      </div>
+
+      <div className={styles.latency}>
         <span className={styles.latencyHead}>
           <span className={styles.latencyTitle}>{m.latencyTitle}</span>
           <span className={styles.latencyValue}>
@@ -76,6 +103,11 @@ export function MidiSettings({
           </>
         ) : (
           <>
+            {changed && (
+              <p className={cx(styles.hint, styles.alert)} role="status">
+                {m.outputChanged}
+              </p>
+            )}
             <p className={styles.hint}>{connected ? m.latencyHint : m.calibrateNeedsDrum}</p>
             {state.status === 'failed' && (
               <p className={cx(styles.hint, styles.alert)} role="alert">

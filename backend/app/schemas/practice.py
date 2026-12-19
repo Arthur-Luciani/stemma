@@ -5,7 +5,14 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.practice.analysis import Resultado
-from app.domain.practice.constants import MAX_BARS, MAX_BPM, MAX_HITS, MIN_BPM, Entrada
+from app.domain.practice.constants import (
+    MAX_BARS,
+    MAX_BPM,
+    MAX_HITS,
+    MIN_BPM,
+    AudioOutput,
+    Entrada,
+)
 from app.domain.practice.history import TendenciasDoHistorico
 from app.domain.rudiments import RUDIMENTS, Familia
 
@@ -91,6 +98,8 @@ class PracticeAttemptCreate(BaseModel):
     # Instante do primeiro tempo depois da contagem, no mesmo relógio das batidas.
     t0_ms: Annotated[float, Field(allow_inf_nan=False)]
     latency_ms: Annotated[float, Field(allow_inf_nan=False)] | None = None
+    # Por onde o som saiu: com `bluetooth`, o tempo é medido em volta do atraso do som.
+    audio_output: AudioOutput = "speaker"
     hits: Annotated[list[HitIn], Field(max_length=MAX_HITS)]
 
     @model_validator(mode="after")
@@ -111,6 +120,7 @@ class PracticeAttemptOut(BaseModel):
     bars_played: int
     played_ms: float
     latency_ms: float | None
+    audio_output: AudioOutput
     created_at: datetime
     analysis_version: int
     clean: bool

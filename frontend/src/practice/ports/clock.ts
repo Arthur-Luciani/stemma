@@ -47,6 +47,15 @@ export function paraContexto(p: number, pares: readonly ParDeRelogio[]): number 
   return melhor.contexto * 1000 + (p - melhor.performance);
 }
 
+/**
+ * O atraso de saída que o contexto declara agora (ms, arredondado): o que a calibração guarda para
+ * notar depois que o som trocou de saída (alto-falante ↔ Bluetooth). 0 antes de o som sair.
+ */
+export function atrasoDeSaidaMs(ctx: AudioContext): number {
+  const s = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+  return Number.isFinite(s) && s > 0 ? Math.round(s * 1000) : 0;
+}
+
 /** O atraso de saída que se aceita descontar (s): acima disto a leitura do navegador é ruim. */
 export const ATRASO_SAIDA_MAX_S = 1;
 

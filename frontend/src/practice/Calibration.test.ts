@@ -117,7 +117,8 @@ describe('calibração da entrada (#294)', () => {
     const t0 = ctx.bursts[0]?.startedAt ?? 0;
     expect(t0).toBeCloseTo(plano.folgaS);
     run(plano.folgaS + 16 * 0.75 + plano.caudaS + 0.1);
-    await expect(done).resolves.toEqual({ ms: 550, variacao: 0.3 });
+    // Com a saída que o contexto declarava (os 10 ms de base do falso), para notar a troca.
+    await expect(done).resolves.toEqual({ ms: 550, variacao: 0.3, saidaMs: 10 });
     // A porta recebe tudo o que tocou: os cliques e os sons do rudimento.
     expect((medida as AgendaDeSom | null)?.sons.map((s) => s.tipo)).toContain('acento');
     expect(progress[0]).toEqual({ phase: 'listen', n: 1, total: 8 });

@@ -1,8 +1,10 @@
 import {
   barsFor,
   durationText,
+  outputChanged,
   PRACTICE_STORAGE_KEY,
   readPracticeSettings,
+  savePracticeLatency,
   stepDuration,
   switchMode,
   updatePracticeSettings,
@@ -46,6 +48,7 @@ describe('preferências da Prática', () => {
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
       latency: {},
+      audioOutput: 'speaker',
     });
   });
 
@@ -59,6 +62,8 @@ describe('preferências da Prática', () => {
         click: 'sim',
         duration: { mode: 'x', bars: -2 },
         latency: { midi: { ms: 'muito' }, microfone: 3 },
+        audioOutput: 'fone',
+        lastOutputMs: -4,
       }),
     );
     expect(readPracticeSettings()).toEqual({
@@ -66,6 +71,7 @@ describe('preferências da Prática', () => {
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
       latency: {},
+      audioOutput: 'speaker',
     });
   });
 
@@ -73,5 +79,30 @@ describe('preferências da Prática', () => {
     const midi = { ms: 28, variacao: 4.5, at: '2026-12-19T10:00:00.000Z' };
     updatePracticeSettings({ latency: { midi } });
     expect(readPracticeSettings().latency).toEqual({ midi });
+  });
+
+  it('saída do som e o aviso de troca desde a calibração (adendo de 19/12)', () => {
+    updatePracticeSettings({ audioOutput: 'bluetooth' });
+    expect(readPracticeSettings().audioOutput).toBe('bluetooth');
+    // Calibrada no alto-falante (296 ms declarados): a calibração vale para a saída de agora.
+    savePracticeLatency('midi', {
+      ms: 30,
+      variacao: 6,
+      at: '2026-12-19T10:00:00.000Z',
+      saidaMs: 296,
+    });
+    let s = readPracticeSettings();
+    expect(s.latency.midi?.saidaMs).toBe(296);
+    expect(s.lastOutputMs).toBe(296);
+    expect(outputChanged(s, 'midi')).toBe(false);
+    // A tentativa seguinte saiu pelo Bluetooth (400 ms declarados): avisa.
+    updatePracticeSettings({ lastOutputMs: 400 });
+    s = readPracticeSettings();
+    expect(outputChanged(s, 'midi')).toBe(true);
+    // Uma oscilação pequena não é troca.
+    updatePracticeSettings({ lastOutputMs: 310 });
+    expect(outputChanged(readPracticeSettings(), 'midi')).toBe(false);
+    // Calibração de antes desta versão (sem a saída guardada): não avisa.
+    expect(outputChanged({ ...readPracticeSettings(), latency: {} }, 'midi')).toBe(false);
   });
 });

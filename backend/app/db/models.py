@@ -445,6 +445,11 @@ class PracticeAttemptModel(Base):
     t0_ms: Mapped[float]
     # Latência da calibração, já descontada das batidas.
     latency_ms: Mapped[float | None]
+    # `speaker` ou `bluetooth`: com `bluetooth`, o tempo é medido em volta do atraso do som
+    # calculado pelas batidas (adendo de 19/12 da ADR 0039).
+    audio_output: Mapped[str] = mapped_column(
+        String(16), default="speaker", server_default="speaker"
+    )
     # [{t, force?, piece?, zone?}] como chegaram (t no relógio do `AudioContext`).
     hits: Mapped[list[Any]] = mapped_column(JSON)
     result: Mapped[dict[str, Any]] = mapped_column(JSON)

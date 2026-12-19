@@ -1,15 +1,29 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 
-import { listRudiments } from '../../api/endpoints';
+import { createPracticeAttempt, listRudiments } from '../../api/endpoints';
 import { queryKeys } from '../../app/queryKeys';
+import { attemptBody } from '../../practice/attempt';
+import type { Tentativa } from '../../practice/types';
 
-/** Os 40 rudimentos: dado fixo do backend, buscado uma vez. */
+/**
+ * Os 40 rudimentos com o treino de cada um (BPM limpo, primeira limpa, última tentativa). O dado
+ * dos rudimentos é fixo; o treino só muda quando uma tentativa é guardada, que invalida a lista.
+ */
 export function useRudiments() {
   return useQuery({
     queryKey: queryKeys.rudiments,
     queryFn: ({ signal }) => listRudiments(signal),
     staleTime: Infinity,
+  });
+}
+
+/** Manda a tentativa ao PC ao fim (#295): o PC analisa, guarda e devolve o resultado. */
+export function useSaveAttempt() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tentativa: Tentativa) => createPracticeAttempt(attemptBody(tentativa)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rudiments }),
   });
 }
 

@@ -1,7 +1,9 @@
+import type { Rudiment, RudimentProgressOut } from '../../api/types';
+
 /**
- * O que a lista mostra do treino de cada rudimento e do painel Seu treino (ADR 0039). Os números
- * chegam com as tentativas (#295) e o histórico (#297); até lá, nenhum rudimento foi tocado e as
- * telas mostram só o que já existe.
+ * O que a lista mostra do treino de cada rudimento e do painel Seu treino (ADR 0039). O BPM limpo,
+ * a primeira limpa e a última tentativa vêm com os rudimentos (#295); o painel Seu treino chega
+ * com o histórico (#297).
  */
 export interface RudimentProgress {
   attempts: number;
@@ -10,6 +12,21 @@ export interface RudimentProgress {
   firstClean: { bpm: number; at: string } | null;
   /** Instante (ISO, com timezone) da última tentativa. */
   lastAttemptAt: string | null;
+}
+
+/** O treino de cada rudimento como a API manda (`GET /api/practice/rudiments`, #295). */
+export function progressOf(p: RudimentProgressOut): RudimentProgress {
+  return {
+    attempts: p.attempts,
+    cleanBpm: p.clean_bpm ?? null,
+    firstClean: p.first_clean ? { bpm: p.first_clean.bpm, at: p.first_clean.at } : null,
+    lastAttemptAt: p.last_attempt?.at ?? null,
+  };
+}
+
+/** O treino dos 40, pelo número do rudimento. */
+export function progressMap(rudiments: readonly Rudiment[]): Map<number, RudimentProgress> {
+  return new Map(rudiments.map((r) => [r.n, progressOf(r.progress)]));
 }
 
 export type Evolution =

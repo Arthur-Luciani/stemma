@@ -3,9 +3,13 @@ import userEvent from '@testing-library/user-event';
 
 import { START_LEAD_S } from '../../practice/AttemptEngine';
 import { portaMidi } from '../../practice/ports/midi';
+import { http, HttpResponse } from 'msw';
+
 import { stubAudioGlobals } from '../../test/audio';
+import { makeRudiments } from '../../test/fixtures';
 import { stubMidi } from '../../test/midi';
 import { renderApp } from '../../test/render';
+import { apiError, server } from '../../test/server';
 import { readPracticeSettings, savePracticeLatency } from './settings';
 
 const visor = (name: RegExp) => screen.getByRole('button', { name });
@@ -123,7 +127,14 @@ describe('tela de praticar (#292)', () => {
   });
 
   it('Tocar: contagem, tocando com a folha acesa e Parar e ver (#293)', async () => {
-    stubMidi();
+    const access = stubMidi();
+    const posted: unknown[] = [];
+    server.use(
+      http.post('*/api/practice/attempts', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ id: 'x' }, { status: 201 });
+      }),
+    );
     const { contexts } = stubAudioGlobals();
     renderApp('/pratica/16?bpm=60');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
@@ -150,12 +161,94 @@ describe('tela de praticar (#292)', () => {
     expect(document.querySelector('[data-k="11"]')).toHaveAttribute('data-state', 'past');
     expect(document.querySelector('[data-b="3"]')).toHaveAttribute('data-state', 'now');
 
+    // Duas batidas na bateria.
+    const drum = access.inputs.get('0');
+    drum?.hit(38, 110, performance.now());
+    drum?.hit(38, 60, performance.now());
+
     await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
     expect(
-      await screen.findByText(/Parou no compasso 1 de 4\. O resultado aparece/),
+      await screen.findByText('Parou no compasso 1 de 4. Tentativa guardada.'),
     ).toBeInTheDocument();
+    // A tentativa vai para o PC (#295) com as batidas.
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toMatchObject({
+      rudiment: 16,
+      bpm: 60,
+      input: 'midi',
+      bars_requested: 4,
+      bars_played: 1,
+    });
+    const body = posted[0] as { hits: { forca?: number; peca?: string }[] };
+    expect(body.hits).toHaveLength(2);
+    expect(body.hits[0]).toMatchObject({ forca: 110 / 127, peca: 'caixa' });
     expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
     expect(ctx.state).toBe('closed');
+  });
+
+  it('sem batida nenhuma, nada vai para o PC', async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post('*/api/practice/attempts', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ id: 'x' }, { status: 201 });
+      }),
+    );
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16?bpm=60');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    const [ctx] = contexts;
+    if (!ctx) throw new Error('sem AudioContext');
+    ctx.currentTime = START_LEAD_S + 4 + 3.1;
+    expect(await screen.findByText('Tocando')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+    expect(
+      await screen.findByText('Nenhuma batida chegou. Nada foi guardado.'),
+    ).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
+  });
+
+  it('o erro do PC aparece no lugar da linha do fim', async () => {
+    const access = stubMidi();
+    server.use(
+      http.post('*/api/practice/attempts', () =>
+        apiError(422, 'practice_attempt_too_short', 'Tentativa curta demais para medir.'),
+      ),
+    );
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16?bpm=60');
+    await screen.findByText('MIDI · TD-07');
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    const [ctx] = contexts;
+    if (!ctx) throw new Error('sem AudioContext');
+    ctx.currentTime = START_LEAD_S + 4 + 3.1;
+    expect(await screen.findByText('Tocando')).toBeInTheDocument();
+    access.inputs.get('0')?.hit(38, 100, performance.now());
+    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+    expect(await screen.findByText('Tentativa curta demais para medir.')).toBeInTheDocument();
+  });
+
+  it('o cabeçalho e o andamento partem do BPM limpo guardado (#295)', async () => {
+    server.use(
+      http.get('*/api/practice/rudiments', () =>
+        HttpResponse.json({
+          items: makeRudiments({
+            16: {
+              attempts: 3,
+              clean_bpm: 84,
+              first_clean: { bpm: 80, at: '2026-12-01T22:00:00Z' },
+            },
+          }),
+        }),
+      ),
+    );
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    expect(screen.getByText('Diddles · nº 16 · limpo 84')).toBeInTheDocument();
+    expect(
+      within(visor(/Andamento em destaque/).parentElement as HTMLElement).getByText('84'),
+    ).toBeInTheDocument();
   });
 
   it('Cancelar na contagem volta sem tentativa', async () => {

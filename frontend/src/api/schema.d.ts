@@ -270,6 +270,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Attempt */
+        post: operations["create_attempt_api_practice_attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Attempt */
+        get: operations["get_attempt_api_practice_attempts__attempt_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/rudiments": {
         parameters: {
             query?: never;
@@ -1055,6 +1089,19 @@ export interface components {
             times: number[];
         };
         /**
+         * CleanMark
+         * @description A primeira tentativa limpa: é dela que a evolução conta ("+16 BPM desde 10/11").
+         */
+        CleanMark: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Bpm */
+            bpm: number;
+        };
+        /**
          * ClickMix
          * @description O clique do Treino (#214): só volume e mudo. Não é um stem: fica fora do solo e do export.
          */
@@ -1231,6 +1278,21 @@ export interface components {
              */
             type: "cloud.updated";
         };
+        /** CompassoResultado */
+        CompassoResultado: {
+            /** Compasso */
+            compasso: number;
+            /** Forca Ok */
+            forca_ok: boolean | null;
+            /** No Tempo */
+            no_tempo: number;
+            /** Notas */
+            notas: number;
+            /** Pct No Tempo */
+            pct_no_tempo: number;
+            /** Tempo Ok */
+            tempo_ok: boolean;
+        };
         /** CoverChoice */
         CoverChoice: {
             /**
@@ -1335,6 +1397,17 @@ export interface components {
         DownbeatIn: {
             /** Offset */
             offset: number;
+        };
+        /** EnfeiteNota */
+        EnfeiteNota: {
+            /** Achados */
+            achados: number;
+            /** Chapado */
+            chapado: boolean;
+            /** Distancia Ms */
+            distancia_ms: number | null;
+            /** Pedidos */
+            pedidos: number;
         };
         /**
          * EnfeiteOut
@@ -1442,11 +1515,71 @@ export interface components {
             type: "export.updated";
         };
         /**
+         * Extra
+         * @description Batida que não casou com nota nenhuma.
+         */
+        Extra: {
+            /** Compasso */
+            compasso: number;
+            /** Forca */
+            forca: number | null;
+            /** T Ms */
+            t_ms: number;
+        };
+        /**
          * Familia
          * @description Família do rudimento na folha da PAS; escolhe o emblema na lista.
          * @enum {string}
          */
         Familia: "Rulos" | "Diddles" | "Flams" | "Drags";
+        /** FatoDinamica */
+        FatoDinamica: {
+            /** Acentos */
+            acentos: number;
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "not_measured" | "no_accents" | "all" | "weak" | "extra_strong";
+            /** Fortes Fora */
+            fortes_fora: number;
+            /** Fracos */
+            fracos: number;
+        };
+        /** FatoMaos */
+        FatoMaos: {
+            escapa: components["schemas"]["NotaQueEscapa"] | null;
+            /** Esquerda Menos Direita Ms */
+            esquerda_menos_direita_ms: number | null;
+        };
+        /** FatoNotas */
+        FatoNotas: {
+            /** Compassos Com Erro */
+            compassos_com_erro: number[];
+        };
+        /** FatoTempo */
+        FatoTempo: {
+            /** Aceleracao Ms */
+            aceleracao_ms: number | null;
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "on_click" | "rushed_end" | "dragged_end" | "ahead" | "behind" | "loose";
+            /** Firmeza Ms */
+            firmeza_ms: number | null;
+            /** Media Ms */
+            media_ms: number | null;
+        };
+        /** Fatos */
+        Fatos: {
+            dinamica: components["schemas"]["FatoDinamica"];
+            maos: components["schemas"]["FatoMaos"];
+            /** Motivo */
+            motivo?: components["schemas"]["Motivo"][];
+            notas: components["schemas"]["FatoNotas"];
+            tempo: components["schemas"]["FatoTempo"];
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -1478,6 +1611,20 @@ export interface components {
             version: string;
             /** Ytdlp */
             ytdlp: string;
+        };
+        /**
+         * HitIn
+         * @description Uma batida bruta (ADR 0039): o instante e o que a porta mede. Sem medida, fica ausente.
+         */
+        HitIn: {
+            /** Forca */
+            forca?: number | null;
+            /** Peca */
+            peca?: string | null;
+            /** T */
+            t: number;
+            /** Zona */
+            zona?: ("pele" | "aro") | null;
         };
         /**
          * JobKind
@@ -1551,7 +1698,46 @@ export interface components {
              */
             type: "job.updated";
         };
+        /** LastAttempt */
+        LastAttempt: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Bpm */
+            bpm: number;
+            /** Clean */
+            clean: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         LiveEvent: components["schemas"]["SessionUpdatedEvent"] | components["schemas"]["SessionDeletedEvent"] | components["schemas"]["JobUpdatedEvent"] | components["schemas"]["ExportUpdatedEvent"] | components["schemas"]["CloudUpdatedEvent"];
+        /** MaoResultado */
+        MaoResultado: {
+            /** Batidas */
+            batidas: number;
+            /** Firmeza Ms */
+            firmeza_ms: number | null;
+            /** Media Ms */
+            media_ms: number | null;
+            /** Notas */
+            notas: number;
+            /** Pct No Tempo */
+            pct_no_tempo: number;
+        };
+        /** Medido */
+        Medido: {
+            /** Forca */
+            forca: ("medido" | "estimado") | null;
+            /** Onde Bateu */
+            onde_bateu: boolean;
+            /** Tempo */
+            tempo: boolean;
+        };
         /** MixStateIn */
         MixStateIn: {
             click?: components["schemas"]["ClickMix"];
@@ -1569,6 +1755,37 @@ export interface components {
             };
             /** Updated At */
             updated_at: string | null;
+        };
+        /**
+         * Motivo
+         * @description Um motivo de não ficar limpa.
+         *
+         *     - `time`: faltou `faltou_pct` no tempo, porque (`porque`): `missed` (`quantos` faltas),
+         *       `rushed`/`dragged` (`ms` do começo ao fim), `ahead`/`behind` (`ms` no geral), `note` (a nota
+         *       `indice`, mão `mao`, chega `ms` adiantada se negativo) ou `spread` (variou ±`ms`).
+         *     - `weak_accents`: `quantos` de `de` acentos saíram fracos.
+         *     - `strong_misplaced`: `quantos` notas fortes fora do lugar.
+         */
+        Motivo: {
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "time" | "weak_accents" | "strong_misplaced";
+            /** De */
+            de?: number | null;
+            /** Faltou Pct */
+            faltou_pct?: number | null;
+            /** Indice */
+            indice?: number | null;
+            /** Mao */
+            mao?: ("R" | "L") | null;
+            /** Ms */
+            ms?: number | null;
+            /** Porque */
+            porque?: ("missed" | "rushed" | "dragged" | "ahead" | "behind" | "note" | "spread") | null;
+            /** Quantos */
+            quantos?: number | null;
         };
         /**
          * NotaOut
@@ -1593,6 +1810,149 @@ export interface components {
              * @default false
              */
             rufo: boolean;
+        };
+        /** NotaQueEscapa */
+        NotaQueEscapa: {
+            /** Desvio Medio Ms */
+            desvio_medio_ms: number;
+            /** Indice */
+            indice: number;
+            /**
+             * Mao
+             * @enum {string}
+             */
+            mao: "R" | "L";
+        };
+        /** NotaResultado */
+        NotaResultado: {
+            /** Acento */
+            acento: boolean;
+            /** Compasso */
+            compasso: number;
+            /** Desvio Ms */
+            desvio_ms: number | null;
+            enfeite: components["schemas"]["EnfeiteNota"] | null;
+            /** Forca */
+            forca: number | null;
+            /** Forte */
+            forte: boolean | null;
+            /** Indice */
+            indice: number;
+            /** K */
+            k: number;
+            /**
+             * Mao
+             * @enum {string}
+             */
+            mao: "R" | "L";
+            /** No Tempo */
+            no_tempo: boolean;
+            /** Peca */
+            peca: string | null;
+            /** Pos */
+            pos: number;
+            /** Tempo */
+            tempo: number;
+            /** Zona */
+            zona: string | null;
+        };
+        /**
+         * PosicaoResultado
+         * @description Uma nota da sequência ("a 4ª, o L"), somada em todos os ciclos.
+         */
+        PosicaoResultado: {
+            /** Acento */
+            acento: boolean;
+            /** Batidas */
+            batidas: number;
+            /** Desvio Medio Ms */
+            desvio_medio_ms: number | null;
+            /** Escaparam */
+            escaparam: number;
+            /** Faltas */
+            faltas: number;
+            /** Forca Media */
+            forca_media: number | null;
+            /** Indice */
+            indice: number;
+            /**
+             * Mao
+             * @enum {string}
+             */
+            mao: "R" | "L";
+            /** Notas */
+            notas: number;
+            /** Pos */
+            pos: number;
+        };
+        /**
+         * PracticeAttemptCreate
+         * @description A tentativa montada no celular ao fim (ADR 0039, "O que vai para o PC ao fim").
+         */
+        PracticeAttemptCreate: {
+            /** Bars Played */
+            bars_played: number;
+            /** Bars Requested */
+            bars_requested: number;
+            /** Bpm */
+            bpm: number;
+            /** Hits */
+            hits: components["schemas"]["HitIn"][];
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "midi" | "microfone";
+            /** Latency Ms */
+            latency_ms?: number | null;
+            /** Played Ms */
+            played_ms: number;
+            /** Rudiment */
+            rudiment: number;
+            /** T0 Ms */
+            t0_ms: number;
+        };
+        /**
+         * PracticeAttemptOut
+         * @description Uma tentativa guardada, com o resultado completo da análise.
+         */
+        PracticeAttemptOut: {
+            /** Analysis Version */
+            analysis_version: number;
+            /** Bars Played */
+            bars_played: number;
+            /** Bars Requested */
+            bars_requested: number;
+            /** Bpm */
+            bpm: number;
+            /** Clean */
+            clean: boolean;
+            /** Clean Bpm Before */
+            clean_bpm_before: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "midi" | "microfone";
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** New Clean Bpm */
+            new_clean_bpm: boolean;
+            /** Played Ms */
+            played_ms: number;
+            result: components["schemas"]["Resultado"];
+            /** Rudiment */
+            rudiment: number;
         };
         /** PresetCreate */
         PresetCreate: {
@@ -1713,6 +2073,20 @@ export interface components {
          * @enum {string}
          */
         RestoreState: "none" | "offer" | "needs_update" | "downloading" | "finishing" | "failed";
+        /** Resultado */
+        Resultado: {
+            /** Compassos */
+            compassos: components["schemas"]["CompassoResultado"][];
+            /** Extras */
+            extras: components["schemas"]["Extra"][];
+            fatos: components["schemas"]["Fatos"];
+            medido: components["schemas"]["Medido"];
+            /** Notas */
+            notas: components["schemas"]["NotaResultado"][];
+            /** Posicoes */
+            posicoes: components["schemas"]["PosicaoResultado"][];
+            tentativa: components["schemas"]["TentativaResultado"];
+        };
         /** RudimentListOut */
         RudimentListOut: {
             /** Items */
@@ -1729,8 +2103,24 @@ export interface components {
             nome: string;
             /** Notas */
             notas: components["schemas"]["NotaOut"][];
+            progress: components["schemas"]["RudimentProgressOut"];
             /** Tempos */
             tempos: number;
+        };
+        /**
+         * RudimentProgressOut
+         * @description O treino de um rudimento, calculado na hora a partir das tentativas guardadas.
+         */
+        RudimentProgressOut: {
+            /**
+             * Attempts
+             * @default 0
+             */
+            attempts: number;
+            /** Clean Bpm */
+            clean_bpm?: number | null;
+            first_clean?: components["schemas"]["CleanMark"] | null;
+            last_attempt?: components["schemas"]["LastAttempt"] | null;
         };
         /** SearchOut */
         SearchOut: {
@@ -2132,6 +2522,53 @@ export interface components {
          * @enum {string}
          */
         TempoStatus: "high" | "medium" | "none" | "manual";
+        /** TentativaResultado */
+        TentativaResultado: {
+            /** Aceleracao Ms */
+            aceleracao_ms: number | null;
+            /** Acentos */
+            acentos: number;
+            /** Acentos Fortes */
+            acentos_fortes: number | null;
+            /** Batidas */
+            batidas: number;
+            /** Contraste */
+            contraste: number | null;
+            direita: components["schemas"]["MaoResultado"];
+            /** Enfeite Medio Ms */
+            enfeite_medio_ms: number | null;
+            /** Enfeites Achados */
+            enfeites_achados: number;
+            /** Enfeites Chapados */
+            enfeites_chapados: number;
+            /** Enfeites Pedidos */
+            enfeites_pedidos: number;
+            esquerda: components["schemas"]["MaoResultado"];
+            /** Esquerda Menos Direita Ms */
+            esquerda_menos_direita_ms: number | null;
+            /** Extras */
+            extras: number;
+            /** Faltas */
+            faltas: number;
+            /** Firmeza Ms */
+            firmeza_ms: number | null;
+            /** Fortes Fora */
+            fortes_fora: number | null;
+            /** Limpa */
+            limpa: boolean;
+            /** Media Ms */
+            media_ms: number | null;
+            /** Mediana Ms */
+            mediana_ms: number | null;
+            /** No Tempo */
+            no_tempo: number;
+            /** Notas */
+            notas: number;
+            /** Pct No Tempo */
+            pct_no_tempo: number;
+            /** Quartos Ms */
+            quartos_ms: (number | null)[];
+        };
         /**
          * UpdateRunOut
          * @description Uma atualização (do Stemma ou do yt-dlp) pedida pelo app ou pela tarefa diária.
@@ -2888,6 +3325,106 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_attempt_api_practice_attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeAttemptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeAttemptOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_attempt_api_practice_attempts__attempt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeAttemptOut"];
+                };
             };
             /** @description Não encontrado */
             404: {

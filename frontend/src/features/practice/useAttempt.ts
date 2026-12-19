@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { Rudiment } from '../../api/types';
 import { player } from '../../audio/player';
@@ -46,14 +46,29 @@ export interface StartAttempt {
 /**
  * A tentativa na tela de praticar (#293): começar, parar, o Clique e o fim. A música do player
  * pausa ao começar (ADR 0017: nunca dois áudios tocando ao mesmo tempo), a tela fica acesa da
- * contagem ao fim e sair da tela cancela a tentativa.
+ * contagem ao fim e sair da tela cancela a tentativa. `onEnd` é chamado uma vez por tentativa
+ * terminada (é onde ela vai para o PC).
  */
-export function useAttempt(engine: AttemptEngine = attemptEngine) {
+export function useAttempt(
+  engine: AttemptEngine = attemptEngine,
+  onEnd?: (end: AttemptEnd) => void,
+) {
   const phase = usePhase(engine);
   const [end, setEnd] = useState<AttemptEnd | null>(null);
+  const onEndRef = useRef(onEnd);
+  useEffect(() => {
+    onEndRef.current = onEnd;
+  });
 
   useEffect(() => keepScreenOnWhilePlaying(engine), [engine]);
-  useEffect(() => engine.on('end', setEnd), [engine]);
+  useEffect(
+    () =>
+      engine.on('end', (e) => {
+        setEnd(e);
+        onEndRef.current?.(e);
+      }),
+    [engine],
+  );
   useEffect(
     () => () => {
       engine.cancel();

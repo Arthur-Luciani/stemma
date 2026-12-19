@@ -10,10 +10,10 @@
   color: var(--ink);
   border: var(--stroke) solid var(--ink);
   overflow: hidden;
-  /* Celular: no pé da tela; o Adicionar da Biblioteca sobe acima dela (#124). */
+  /* Celular: logo acima das abas (ADR 0038); o Adicionar da Biblioteca sobe acima dela (#124). */
   left: var(--space-3);
   right: var(--space-3);
-  bottom: calc(var(--foot-gap) + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabs-offset, 0px) + var(--foot-gap) + env(safe-area-inset-bottom));
 }
 
 /* Entra só quando uma música começa (não ao sair do mixer, onde a capa viaja até aqui). */

@@ -66,3 +66,12 @@ Descartado:
 - `/partituras` existe antes de ter conteúdo. A tela vazia diz que vem depois, sem botão que leve a lugar nenhum.
 - A seção Músicas não muda por dentro: a 0020 continua valendo para ela, menos o empilhamento do pé, que agora começa nas abas.
 - A decisão do PC, quando a #291 fechar, entra como adendo nesta ADR.
+
+## Adendo (2026-12-19, #291): implementação e o lugar das abas no PC
+
+- **PC: as abas ficam na topbar, logo depois do logo**, na ordem Músicas, Partituras, Prática: emblema de 26 px e o nome ao lado (15 px em negrito), tinta apagada nas outras e tinta cheia na ativa, com o traço de 4 px de tinta sobre a borda de baixo da topbar (o espelho do traço de cima no celular). A barra lateral ficou descartada porque a Biblioteca do PC já tem uma (#114), com a barrinha no pé; uma segunda coluna empurraria a lista e o painel da música para dentro. Na topbar, as abas aparecem em toda tela, inclusive na da música (que é da seção Músicas), e o resto da topbar não muda.
+- **Tokens:** `--tabbar-height` (64 px, a barra do celular sem a borda) e `--tabs-offset` (a barra com a borda), que a casca do celular define fora da tela cheia. A barrinha, o Adicionar, os toasts e o respiro da lista somam `--tabs-offset`; na tela cheia ele não existe e vale 0, então o mixer, o Sobre e a nuvem continuam como antes.
+- **A barrinha mantém o desenho dela** (borda de tinta, respiro de 12 px dos lados e embaixo), agora 12 px acima das abas, em vez da faixa colada às abas do protótipo: o resto do app não muda de cara.
+- **O histórico** segue as regras desta ADR num helper puro (`app/tabs.ts`: `tabForPath`, `tabMove`); Ctrl/⌘+clique numa aba fica com o navegador (abre em outra aba).
+- **Partituras e Prática** mostram, por enquanto, o título e o cartão tracejado de "ainda não" com o emblema apagado; a Prática troca isso pela lista de rudimentos na #292.
+- **Os ícones de linha da #287** (o "i" no quadrado do Sobre, no celular e no PC, e o sino dos avisos) entraram junto, em `ui/Emblem.tsx`, com os emblemas das abas.

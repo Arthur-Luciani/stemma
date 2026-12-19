@@ -32,6 +32,14 @@ DRIFT_MS = 8.0  # Tempo: o fim chegou 8 ms ou mais antes (ou depois) do começo.
 WORST_NOTE_MS = 8.0  # Mãos: a nota que mais escapa precisa passar de 8 ms em média.
 REASON_TENDENCY_MS = 8.0  # Motivo: "ficou adiantado/atrasado X ms no geral".
 REASON_NOTE_MS = 9.0  # Motivo: "a 7ª nota, o L, chega X ms adiantada".
+# Rótulos das abas do resultado (#296), também do protótipo. Ficam aqui para a tela não repetir
+# limiares: ela recebe o código.
+LOOSE_SD_MS = 15.0  # Tempo: "batida a batida" é "ainda solto" até ±15 ms; acima, "espalhado".
+ESCAPES_MS = 15.0  # Mãos: a nota é "solta" acima de 8 ms de média e "escapa" acima de 15 ms.
+HANDS_SAME_MS = 6.0  # Mãos: direita e esquerda são "iguais" com menos de 6 ms de diferença.
+# Dinâmica: as notas fracas são "iguais" até 8 de 127 de desvio padrão e "variam pouco" até 14.
+SOFT_EVEN = 8 / 127
+SOFT_SOME = 14 / 127
 
 # Sobe quando a análise mudar o resultado de uma tentativa guardada: as batidas brutas ficam
 # guardadas para recalcular.

@@ -1543,6 +1543,8 @@ export interface components {
             codigo: "not_measured" | "no_accents" | "all" | "weak" | "extra_strong";
             /** Fortes Fora */
             fortes_fora: number;
+            /** Fracas */
+            fracas?: ("even" | "some" | "uneven") | null;
             /** Fracos */
             fracos: number;
         };
@@ -1551,6 +1553,10 @@ export interface components {
             escapa: components["schemas"]["NotaQueEscapa"] | null;
             /** Esquerda Menos Direita Ms */
             esquerda_menos_direita_ms: number | null;
+            /** Lados */
+            lados?: ("same" | "left_late" | "left_early") | null;
+            /** Niveis */
+            niveis?: ("ok" | "loose" | "escapes")[];
         };
         /** FatoNotas */
         FatoNotas: {
@@ -1566,8 +1572,26 @@ export interface components {
              * @enum {string}
              */
             codigo: "on_click" | "rushed_end" | "dragged_end" | "ahead" | "behind" | "loose";
+            /**
+             * Fim
+             * @default same
+             * @enum {string}
+             */
+            fim: "same" | "rushed" | "dragged";
+            /**
+             * Firmeza
+             * @default firm
+             * @enum {string}
+             */
+            firmeza: "firm" | "loose" | "spread";
             /** Firmeza Ms */
             firmeza_ms: number | null;
+            /**
+             * Lado
+             * @default on_click
+             * @enum {string}
+             */
+            lado: "on_click" | "ahead" | "behind";
             /** Media Ms */
             media_ms: number | null;
         };
@@ -1871,8 +1895,12 @@ export interface components {
             escaparam: number;
             /** Faltas */
             faltas: number;
+            /** Forca Dp */
+            forca_dp?: number | null;
             /** Forca Media */
             forca_media: number | null;
+            /** Fortes */
+            fortes?: number | null;
             /** Indice */
             indice: number;
             /**
@@ -2534,6 +2562,16 @@ export interface components {
             batidas: number;
             /** Contraste */
             contraste: number | null;
+            /**
+             * Criterio Ms
+             * @default 25
+             */
+            criterio_ms: number;
+            /**
+             * Criterio Pct
+             * @default 90
+             */
+            criterio_pct: number;
             direita: components["schemas"]["MaoResultado"];
             /** Enfeite Medio Ms */
             enfeite_medio_ms: number | null;
@@ -2554,6 +2592,11 @@ export interface components {
             firmeza_ms: number | null;
             /** Fortes Fora */
             fortes_fora: number | null;
+            /**
+             * Limiar Forte
+             * @default 0.66
+             */
+            limiar_forte: number;
             /** Limpa */
             limpa: boolean;
             /** Media Ms */

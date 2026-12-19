@@ -6,3 +6,5 @@ src/api/openapi.json
 src/api/schema.d.ts
 test-results
 playwright-report
+# Tentativas de exemplo da Prática (#296), geradas pela análise do backend com batidas sintéticas.
+src/test/practiceAttempts.json

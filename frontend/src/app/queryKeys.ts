@@ -50,4 +50,6 @@ export const queryKeys = {
   setlist: (id: string) => ['setlists', 'detail', id] as const,
   /** Prática (ADR 0039): os 40 rudimentos, que não mudam com o uso. */
   rudiments: ['practice', 'rudiments'] as const,
+  /** Uma tentativa guardada com o resultado (#296). */
+  practiceAttempt: (id: string) => ['practice', 'attempts', id] as const,
 };

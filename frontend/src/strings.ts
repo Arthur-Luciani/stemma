@@ -407,6 +407,163 @@ export const strings = {
           ? `Tentativa de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} guardada.`
           : `Parou no compasso ${String(bars)} de ${String(total)}. Tentativa guardada.`,
     },
+    /** A tela de resultado da tentativa (#296). As frases são montadas dos fatos da análise. */
+    result: {
+      back: 'Voltar a praticar',
+      backHistory: 'Voltar ao histórico',
+      loading: 'Carregando o resultado',
+      loadError: 'Não deu para carregar o resultado.',
+      notFound: 'Essa tentativa não está guardada.',
+      when: (date: string, time: string) => `${date} às ${time}`,
+      sub: (bpm: number, played: number, total: number, port: string) =>
+        `a ${String(bpm)} BPM · ${String(played)} de ${String(total)} ${total === 1 ? 'compasso' : 'compassos'} · ${port}`,
+      pct: (pct: number) => `${String(pct)}%`,
+      inTime: 'no tempo',
+      clean: 'Limpa',
+      notClean: 'Não limpa',
+      stoppedAt: (bar: number) => `parou no compasso ${String(bar)}`,
+      newClean: 'BPM limpo novo',
+      criteria: 'Critério de limpa',
+      critTime: 'tempo',
+      critNeed: (pct: number) => `precisa ${String(pct)}%`,
+      critAccents: 'acentos',
+      critStrong: 'fortes',
+      critOf: (a: number, t: number) => `${String(a)} de ${String(t)}`,
+      critExtra: (n: number) => `${String(n)} a mais`,
+      critOk: 'ok',
+      critMissing: 'faltou',
+      estimated: '≈ ',
+      notMeasured: 'não medido',
+      ordinal: (n: number) => `${String(n)}ª`,
+      /** O motivo de não ficar limpa: uma frase com o que mais pesou (só o fato). */
+      reason: {
+        time: (pct: number, why: string) => `Faltou ${String(pct)}% no tempo, porque ${why}.`,
+        missed: (n: number) => (n === 1 ? 'faltou 1 nota' : `faltaram ${String(n)} notas`),
+        drift: (rushed: boolean, ms: number) =>
+          `você ${rushed ? 'acelerou' : 'atrasou'} ${String(ms)} ms do começo ao fim`,
+        side: (ahead: boolean, ms: number) =>
+          `você ficou ${ahead ? 'adiantado' : 'atrasado'} ${String(ms)} ms no geral`,
+        note: (ord: string, hand: string, ms: number, late: boolean) =>
+          `a ${ord} nota, o ${hand}, chega ${String(ms)} ms ${late ? 'atrasada' : 'adiantada'}`,
+        spread: (ms: number) => `as notas variaram ±${String(ms)} ms`,
+        and: 'E ',
+        weak: (n: number, of: number) =>
+          `${String(n)} de ${String(of)} acentos ${n > 1 ? 'saíram fracos' : 'saiu fraco'}.`,
+        strong: (n: number) =>
+          `${String(n)} ${n > 1 ? 'notas fortes' : 'nota forte'} fora do lugar.`,
+      },
+      tabs: { tempo: 'Tempo', maos: 'Mãos', dinamica: 'Dinâmica', notas: 'Notas' },
+      tabsLabel: 'Análises',
+      signedMs: (ms: number) => `${ms > 0 ? '+' : ms < 0 ? '−' : ''}${String(Math.abs(ms))}`,
+      ms: (text: string) => `${text} ms`,
+      spreadMs: (ms: number) => `±${String(ms)} ms`,
+      tempo: {
+        question: 'Ficou no clique?',
+        answer: {
+          on_click: 'sim',
+          rushed_end: 'acelerou no fim',
+          dragged_end: 'atrasou no fim',
+          ahead: 'adiantado',
+          behind: 'atrasado',
+          loose: 'solto',
+        },
+        average: 'Em média',
+        side: { on_click: 'no clique', ahead: 'adiantado', behind: 'atrasado' },
+        hits: 'Batida a batida',
+        firmness: { firm: 'firme', loose: 'ainda solto', spread: 'espalhado' },
+        rulerLabel: (side: string, firm: string) => `Régua: ${side}, ${firm}`,
+        early: '‹ adiantado',
+        click: 'clique',
+        late: 'atrasado ›',
+        legendInTime: 'no tempo',
+        legendAverage: 'média',
+        legendSpread: 'quanto variou',
+        drift: 'Do começo ao fim',
+        driftAnswer: (fim: 'same' | 'rushed' | 'dragged', ms: number) =>
+          fim === 'same'
+            ? 'não mudou'
+            : `${fim === 'rushed' ? 'acelerou' : 'atrasou'} ${String(ms)} ms`,
+        quartersLabel: 'Média por trecho, do começo ao fim',
+        quarter: (a: number, b: number) =>
+          a === b ? `c. ${String(a)}` : `c. ${String(a)}–${String(b)}`,
+      },
+      maos: {
+        question: 'Alguma nota escapa?',
+        none: 'nenhuma',
+        escapes: (ord: string, hand: string) => `a ${ord}, o ${hand}`,
+        caption: 'cada nota · atraso médio em ms',
+        captionShort: 'atraso em ms',
+        legendLoose: 'solta',
+        legendEscapes: 'escapa',
+        sheetLabel: 'Atraso médio de cada nota em ms',
+        hands: 'Direita e esquerda',
+        same: 'iguais',
+        left: (ms: number, late: boolean) =>
+          `esquerda ${String(ms)} ms ${late ? 'depois' : 'antes'}`,
+        handLabel: (hand: 'R' | 'L', ms: string, pct: number) =>
+          `${hand === 'R' ? 'direita' : 'esquerda'}: ${ms} ms, ${String(pct)}% no tempo`,
+      },
+      dinamica: {
+        question: 'Os acentos saíram?',
+        all: 'todos',
+        noAccents: 'sem acentos',
+        weak: (n: number, of: number) =>
+          `${String(n)} de ${String(of)} ${n > 1 ? 'fracos' : 'fraco'}`,
+        extra: (n: number) => `${String(n)} ${n > 1 ? 'fortes' : 'forte'} a mais`,
+        caption: (estimated: boolean) =>
+          `força de cada nota · ${estimated ? '≈ pelo volume' : 'velocidade MIDI'}`,
+        captionShort: (estimated: boolean) =>
+          `força · ${estimated ? '≈ pelo volume' : 'velocidade MIDI'}`,
+        sheetLabel: 'Força média de cada nota, com o quanto variou',
+        notMeasured: 'A força não foi medida nesta tentativa: só o tempo decidiu se ficou limpa.',
+        legendStrong: '- - - forte',
+        legendAccent: 'acento',
+        legendSoft: 'fraca',
+        legendSpread: 'quanto variou',
+        legendMissed: 'errou às vezes',
+        statAccents: 'Acentos fortes',
+        statExtra: 'Fortes a mais',
+        statGrace: 'Enfeite antes',
+        statSoft: 'Notas fracas',
+        ratio: (a: number, t: number) => `${String(a)}/${String(t)}`,
+        dash: '—',
+        soft: { even: 'iguais', some: 'variam pouco', uneven: 'variam muito' },
+      },
+      notas: {
+        question: 'Onde errou?',
+        none: 'em nenhum',
+        bars: (list: number[]) => {
+          if (list.length > 3) return `${String(list.length)} compassos`;
+          if (list.length === 1) return `compasso ${String(list[0])}`;
+          return `compassos ${list.slice(0, -1).join(', ')} e ${String(list.at(-1))}`;
+        },
+        caption: (bar: number, total: number, problems: number) =>
+          `compasso ${String(bar)} de ${String(total)} · ${
+            problems
+              ? `${String(problems)} ${problems > 1 ? 'notas' : 'nota'} com problema`
+              : 'tudo certo'
+          }`,
+        captionShort: (bar: number, total: number, problems: number) =>
+          `compasso ${String(bar)} de ${String(total)} · ${problems ? `${String(problems)} com problema` : 'tudo certo'}`,
+        sheetLabel: (bar: number) => `Compasso ${String(bar)}: força e atraso de cada nota`,
+        missed: '×',
+        prev: 'Compasso com problema anterior',
+        next: 'Próximo compasso com problema',
+        stripLabel:
+          'Compassos: faixa vermelha em cima é força com problema, embaixo é tempo com problema',
+        barLabel: (bar: number, force: boolean | null, time: boolean) =>
+          `Compasso ${String(bar)}: ${force === null ? '' : `força ${force ? 'com problema' : 'certa'}, `}tempo ${time ? 'com problema' : 'certo'}`,
+        legend: (force: boolean, ms: number) =>
+          `${force ? 'em cima: acento fora do lugar · ' : ''}embaixo: mais de ${String(ms)} ms`,
+      },
+      pageCompasso: (n: number) => `c. ${String(n)}`,
+      pageBeats: (a: number, b: number) => `t. ${String(a)}–${String(b)}`,
+      pageLabel: (text: string) => `Mostrar ${text}`,
+      again: 'Tocar de novo',
+      up: (bpm: number) => `Subir para ${String(bpm)}`,
+      down: (bpm: number) => `Descer para ${String(bpm)}`,
+      practiceAt: (bpm: number) => `Praticar a ${String(bpm)} BPM`,
+    },
     midi: {
       /** O nome da entrada com a bateria conectada, como no protótipo: "MIDI · TD-07". */
       nameWith: (device: string) => `MIDI · ${device}`,

@@ -28,6 +28,8 @@
   --bad-text: #9e1f18;
   --bad-soft: #f7e1dc;
   --warn: #8a5a00;
+  /* Fundo do "solto, mas ainda no tempo" (nota que escapa um pouco no resultado da Prática). */
+  --warn-soft: #f4e3b0;
   --scrim: rgba(20, 19, 15, 0.5);
   /* Ponto da retícula sobre tinta (barra de progresso) e sobre cor de stem. */
   --dot: rgba(255, 253, 247, 0.35);
@@ -255,6 +257,7 @@
     --bad-text: #f5a39b;
     --bad-soft: #3a1f1b;
     --warn: #e2b878;
+    --warn-soft: #3a2f16;
     --scrim: rgba(0, 0, 0, 0.65);
     --dot: rgba(20, 19, 15, 0.45);
     --stem-vocals: #6cb8f0;
@@ -282,6 +285,7 @@
   --bad-text: #f5a39b;
   --bad-soft: #3a1f1b;
   --warn: #e2b878;
+  --warn-soft: #3a2f16;
   --scrim: rgba(0, 0, 0, 0.65);
   --dot: rgba(20, 19, 15, 0.45);
   --stem-vocals: #6cb8f0;

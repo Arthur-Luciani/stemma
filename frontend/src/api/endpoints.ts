@@ -16,6 +16,7 @@ import type {
   MixStateIn,
   PresetCreate,
   PresetUpdate,
+  Rudiment,
   Section,
   SectionCreate,
   SectionUpdate,
@@ -386,6 +387,12 @@ export async function deletePreset(id: string): Promise<void> {
 /** Os presets "Na Mixagem" além do Original (até 2), na ordem. Devolve a lista toda. */
 export async function setMixingPresets(ids: string[]): Promise<MixPreset[]> {
   const data = await call(() => apiClient.PUT('/api/presets/mixing', { body: { ids } }));
+  return data.items;
+}
+
+/** Os 40 rudimentos da PAS como dado (ADR 0039): grade, mãos, acentos, enfeites e pausas. */
+export async function listRudiments(signal?: AbortSignal): Promise<Rudiment[]> {
+  const data = await call(() => apiClient.GET('/api/practice/rudiments', { signal }));
   return data.items;
 }
 

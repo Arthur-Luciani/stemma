@@ -21,7 +21,7 @@ Um rudimento é um ciclo de notas numa grade, sem nada sobre peça: qualquer pad
 | Campo | O que é |
 |---|---|
 | `n`, `nome`, `familia` | Número na lista dos 40 da PAS, nome em inglês e família (Rulos, Diddles, Flams, Drags), que escolhe o emblema |
-| `grade` | Subdivisões por tempo: 4 = semicolcheia, 3 = tercina |
+| `grade` | Subdivisões por tempo: 4 = semicolcheia, 8 = fusa, 3 = tercina de colcheia, 6 = tercina de semicolcheia, 9 = tercina de semicolcheia dentro de um grupo de três colcheias |
 | `tempos` | Tamanho do ciclo em tempos |
 | `notas[].pos` | Posição na grade (0 a `grade × tempos − 1`) |
 | `notas[].mao` | `R` ou `L` |
@@ -32,6 +32,10 @@ Um rudimento é um ciclo de notas numa grade, sem nada sobre peça: qualquer pad
 - **Pausa não tem campo:** é a posição da grade sem nota (a tela desenha a casa tracejada).
 - **Enfeite não tem posição:** vem logo antes da principal, e essa distância é o que se mede.
 - Os 40 ficam **uma vez**, em `backend/app/domain/rudiments.py` (constante de domínio, CLAUDE.md), com um teste por rudimento (#290). O front recebe pela API.
+- **Ritmo, mãos e acentos pela folha oficial da PAS** (International Drum Rudiments, 1984), decidido em 18/12 (#290). O ciclo é o que a folha escreve na linha do rudimento, e cada batida ocupa uma casa, inclusive as dos rulos; uma nota longa deixa as casas seguintes vazias.
+  - **Rulos em fusas**, como na folha: o Five Stroke Roll cabe num tempo (quatro fusas e o acento na colcheia de cima) e a outra metade troca a mão.
+  - **Grupos de três em tercina:** o que a folha agrupa em três colcheias ou seis semicolcheias, sem compasso (Double Paradiddle, Paradiddle-diddle, Flam Accent, Flam Paradiddle-diddle, Flam Drag, Double Drag Tap, Drag Paradiddle #1, Double Ratamacue), fica com o clique no começo de cada grupo, como num 6/8.
+  - **Acentos só onde a folha tem:** Flam, Single Stroke Four e Single Stroke Seven ficam sem acento. O Multiple Bounce Roll, que a folha escreve como uma mínima em buzz, é rufo alternado em semicolcheias por dois tempos.
 - Ritmos e viradas, quando vierem, usam o mesmo formato com um campo `peca` opcional na nota; os rudimentos não usam.
 
 Exemplo, Single Paradiddle (nº 16):
@@ -145,5 +149,5 @@ Descartado:
 ## Consequências
 - **A Prática precisa do PC ligado**, como o resto do Stemma: a análise, as tentativas e o histórico estão nele.
 - A engine é dividida em issues que dependem dela: #290 (os 40 como dado), #293 (tocar), #294 (MIDI), #295 (análise e tentativas), #296 (resultado), #297 (histórico e Seu treino), #298 (microfone).
-- Perguntas técnicas que ficam para o desenvolvimento, sem travar o começo: o ritmo exato dos 40 com as pausas (o protótipo só tem seis, e três dragadiddles estão sem sequência; #290); se a TD-07 manda as duas notas de um flam chapado (#294); se o microfone separa um enfeite a 15–30 ms e se a força estimada separa forte de fraco (#298); se o filtro do microfone dá conta do som do rudimento junto com o clique (#298); quanto o atraso do Bluetooth MIDI varia (#294).
+- Perguntas técnicas que ficam para o desenvolvimento, sem travar o começo: se a TD-07 manda as duas notas de um flam chapado (#294); se o microfone separa um enfeite a 15–30 ms e se a força estimada separa forte de fraco (#298); se o filtro do microfone dá conta do som do rudimento junto com o clique (#298); quanto o atraso do Bluetooth MIDI varia (#294).
 - Ficam fora desta versão: o MCP para o Claude atuar como professor (leria as mesmas métricas pela API), sessões guiadas, nuvem e o conteúdo da aba Partituras.

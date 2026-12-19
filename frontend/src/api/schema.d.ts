@@ -270,6 +270,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/rudiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rudiments */
+        get: operations["list_rudiments_api_practice_rudiments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/presets": {
         parameters: {
             query?: never;
@@ -1319,6 +1336,19 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /**
+         * EnfeiteOut
+         * @description Notas de enfeite logo antes da principal: `n` 1 = flam, 2 = drag.
+         */
+        EnfeiteOut: {
+            /**
+             * Mao
+             * @enum {string}
+             */
+            mao: "R" | "L";
+            /** N */
+            n: number;
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -1411,6 +1441,12 @@ export interface components {
              */
             type: "export.updated";
         };
+        /**
+         * Familia
+         * @description Família do rudimento na folha da PAS; escolhe o emblema na lista.
+         * @enum {string}
+         */
+        Familia: "Rulos" | "Diddles" | "Flams" | "Drags";
         /** HealthOut */
         HealthOut: {
             /**
@@ -1534,6 +1570,30 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /**
+         * NotaOut
+         * @description Uma nota principal do ciclo. A pausa é a posição da grade sem nota.
+         */
+        NotaOut: {
+            /**
+             * Acento
+             * @default false
+             */
+            acento: boolean;
+            enfeite?: components["schemas"]["EnfeiteOut"] | null;
+            /**
+             * Mao
+             * @enum {string}
+             */
+            mao: "R" | "L";
+            /** Pos */
+            pos: number;
+            /**
+             * Rufo
+             * @default false
+             */
+            rufo: boolean;
+        };
         /** PresetCreate */
         PresetCreate: {
             click?: components["schemas"]["ClickMix"];
@@ -1653,6 +1713,25 @@ export interface components {
          * @enum {string}
          */
         RestoreState: "none" | "offer" | "needs_update" | "downloading" | "finishing" | "failed";
+        /** RudimentListOut */
+        RudimentListOut: {
+            /** Items */
+            items: components["schemas"]["RudimentOut"][];
+        };
+        /** RudimentOut */
+        RudimentOut: {
+            familia: components["schemas"]["Familia"];
+            /** Grade */
+            grade: number;
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
+            /** Notas */
+            notas: components["schemas"]["NotaOut"][];
+            /** Tempos */
+            tempos: number;
+        };
         /** SearchOut */
         SearchOut: {
             /** Items */
@@ -2809,6 +2888,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_rudiments_api_practice_rudiments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RudimentListOut"];
+                };
             };
             /** @description Não encontrado */
             404: {

@@ -1,9 +1,10 @@
 import type { Rudiment } from '../api/types';
 import type { PlaybackState } from '../audio/AudioEngine';
 import type { PortaId } from './ports/mede';
+import { detectOutput } from './output';
 import { atrasoDeSaidaMs, instanteOuvido } from './ports/clock';
 import { portaDe } from './ports/registro';
-import type { PortaDeEntrada } from './ports/types';
+import type { Latencia, PortaDeEntrada } from './ports/types';
 import {
   BEATS_PER_BAR,
   barsPlayed,
@@ -65,6 +66,11 @@ export interface AttemptRequest {
   click: boolean;
   /** Por onde sai o som; sem isto, o alto-falante. */
   audioOutput?: AudioOutput;
+  /**
+   * A calibração de cada saída do som, com o atraso de saída declarado nela: na contagem, a
+   * tentativa fica com a saída cujo número está mais perto do de agora e usa a latência dela.
+   */
+  outputProfiles?: Partial<Record<AudioOutput, { saidaMs: number; latencia: Latencia }>>;
 }
 
 export interface AttemptView extends AttemptPosition {
@@ -129,6 +135,9 @@ interface Running {
   unlisten: () => void;
   /** O maior atraso de saída declarado pelo contexto na tentativa (ms). */
   saidaMs: number;
+  /** A saída do som da tentativa: a pedida, até a detecção no último tempo da contagem. */
+  output: AudioOutput;
+  outputDecided: boolean;
   /** As notas principais (sem enfeite), em ms desde o primeiro tempo, em ordem. */
   mainNotes: number[];
   /** Som por Bluetooth: o desvio de cada batida da nota mais perto (instante da nota, ms). */
@@ -218,6 +227,8 @@ export class AttemptEngine {
       port: null,
       unlisten: () => undefined,
       saidaMs: 0,
+      output: req.audioOutput ?? 'speaker',
+      outputDecided: false,
       mainNotes: plan.notes
         .filter((n) => n.tipo !== 'enfeite')
         .map((n) => n.t * 1000)
@@ -349,8 +360,29 @@ export class AttemptEngine {
   private audibleTime(run: Running): number {
     run.saidaMs = Math.max(run.saidaMs, atrasoDeSaidaMs(run.ctx));
     const ouvido = instanteOuvido(run.ctx, this.now());
+    if (!run.outputDecided && ouvido >= run.t0 - run.plan.beatS) this.decideOutput(run);
     run.heard = Math.max(run.heard, ouvido - this.audioShiftMs(run, ouvido) / 1000);
     return run.heard;
+  }
+
+  /**
+   * Detecta a saída do som pelo atraso de saída que o contexto declarou na contagem (adendo de
+   * 19/12 da ADR 0039): fica a saída cuja calibração declarava o número mais perto, e a porta passa
+   * a descontar a latência dela. Uma vez por tentativa, antes do primeiro tempo.
+   */
+  private decideOutput(run: Running): void {
+    run.outputDecided = true;
+    const perfis = run.req.outputProfiles;
+    if (!perfis) return;
+    const numeros: Partial<Record<AudioOutput, number>> = {};
+    for (const [o, p] of Object.entries(perfis) as [AudioOutput, { saidaMs: number }][]) {
+      numeros[o] = p.saidaMs;
+    }
+    const output = detectOutput(run.saidaMs, run.output, numeros);
+    if (output === run.output) return;
+    run.output = output;
+    const calib = perfis[output];
+    if (calib && run.port) run.port.latencia = calib.latencia;
   }
 
   /**
@@ -359,7 +391,7 @@ export class AttemptEngine {
    * No alto-falante, 0.
    */
   private audioShiftMs(run: Running, ouvido: number): number {
-    if (run.req.audioOutput !== 'bluetooth') return 0;
+    if (run.output !== 'bluetooth') return 0;
     const base = run.port?.latencia?.ms ?? 0;
     const barMs = run.plan.beatS * BEATS_PER_BAR * 1000;
     const tocado = (ouvido - run.t0) * 1000;
@@ -374,7 +406,7 @@ export class AttemptEngine {
 
   /** Som por Bluetooth: guarda o desvio da batida da nota principal mais perto (meia casa). */
   private noteDeviation(run: Running, b: Batida): void {
-    if (run.req.audioOutput !== 'bluetooth') return;
+    if (run.output !== 'bluetooth') return;
     const notes = run.mainNotes;
     const rel = b.t - run.t0 * 1000;
     let lo = 0;
@@ -495,7 +527,7 @@ export class AttemptEngine {
             tocadoMs: elapsed * 1000,
             t0: run.t0 * 1000,
             ...(run.port?.latencia ? { latencia: run.port.latencia.ms } : {}),
-            saida: run.req.audioOutput ?? 'speaker',
+            saida: run.output,
             ...(run.saidaMs > 0 ? { saidaMs: run.saidaMs } : {}),
             batidas: run.batidas.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
           };

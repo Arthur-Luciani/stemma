@@ -285,6 +285,37 @@ describe('motor da tentativa (#293)', () => {
     expect(ends[0]?.tentativa).toMatchObject({ saida: 'bluetooth', saidaMs: 10, latencia: 100 });
   });
 
+  it('detecta a saída do som na contagem pelo atraso declarado e usa a calibração dela', () => {
+    const port: PortaDeEntrada = {
+      id: 'midi',
+      mede: MEDE_MIDI,
+      latencia: { ms: 30, variacao: 5 },
+      calibrar: () => Promise.reject(new Error('não usada')),
+      iniciar: () => Promise.resolve(),
+      parar: () => undefined,
+      aoBater: () => () => undefined,
+    };
+    const { ctx, engine, run, ends } = setup(port);
+    // O contexto declara 400 ms de saída (390 + os 10 ms de base do falso): o Bluetooth.
+    (ctx as unknown as { outputLatency: number }).outputLatency = 0.39;
+    engine.start({
+      rudiment: rud(PARADIDDLE),
+      bpm: 60,
+      bars: 1,
+      input: 'midi',
+      click: true,
+      audioOutput: 'speaker',
+      outputProfiles: {
+        speaker: { saidaMs: 296, latencia: { ms: 30, variacao: 5 } },
+        bluetooth: { saidaMs: 400, latencia: { ms: 95, variacao: 9 } },
+      },
+    });
+    run(START_LEAD_S + 4 + 3);
+    engine.stop();
+    expect(ends[0]?.tentativa).toMatchObject({ saida: 'bluetooth', saidaMs: 400, latencia: 95 });
+    expect(port.latencia).toEqual({ ms: 95, variacao: 9 });
+  });
+
   it('no alto-falante, a calibração não mexe na folha', () => {
     const port: PortaDeEntrada = {
       id: 'midi',

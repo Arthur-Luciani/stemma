@@ -31,7 +31,10 @@ import {
   barsFor,
   durationText,
   outputChanged,
+  outputProfiles,
+  readPracticeSettings,
   sameDuration,
+  setAudioOutput,
   updatePracticeSettings,
   usePracticeSettings,
   type Duration,
@@ -129,6 +132,13 @@ function PracticeScreen({
     if (end.tentativa?.saidaMs !== undefined) {
       updatePracticeSettings({ lastOutputMs: end.tentativa.saidaMs });
     }
+    // A saída do som detectada na contagem passa a ser a de agora (com a calibração dela).
+    if (
+      end.tentativa?.entrada === 'midi' &&
+      end.tentativa.saida !== readPracticeSettings().audioOutput
+    ) {
+      setAudioOutput(end.tentativa.saida);
+    }
     // Sem batida nenhuma (a bateria não estava conectada), nada é medido nem guardado.
     if (end.tentativa && end.tentativa.batidas.length > 0) {
       save.mutate(end.tentativa, {
@@ -179,8 +189,10 @@ function PracticeScreen({
       bars,
       input: port,
       click: settings.click,
-      // A saída do som fica nos Ajustes da bateria: vale para a entrada MIDI.
+      // A saída do som fica nos Ajustes da bateria: vale para a entrada MIDI, que detecta a
+      // saída na contagem pelo atraso declarado em cada calibração.
       audioOutput: port === 'midi' ? settings.audioOutput : 'speaker',
+      ...(port === 'midi' ? { outputProfiles: outputProfiles(settings) } : {}),
     });
   };
   const toggleClick = () => {
@@ -300,6 +312,7 @@ function PracticeScreen({
             ) : inputOff === null ? (
               <span className={styles.inputSub}>
                 {measuresSummary(MEDE[port])} · {t.countIn}
+                {port === 'midi' && ` · ${strings.practice.midi.outputLine[settings.audioOutput]}`}
               </span>
             ) : (
               <span className={cx(styles.inputSub, inputAlert && styles.inputAlert)}>

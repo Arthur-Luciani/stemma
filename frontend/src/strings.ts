@@ -720,6 +720,10 @@ export const strings = {
       outputBluetoothHint:
         'O som sai por um fone ou caixa Bluetooth, que atrasa e varia: o resultado mede a regularidade, em volta do atraso calculado pelas suas batidas.',
       outputChanged: 'A saída do som mudou desde a calibração. Calibre de novo.',
+      /** A saída do som na linha da entrada: a escolhida ou a detectada na última tentativa. */
+      outputLine: { speaker: 'som no alto-falante', bluetooth: 'som pelo Bluetooth' },
+      outputDetectedHint:
+        'A saída troca sozinha pelo atraso que o navegador informa, depois de calibrar em cada uma. Escolha aqui se ele errar.',
       /** A linha curta da entrada na tela de praticar quando a saída mudou. */
       outputChangedShort: 'a saída do som mudou: calibre de novo',
       counting: (n: number, total: number) => `Contagem: ${String(n)} de ${String(total)}`,

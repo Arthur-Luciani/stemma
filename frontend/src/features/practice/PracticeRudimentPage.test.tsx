@@ -354,6 +354,15 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     expect(readPracticeSettings().audioOutput).toBe('bluetooth');
   });
 
+  it('a linha da entrada mostra a saída do som de agora', async () => {
+    stubMidi();
+    updatePracticeSettings({ audioOutput: 'bluetooth' });
+    renderApp('/pratica/16');
+    expect(
+      await screen.findByText(/mede tempo, força e pad · contagem · som pelo Bluetooth/),
+    ).toBeInTheDocument();
+  });
+
   it('Calibrar toca a contagem e pode ser cancelado', async () => {
     stubMidi();
     const { contexts } = stubAudioGlobals();

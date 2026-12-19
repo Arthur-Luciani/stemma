@@ -5,7 +5,7 @@ import { cx } from '../../ui/cx';
 import { canConnectBluetooth, midiNeedsAction, midiStatusText } from './midiText';
 import styles from './MidiSettings.module.css';
 import { shortDate } from './progress';
-import { outputChanged, updatePracticeSettings, usePracticeSettings } from './settings';
+import { outputChanged, setAudioOutput, usePracticeSettings } from './settings';
 import { useCalibration } from './useMidi';
 
 const m = strings.practice.midi;
@@ -71,7 +71,7 @@ export function MidiSettings({
               className={styles.segmentKey}
               aria-pressed={output === o}
               onClick={() => {
-                updatePracticeSettings({ audioOutput: o });
+                setAudioOutput(o);
               }}
             >
               {o === 'speaker' ? m.outputSpeaker : m.outputBluetooth}
@@ -79,7 +79,8 @@ export function MidiSettings({
           ))}
         </span>
         <p className={styles.hint}>
-          {output === 'speaker' ? m.outputSpeakerHint : m.outputBluetoothHint}
+          {output === 'speaker' ? m.outputSpeakerHint : m.outputBluetoothHint}{' '}
+          {m.outputDetectedHint}
         </p>
       </div>
 

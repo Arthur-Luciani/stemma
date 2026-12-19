@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.36.0](https://github.com/Arthur-Luciani/stemma/compare/v1.35.0...v1.36.0) (2026-12-19)
+
+
+### Features
+
+* aba Prática para estudar os rudimentos (épico [#288](https://github.com/Arthur-Luciani/stemma/issues/288)) ([#309](https://github.com/Arthur-Luciani/stemma/issues/309)) ([41a13d2](https://github.com/Arthur-Luciani/stemma/commit/41a13d29c17685fa8cd99c46f37a6c572b741ccc))
+
+
+### Bug Fixes
+
+* Mixagem no celular com o fader dentro da faixa e o nome do preset inteiro ([#284](https://github.com/Arthur-Luciani/stemma/issues/284)) ([2b1956f](https://github.com/Arthur-Luciani/stemma/commit/2b1956f84817b7f8a682e79d3a90585c3c2c6327))
+
 ## [1.35.0](https://github.com/Arthur-Luciani/stemma/compare/v1.34.0...v1.35.0) (2026-12-17)
 
 

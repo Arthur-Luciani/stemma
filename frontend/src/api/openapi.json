@@ -841,6 +841,25 @@
         "title": "CoverSource",
         "type": "string"
       },
+      "DiaDeTreino": {
+        "properties": {
+          "dia": {
+            "format": "date",
+            "title": "Dia",
+            "type": "string"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dia",
+          "tentativas"
+        ],
+        "title": "DiaDeTreino",
+        "type": "object"
+      },
       "DiskUsageOut": {
         "description": "Uso de disco do `STORAGE_ROOT` por categoria e espaço do volume dele (em bytes).",
         "properties": {
@@ -1540,6 +1559,31 @@
           "notas"
         ],
         "title": "Fatos",
+        "type": "object"
+      },
+      "Ganho": {
+        "description": "Quanto o BPM limpo subiu no mês, somando os rudimentos que subiram.",
+        "properties": {
+          "bpm": {
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "desde": {
+            "format": "date",
+            "title": "Desde",
+            "type": "string"
+          },
+          "rudimentos": {
+            "title": "Rudimentos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bpm",
+          "rudimentos",
+          "desde"
+        ],
+        "title": "Ganho",
         "type": "object"
       },
       "HealthOut": {
@@ -2580,6 +2624,159 @@
         "title": "PracticeAttemptCreate",
         "type": "object"
       },
+      "PracticeAttemptItemOut": {
+        "description": "Uma tentativa nas listas do histórico e do Seu treino (#297): o que as linhas e os gráficos\nmostram, sem o resultado inteiro (que abre na tela da tentativa).",
+        "properties": {
+          "accents": {
+            "title": "Accents",
+            "type": "integer"
+          },
+          "accents_strong": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accents Strong"
+          },
+          "bpm": {
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "clean": {
+            "title": "Clean",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "firmness_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmness Ms"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "input": {
+            "enum": [
+              "midi",
+              "microfone"
+            ],
+            "title": "Input",
+            "type": "string"
+          },
+          "left_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Ms"
+          },
+          "new_clean_bpm": {
+            "title": "New Clean Bpm",
+            "type": "boolean"
+          },
+          "pct_in_time": {
+            "title": "Pct In Time",
+            "type": "number"
+          },
+          "played_ms": {
+            "title": "Played Ms",
+            "type": "number"
+          },
+          "right_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right Ms"
+          },
+          "rudiment": {
+            "title": "Rudiment",
+            "type": "integer"
+          },
+          "strong_misplaced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strong Misplaced"
+          }
+        },
+        "required": [
+          "id",
+          "rudiment",
+          "bpm",
+          "input",
+          "created_at",
+          "clean",
+          "new_clean_bpm",
+          "played_ms",
+          "pct_in_time",
+          "firmness_ms",
+          "right_ms",
+          "left_ms",
+          "accents",
+          "accents_strong",
+          "strong_misplaced"
+        ],
+        "title": "PracticeAttemptItemOut",
+        "type": "object"
+      },
+      "PracticeAttemptListOut": {
+        "description": "As tentativas, da mais nova à mais antiga. Com `rudiment`, vem também o histórico dele\n(`None` se ainda não foi tocado).",
+        "properties": {
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RudimentHistoryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeAttemptItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "history"
+        ],
+        "title": "PracticeAttemptListOut",
+        "type": "object"
+      },
       "PracticeAttemptOut": {
         "description": "Uma tentativa guardada, com o resultado completo da análise.",
         "properties": {
@@ -3022,6 +3219,132 @@
           "fatos"
         ],
         "title": "Resultado",
+        "type": "object"
+      },
+      "ResumoDoTreino": {
+        "properties": {
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDeTreino"
+            },
+            "title": "Dias",
+            "type": "array"
+          },
+          "dias_nesta_semana": {
+            "title": "Dias Nesta Semana",
+            "type": "integer"
+          },
+          "ganho": {
+            "$ref": "#/components/schemas/Ganho"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "inicio_mapa": {
+            "format": "date",
+            "title": "Inicio Mapa",
+            "type": "string"
+          },
+          "limpas_no_mes": {
+            "title": "Limpas No Mes",
+            "type": "integer"
+          },
+          "rudimentos_recentes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Rudimentos Recentes",
+            "type": "array"
+          },
+          "rudimentos_tocados": {
+            "title": "Rudimentos Tocados",
+            "type": "integer"
+          },
+          "tentativas_no_mes": {
+            "title": "Tentativas No Mes",
+            "type": "integer"
+          },
+          "tocado_ms_mapa": {
+            "title": "Tocado Ms Mapa",
+            "type": "number"
+          },
+          "tocado_ms_semana": {
+            "title": "Tocado Ms Semana",
+            "type": "number"
+          }
+        },
+        "required": [
+          "hoje",
+          "inicio_mapa",
+          "dias",
+          "dias_nesta_semana",
+          "ganho",
+          "tocado_ms_mapa",
+          "tocado_ms_semana",
+          "tentativas_no_mes",
+          "limpas_no_mes",
+          "rudimentos_tocados"
+        ],
+        "title": "ResumoDoTreino",
+        "type": "object"
+      },
+      "RudimentHistoryOut": {
+        "description": "O cartão e as tendências do histórico de um rudimento.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "clean_attempts": {
+            "title": "Clean Attempts",
+            "type": "integer"
+          },
+          "clean_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clean Bpm"
+          },
+          "first_at": {
+            "format": "date-time",
+            "title": "First At",
+            "type": "string"
+          },
+          "first_clean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CleanMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "played_ms": {
+            "title": "Played Ms",
+            "type": "number"
+          },
+          "trends": {
+            "$ref": "#/components/schemas/TendenciasDoHistorico"
+          }
+        },
+        "required": [
+          "attempts",
+          "clean_attempts",
+          "played_ms",
+          "first_at",
+          "clean_bpm",
+          "first_clean",
+          "trends"
+        ],
+        "title": "RudimentHistoryOut",
         "type": "object"
       },
       "RudimentListOut": {
@@ -4285,6 +4608,223 @@
         "title": "TempoStatus",
         "type": "string"
       },
+      "TendDinamica": {
+        "properties": {
+          "codigo": {
+            "enum": [
+              "no_accents",
+              "not_measured",
+              "ok",
+              "missing"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "de": {
+            "default": 0,
+            "title": "De",
+            "type": "integer"
+          },
+          "faltou": {
+            "default": 0,
+            "title": "Faltou",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "codigo"
+        ],
+        "title": "TendDinamica",
+        "type": "object"
+      },
+      "TendMaos": {
+        "properties": {
+          "codigo": {
+            "enum": [
+              "same",
+              "converging",
+              "apart"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "ms": {
+            "title": "Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "codigo",
+          "ms"
+        ],
+        "title": "TendMaos",
+        "type": "object"
+      },
+      "TendNotas": {
+        "properties": {
+          "escapa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escapa"
+          },
+          "posicoes": {
+            "items": {
+              "$ref": "#/components/schemas/TendPosicao"
+            },
+            "title": "Posicoes",
+            "type": "array"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tentativas",
+          "posicoes",
+          "escapa"
+        ],
+        "title": "TendNotas",
+        "type": "object"
+      },
+      "TendPosicao": {
+        "description": "Uma nota da sequência nas últimas tentativas.",
+        "properties": {
+          "acento": {
+            "title": "Acento",
+            "type": "boolean"
+          },
+          "desvio_medio_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desvio Medio Ms"
+          },
+          "fora": {
+            "title": "Fora",
+            "type": "integer"
+          },
+          "indice": {
+            "title": "Indice",
+            "type": "integer"
+          },
+          "mao": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Mao",
+            "type": "string"
+          },
+          "nivel": {
+            "enum": [
+              "ok",
+              "loose",
+              "escapes"
+            ],
+            "title": "Nivel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "indice",
+          "mao",
+          "acento",
+          "desvio_medio_ms",
+          "nivel",
+          "fora"
+        ],
+        "title": "TendPosicao",
+        "type": "object"
+      },
+      "TendTempo": {
+        "properties": {
+          "codigo": {
+            "enum": [
+              "firm",
+              "loose",
+              "firmer",
+              "looser",
+              "same"
+            ],
+            "title": "Codigo",
+            "type": "string"
+          },
+          "ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ms"
+          }
+        },
+        "required": [
+          "codigo",
+          "ms"
+        ],
+        "title": "TendTempo",
+        "type": "object"
+      },
+      "TendenciasDoHistorico": {
+        "properties": {
+          "dinamica": {
+            "$ref": "#/components/schemas/TendDinamica"
+          },
+          "maos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TendMaos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TendNotas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tempo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TendTempo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tempo",
+          "maos",
+          "dinamica",
+          "notas"
+        ],
+        "title": "TendenciasDoHistorico",
+        "type": "object"
+      },
       "TentativaResultado": {
         "properties": {
           "aceleracao_ms": {
@@ -5510,6 +6050,75 @@
       }
     },
     "/api/practice/attempts": {
+      "get": {
+        "operationId": "list_attempts_api_practice_attempts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "rudiment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rudiment"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAttemptListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "List Attempts",
+        "tags": [
+          "practice"
+        ]
+      },
       "post": {
         "operationId": "create_attempt_api_practice_attempts_post",
         "requestBody": {
@@ -5679,6 +6288,71 @@
           }
         },
         "summary": "List Rudiments",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/summary": {
+      "get": {
+        "operationId": "get_summary_api_practice_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tz_offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 840,
+              "minimum": -840,
+              "title": "Tz Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDoTreino"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Get Summary",
         "tags": [
           "practice"
         ]

@@ -1,10 +1,18 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.api.deps import PracticeServiceDep
 from app.api.errors import ERROR_RESPONSES
-from app.schemas.practice import PracticeAttemptCreate, PracticeAttemptOut, RudimentListOut
+from app.domain.practice.history import ResumoDoTreino
+from app.domain.rudiments import RUDIMENTS
+from app.schemas.practice import (
+    PracticeAttemptCreate,
+    PracticeAttemptListOut,
+    PracticeAttemptOut,
+    RudimentListOut,
+)
 
 router = APIRouter(prefix="/api/practice", tags=["practice"], responses=ERROR_RESPONSES)
 
@@ -17,6 +25,23 @@ def list_rudiments(service: PracticeServiceDep) -> RudimentListOut:
 @router.post("/attempts", status_code=status.HTTP_201_CREATED)
 def create_attempt(data: PracticeAttemptCreate, service: PracticeServiceDep) -> PracticeAttemptOut:
     return service.record(data)
+
+
+@router.get("/attempts")
+def list_attempts(
+    service: PracticeServiceDep,
+    rudiment: Annotated[int | None, Query(ge=1, le=len(RUDIMENTS))] = None,
+) -> PracticeAttemptListOut:
+    return service.attempts(rudiment)
+
+
+@router.get("/summary")
+def get_summary(
+    service: PracticeServiceDep,
+    # Minutos da hora local do aparelho menos o UTC (-180 em Brasília): os dias são os dele.
+    tz_offset: Annotated[int, Query(ge=-840, le=840)] = 0,
+) -> ResumoDoTreino:
+    return service.summary(tz_offset)
 
 
 @router.get("/attempts/{attempt_id}")

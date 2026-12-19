@@ -568,7 +568,7 @@ def _fatos(
             escapa=fatos_escapa,
             esquerda_menos_direita_ms=t.esquerda_menos_direita_ms,
             lados=_lados(t.esquerda_menos_direita_ms),
-            niveis=[_nivel(p.desvio_medio_ms) for p in posicoes],
+            niveis=[nivel_nota(p.desvio_medio_ms) for p in posicoes],
         ),
         dinamica=FatoDinamica(
             codigo=_codigo_dinamica(rudimento, t, forca_medida),
@@ -635,7 +635,8 @@ def _lados(e_menos_d: float | None) -> CodigoLados | None:
     return "left_late" if e_menos_d > 0 else "left_early"
 
 
-def _nivel(desvio: float | None) -> NivelNota:
+def nivel_nota(desvio: float | None) -> NivelNota:
+    """Mãos: a nota está ok, solta (mais de 8 ms de média) ou escapa (mais de 15 ms)."""
     a = abs(desvio) if desvio is not None else 0.0
     if a > ESCAPES_MS:
         return "escapes"

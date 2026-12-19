@@ -1,0 +1,191 @@
+/*
+ * O histórico de um rudimento (#297, protótipo): o cartão com o BPM limpo, o gráfico em degraus,
+ * as tendências nas mesmas abas de ícone do resultado e todas as tentativas por dia. Rola.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+.top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding-top: var(--space-2);
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.label {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.clean {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.cleanCol {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.cleanNum {
+  margin-top: var(--space-1);
+  font-size: 64px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+  line-height: 0.86;
+  font-variant-numeric: tabular-nums;
+}
+
+.gainCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+
+.gain {
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  color: var(--good);
+  font-variant-numeric: tabular-nums;
+}
+
+.gainSince {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+/* Tentativas e Tocando, lado a lado, como o painel Seu treino. */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: var(--divider) solid var(--ink);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: var(--divider) solid var(--ink);
+  line-height: 1.2;
+}
+
+.statRight {
+  padding-left: 10px;
+  border-left: var(--divider) solid var(--ink);
+}
+
+.statLabel {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.statValue {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+}
+
+.statNote {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bpmChart {
+  margin-top: var(--space-4);
+}
+
+.tabs {
+  display: flex;
+  margin-top: var(--space-4);
+  border: var(--divider) solid var(--faint-line);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tabOn {
+  color: var(--ink);
+}
+
+.tab:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: -3px;
+}
+
+.pane {
+  padding-top: var(--space-2);
+}
+
+.chart {
+  margin-top: 6px;
+}
+
+.paneText {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.allHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: var(--space-5);
+}
+
+.allTitle {
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}

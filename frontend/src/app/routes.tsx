@@ -6,8 +6,10 @@ import { BudgetPage } from '../features/cloud/BudgetPage';
 import { CloudLayout, CloudPage } from '../features/cloud/CloudPage';
 import { RestorePage } from '../features/cloud/RestorePage';
 import { LibraryPage } from '../features/library/LibraryPage';
+import { PracticeHistoryPage } from '../features/practice/PracticeHistoryPage';
 import { PracticeListPage } from '../features/practice/PracticeListPage';
 import { PracticeResultPage } from '../features/practice/PracticeResultPage';
+import { PracticeTrainingPage } from '../features/practice/PracticeTrainingPage';
 import { PracticeRudimentPage } from '../features/practice/PracticeRudimentPage';
 import { SheetsPage } from '../features/sections/SheetsPage';
 import { SessionPage } from '../features/session/SessionPage';
@@ -69,13 +71,16 @@ export const routes: RouteObject[] = [
             ],
           },
           // As outras duas seções (ADR 0038): cada aba tem a sua raiz; as subtelas da Prática
-          // entram sob /pratica/… (o histórico, na #297).
+          // entram sob /pratica/….
           { path: 'partituras', element: <SheetsPage /> },
           // A lista dos rudimentos e a tela de praticar um (#292); os Ajustes são `?ajustes=1`.
           { path: 'pratica', element: <PracticeListPage /> },
           { path: 'pratica/:n', element: <PracticeRudimentPage /> },
           // O resultado de uma tentativa guardada (#296); a aba aberta é `?aba=`.
           { path: 'pratica/:n/tentativas/:id', element: <PracticeResultPage /> },
+          // O histórico de um rudimento e o Seu treino (#297); a aba aberta é `?aba=`.
+          { path: 'pratica/:n/historico', element: <PracticeHistoryPage /> },
+          { path: 'pratica/treino', element: <PracticeTrainingPage /> },
           { path: 'sessions', element: <LegacyLibraryRedirect /> },
           // A tela da música (#92): processando, falhou, rascunho ou o mixer, na mesma URL.
           { path: 'sessions/:id', element: <SessionPage />, handle: { fullscreen: true } },

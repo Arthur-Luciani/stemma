@@ -12,6 +12,8 @@ import type {
   MixState,
   PresetStem,
   PracticeAttempt,
+  PracticeAttemptList,
+  PracticeSummary,
   Rudiment,
   RudimentProgressOut,
   SearchResult,
@@ -25,6 +27,7 @@ import type {
   YtDlpStatus,
 } from '../api/types';
 import practiceAttempts from './practiceAttempts.json';
+import practiceHistory from './practiceHistory.json';
 import rudiments from './rudiments.json';
 
 let seq = 0;
@@ -412,3 +415,29 @@ export function makeAttempt(
 }
 
 export const ATTEMPT_EXAMPLES = Object.keys(practiceAttempts) as AttemptExample[];
+
+/**
+ * O histórico do Single Paradiddle (#297) como o `GET /api/practice/attempts?rudiment=16` devolve,
+ * gerado pelo backend com as 12 tentativas do protótipo (10/11 a 15/12, duas pelo microfone).
+ */
+export function makeHistory(): PracticeAttemptList {
+  return structuredClone(practiceHistory) as unknown as PracticeAttemptList;
+}
+
+/** O Seu treino (#297) como o `GET /api/practice/summary` devolve; vazio por padrão. */
+export function makeSummary(overrides: Partial<PracticeSummary> = {}): PracticeSummary {
+  return {
+    hoje: '2026-12-17',
+    inicio_mapa: '2026-11-02',
+    dias: [],
+    dias_nesta_semana: 0,
+    ganho: { bpm: 0, rudimentos: 0, desde: '2026-11-17' },
+    tocado_ms_mapa: 0,
+    tocado_ms_semana: 0,
+    tentativas_no_mes: 0,
+    limpas_no_mes: 0,
+    rudimentos_tocados: 0,
+    rudimentos_recentes: [],
+    ...overrides,
+  };
+}

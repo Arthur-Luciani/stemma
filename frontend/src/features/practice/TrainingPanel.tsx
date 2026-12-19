@@ -1,21 +1,12 @@
+import { Link } from 'react-router';
+
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { calendarWeeks, dayKey, shortDate } from './progress';
+import { calendarWeeks, dayKey } from './progress';
+import { emptyTraining, type TrainingSummary } from './training';
 import styles from './TrainingPanel.module.css';
 
 const s = strings.practice.training;
-
-/** Os números do Seu treino (ADR 0039). Chegam com o histórico (#297); até lá, zerados. */
-export interface TrainingSummary {
-  /** Tentativas por dia (chave `dayKey`). */
-  perDay: ReadonlyMap<string, number>;
-  /** Soma dos ganhos de BPM limpo nos últimos 30 dias e quantos rudimentos subiram. */
-  gain: { sum: number; rudiments: number };
-  /** Minutos tocando nas 7 semanas. */
-  minutes: number;
-}
-
-const EMPTY: TrainingSummary = { perDay: new Map(), gain: { sum: 0, rudiments: 0 }, minutes: 0 };
 
 function heat(count: number): string | undefined {
   if (count >= 3) return styles.heat3;
@@ -25,63 +16,113 @@ function heat(count: number): string | undefined {
 }
 
 /**
- * O painel Seu treino no topo da lista (protótipo): o mapa das últimas 7 semanas em LED (a cor é o
- * número de tentativas no dia; o azul é hoje, sem treino ainda), o BPM limpo que subiu no mês, o
- * tempo tocando e quantos dos 40 já foram tocados.
+ * O mapa das últimas 7 semanas em LED (protótipo): uma coluna por semana, de segunda a domingo,
+ * terminando na semana de hoje. A cor é o número de tentativas no dia; o azul é hoje, sem treino
+ * ainda. `large` é o da página Seu treino.
+ */
+export function TrainingCalendar({
+  summary,
+  large = false,
+}: {
+  summary: TrainingSummary;
+  large?: boolean;
+}) {
+  const weeks = calendarWeeks(summary.today, summary.perDay);
+  const days = weeks.flat().filter((d) => d.count > 0).length;
+  return (
+    <div className={cx(styles.calendar, large && styles.large)}>
+      <div className={styles.weekdays} aria-hidden="true">
+        {s.weekdays.map((d, i) => (
+          <span key={i}>{d}</span>
+        ))}
+      </div>
+      <div className={styles.leds} role="img" aria-label={s.calendarLabel(days)}>
+        {weeks.map((week, w) => (
+          <span key={w} className={styles.column}>
+            {week.map((d) => (
+              <span
+                key={d.key}
+                className={cx(
+                  styles.led,
+                  d.future && styles.future,
+                  heat(d.count),
+                  d.today && d.count === 0 && styles.today,
+                )}
+              />
+            ))}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A legenda do mapa: tentativas no dia e, sem treino hoje, o azul. */
+export function TrainingLegend({
+  summary,
+  centered = false,
+}: {
+  summary: TrainingSummary;
+  centered?: boolean;
+}) {
+  const todayOn = summary.perDay.has(dayKey(summary.today));
+  return (
+    <div className={cx(styles.legend, centered && styles.legendCentered)} aria-hidden="true">
+      <span>{s.legend}</span>
+      <span>
+        <i className={cx(styles.key, styles.heat1)} />1
+      </span>
+      <span>
+        <i className={cx(styles.key, styles.heat2)} />2
+      </span>
+      <span>
+        <i className={cx(styles.key, styles.heat3)} />
+        {s.legendMore}
+      </span>
+      {!todayOn && (
+        <span>
+          <i className={cx(styles.key, styles.today)} />
+          {s.legendToday}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * O painel Seu treino no topo da lista (protótipo): o mapa, o BPM limpo que subiu no mês, o tempo
+ * tocando nas 7 semanas e quantos dos 40 já foram tocados. O painel inteiro abre a página Seu
+ * treino ("ver tudo ›").
  */
 export function TrainingPanel({
   played,
   total,
-  summary = EMPTY,
-  today = new Date(),
+  summary = emptyTraining(),
 }: {
   played: number;
   total: number;
   summary?: TrainingSummary;
-  today?: Date;
 }) {
-  const weeks = calendarWeeks(today, summary.perDay);
-  const todayKey = dayKey(today);
-  const todayOn = (summary.perDay.get(todayKey) ?? 0) > 0;
-  const thisWeek = (weeks.at(-1) ?? []).filter((d) => d.count > 0).length;
-  const daysWithTraining = weeks.flat().filter((d) => d.count > 0).length;
-  const since = shortDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30));
-  const { sum, rudiments } = summary.gain;
+  const { sum, rudiments, since } = summary.gain;
+  const week = s.daysThisWeek(summary.daysThisWeek);
 
   return (
     <section className={styles.panel} aria-labelledby="seu-treino">
+      <Link to="/pratica/treino" className={styles.open} aria-label={s.open(week)} />
       <div className={styles.top}>
         <h2 id="seu-treino" className={styles.title}>
           {s.title}
         </h2>
-        <span className={styles.week}>{s.daysThisWeek(thisWeek)}</span>
+        <span className={styles.topRight}>
+          <span className={styles.week}>{week}</span>
+          <span className={styles.seeAll} aria-hidden="true">
+            {s.seeAll}
+          </span>
+        </span>
       </div>
       <div className={styles.body}>
         <div className={styles.map}>
-          <div className={styles.calendar}>
-            <div className={styles.weekdays} aria-hidden="true">
-              {s.weekdays.map((d, i) => (
-                <span key={i}>{d}</span>
-              ))}
-            </div>
-            <div className={styles.leds} role="img" aria-label={s.calendarLabel(daysWithTraining)}>
-              {weeks.map((week, w) => (
-                <span key={w} className={styles.column}>
-                  {week.map((d) => (
-                    <span
-                      key={d.key}
-                      className={cx(
-                        styles.led,
-                        d.future && styles.future,
-                        heat(d.count),
-                        d.today && d.count === 0 && styles.today,
-                      )}
-                    />
-                  ))}
-                </span>
-              ))}
-            </div>
-          </div>
+          <TrainingCalendar summary={summary} />
           <span className={styles.caption}>{s.weeks}</span>
         </div>
         <div className={styles.stats}>
@@ -94,7 +135,7 @@ export function TrainingPanel({
           </div>
           <div className={styles.stat}>
             <span className={styles.statLabel}>{s.timeTitle}</span>
-            <b className={styles.statValue}>{s.timeValue(Math.round(summary.minutes))}</b>
+            <b className={styles.statValue}>{s.timeValue(summary.minutes)}</b>
             <em className={styles.statNote}>{s.timeNote}</em>
           </div>
           <div className={cx(styles.stat, styles.statRight)}>
@@ -107,25 +148,7 @@ export function TrainingPanel({
           </div>
         </div>
       </div>
-      <div className={styles.legend} aria-hidden="true">
-        <span>{s.legend}</span>
-        <span>
-          <i className={cx(styles.key, styles.heat1)} />1
-        </span>
-        <span>
-          <i className={cx(styles.key, styles.heat2)} />2
-        </span>
-        <span>
-          <i className={cx(styles.key, styles.heat3)} />
-          {s.legendMore}
-        </span>
-        {!todayOn && (
-          <span>
-            <i className={cx(styles.key, styles.today)} />
-            {s.legendToday}
-          </span>
-        )}
-      </div>
+      <TrainingLegend summary={summary} />
     </section>
   );
 }

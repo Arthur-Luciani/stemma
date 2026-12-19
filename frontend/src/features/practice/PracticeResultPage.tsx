@@ -24,6 +24,7 @@ import {
   verdict,
   type ResultTab,
 } from './result';
+import { historyUrl, type HistoryState } from './links';
 import { DynamicsPane, HandsPane, NotesPane, TempoPane } from './ResultPanes';
 
 const t = strings.practice.result;
@@ -33,7 +34,7 @@ export const TAB_PARAM = 'aba';
 
 /** De onde a tela foi aberta (`location.state.from`): da tentativa que acabou ou do histórico. */
 export interface ResultState {
-  from?: 'praticar' | 'historico';
+  from?: 'praticar' | 'historico' | 'treino';
 }
 
 /**
@@ -158,6 +159,16 @@ function ResultScreen({
     search.set(TAB_PARAM, next);
     setParams(search, { replace: true, state: location.state as unknown });
   };
+  // Aberta pelo histórico ou pelo Seu treino, o pé é "Praticar a N BPM" e o ‹ volta para lá.
+  const fromList = from === 'historico' || from === 'treino';
+  // "Histórico" no topo: depois da tentativa que acabou, o histórico toma o lugar do resultado,
+  // e o ‹ dele volta para a tela de praticar (protótipo).
+  const openHistory = () => {
+    void navigate(historyUrl(rudiment.n), {
+      replace: from === 'praticar' && inApp,
+      state: { from: 'praticar' } satisfies HistoryState,
+    });
+  };
   const port = strings.practice.ports[attempt.input].name;
   const next = nextBpm(attempt);
   const historyBpm = practiceBpm(attempt, cleanBpm);
@@ -169,13 +180,19 @@ function ResultScreen({
           variant="ghost"
           icon="chevron_left"
           iconOnly
-          label={from === 'historico' ? t.backHistory : t.back}
+          label={from === 'historico' ? t.backHistory : from === 'treino' ? t.backTraining : t.back}
           onClick={goBack}
         />
         <span className={styles.when}>
           {t.when(shortDate(attempt.created_at), shortTime(attempt.created_at))}
         </span>
-        <span className={styles.topSpace} />
+        {fromList ? (
+          <span className={styles.topSpace} />
+        ) : (
+          <button type="button" className={styles.historyLink} onClick={openHistory}>
+            {strings.practice.history.link}
+          </button>
+        )}
       </div>
       <Frame className={styles.card}>
         <div className={styles.head}>
@@ -273,7 +290,7 @@ function ResultScreen({
         )}
       </div>
       <div className={styles.transport}>
-        {from === 'historico' ? (
+        {fromList ? (
           <button
             type="button"
             className={styles.primary}

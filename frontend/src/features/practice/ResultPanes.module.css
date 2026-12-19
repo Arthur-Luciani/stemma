@@ -648,3 +648,11 @@
 [data-density='5'] .caption {
   height: 24px;
 }
+
+/* Histórico (#297): a frase embaixo da folha da aba Notas. */
+.trendText {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}

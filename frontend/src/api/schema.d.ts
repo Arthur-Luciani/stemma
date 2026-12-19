@@ -277,7 +277,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Attempts */
+        get: operations["list_attempts_api_practice_attempts_get"];
         put?: never;
         /** Create Attempt */
         post: operations["create_attempt_api_practice_attempts_post"];
@@ -313,6 +314,23 @@ export interface paths {
         };
         /** List Rudiments */
         get: operations["list_rudiments_api_practice_rudiments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Summary */
+        get: operations["get_summary_api_practice_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1358,6 +1376,16 @@ export interface components {
          * @enum {string}
          */
         CoverSource: "album" | "thumb" | "frame" | "generated" | "upload";
+        /** DiaDeTreino */
+        DiaDeTreino: {
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Tentativas */
+            tentativas: number;
+        };
         /**
          * DiskUsageOut
          * @description Uso de disco do `STORAGE_ROOT` por categoria e espaço do volume dele (em bytes).
@@ -1603,6 +1631,21 @@ export interface components {
             motivo?: components["schemas"]["Motivo"][];
             notas: components["schemas"]["FatoNotas"];
             tempo: components["schemas"]["FatoTempo"];
+        };
+        /**
+         * Ganho
+         * @description Quanto o BPM limpo subiu no mês, somando os rudimentos que subiram.
+         */
+        Ganho: {
+            /** Bpm */
+            bpm: number;
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /** Rudimentos */
+            rudimentos: number;
         };
         /** HealthOut */
         HealthOut: {
@@ -1941,6 +1984,62 @@ export interface components {
             t0_ms: number;
         };
         /**
+         * PracticeAttemptItemOut
+         * @description Uma tentativa nas listas do histórico e do Seu treino (#297): o que as linhas e os gráficos
+         *     mostram, sem o resultado inteiro (que abre na tela da tentativa).
+         */
+        PracticeAttemptItemOut: {
+            /** Accents */
+            accents: number;
+            /** Accents Strong */
+            accents_strong: number | null;
+            /** Bpm */
+            bpm: number;
+            /** Clean */
+            clean: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Firmness Ms */
+            firmness_ms: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "midi" | "microfone";
+            /** Left Ms */
+            left_ms: number | null;
+            /** New Clean Bpm */
+            new_clean_bpm: boolean;
+            /** Pct In Time */
+            pct_in_time: number;
+            /** Played Ms */
+            played_ms: number;
+            /** Right Ms */
+            right_ms: number | null;
+            /** Rudiment */
+            rudiment: number;
+            /** Strong Misplaced */
+            strong_misplaced: number | null;
+        };
+        /**
+         * PracticeAttemptListOut
+         * @description As tentativas, da mais nova à mais antiga. Com `rudiment`, vem também o histórico dele
+         *     (`None` se ainda não foi tocado).
+         */
+        PracticeAttemptListOut: {
+            history: components["schemas"]["RudimentHistoryOut"] | null;
+            /** Items */
+            items: components["schemas"]["PracticeAttemptItemOut"][];
+        };
+        /**
          * PracticeAttemptOut
          * @description Uma tentativa guardada, com o resultado completo da análise.
          */
@@ -2114,6 +2213,57 @@ export interface components {
             /** Posicoes */
             posicoes: components["schemas"]["PosicaoResultado"][];
             tentativa: components["schemas"]["TentativaResultado"];
+        };
+        /** ResumoDoTreino */
+        ResumoDoTreino: {
+            /** Dias */
+            dias: components["schemas"]["DiaDeTreino"][];
+            /** Dias Nesta Semana */
+            dias_nesta_semana: number;
+            ganho: components["schemas"]["Ganho"];
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /**
+             * Inicio Mapa
+             * Format: date
+             */
+            inicio_mapa: string;
+            /** Limpas No Mes */
+            limpas_no_mes: number;
+            /** Rudimentos Recentes */
+            rudimentos_recentes?: number[];
+            /** Rudimentos Tocados */
+            rudimentos_tocados: number;
+            /** Tentativas No Mes */
+            tentativas_no_mes: number;
+            /** Tocado Ms Mapa */
+            tocado_ms_mapa: number;
+            /** Tocado Ms Semana */
+            tocado_ms_semana: number;
+        };
+        /**
+         * RudimentHistoryOut
+         * @description O cartão e as tendências do histórico de um rudimento.
+         */
+        RudimentHistoryOut: {
+            /** Attempts */
+            attempts: number;
+            /** Clean Attempts */
+            clean_attempts: number;
+            /** Clean Bpm */
+            clean_bpm: number | null;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            first_clean: components["schemas"]["CleanMark"] | null;
+            /** Played Ms */
+            played_ms: number;
+            trends: components["schemas"]["TendenciasDoHistorico"];
         };
         /** RudimentListOut */
         RudimentListOut: {
@@ -2550,6 +2700,84 @@ export interface components {
          * @enum {string}
          */
         TempoStatus: "high" | "medium" | "none" | "manual";
+        /** TendDinamica */
+        TendDinamica: {
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "no_accents" | "not_measured" | "ok" | "missing";
+            /**
+             * De
+             * @default 0
+             */
+            de: number;
+            /**
+             * Faltou
+             * @default 0
+             */
+            faltou: number;
+        };
+        /** TendMaos */
+        TendMaos: {
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "same" | "converging" | "apart";
+            /** Ms */
+            ms: number;
+        };
+        /** TendNotas */
+        TendNotas: {
+            /** Escapa */
+            escapa: number | null;
+            /** Posicoes */
+            posicoes: components["schemas"]["TendPosicao"][];
+            /** Tentativas */
+            tentativas: number;
+        };
+        /**
+         * TendPosicao
+         * @description Uma nota da sequência nas últimas tentativas.
+         */
+        TendPosicao: {
+            /** Acento */
+            acento: boolean;
+            /** Desvio Medio Ms */
+            desvio_medio_ms: number | null;
+            /** Fora */
+            fora: number;
+            /** Indice */
+            indice: number;
+            /**
+             * Mao
+             * @enum {string}
+             */
+            mao: "R" | "L";
+            /**
+             * Nivel
+             * @enum {string}
+             */
+            nivel: "ok" | "loose" | "escapes";
+        };
+        /** TendTempo */
+        TendTempo: {
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "firm" | "loose" | "firmer" | "looser" | "same";
+            /** Ms */
+            ms: number | null;
+        };
+        /** TendenciasDoHistorico */
+        TendenciasDoHistorico: {
+            dinamica: components["schemas"]["TendDinamica"];
+            maos: components["schemas"]["TendMaos"] | null;
+            notas: components["schemas"]["TendNotas"] | null;
+            tempo: components["schemas"]["TendTempo"] | null;
+        };
         /** TentativaResultado */
         TentativaResultado: {
             /** Aceleracao Ms */
@@ -3398,6 +3626,55 @@ export interface operations {
             };
         };
     };
+    list_attempts_api_practice_attempts_get: {
+        parameters: {
+            query?: {
+                rudiment?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeAttemptListOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     create_attempt_api_practice_attempts_post: {
         parameters: {
             query?: never;
@@ -3514,6 +3791,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RudimentListOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_summary_api_practice_summary_get: {
+        parameters: {
+            query?: {
+                tz_offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoDoTreino"];
                 };
             };
             /** @description Não encontrado */

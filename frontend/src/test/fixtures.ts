@@ -11,6 +11,7 @@ import type {
   MixPreset,
   MixState,
   PresetStem,
+  Rudiment,
   SearchResult,
   Section,
   Session,
@@ -21,6 +22,7 @@ import type {
   UpdateRun,
   YtDlpStatus,
 } from '../api/types';
+import rudiments from './rudiments.json';
 
 let seq = 0;
 const uuid = () => {
@@ -370,4 +372,9 @@ export function panelOf(
 /** Painel grande de uma cor só. */
 export function solidPanel(r: number, g: number, b: number, cols = 48, rows = 48): CoverPanel {
   return panelOf(() => [r, g, b], cols, rows);
+}
+
+/** Os 40 rudimentos como o `GET /api/practice/rudiments` devolve (copiados do backend, #290). */
+export function makeRudiments(): Rudiment[] {
+  return rudiments as Rudiment[];
 }

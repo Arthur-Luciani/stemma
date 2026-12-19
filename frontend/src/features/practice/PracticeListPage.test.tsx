@@ -1,0 +1,116 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { makeRudiments } from '../../test/fixtures';
+import { renderApp, renderWithProviders } from '../../test/render';
+import { ContinueCard, RudimentRow } from './PracticeListPage';
+import { TrainingPanel } from './TrainingPanel';
+
+const rud = (nome: string) => {
+  const r = makeRudiments().find((x) => x.nome === nome);
+  if (!r) throw new Error(nome);
+  return r;
+};
+
+const familyNames = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+
+describe('lista dos rudimentos (#292)', () => {
+  it('os 40, por família, com o emblema e "nunca tocado" enquanto não há tentativas', async () => {
+    renderApp('/pratica');
+    expect(await screen.findByRole('link', { name: /^Single Paradiddle\s?nunca/ })).toHaveAttribute(
+      'href',
+      '/pratica/16',
+    );
+    expect(familyNames()).toEqual(['Seu treino', 'Rulos', 'Diddles', 'Flams', 'Drags']);
+    const rulos = screen.getByRole('region', { name: 'Rulos' });
+    expect(within(rulos).getAllByRole('link')).toHaveLength(15);
+    expect(within(rulos).getByText('0 de 15 tocados')).toBeInTheDocument();
+    expect(screen.getAllByText('nunca tocado')).toHaveLength(40);
+    // Sem tentativa ainda, não há o que continuar.
+    expect(screen.queryByText('Continuar')).not.toBeInTheDocument();
+  });
+
+  it('a busca filtra pelo nome e fica na URL', async () => {
+    const { router } = renderApp('/pratica');
+    const search = await screen.findByRole('searchbox', { name: 'Buscar rudimento' });
+    await userEvent.type(search, 'paradiddle');
+    expect(familyNames()).toEqual(['Seu treino', 'Diddles', 'Flams', 'Drags']);
+    expect(screen.queryByRole('link', { name: /Single Stroke Roll/ })).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?q=paradiddle');
+    await userEvent.clear(search);
+    await userEvent.type(search, 'zzz');
+    expect(screen.getByText('Nenhum rudimento com esse nome.')).toBeInTheDocument();
+  });
+
+  it('os filtros: uma família, ou só os já tocados', async () => {
+    renderApp('/pratica?f=Flams');
+    await screen.findByRole('link', { name: /^Flam Tap/ });
+    expect(screen.getByRole('button', { name: 'Flams' })).toHaveAttribute('aria-pressed', 'true');
+    expect(familyNames()).toEqual(['Seu treino', 'Flams']);
+    await userEvent.click(screen.getByRole('button', { name: 'Já toquei' }));
+    expect(screen.getByText('Nenhum rudimento tocado ainda.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    expect(familyNames()).toHaveLength(5);
+  });
+
+  it('a linha mostra a evolução em texto e o BPM limpo', () => {
+    const progress = {
+      attempts: 12,
+      cleanBpm: 78,
+      firstClean: { bpm: 62, at: '2026-11-10T22:40:00Z' },
+      lastAttemptAt: '2026-12-15T23:00:00Z',
+    };
+    renderWithProviders(<RudimentRow rudiment={rud('Single Paradiddle')} progress={progress} />);
+    const link = screen.getByRole('link');
+    expect(link).toHaveTextContent('+16 BPM desde 10/11');
+    expect(link).toHaveTextContent('78BPM limpo');
+  });
+
+  it('o Continuar abre a tela de praticar 4 acima do limpo', () => {
+    renderWithProviders(
+      <ContinueCard
+        rudiment={rud('Single Paradiddle')}
+        progress={{
+          attempts: 3,
+          cleanBpm: 78,
+          firstClean: { bpm: 78, at: '2026-12-01T22:00:00Z' },
+          lastAttemptAt: '2026-12-15T23:00:00Z',
+        }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Praticar a 82 BPM' })).toHaveAttribute(
+      'href',
+      '/pratica/16?bpm=82',
+    );
+    expect(screen.getByText('limpo desde 01/12')).toBeInTheDocument();
+  });
+
+  it('o Seu treino: 7 semanas até hoje, com o dia de hoje marcado e os números do mês', () => {
+    const today = new Date(2026, 11, 17);
+    renderWithProviders(
+      <TrainingPanel
+        played={6}
+        total={40}
+        today={today}
+        summary={{
+          perDay: new Map([
+            ['2026-12-15', 2],
+            ['2026-12-16', 3],
+          ]),
+          gain: { sum: 30, rudiments: 4 },
+          minutes: 47,
+        }}
+      />,
+    );
+    expect(screen.getByText('2 dias nesta semana')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Calendário das últimas 7 semanas, uma coluna por semana e uma linha por dia: 2 dias com treino',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('+30 BPM')).toBeInTheDocument();
+    expect(screen.getByText('somando 4 rudimentos que subiram desde 17/11')).toBeInTheDocument();
+    expect(screen.getByText('47 min')).toBeInTheDocument();
+    expect(screen.getByText('hoje, sem treino ainda')).toBeInTheDocument();
+  });
+});

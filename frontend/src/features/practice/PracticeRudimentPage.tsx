@@ -1,0 +1,245 @@
+import { useRef, useState } from 'react';
+import { useLocation, useParams, useSearchParams } from 'react-router';
+
+import type { Rudiment } from '../../api/types';
+import { useGoBack } from '../../app/useGoBack';
+import { useUrlParam } from '../../app/useUrlParam';
+import { MEDE } from '../../practice/ports/mede';
+import { strings } from '../../strings';
+import { Button } from '../../ui/Button';
+import { ErrorState } from '../../ui/EmptyState';
+import { Frame } from '../../ui/Frame';
+import { MetronomeIcon } from '../../ui/MetronomeIcon';
+import { SkeletonList } from '../../ui/Skeleton';
+import { FamilyEmblem } from './FamilyEmblem';
+import { useFitRows, useRudiments } from './hooks';
+import { measuresSummary } from './measures';
+import { PortIcon } from './PortIcon';
+import styles from './PracticeRudimentPage.module.css';
+import type { RudimentProgress } from './progress';
+import { clampBpm } from './rudiment';
+import { SEQUENCE_GAP, SEQUENCE_ROW, SequenceSheet } from './SequenceSheet';
+import {
+  barsFor,
+  durationText,
+  sameDuration,
+  updatePracticeSettings,
+  usePracticeSettings,
+  type Duration,
+} from './settings';
+import { SettingsSheet } from './SettingsSheet';
+import { TempoControl, type VisorFocus } from './TempoControl';
+
+const t = strings.practice.rudiment;
+
+/** Os Ajustes são uma gaveta com URL (`?ajustes=1`): o back do Android fecha. */
+export const SETTINGS_PARAM = 'ajustes';
+/** O andamento escolhido fica na URL (`?bpm=84`): o Continuar abre direto no BPM dele. */
+export const BPM_PARAM = 'bpm';
+
+/** Até 3 linhas da sequência; numa tela mais baixa, as que couberem sem rolar. */
+const MAX_ROWS = 3;
+
+function statusText(p: RudimentProgress | undefined): string {
+  if (!p || p.attempts === 0) return t.statusNever;
+  return p.cleanBpm === null ? t.statusNoClean : t.statusClean(p.cleanBpm);
+}
+
+/** O cabeçalho do rudimento: o emblema da família, o nome e a família · nº · limpo. */
+export function RudimentHead({
+  rudiment,
+  progress,
+}: {
+  rudiment: Rudiment;
+  progress?: RudimentProgress;
+}) {
+  return (
+    <div className={styles.head}>
+      <FamilyEmblem
+        family={rudiment.familia}
+        n={rudiment.n}
+        played={(progress?.attempts ?? 0) > 0}
+      />
+      <span className={styles.headText}>
+        <h1 className={styles.name}>{rudiment.nome}</h1>
+        <span className={styles.meta}>
+          {t.meta(rudiment.familia, rudiment.n, statusText(progress))}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function PracticeScreen({
+  rudiment,
+  progress,
+}: {
+  rudiment: Rudiment;
+  progress?: RudimentProgress;
+}) {
+  const goBack = useGoBack('/pratica');
+  const settings = usePracticeSettings();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const [settingsOpen, openSettings, closeSettings] = useUrlParam(SETTINGS_PARAM);
+  const cleanBpm = progress?.cleanBpm ?? null;
+  const urlBpm = Number(params.get(BPM_PARAM));
+  const bpm = Number.isFinite(urlBpm) && urlBpm > 0 ? clampBpm(urlBpm) : (cleanBpm ?? 60);
+  const [focus, setFocus] = useState<VisorFocus>('tempo');
+  // A duração "só nesta" vale até trocar de rudimento (a tela é montada de novo por rudimento).
+  const [once, setOnce] = useState<Duration | null>(null);
+  const duration = once ?? settings.duration;
+  const onceDiffers = once !== null && !sameDuration(once, settings.duration);
+  const bars = barsFor(duration, bpm);
+
+  const root = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
+  const rows = useFitRows(root, spacer, SEQUENCE_ROW + SEQUENCE_GAP, MAX_ROWS);
+
+  const setBpm = (next: number) => {
+    const search = new URLSearchParams(params);
+    search.set(BPM_PARAM, String(next));
+    setParams(search, { replace: true, state: location.state as unknown });
+  };
+  const port = settings.input;
+  const saveDefault = () => {
+    updatePracticeSettings({ duration });
+    setOnce(null);
+  };
+
+  return (
+    <div ref={root} className={styles.page}>
+      <div className={styles.top}>
+        <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
+      </div>
+      <Frame className={styles.card}>
+        <RudimentHead rudiment={rudiment} progress={progress} />
+        <TempoControl
+          focus={focus}
+          onFocus={setFocus}
+          bpm={bpm}
+          onBpm={setBpm}
+          cleanBpm={cleanBpm}
+          duration={duration}
+          onDuration={setOnce}
+          defaultDuration={settings.duration}
+        />
+        <SequenceSheet rudiment={rudiment} bars={bars} rows={rows} />
+      </Frame>
+      {onceDiffers && (
+        <div className={styles.once}>
+          <span className={styles.onceText}>{t.onceNote(durationText(settings.duration))}</span>
+          <span className={styles.onceActions}>
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => {
+                setOnce(null);
+              }}
+            >
+              {t.onceBack}
+            </button>
+            <button type="button" className={styles.link} onClick={saveDefault}>
+              {t.onceSave}
+            </button>
+          </span>
+        </div>
+      )}
+      <div ref={spacer} className={styles.spacer} />
+      <button
+        type="button"
+        className={styles.input}
+        aria-haspopup="dialog"
+        onClick={() => {
+          openSettings('1');
+        }}
+      >
+        <PortIcon port={port} />
+        <span className={styles.inputText}>
+          <span className={styles.inputName}>{strings.practice.ports[port].name}</span>
+          <span className={styles.inputSub}>
+            {measuresSummary(MEDE[port])} · {t.countIn}
+          </span>
+        </span>
+        <span className={styles.inputLink}>{t.settings}</span>
+      </button>
+      <div className={styles.transport}>
+        <button
+          type="button"
+          className={styles.click}
+          aria-pressed={settings.click}
+          aria-label={t.clickLabel}
+          onClick={() => {
+            updatePracticeSettings({ click: !settings.click });
+          }}
+        >
+          <MetronomeIcon size={26} />
+          <span>{t.click}</span>
+        </button>
+        {/* Tocar entra com a tela de tocar (#293). */}
+        <button type="button" className={styles.play} disabled>
+          <svg width="26" height="30" viewBox="0 0 30 34" aria-hidden="true" focusable="false">
+            <path d="M3 1L29 17L3 33Z" />
+          </svg>
+          <span>{t.play}</span>
+        </button>
+      </div>
+      <SettingsSheet
+        open={settingsOpen !== null}
+        onClose={closeSettings}
+        input={port}
+        onInput={(input) => {
+          updatePracticeSettings({ input });
+        }}
+        bpm={bpm}
+        duration={duration}
+        defaultDuration={settings.duration}
+        onDuration={setOnce}
+        onResetDuration={() => {
+          setOnce(null);
+        }}
+        onSaveDuration={saveDefault}
+      />
+    </div>
+  );
+}
+
+/** Praticar um rudimento (`/pratica/:n`, #292): andamento, sequência, entrada e transporte. */
+export function PracticeRudimentPage() {
+  const { n } = useParams();
+  const query = useRudiments();
+  const goBack = useGoBack('/pratica');
+  const rudiment = query.data?.find((r) => String(r.n) === n);
+
+  if (query.isPending) {
+    return (
+      <div className={styles.page}>
+        <SkeletonList rows={3} thumb={false} label={strings.practice.loading} />
+      </div>
+    );
+  }
+  if (!rudiment) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.top}>
+          <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
+        </div>
+        <ErrorState
+          title={query.isError ? strings.practice.loadError : t.notFound}
+          action={
+            query.isError ? (
+              <Button
+                onClick={() => {
+                  void query.refetch();
+                }}
+              >
+                {strings.common.retry}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+  return <PracticeScreen key={rudiment.n} rudiment={rudiment} />;
+}

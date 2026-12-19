@@ -1,0 +1,122 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { renderApp } from '../../test/render';
+import { readPracticeSettings } from './settings';
+
+const visor = (name: RegExp) => screen.getByRole('button', { name });
+
+describe('tela de praticar (#292)', () => {
+  it('abre pela lista, com o rudimento, o andamento e a sequência em letras grandes', async () => {
+    const { router } = renderApp('/pratica');
+    await userEvent.click(await screen.findByRole('link', { name: /^Single Paradiddle\s?nunca/ }));
+    expect(await screen.findByRole('heading', { name: 'Single Paradiddle' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/pratica/16');
+    expect(screen.getByText('Diddles · nº 16 · nunca tocado')).toBeInTheDocument();
+    expect(visor(/Andamento em destaque/)).toBeInTheDocument();
+    expect(screen.getByText('sem limpa ainda')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Sequência R L R R L R L L em 4 compassos, acentos em caixa cheia',
+      }),
+    ).toBeInTheDocument();
+    // Tocar entra com a tela de tocar (#293).
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeDisabled();
+    // O ‹ volta para a lista.
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar aos rudimentos' }));
+    expect(await screen.findByRole('searchbox', { name: 'Buscar rudimento' })).toBeInTheDocument();
+  });
+
+  it('as teclas e o −/+ mudam o andamento, guardado na URL', async () => {
+    const { router } = renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: /Subir/ }));
+    expect(router.state.location.search).toBe('?bpm=66');
+    expect(screen.getByRole('button', { name: /Subir/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Diminuir 1 BPM' }));
+    expect(router.state.location.search).toBe('?bpm=65');
+    expect(router.state.historyAction).toBe('REPLACE');
+    await userEvent.click(screen.getByRole('button', { name: /Devagar/ }));
+    expect(router.state.location.search).toBe('?bpm=56');
+  });
+
+  it('o andamento da URL vale ao abrir (o Continuar), dentro de 40 a 160', async () => {
+    renderApp('/pratica/16?bpm=300');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    expect(
+      within(visor(/Andamento em destaque/).parentElement as HTMLElement).getByText('160'),
+    ).toBeInTheDocument();
+  });
+
+  it('tocar no visor troca para a duração; a mudança vale só nesta até guardar como padrão', async () => {
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(visor(/Andamento em destaque/));
+    expect(visor(/Duração em destaque/)).toBeInTheDocument();
+    // 4 compassos é o padrão e já está escolhido.
+    expect(screen.getByRole('button', { name: /padrão/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: /^8/ }));
+    expect(screen.getByText('Duração só nesta vez. Padrão: 4 compassos')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /em 8 compassos/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByText(/Duração só nesta vez/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mais 1 compasso' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar como padrão' }));
+    expect(readPracticeSettings().duration).toMatchObject({ mode: 'bars', bars: 5 });
+    // Contar por tempo: a unidade troca e o visor mostra os minutos.
+    await userEvent.click(screen.getByRole('button', { name: /trocar para tempo/ }));
+    expect(screen.getByRole('button', { name: /^1:00/ })).toBeInTheDocument();
+  });
+
+  it('os Ajustes: a entrada, com o que cada uma mede; o back fecha', async () => {
+    const { router } = renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: /mede tempo, força e pad/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(router.state.location.search).toBe('?ajustes=1');
+    const table = within(sheet).getByRole('table', { name: 'O que cada entrada mede' });
+    expect(within(table).getByRole('columnheader', { name: 'MIDI' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    const acento = within(table).getByRole('row', { name: /Acento/ });
+    expect(acento).toHaveTextContent('pela força da batida');
+    expect(acento).toHaveTextContent('estimado pelo volume');
+    expect(within(table).getByRole('row', { name: /Onde bateu/ })).toHaveTextContent('não medido');
+    expect(within(table).getByRole('row', { name: /Mão/ })).toHaveTextContent(
+      'não medidonão medido',
+    );
+
+    await userEvent.click(within(sheet).getByRole('radio', { name: /Microfone/ }));
+    expect(within(sheet).getByRole('radio', { name: /Microfone/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(within(table).getByRole('columnheader', { name: 'Microfone' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(readPracticeSettings().input).toBe('microfone');
+
+    await router.navigate(-1);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Ajustes' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /mede tempo e força estimada/ })).toBeInTheDocument();
+  });
+
+  it('o Clique liga e desliga, e fica guardado', async () => {
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    const click = screen.getByRole('button', { name: 'Clique no alto-falante' });
+    expect(click).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(click);
+    expect(click).toHaveAttribute('aria-pressed', 'false');
+    expect(readPracticeSettings().click).toBe(false);
+  });
+
+  it('rudimento que não existe', async () => {
+    renderApp('/pratica/99');
+    expect(await screen.findByText('Esse rudimento não está na lista dos 40.')).toBeInTheDocument();
+  });
+});

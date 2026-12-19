@@ -7,10 +7,17 @@ import { http, HttpResponse } from 'msw';
 
 import { stubAudioGlobals } from '../../test/audio';
 import { makeAttempt, makeRudiments } from '../../test/fixtures';
+import { stubMic } from '../../test/mic';
 import { stubMidi } from '../../test/midi';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
-import { readPracticeSettings, savePracticeLatency } from './settings';
+import {
+  readPracticeSettings,
+  savePracticeLatency,
+  savePracticeMic,
+  updatePracticeSettings,
+} from './settings';
+import { portaMicrofone } from '../../practice/ports/mic';
 
 const visor = (name: RegExp) => screen.getByRole('button', { name });
 
@@ -113,7 +120,10 @@ describe('tela de praticar (#292)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Ajustes' })).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /mede tempo e força estimada/ })).toBeInTheDocument();
+    // Sem microfone no navegador (o jsdom), a entrada diz por quê.
+    expect(
+      screen.getByRole('button', { name: /^Microfone\s?este navegador não grava áudio/ }),
+    ).toBeInTheDocument();
   });
 
   it('o Clique liga e desliga, e fica guardado', async () => {
@@ -327,6 +337,102 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     });
     await userEvent.click(calibrar);
     expect(await within(sheet).findByText('Contagem: 1 de 4')).toBeInTheDocument();
+    expect(contexts[0]?.state).toBe('running');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
+    expect(await within(sheet).findByRole('button', { name: 'Calibrar' })).toBeEnabled();
+    expect(contexts[0]?.state).toBe('closed');
+  });
+});
+
+describe('o microfone na tela de praticar (#298)', () => {
+  const perfil = {
+    latencia: 548,
+    variacao: 0.4,
+    clique: -12,
+    toque: -20,
+    vazamento: {
+      clique: [-30],
+      cliqueForte: [-30],
+      toque: [-30],
+      acento: [-25],
+      enfeite: [-40],
+    },
+  };
+
+  it('pede o microfone só com a entrada no microfone', async () => {
+    const mic = stubMic();
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    expect(mic.getUserMedia).not.toHaveBeenCalled();
+    updatePracticeSettings({ input: 'microfone' });
+    await waitFor(() => {
+      expect(mic.getUserMedia).toHaveBeenCalledTimes(1);
+    });
+    expect(mic.getUserMedia.mock.calls[0]?.[0]).toMatchObject({
+      audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false },
+    });
+    // Trocar de volta desliga o microfone.
+    updatePracticeSettings({ input: 'midi' });
+    await waitFor(() => {
+      expect(mic.streams[0]?.tracks[0]?.stopped).toBe(true);
+    });
+  });
+
+  it('sem calibrar, a entrada pede a calibração e os Ajustes explicam', async () => {
+    stubMic();
+    updatePracticeSettings({ input: 'microfone' });
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Microfone\s?calibre o microfone nos Ajustes/ }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(within(sheet).getByText(/Microfone ligado/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/Ainda não calibrado/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeEnabled();
+  });
+
+  it('com o microfone negado, a entrada e os Ajustes dizem o que fazer', async () => {
+    stubMic({ deny: true });
+    updatePracticeSettings({ input: 'microfone' });
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(await within(sheet).findByText(/O navegador bloqueou o microfone/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeDisabled();
+  });
+
+  it('calibrado: mostra o atraso guardado, aplica à porta e mede tempo e força estimada', async () => {
+    stubMic();
+    updatePracticeSettings({ input: 'microfone' });
+    savePracticeMic(perfil, '2026-12-19T15:00:00-03:00');
+    renderApp('/pratica/16');
+    expect(
+      await screen.findByRole('button', { name: /^Microfone\s?mede tempo e força estimada/ }),
+    ).toBeInTheDocument();
+    expect(portaMicrofone.perfil?.latencia).toBe(548);
+    expect(readPracticeSettings().latency.microfone).toMatchObject({ ms: 548 });
+    await userEvent.click(screen.getByRole('button', { name: /^Microfone/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      within(sheet).getByText('Atraso do som: 548 ms · calibrado em 19/12'),
+    ).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
+  });
+
+  it('Calibrar começa em silêncio, ouvindo o próprio app, e pode ser cancelado', async () => {
+    stubMic();
+    const { contexts } = stubAudioGlobals();
+    updatePracticeSettings({ input: 'microfone' });
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    const calibrar = await within(sheet).findByRole('button', { name: 'Calibrar' });
+    await waitFor(() => {
+      expect(calibrar).toBeEnabled();
+    });
+    await userEvent.click(calibrar);
+    expect(
+      await within(sheet).findByText('Fique em silêncio, o app está se ouvindo: 1 de 8'),
+    ).toBeInTheDocument();
     expect(contexts[0]?.state).toBe('running');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
     expect(await within(sheet).findByRole('button', { name: 'Calibrar' })).toBeEnabled();

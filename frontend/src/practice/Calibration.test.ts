@@ -1,7 +1,10 @@
 import { FakeAudioContext } from '../test/audio';
 import { Calibration, CalibrationCancelled, type CalibrationProgress } from './Calibration';
 import { CALIB_BPM, CALIB_CLIQUES, CALIB_CONTAGEM, ErroCalibracao } from './ports/calibracao';
+import { MEDE_MICROFONE, planoDoMicrofone } from './ports/mic';
 import { PortaMidi } from './ports/midi';
+import type { PortaDeEntrada } from './ports/types';
+import type { AgendaDeSom } from './types';
 import { FakeMidiAccess, FakeMidiInput } from '../test/midi';
 
 /** O contexto falso com o som do instante c saindo em c·1000 + 500 ms de performance.now(). */
@@ -87,5 +90,35 @@ describe('calibração da entrada (#294)', () => {
     expect(await done).toBeInstanceOf(CalibrationCancelled);
     expect(ctx.state).toBe('closed');
     expect(ctx.bursts.every((b) => b.stopped)).toBe(true);
+  });
+
+  it('com o plano da porta (o microfone): silêncio com o som do rudimento, depois bater junto', async () => {
+    const { ctx, calibration, progress, run } = setup();
+    let medida: AgendaDeSom | null = null;
+    const porta: PortaDeEntrada = {
+      id: 'microfone',
+      mede: MEDE_MICROFONE,
+      latencia: null,
+      planoDeCalibracao: planoDoMicrofone,
+      iniciar: () => Promise.resolve(),
+      parar: vi.fn(),
+      aoBater: () => () => undefined,
+      calibrar: (agenda) => {
+        medida = agenda;
+        return Promise.resolve({ ms: 550, variacao: 0.3 });
+      },
+    };
+    const done = calibration.start(porta, (p) => progress.push(p));
+    const plano = planoDoMicrofone();
+    expect(ctx.bursts).toHaveLength(plano.passos.length);
+    const t0 = ctx.bursts[0]?.startedAt ?? 0;
+    expect(t0).toBeCloseTo(plano.folgaS);
+    run(plano.folgaS + 16 * 0.75 + plano.caudaS + 0.1);
+    await expect(done).resolves.toEqual({ ms: 550, variacao: 0.3 });
+    // A porta recebe tudo o que tocou: os cliques e os sons do rudimento.
+    expect((medida as AgendaDeSom | null)?.sons.map((s) => s.tipo)).toContain('acento');
+    expect(progress[0]).toEqual({ phase: 'listen', n: 1, total: 8 });
+    expect(progress).toContainEqual({ phase: 'tap', n: 1, total: 8 });
+    expect(progress.at(-1)).toEqual({ phase: 'tap', n: 8, total: 8 });
   });
 });

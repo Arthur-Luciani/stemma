@@ -1,4 +1,4 @@
-import type { AgendaDeSom, Batida } from '../types';
+import type { AgendaDeSom, Batida, TipoDeSom } from '../types';
 import type { Mede, PortaId } from './mede';
 
 /**
@@ -14,6 +14,28 @@ export interface Latencia {
   batidas?: number;
   /** Cliques da calibração. */
   cliques?: number;
+}
+
+/** As partes de uma calibração: contagem e medida (MIDI), silêncio e bater junto (microfone). */
+export type FaseDeCalibracao = 'count' | 'measure' | 'listen' | 'tap';
+
+export interface PassoDeCalibracao {
+  /** Em tempos desde o primeiro clique (pode ser fracionário: o som no contratempo). */
+  batida: number;
+  tipo: TipoDeSom;
+  fase: FaseDeCalibracao;
+  /** Entra na agenda que a porta recebe para medir. */
+  medir: boolean;
+}
+
+/** O que a calibração toca: cada porta pode ter o seu (a MIDI usa o padrão). */
+export interface PlanoDeCalibracao {
+  bpm: number;
+  /** s entre o toque em Calibrar e o primeiro som (a porta pode precisar se preparar). */
+  folgaS: number;
+  /** s depois do último som até medir (o último som ou batida ainda chegando). */
+  caudaS: number;
+  passos: readonly PassoDeCalibracao[];
 }
 
 /**
@@ -37,4 +59,11 @@ export interface PortaDeEntrada {
   parar(): void;
   /** Escuta as batidas; devolve a função que para de escutar. */
   aoBater(cb: (b: Batida) => void): () => void;
+  /** O que tocar na calibração; sem isto, a contagem e os cliques do padrão. */
+  planoDeCalibracao?(): PlanoDeCalibracao;
+  /**
+   * Espera as batidas que ainda estão a caminho até `fimMs` (relógio do contexto): o microfone
+   * ouve o som com atraso e precisa de um pouco depois do fim para afirmar as últimas.
+   */
+  drenar?(fimMs: number): Promise<void>;
 }

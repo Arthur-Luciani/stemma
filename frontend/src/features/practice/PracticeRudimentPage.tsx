@@ -17,6 +17,7 @@ import { FamilyEmblem } from './FamilyEmblem';
 import { useFitRows, useRudiments, useSaveAttempt } from './hooks';
 import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
+import { micNeedsAction, micShortStatus } from './micText';
 import { midiNeedsAction, midiShortStatus } from './midiText';
 import { takePendingBpm } from './pendingBpm';
 import { PortIcon } from './PortIcon';
@@ -38,6 +39,7 @@ import { SettingsSheet } from './SettingsSheet';
 import { TempoControl, type VisorFocus } from './TempoControl';
 import { useAttempt } from './useAttempt';
 import type { AttemptEnd } from '../../practice/AttemptEngine';
+import { useMic } from './useMic';
 import { useMidi } from './useMidi';
 
 const t = strings.practice.rudiment;
@@ -151,7 +153,12 @@ function PracticeScreen({
   }, [rudiment.n]);
   const port = settings.input;
   const midi = useMidi(port === 'midi');
-  const midiOff = port === 'midi' ? midiShortStatus(midi) : null;
+  const mic = useMic(port === 'microfone');
+  const micCalibrated = settings.mic !== undefined;
+  // Por que a entrada não mede agora (sem bateria, sem microfone, sem calibrar), ou `null`.
+  const inputOff = port === 'midi' ? midiShortStatus(midi) : micShortStatus(mic, micCalibrated);
+  const inputAlert = port === 'midi' ? midiNeedsAction(midi) : micNeedsAction(mic, micCalibrated);
+  const liveOff = port === 'midi' ? strings.practice.midi.liveOff : strings.practice.mic.liveOff;
   const portName =
     port === 'midi' && midi.tipo === 'conectado'
       ? strings.practice.midi.nameWith(midi.nome)
@@ -250,8 +257,12 @@ function PracticeScreen({
           <PortIcon port={port} />
           <span className={styles.inputText}>
             <span className={styles.inputName}>{portName}</span>
-            <span className={cx(styles.inputSub, midiOff !== null && styles.inputAlert)}>
-              {midiOff === null ? tp.listening : strings.practice.midi.liveOff}
+            <span className={cx(styles.inputSub, inputOff !== null && styles.inputAlert)}>
+              {inputOff !== null
+                ? liveOff
+                : attempt.phase === 'finishing'
+                  ? tp.finishing
+                  : tp.listening}
             </span>
           </span>
         </div>
@@ -267,13 +278,13 @@ function PracticeScreen({
           <PortIcon port={port} />
           <span className={styles.inputText}>
             <span className={styles.inputName}>{portName}</span>
-            {midiOff === null ? (
+            {inputOff === null ? (
               <span className={styles.inputSub}>
                 {measuresSummary(MEDE[port])} · {t.countIn}
               </span>
             ) : (
-              <span className={cx(styles.inputSub, midiNeedsAction(midi) && styles.inputAlert)}>
-                {midiOff}
+              <span className={cx(styles.inputSub, inputAlert && styles.inputAlert)}>
+                {inputOff}
               </span>
             )}
           </span>
@@ -296,7 +307,12 @@ function PracticeScreen({
             {tp.cancel}
           </button>
         ) : live ? (
-          <button type="button" className={styles.play} onClick={attempt.stop}>
+          <button
+            type="button"
+            className={styles.play}
+            disabled={attempt.phase === 'finishing'}
+            onClick={attempt.stop}
+          >
             <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
               <rect x="1" y="1" width="24" height="24" />
             </svg>
@@ -319,6 +335,7 @@ function PracticeScreen({
           updatePracticeSettings({ input });
         }}
         midi={midi}
+        mic={mic}
         bpm={bpm}
         duration={duration}
         defaultDuration={settings.duration}

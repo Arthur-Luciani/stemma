@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.1](https://github.com/Arthur-Luciani/stemma/compare/v1.36.0...v1.36.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* Prática acende a folha junto com o som e toca o rudimento no preparo ([#310](https://github.com/Arthur-Luciani/stemma/issues/310)) ([326b6de](https://github.com/Arthur-Luciani/stemma/commit/326b6deb49ed511b374b5b5664cc1ebb4523aa1f))
+
 ## [1.36.0](https://github.com/Arthur-Luciani/stemma/compare/v1.35.0...v1.36.0) (2026-12-19)
 
 

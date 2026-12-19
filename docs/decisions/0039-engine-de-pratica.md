@@ -161,3 +161,13 @@ Descartado:
 - **A sequência cabe na tela:** a folha mostra até 3 linhas e, numa tela mais baixa (ou com a barrinha de música), as que couberem sem rolar.
 - **Até a #295 e a #297**, nenhum rudimento tem tentativa: as linhas dizem "nunca tocado", o Continuar não aparece e o Seu treino mostra os números zerados.
 
+## Adendo (2026-12-19, #293): tocar a tentativa
+
+- **A folha sobe**, como no [protótipo](https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL): a linha da vez fica no alto e, quando termina, as linhas e a retícula sobem uma (`--dur-row`). O resto do Tocando é parado: o compasso, o tempo e a nota da vez só acendem. Isso corrige "a tela é estática" do passo 3 de "A tentativa". Regra do Arthur (19/12): quando a issue e o protótipo divergirem, vale o protótipo.
+- **O motor** é o `AttemptEngine` (`frontend/src/practice/`), com a agenda em funções puras em `schedule.ts`. Os sons são agendados 200 ms à frente por timers, e a tela é avisada a cada casa da grade; a folha acende a nota da vez direto no DOM, e o React só renderiza quando muda a linha, o tempo ou o compasso.
+- **A contagem só soa com o Clique ligado** (protótipo); desligado, a faixa conta 1 2 3 4 em silêncio. Desligar o Clique no meio corta os cliques já agendados. O som do rudimento fica sempre ligado.
+- **A agenda única** (`AgendaDeSom`) guarda só o que foi agendado de fato, em ms no relógio do contexto: um clique cortado sai dela.
+- **As 8 notas** do mínimo são as notas principais da grade que passaram até o fim (as batidas só chegam com as portas, #294 e #298). "Compassos tocados" são os começados: parar no meio do 2º conta 2.
+- **A `Tentativa`** leva o rudimento, o BPM, a entrada, os compassos pedidos (a duração em minutos já fechada no compasso) e os tocados, os ms tocados, o instante do primeiro tempo e as batidas; a latência entra com as portas. Até a tela de resultado (#296), o fim mostra uma linha com os compassos tocados.
+- **A barrinha** da música continua na tela de tocar, com a música pausada ao começar; a altura da página já desconta a barrinha.
+

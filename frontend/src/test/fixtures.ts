@@ -11,6 +11,7 @@ import type {
   MixPreset,
   MixState,
   PresetStem,
+  PracticeAttempt,
   Rudiment,
   RudimentProgressOut,
   SearchResult,
@@ -23,6 +24,7 @@ import type {
   UpdateRun,
   YtDlpStatus,
 } from '../api/types';
+import practiceAttempts from './practiceAttempts.json';
 import rudiments from './rudiments.json';
 
 let seq = 0;
@@ -394,3 +396,19 @@ export function makeRudiments(
     progress: { ...NO_PROGRESS, ...progress[r.n] },
   }));
 }
+
+/**
+ * Tentativas guardadas de exemplo (#296), geradas pela análise do backend (`analisar`) com
+ * batidas sintéticas: limpa, nota que escapa com acentos fracos, acelerou e parou, microfone,
+ * sem força medida, o Seventeen Stroke Roll (fusas) e o Flam com forte fora do lugar.
+ */
+export type AttemptExample = keyof typeof practiceAttempts;
+
+export function makeAttempt(
+  key: AttemptExample,
+  overrides: Partial<PracticeAttempt> = {},
+): PracticeAttempt {
+  return { ...(practiceAttempts[key] as unknown as PracticeAttempt), ...overrides };
+}
+
+export const ATTEMPT_EXAMPLES = Object.keys(practiceAttempts) as AttemptExample[];

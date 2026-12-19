@@ -46,6 +46,7 @@ Papel creme e tinta preta; no escuro, o negativo (papel escuro, tinta creme). Os
 | `--good` / `--good-soft` | `#1b6b4f` / `#dcefe6` | `#7fd1ae` / `#1d3229` | pronta, sucesso |
 | `--bad` / `--bad-text` / `--bad-soft` | `#b3261e` / `#9e1f18` / `#f7e1dc` | `#f08a80` / `#f5a39b` / `#3a1f1b` | falhou, excluir, mute ativo |
 | `--warn` | `#8a5a00` | `#e2b878` | aviso em texto (job ativo, yt-dlp velho) |
+| `--warn-soft` | `#f4e3b0` | `#3a2f16` | fundo da nota "solta" no resultado da Prática (#296) |
 | `--scrim` | `rgba(20,19,15,.5)` | `rgba(0,0,0,.65)` | véu atrás de sheets e dialogs |
 | `--dot` | papel a 35% | tinta escura a 45% | ponto da retícula |
 | `--qr-dark` / `--qr-light` | `#14130f` / `#fffdf7` | iguais | QR code: sempre escuro sobre claro |

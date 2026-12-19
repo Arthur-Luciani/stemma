@@ -1319,6 +1319,22 @@
             "title": "Fortes Fora",
             "type": "integer"
           },
+          "fracas": {
+            "anyOf": [
+              {
+                "enum": [
+                  "even",
+                  "some",
+                  "uneven"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fracas"
+          },
           "fracos": {
             "title": "Fracos",
             "type": "integer"
@@ -1355,6 +1371,34 @@
               }
             ],
             "title": "Esquerda Menos Direita Ms"
+          },
+          "lados": {
+            "anyOf": [
+              {
+                "enum": [
+                  "same",
+                  "left_late",
+                  "left_early"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lados"
+          },
+          "niveis": {
+            "items": {
+              "enum": [
+                "ok",
+                "loose",
+                "escapes"
+              ],
+              "type": "string"
+            },
+            "title": "Niveis",
+            "type": "array"
           }
         },
         "required": [
@@ -1405,6 +1449,26 @@
             "title": "Codigo",
             "type": "string"
           },
+          "fim": {
+            "default": "same",
+            "enum": [
+              "same",
+              "rushed",
+              "dragged"
+            ],
+            "title": "Fim",
+            "type": "string"
+          },
+          "firmeza": {
+            "default": "firm",
+            "enum": [
+              "firm",
+              "loose",
+              "spread"
+            ],
+            "title": "Firmeza",
+            "type": "string"
+          },
           "firmeza_ms": {
             "anyOf": [
               {
@@ -1415,6 +1479,16 @@
               }
             ],
             "title": "Firmeza Ms"
+          },
+          "lado": {
+            "default": "on_click",
+            "enum": [
+              "on_click",
+              "ahead",
+              "behind"
+            ],
+            "title": "Lado",
+            "type": "string"
           },
           "media_ms": {
             "anyOf": [
@@ -2359,6 +2433,17 @@
             "title": "Faltas",
             "type": "integer"
           },
+          "forca_dp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca Dp"
+          },
           "forca_media": {
             "anyOf": [
               {
@@ -2369,6 +2454,17 @@
               }
             ],
             "title": "Forca Media"
+          },
+          "fortes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fortes"
           },
           "indice": {
             "title": "Indice",
@@ -4232,6 +4328,16 @@
             ],
             "title": "Contraste"
           },
+          "criterio_ms": {
+            "default": 25.0,
+            "title": "Criterio Ms",
+            "type": "number"
+          },
+          "criterio_pct": {
+            "default": 90,
+            "title": "Criterio Pct",
+            "type": "integer"
+          },
           "direita": {
             "$ref": "#/components/schemas/MaoResultado"
           },
@@ -4301,6 +4407,11 @@
               }
             ],
             "title": "Fortes Fora"
+          },
+          "limiar_forte": {
+            "default": 0.66,
+            "title": "Limiar Forte",
+            "type": "number"
           },
           "limpa": {
             "title": "Limpa",

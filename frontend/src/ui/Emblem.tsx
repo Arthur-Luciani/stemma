@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { cx } from './cx';
 import styles from './Emblem.module.css';
@@ -84,6 +84,101 @@ export function MetronomeEmblem({ active = false, ...props }: EmblemProps) {
       />
       <path className={styles.line} d="M8.5 24H23.5" strokeWidth="1.6" />
       <path className={styles.line} d={TRIANGLE} strokeWidth="2.6" />
+    </EmblemSvg>
+  );
+}
+
+/*
+ * As quatro análises do resultado da Prática (#296, escolhidas no protótipo em 18/12), na mesma
+ * gramática: forma em papel, contorno grosso, um detalhe em laranja e a moldura quando aberta.
+ */
+
+const CLOCK = <circle cx="16" cy="16" r="12.4" />;
+
+/** Tempo: o relógio. O risco no alto é o clique; o ponteiro aponta onde a batida caiu. */
+export function ClockEmblem({ active = false, ...props }: EmblemProps) {
+  return (
+    <EmblemSvg active={active} {...props}>
+      {active && <circle className={styles.shift} cx="16" cy="16" r="12.4" transform={SHIFT} />}
+      <g className={styles.paper}>{CLOCK}</g>
+      <rect className={styles.solid} x="15" y="3.6" width="2" height="5.4" />
+      <path className={styles.line} d="M16 16L19.6 8.6" strokeWidth="2" />
+      <circle className={styles.accent} cx="20" cy="8.4" r="2.7" />
+      <circle className={styles.solid} cx="16" cy="16" r="1.7" />
+      <g className={styles.line} strokeWidth="2.6">
+        {CLOCK}
+      </g>
+    </EmblemSvg>
+  );
+}
+
+/** Mãos: duas rodas que se cruzam, R e L; o miolo é onde uma mão escapa da outra. */
+export function HandsEmblem({ active = false, ...props }: EmblemProps) {
+  const clip = useId();
+  const both = (
+    <>
+      <circle cx="11.2" cy="16" r="8.6" />
+      <circle cx="20.8" cy="16" r="8.6" />
+    </>
+  );
+  return (
+    <EmblemSvg active={active} {...props}>
+      <clipPath id={clip}>
+        <circle cx="11.2" cy="16" r="8.6" />
+      </clipPath>
+      {active && (
+        <g className={styles.shift} transform={SHIFT}>
+          {both}
+        </g>
+      )}
+      <g className={styles.paper}>{both}</g>
+      <circle className={styles.accent} cx="20.8" cy="16" r="8.6" clipPath={`url(#${clip})`} />
+      <g className={styles.line} strokeWidth="1.4">
+        {both}
+      </g>
+      <text className={styles.glyphText} x="8.2" y="19.6" fontSize="10">
+        R
+      </text>
+      <text className={styles.glyphText} x="24" y="19.6" fontSize="10">
+        L
+      </text>
+      <g className={styles.line} strokeWidth="2.6">
+        {both}
+      </g>
+    </EmblemSvg>
+  );
+}
+
+const PAGE = 'M3 5H29V27H3Z';
+
+/** Dinâmica: o ff da partitura; o segundo f acende em laranja. */
+export function DynamicsEmblem({ active = false, ...props }: EmblemProps) {
+  return (
+    <EmblemSvg active={active} {...props}>
+      {active && <path className={styles.shift} d={PAGE} transform={SHIFT} />}
+      <path className={styles.paper} d={PAGE} />
+      <text className={styles.glyphText} x="12" y="22.4" fontSize="19">
+        f
+      </text>
+      <text className={cx(styles.glyphText, styles.accent)} x="20.6" y="22.4" fontSize="19">
+        f
+      </text>
+      <path className={styles.line} d={PAGE} strokeWidth="2.6" />
+    </EmblemSvg>
+  );
+}
+
+const SQUARE = 'M4 4H28V28H4Z';
+
+/** Notas: a grade 2×2 das casas, força em cima e tempo embaixo; a casa laranja é a que errou. */
+export function GridEmblem({ active = false, ...props }: EmblemProps) {
+  return (
+    <EmblemSvg active={active} {...props}>
+      {active && <path className={styles.shift} d={SQUARE} transform={SHIFT} />}
+      <path className={styles.paper} d={SQUARE} />
+      <path className={styles.accent} d="M16 4H28V16H16Z" />
+      <path className={styles.line} d="M16 4V28M4 16H28" strokeWidth="1.6" />
+      <path className={styles.line} d={SQUARE} strokeWidth="2.6" />
     </EmblemSvg>
   );
 }

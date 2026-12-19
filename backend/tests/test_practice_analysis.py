@@ -350,3 +350,47 @@ def test_parar_no_meio_mede_so_o_que_passou() -> None:
     assert r.tentativa.notas == 24
     assert [c.compasso for c in r.compassos] == [1, 2]
     assert r.tentativa.limpa
+
+
+def test_rotulos_das_abas_do_resultado() -> None:
+    # #296: a tela recebe o código do rótulo, sem repetir os limiares.
+    limpa = toca()
+    assert (limpa.fatos.tempo.lado, limpa.fatos.tempo.firmeza, limpa.fatos.tempo.fim) == (
+        "on_click",
+        "firm",
+        "same",
+    )
+    assert limpa.fatos.maos.lados == "same"
+    assert limpa.fatos.maos.niveis == ["ok"] * len(PARADIDDLE.notas)
+    assert limpa.fatos.dinamica.fracas == "even"
+    assert limpa.posicoes[0].fortes == 8 and limpa.posicoes[1].fortes == 0
+    assert limpa.posicoes[0].forca_dp == 0.0
+
+    adiantada = toca(desvio=lambda e: -12.0 if e.mao == "L" else 0.0)
+    assert adiantada.fatos.tempo.lado == "ahead"
+    assert adiantada.fatos.maos.lados == "left_early"
+    assert adiantada.fatos.maos.niveis[1] == "loose"
+
+    escapa = toca(desvio=lambda e: 20.0 if e.indice == 3 else 0.0)
+    assert escapa.fatos.maos.niveis[3] == "escapes"
+
+    acelerou = toca(desvio=lambda e: 15.0 - e.k * 45.0 / 63)
+    assert acelerou.fatos.tempo.fim == "rushed"
+
+
+def test_firmeza_e_notas_fracas_que_variam() -> None:
+    # Desvios alternando ±12 ms: firmeza de 12 ms, "ainda solto".
+    solto = toca(desvio=lambda e: 12.0 if e.k % 2 else -12.0)
+    assert solto.fatos.tempo.firmeza == "loose"
+    espalhado = toca(desvio=lambda e: 20.0 if e.k % 2 else -20.0)
+    assert espalhado.fatos.tempo.firmeza == "spread"
+
+    variam = toca(forca=lambda e: 0.9 if e.acento else (0.25 if e.k % 2 else 0.55))
+    assert variam.fatos.dinamica.fracas == "uneven"
+
+
+def test_sem_forca_os_rotulos_de_forca_ficam_vazios() -> None:
+    r = toca(forca=lambda e: None)
+
+    assert r.fatos.dinamica.fracas is None
+    assert all(p.fortes is None and p.forca_dp is None for p in r.posicoes)

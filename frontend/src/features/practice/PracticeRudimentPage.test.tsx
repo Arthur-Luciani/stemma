@@ -6,7 +6,7 @@ import { portaMidi } from '../../practice/ports/midi';
 import { http, HttpResponse } from 'msw';
 
 import { stubAudioGlobals } from '../../test/audio';
-import { makeRudiments } from '../../test/fixtures';
+import { makeAttempt, makeRudiments } from '../../test/fixtures';
 import { stubMidi } from '../../test/midi';
 import { renderApp } from '../../test/render';
 import { apiError, server } from '../../test/server';
@@ -132,11 +132,11 @@ describe('tela de praticar (#292)', () => {
     server.use(
       http.post('*/api/practice/attempts', async ({ request }) => {
         posted.push(await request.json());
-        return HttpResponse.json({ id: 'x' }, { status: 201 });
+        return HttpResponse.json(makeAttempt('escapa'), { status: 201 });
       }),
     );
     const { contexts } = stubAudioGlobals();
-    renderApp('/pratica/16?bpm=60');
+    const { router } = renderApp('/pratica/16?bpm=60');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
     await screen.findByText('MIDI · TD-07');
     await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
@@ -167,9 +167,11 @@ describe('tela de praticar (#292)', () => {
     drum?.hit(38, 60, performance.now());
 
     await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
-    expect(
-      await screen.findByText('Parou no compasso 1 de 4. Tentativa guardada.'),
-    ).toBeInTheDocument();
+    // Guardada, abre o resultado (#296) com o que o PC devolveu.
+    expect(await screen.findByText('Não limpa')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      `/pratica/16/tentativas/${makeAttempt('escapa').id}`,
+    );
     // A tentativa vai para o PC (#295) com as batidas.
     expect(posted).toHaveLength(1);
     expect(posted[0]).toMatchObject({
@@ -182,8 +184,11 @@ describe('tela de praticar (#292)', () => {
     const body = posted[0] as { hits: { forca?: number; peca?: string }[] };
     expect(body.hits).toHaveLength(2);
     expect(body.hits[0]).toMatchObject({ forca: 110 / 127, peca: 'caixa' });
-    expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
     expect(ctx.state).toBe('closed');
+    // O back volta para a tela de praticar, no mesmo andamento.
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar a praticar' }));
+    expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?bpm=60');
   });
 
   it('sem batida nenhuma, nada vai para o PC', async () => {

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 
-import { createPracticeAttempt, listRudiments } from '../../api/endpoints';
+import { createPracticeAttempt, getPracticeAttempt, listRudiments } from '../../api/endpoints';
 import { queryKeys } from '../../app/queryKeys';
 import { attemptBody } from '../../practice/attempt';
 import type { Tentativa } from '../../practice/types';
@@ -23,7 +23,20 @@ export function useSaveAttempt() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (tentativa: Tentativa) => createPracticeAttempt(attemptBody(tentativa)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rudiments }),
+    onSuccess: (attempt) => {
+      // A tela de resultado abre com o que o POST devolveu, sem ir ao PC de novo.
+      queryClient.setQueryData(queryKeys.practiceAttempt(attempt.id), attempt);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.rudiments });
+    },
+  });
+}
+
+/** Uma tentativa guardada com o resultado (#296): a tentativa não muda depois de guardada. */
+export function usePracticeAttempt(id: string) {
+  return useQuery({
+    queryKey: queryKeys.practiceAttempt(id),
+    queryFn: ({ signal }) => getPracticeAttempt(id, signal),
+    staleTime: Infinity,
   });
 }
 

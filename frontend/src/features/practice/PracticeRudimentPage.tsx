@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { isApiError } from '../../api/client';
 import type { Rudiment } from '../../api/types';
@@ -18,7 +18,9 @@ import { useFitRows, useRudiments, useSaveAttempt } from './hooks';
 import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
 import { midiNeedsAction, midiShortStatus } from './midiText';
+import { takePendingBpm } from './pendingBpm';
 import { PortIcon } from './PortIcon';
+import type { ResultState } from './PracticeResultPage';
 import styles from './PracticeRudimentPage.module.css';
 import { progressOf, type RudimentProgress } from './progress';
 import { clampBpm, startText } from './rudiment';
@@ -48,12 +50,15 @@ export const BPM_PARAM = 'bpm';
 /** Até 3 linhas da sequência; numa tela mais baixa, as que couberem sem rolar. */
 const MAX_ROWS = 3;
 
-/** A linha do fim, até a tela de resultado (#296): o que aconteceu com a tentativa. */
-function endText(end: AttemptEnd, save: ReturnType<typeof useSaveAttempt>): string {
+/**
+ * A linha do fim, enquanto a tentativa vai ao PC ou quando não há resultado para mostrar (curta,
+ * sem batida, erro ao guardar). Guardada, a tela de resultado abre (#296).
+ */
+function endText(end: AttemptEnd, save: ReturnType<typeof useSaveAttempt>): string | null {
   if (!end.tentativa) return tp.tooShort;
   if (end.tentativa.batidas.length === 0) return tp.nothingMeasured;
   if (save.isError) return isApiError(save.error) ? save.error.message : tp.saveFailed;
-  if (save.isSuccess) return tp.saved(end.compassosTocados, end.compassosPedidos);
+  if (save.isSuccess) return null;
   return tp.saving;
 }
 
@@ -113,11 +118,20 @@ function PracticeScreen({
   const spacer = useRef<HTMLDivElement>(null);
   const rows = useFitRows(root, spacer, SEQUENCE_ROW + SEQUENCE_GAP, MAX_ROWS);
 
+  const navigate = useNavigate();
   const save = useSaveAttempt();
   const attempt = useAttempt(undefined, (end) => {
     // Sem batida nenhuma (a bateria não estava conectada), nada é medido nem guardado.
-    if (end.tentativa && end.tentativa.batidas.length > 0) save.mutate(end.tentativa);
-    else save.reset();
+    if (end.tentativa && end.tentativa.batidas.length > 0) {
+      save.mutate(end.tentativa, {
+        // Guardada, abre o resultado por cima da tela de praticar: o back volta para cá.
+        onSuccess: (a) => {
+          void navigate(`/pratica/${String(rudiment.n)}/tentativas/${a.id}`, {
+            state: { from: 'praticar' } satisfies ResultState,
+          });
+        },
+      });
+    } else save.reset();
   });
   const setBpm = (next: number) => {
     attempt.clearEnd();
@@ -125,6 +139,15 @@ function PracticeScreen({
     search.set(BPM_PARAM, String(next));
     setParams(search, { replace: true, state: location.state as unknown });
   };
+  // Voltando do resultado com "Subir para 86", o andamento pedido entra no lugar do da URL.
+  const setBpmRef = useRef(setBpm);
+  useEffect(() => {
+    setBpmRef.current = setBpm;
+  });
+  useEffect(() => {
+    const pending = takePendingBpm(rudiment.n);
+    if (pending !== null) setBpmRef.current(clampBpm(pending));
+  }, [rudiment.n]);
   const port = settings.input;
   const midi = useMidi(port === 'midi');
   const midiOff = port === 'midi' ? midiShortStatus(midi) : null;

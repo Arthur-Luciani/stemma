@@ -141,6 +141,8 @@ export function groupRudiments(
 
 export const BPM_MIN = 40;
 export const BPM_MAX = 160;
+/** O degrau do andamento (ADR 0039): "Subir 4", e no resultado subir ou descer 4. */
+export const BPM_STEP = 4;
 
 export function clampBpm(bpm: number): number {
   return Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(bpm)));
@@ -163,6 +165,6 @@ export function tempoKeys(
   return [
     { bpm: clampBpm(Math.round((cleanBpm * 0.85) / 2) * 2), label: 'slow' },
     { bpm: clampBpm(cleanBpm), label: 'clean' },
-    { bpm: clampBpm(cleanBpm + 4), label: 'up' },
+    { bpm: clampBpm(cleanBpm + BPM_STEP), label: 'up' },
   ];
 }

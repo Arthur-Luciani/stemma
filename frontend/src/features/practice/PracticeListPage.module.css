@@ -1,0 +1,282 @@
+/* A aba Prática (#292): cabeçalho como o da Biblioteca, o treino no topo e a lista por família. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.about {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-display-size);
+  font-weight: var(--text-display-weight);
+  font-style: italic;
+  font-stretch: var(--wide);
+  letter-spacing: var(--text-display-tracking);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.label {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* O cartão principal da tela: a moldura deslocada fica só nele. */
+.continue {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 var(--offset-shift) var(--offset-shift) 0;
+  padding: var(--space-3);
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: var(--frame);
+}
+
+.continueTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.continueMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.continueName {
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  line-height: 1.1;
+}
+
+.continuePlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 17px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.continuePlay svg {
+  fill: currentColor;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  color: var(--ink);
+}
+
+.search:focus-within {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 0;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--muted);
+}
+
+/* Os filtros rolam de lado, como os da Biblioteca. */
+.filters {
+  display: flex;
+  gap: 6px;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0;
+  padding: 2px var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin-top: calc(-1 * var(--space-2));
+  padding-bottom: var(--space-4);
+}
+
+.family {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-4) 0 6px;
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.familyName {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+  border-bottom: var(--divider) solid var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.rowName {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rowSub {
+  font-size: var(--text-label-size);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gain {
+  color: var(--good);
+}
+
+.clean {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.cleanNum {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+}
+
+.cleanNumLarge {
+  font-size: 34px;
+}
+
+.cleanLabel {
+  font-size: 11px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.noClean {
+  flex: none;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.row:focus-visible,
+.chip:focus-visible,
+.continuePlay:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}
+
+.row:active,
+.chip:active {
+  box-shadow: inset 0 0 0 999px var(--press-shade);
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .page {
+    padding-top: var(--space-6);
+  }
+}

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 
 import { player } from '../audio/player';
+import { resetPracticeSettingsCache } from '../features/practice/settings';
 import { resetThemeForTests } from '../lib/theme';
 import { resetViewport, installMatchMedia } from './media';
 import { pwaFake } from './pwaRegister';
@@ -51,6 +52,7 @@ afterEach(() => {
   FakeWebSocket.instances.length = 0;
   window.localStorage.clear();
   resetThemeForTests();
+  resetPracticeSettingsCache();
   delete document.documentElement.dataset.theme;
   pwaFake.reset();
 });

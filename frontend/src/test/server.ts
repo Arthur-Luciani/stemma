@@ -7,6 +7,7 @@ import {
   makeDefaultPresets,
   makeDiskUsage,
   makeHealth,
+  makeRudiments,
   makeSystemUpdate,
   makeYtDlpStatus,
   sessionList,
@@ -24,6 +25,7 @@ export const server = setupServer(
   http.get('*/api/system/disk', () => HttpResponse.json(makeDiskUsage())),
   http.get('*/api/system/ytdlp', () => HttpResponse.json(makeYtDlpStatus())),
   http.get('*/health', () => HttpResponse.json(makeHealth())),
+  http.get('*/api/practice/rudiments', () => HttpResponse.json({ items: makeRudiments() })),
   http.get('*/api/cloud', () => HttpResponse.json(makeCloudStatus())),
   // Restaurar da nuvem (#176): sem oferta por padrão.
   http.get('*/api/cloud/restore', () => HttpResponse.json(makeCloudRestore())),

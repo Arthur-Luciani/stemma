@@ -1,0 +1,68 @@
+/* Emblema da família (#292): papel, contorno de tinta e um detalhe na cor da família. Apagado
+   (nunca tocado), o contorno e o número ficam em tinta apagada e o detalhe some no trilho. */
+.emblem {
+  --family: var(--faint);
+
+  flex: none;
+  display: block;
+}
+
+.rulos.played {
+  --family: var(--stem-vocals);
+}
+
+.diddles.played {
+  --family: var(--stem-drums);
+}
+
+.flams.played {
+  --family: var(--stem-bass);
+}
+
+.drags.played {
+  --family: var(--stem-other);
+}
+
+.shift {
+  fill: var(--offset);
+}
+
+.paper {
+  fill: var(--paper);
+}
+
+.line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.6;
+}
+
+.played .line {
+  stroke: var(--ink);
+}
+
+.detail {
+  fill: var(--family);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--family);
+  stroke-width: 2;
+}
+
+.num {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.played .num {
+  fill: var(--ink);
+}

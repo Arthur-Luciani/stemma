@@ -1,0 +1,179 @@
+/* Seu treino (#292, protótipo): o mapa de 7 semanas em LED e três números ao lado. */
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.week {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.map {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.calendar {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.weekdays {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: var(--space-1);
+}
+
+.weekdays span {
+  height: 11px;
+  font-size: 9px;
+  line-height: 11px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+  text-align: right;
+}
+
+/* O painel de LED: fundo do hardware, LEDs quadrados de 11 px com 3 de vão. */
+.leds {
+  display: flex;
+  gap: 3px;
+  padding: var(--space-1);
+  background: var(--led-back);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.led,
+.key {
+  display: block;
+  width: 11px;
+  height: 11px;
+  background: var(--led-off);
+}
+
+.future {
+  background: var(--led-dead);
+}
+
+.heat1 {
+  background: var(--led-heat-1);
+}
+
+.heat2 {
+  background: var(--led-heat-2);
+}
+
+.heat3 {
+  background: var(--led-drums);
+}
+
+.today {
+  background: var(--led-seq-step);
+}
+
+.caption {
+  font-size: 11px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.stats {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: var(--divider) solid var(--ink);
+}
+
+.stat,
+.statWide {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-bottom: var(--divider) solid var(--ink);
+  line-height: 1.2;
+}
+
+.statWide {
+  grid-column: 1 / -1;
+}
+
+.statRight {
+  padding-left: 10px;
+  border-left: var(--divider) solid var(--ink);
+}
+
+.statLabel {
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.statValue {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+}
+
+.statOf {
+  font-size: 14px;
+}
+
+.good {
+  color: var(--good);
+}
+
+.statNote {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.legend .key {
+  display: inline-block;
+  margin-right: var(--space-1);
+  vertical-align: -1px;
+  outline: var(--divider) solid var(--led-back);
+}

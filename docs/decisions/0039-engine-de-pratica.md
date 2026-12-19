@@ -151,3 +151,13 @@ Descartado:
 - A engine é dividida em issues que dependem dela: #290 (os 40 como dado), #293 (tocar), #294 (MIDI), #295 (análise e tentativas), #296 (resultado), #297 (histórico e Seu treino), #298 (microfone).
 - Perguntas técnicas que ficam para o desenvolvimento, sem travar o começo: se a TD-07 manda as duas notas de um flam chapado (#294); se o microfone separa um enfeite a 15–30 ms e se a força estimada separa forte de fraco (#298); se o filtro do microfone dá conta do som do rudimento junto com o clique (#298); quanto o atraso do Bluetooth MIDI varia (#294).
 - Ficam fora desta versão: o MCP para o Claude atuar como professor (leria as mesmas métricas pela API), sessões guiadas, nuvem e o conteúdo da aba Partituras.
+
+## Adendo (2026-12-19, #292): a lista e a tela de praticar
+
+- **Rotas:** a lista é `/pratica` (busca e filtro na URL, `?q=` e `?f=`) e praticar um rudimento é `/pratica/:n`, com o andamento na URL (`?bpm=84`, trocado com `replace`; o Continuar abre direto no BPM dele) e os Ajustes como gaveta em `?ajustes=1` (o back fecha).
+- **Preferências neste aparelho** (`localStorage`, chave `stemma.practice`): a entrada, o clique e a duração padrão. A bateria MIDI e o microfone são do celular, então a escolha fica com o aparelho, como o tema. A duração "só nesta" vive na tela e volta ao padrão ao trocar de rudimento.
+- **A duração aparece em dois lugares**, que mexem no mesmo valor: no visor da tela de praticar (o protótipo aprovado) e nos Ajustes (a #292). Os atalhos em compassos são 4, 8 e 16, para o padrão de 4 estar entre eles; em minutos, 1, 2 e 5.
+- **A declaração `mede`** fica, até as portas existirem, numa constante única em `frontend/src/practice/ports/mede.ts`, com o tipo desta ADR; o comparativo dos Ajustes e a linha da entrada leem dela.
+- **A sequência cabe na tela:** a folha mostra até 3 linhas e, numa tela mais baixa (ou com a barrinha de música), as que couberem sem rolar.
+- **Até a #295 e a #297**, nenhum rudimento tem tentativa: as linhas dizem "nunca tocado", o Continuar não aparece e o Seu treino mostra os números zerados.
+

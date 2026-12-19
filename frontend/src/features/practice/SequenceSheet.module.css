@@ -1,0 +1,99 @@
+/* A folha da sequência (#292): borda de tinta e retícula; as notas ficam em papel por cima, e a
+   pausa deixa a trama aparecer. */
+.sheet {
+  border: var(--stroke) solid var(--ink);
+  background: var(--bg) var(--halftone-ink);
+  padding: 6px 8px 4px;
+}
+
+.viewport {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.line {
+  display: flex;
+  gap: 10px;
+  height: 66px;
+  flex: none;
+}
+
+.beat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.beatNum {
+  height: 14px;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: var(--text-strong-weight);
+  color: var(--muted);
+}
+
+.cells {
+  display: flex;
+  gap: 2px;
+}
+
+.cell {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell);
+  height: 48px;
+  background: var(--paper);
+  border: var(--divider) solid var(--faint);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: calc(var(--cell) * 0.8);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+}
+
+/* Acento: a caixa cheia de tinta. */
+.accent {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.rest {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--faint-line);
+}
+
+.dash {
+  width: 40%;
+  height: 4px;
+  background: var(--muted);
+}
+
+/* Enfeite (flam, drag): a letra pequena no canto, antes da principal. */
+.grace,
+.buzz {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 900;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.grace {
+  left: 3px;
+  top: 2px;
+}
+
+/* Rufo fechado: o "z" da folha da PAS. */
+.buzz {
+  right: 3px;
+  bottom: 2px;
+}

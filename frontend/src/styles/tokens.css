@@ -63,6 +63,10 @@
   --led-stuck-b: #28d26e;
   --led-crack: #781e18;
   --led-seq-step: #2e5cb8;
+  /* Mapa do Seu treino (Prática, #292): 1 e 2 tentativas no dia, em laranja apagado; 3 ou mais
+     usam o --led-drums, e o dia de hoje sem treino o --led-seq-step. */
+  --led-heat-1: #6b3c26;
+  --led-heat-2: #a5583a;
   /* Trama da capa grande (272/480 px): mais grossa e mais escura que a do ícone. */
   --led-grid-strong: rgba(13, 12, 10, 0.55);
 
@@ -83,6 +87,13 @@
   /* Retícula (pontos de impressão) por cima de blocos chapados; e a hachura do mudo. */
   --halftone: radial-gradient(var(--dot) 1.6px, transparent 1.9px) 0 0 / 7px 7px;
   --hatch: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 7px);
+  /* Retícula de tinta clara sob a sequência da Prática (#292): a folha onde as notas ficam e a
+     pausa deixa a trama aparecer. */
+  --halftone-ink: radial-gradient(
+      color-mix(in srgb, var(--ink) 20%, transparent) 0.9px,
+      transparent 1.2px
+    )
+    0 0 / 6px 6px;
 
   /* Tipografia: Archivo (self-host, src/styles/fonts.css). Negrito itálico largo só em
      títulos, nome da música e tempo; controles retos. Números com algarismos tabulares. */

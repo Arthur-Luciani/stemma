@@ -49,6 +49,13 @@ const CLOSE_DELAY_MS = 250;
  */
 export const AUDIO_WINDOW_BARS = 2;
 export const AUDIO_WINDOW_MIN = 4;
+/**
+ * Encaixe pelos acentos, como na análise do PC: quando os toques fortes caem claramente nas notas
+ * sem acento, as batidas chegaram uma casa ou mais fora do previsto. Testa até 2 casas para cada
+ * lado e troca quando o contraste de força sobe 0,1 ou mais.
+ */
+const SHIFT_MAX_SLOTS = 2;
+const SHIFT_MIN_CONTRAST = 0.1;
 /** O atraso da folha fica neste intervalo (ms): fora dele a conta está errada, não o som. */
 export const AUDIO_SHIFT_MAX_MS = 600;
 
@@ -139,9 +146,9 @@ interface Running {
   output: AudioOutput;
   outputDecided: boolean;
   /** As notas principais (sem enfeite), em ms desde o primeiro tempo, em ordem. */
-  mainNotes: number[];
-  /** Som por Bluetooth: o desvio de cada batida da nota mais perto (instante da nota, ms). */
-  desvios: { t: number; d: number }[];
+  mainNotes: { t: number; acento: boolean }[];
+  /** Som por Bluetooth: as batidas em ms desde o primeiro tempo, com a força. */
+  hits: { t: number; forca?: number }[];
 }
 
 export class AttemptEngine {
@@ -231,9 +238,9 @@ export class AttemptEngine {
       outputDecided: false,
       mainNotes: plan.notes
         .filter((n) => n.tipo !== 'enfeite')
-        .map((n) => n.t * 1000)
-        .sort((a, b) => a - b),
-      desvios: [],
+        .map((n) => ({ t: n.t * 1000, acento: n.tipo === 'acento' }))
+        .sort((a, b) => a.t - b.t),
+      hits: [],
     };
     this.listen(this.run);
     this.setPhase('counting');
@@ -398,32 +405,60 @@ export class AttemptEngine {
     let resto = 0;
     if (tocado >= barMs) {
       const desde = tocado - AUDIO_WINDOW_BARS * barMs;
-      const trecho = run.desvios.filter((x) => x.t >= desde).map((x) => x.d);
-      if (trecho.length >= AUDIO_WINDOW_MIN) resto = median(trecho);
+      resto = this.liveDelay(
+        run,
+        run.hits.filter((x) => x.t >= desde),
+      );
     }
     return Math.max(0, Math.min(AUDIO_SHIFT_MAX_MS, base + resto));
   }
 
-  /** Som por Bluetooth: guarda o desvio da batida da nota principal mais perto (meia casa). */
+  /**
+   * O atraso das batidas do trecho além da calibração (ms): a mediana dos desvios da nota mais
+   * perto, no encaixe em que os toques fortes caem nas notas acentuadas (`SHIFT_MAX_SLOTS`). Sem
+   * batidas bastante, 0.
+   */
+  private liveDelay(run: Running, trecho: { t: number; forca?: number }[]): number {
+    const slotMs = run.plan.slotS * 1000;
+    const encaixe = (casas: number) => {
+      const desvios: number[] = [];
+      const acentos: number[] = [];
+      const outras: number[] = [];
+      for (const h of trecho) {
+        const rel = h.t - casas * slotMs;
+        const nota = nearestNote(run.mainNotes, rel);
+        if (!nota || Math.abs(rel - nota.t) > slotMs / 2) continue;
+        desvios.push(rel - nota.t);
+        if (h.forca !== undefined) (nota.acento ? acentos : outras).push(h.forca);
+      }
+      const contraste = acentos.length && outras.length ? mean(acentos) - mean(outras) : null;
+      return { desvios, contraste };
+    };
+    const zero = encaixe(0);
+    if (zero.desvios.length < AUDIO_WINDOW_MIN) return 0;
+    let casas = 0;
+    let melhor = zero;
+    if (zero.contraste !== null && zero.contraste <= -SHIFT_MIN_CONTRAST) {
+      for (const k of [1, -1, 2, -2].filter((x) => Math.abs(x) <= SHIFT_MAX_SLOTS)) {
+        const e = encaixe(k);
+        if (
+          e.contraste !== null &&
+          e.desvios.length >= AUDIO_WINDOW_MIN &&
+          e.contraste >= zero.contraste + SHIFT_MIN_CONTRAST &&
+          (melhor.contraste === null || e.contraste > melhor.contraste)
+        ) {
+          casas = k;
+          melhor = e;
+        }
+      }
+    }
+    return casas * slotMs + median(melhor.desvios);
+  }
+
+  /** Som por Bluetooth: guarda a batida (ms desde o primeiro tempo) para o atraso da folha. */
   private noteDeviation(run: Running, b: Batida): void {
     if (run.output !== 'bluetooth') return;
-    const notes = run.mainNotes;
-    const rel = b.t - run.t0 * 1000;
-    let lo = 0;
-    let hi = notes.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if ((notes[mid] ?? 0) < rel) lo = mid + 1;
-      else hi = mid;
-    }
-    let best: number | null = null;
-    for (const i of [lo - 1, lo]) {
-      const n = notes[i];
-      if (n === undefined) continue;
-      if (best === null || Math.abs(rel - n) < Math.abs(rel - best)) best = n;
-    }
-    if (best === null || Math.abs(rel - best) > (run.plan.slotS * 1000) / 2) return;
-    run.desvios.push({ t: best, d: rel - best });
+    run.hits.push({ t: b.t - run.t0 * 1000, ...(b.forca !== undefined ? { forca: b.forca } : {}) });
   }
 
   private schedule(run: Running, now: number): void {
@@ -603,6 +638,27 @@ export class AttemptEngine {
     this._view = view;
     for (const l of this.listeners.view) l(view);
   }
+}
+
+function mean(v: number[]): number {
+  return v.reduce((a, b) => a + b, 0) / v.length;
+}
+
+/** A nota principal mais perto de `t` (ms desde o primeiro tempo), numa lista em ordem. */
+function nearestNote<T extends { t: number }>(notes: readonly T[], t: number): T | null {
+  let lo = 0;
+  let hi = notes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((notes[mid]?.t ?? 0) < t) lo = mid + 1;
+    else hi = mid;
+  }
+  let best: T | null = null;
+  for (const i of [lo - 1, lo]) {
+    const n = notes[i];
+    if (n && (!best || Math.abs(t - n.t) < Math.abs(t - best.t))) best = n;
+  }
+  return best;
 }
 
 function median(v: number[]): number {

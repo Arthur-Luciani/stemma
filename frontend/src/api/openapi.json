@@ -4515,6 +4515,11 @@
             ],
             "title": "Atraso Ms"
           },
+          "casas": {
+            "default": 0,
+            "title": "Casas",
+            "type": "integer"
+          },
           "saida": {
             "default": "speaker",
             "enum": [

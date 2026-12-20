@@ -49,6 +49,13 @@ AUDIO_WINDOW_BARS = 2
 AUDIO_PASSES = 2
 AUDIO_MIN_PAIRS = 8
 AUDIO_WINDOW_MIN = 4
+# Encaixe pelos acentos: com as batidas chegando mais de meia casa fora do previsto, cada uma casa
+# com a nota vizinha. Testa até 2 casas para cada lado e troca quando o contraste de força entre as
+# notas acentuadas e as outras sobe 0,1 ou mais (13 de 127 no MIDI) sem perder mais de 10% das
+# notas casadas.
+SHIFT_MAX_SLOTS = 2
+SHIFT_MIN_CONTRAST = 0.1
+SHIFT_MIN_MATCHED = 0.9
 
 # Histórico e Seu treino (#297), como no protótipo.
 # As tendências comparam as 3 primeiras tentativas com as 3 últimas. Com menos de 4 tentativas,

@@ -574,6 +574,12 @@ export const strings = {
         bluetoothRegular: 'mede a regularidade',
         bluetoothRange: (min: number, max: number) =>
           `atraso de ${String(min)} a ${String(max)} ms`,
+        /**
+         * No alto-falante, as batidas casaram `casas` notas depois (ou antes) do previsto, pelos
+         * acentos: a calibração não vale para esta saída.
+         */
+        shifted: (casas: number) =>
+          `${Math.abs(casas) === 1 ? '1 nota' : `${String(Math.abs(casas))} notas`} ${casas > 0 ? 'depois' : 'antes'} · calibre de novo`,
         /** "Ficou no clique?" com o som pelo Bluetooth: firme e sem mudar é "regular". */
         bluetoothAnswer: 'regular',
         side: { on_click: 'no clique', ahead: 'adiantado', behind: 'atrasado' },

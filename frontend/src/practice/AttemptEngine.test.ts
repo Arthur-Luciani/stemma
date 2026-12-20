@@ -285,6 +285,48 @@ describe('motor da tentativa (#293)', () => {
     expect(ends[0]?.tentativa).toMatchObject({ saida: 'bluetooth', saidaMs: 10, latencia: 100 });
   });
 
+  it('som por Bluetooth: com mais de meia casa de atraso, a folha encaixa pelos acentos', () => {
+    const port: PortaDeEntrada = {
+      id: 'midi',
+      mede: MEDE_MIDI,
+      latencia: { ms: 100, variacao: 5 },
+      calibrar: () => Promise.reject(new Error('não usada')),
+      iniciar: () => Promise.resolve(),
+      parar: () => undefined,
+      aoBater: () => () => undefined,
+    };
+    const { engine, run } = setup(port);
+    const slots: number[] = [];
+    engine.on('view', (v) => {
+      if (v.slot >= 0) slots.push(v.slot);
+    });
+    engine.start({
+      rudiment: rud(PARADIDDLE),
+      bpm: 60,
+      bars: 3,
+      input: 'midi',
+      click: true,
+      audioOutput: 'bluetooth',
+    });
+    const t0 = START_LEAD_S + 4;
+    run(t0 + 0.4);
+    // As batidas do 1º compasso chegam 290 ms depois do previsto (mais de meia casa de 250 ms),
+    // fortes nas notas acentuadas do paradiddle (a 1ª e a 5ª de cada 8).
+    for (let k = 0; k < 16; k++) {
+      engine.record({
+        t: (t0 + k * 0.25) * 1000 + 290,
+        forca: k % 4 === 0 ? 0.9 : 0.4,
+        origem: 'midi',
+      });
+    }
+    // O 2º compasso (t0 + 4) acende com 10 + 100 + 290 ms, não 250 ms antes (a casa vizinha).
+    run(4.38 - 0.4);
+    expect(slots.at(-1)).toBeLessThan(16);
+    run(0.04);
+    expect(slots.at(-1)).toBe(16);
+    engine.cancel();
+  });
+
   it('detecta a saída do som na contagem pelo atraso declarado e usa a calibração dela', () => {
     const port: PortaDeEntrada = {
       id: 'midi',

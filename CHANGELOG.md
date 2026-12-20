@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.2](https://github.com/Arthur-Luciani/stemma/compare/v1.36.1...v1.36.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* Prática mede o tempo em volta do atraso do som pelo Bluetooth ([#312](https://github.com/Arthur-Luciani/stemma/issues/312)) ([2527ad6](https://github.com/Arthur-Luciani/stemma/commit/2527ad6a0924fcff801cff5bb5b03d36be60a7fa))
+
 ## [1.36.1](https://github.com/Arthur-Luciani/stemma/compare/v1.36.0...v1.36.1) (2026-12-19)
 
 

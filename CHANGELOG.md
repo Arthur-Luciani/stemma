@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.3](https://github.com/Arthur-Luciani/stemma/compare/v1.36.2...v1.36.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* Prática encaixa as batidas pelos acentos quando o atraso passa de meia casa ([#314](https://github.com/Arthur-Luciani/stemma/issues/314)) ([9e22999](https://github.com/Arthur-Luciani/stemma/commit/9e229994af7aac2d39860c653829596745678735))
+
 ## [1.36.2](https://github.com/Arthur-Luciani/stemma/compare/v1.36.1...v1.36.2) (2026-12-20)
 
 

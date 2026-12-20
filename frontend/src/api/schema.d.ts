@@ -2662,6 +2662,11 @@ export interface components {
             /** Atraso Ms */
             atraso_ms?: number | null;
             /**
+             * Casas
+             * @default 0
+             */
+            casas: number;
+            /**
              * Saida
              * @default speaker
              * @enum {string}

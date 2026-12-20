@@ -116,3 +116,65 @@ def test_numeros_antes_e_depois_nas_sementes() -> None:
         depois.append(toca(saida="bluetooth", desloc=desloc, semente=s).tentativa.pct_no_tempo)
     assert sum(antes) / 20 < 50
     assert sum(depois) / 20 >= 90
+
+
+def _uma_casa_depois(
+    saida: AudioOutput, *, atraso: float, preparo: bool, acento_certo: bool = True
+) -> Resultado:
+    """Single Paradiddle a 60 BPM (semicolcheias a 250 ms), com as batidas chegando `atraso` ms
+    depois do que a calibração previa: mais de meia casa, cada uma cairia na nota seguinte."""
+    rng = random.Random(5)
+    bpm, bars = 60, 4
+    esperadas = grade_esperada(PARADIDDLE, bpm, bars, FULL)
+    total = esperadas[-1].t
+    compasso = 4 * 60000.0 / bpm
+    sequencia = [(e.t, e) for e in esperadas]
+    if preparo:
+        # Tocando junto com o rudimento do compasso de contagem (#310).
+        sequencia = [(e.t - compasso, e) for e in grade_esperada(PARADIDDLE, bpm, 1, FULL)] + (
+            sequencia
+        )
+    batidas: list[Batida] = []
+    for t, e in sequencia:
+        forte = e.acento if acento_certo else not e.acento
+        som = atraso + 40 * (t / total)
+        batidas.append(Batida(t=t + som + rng.gauss(0, 10), forca=0.9 if forte else 0.4))
+    return analisar(PARADIDDLE, bpm, bars, FULL, batidas, "midi", saida=saida, latencia_ms=100)
+
+
+def test_atraso_de_mais_de_meia_casa_nao_joga_os_acentos_na_nota_seguinte() -> None:
+    for atraso in (140.0, 200.0, 250.0):
+        for preparo in (True, False):
+            r = _uma_casa_depois("bluetooth", atraso=atraso, preparo=preparo)
+
+            assert r.som.casas == 1
+            assert r.tentativa.acentos_fortes == r.tentativa.acentos == 16
+            assert r.tentativa.pct_no_tempo >= 90
+            # O atraso mostrado é o de verdade: a calibração (100 ms), mais o que chegou depois
+            # (com a casa puxada incluída), mais a metade da deriva de 40 ms.
+            assert r.som.atraso_ms is not None
+            assert abs(r.som.atraso_ms - (100 + atraso + 20)) < 30
+            assert all(m.codigo != "weak_accents" for m in r.fatos.motivo)
+
+
+def test_acento_certo_nao_mexe_no_encaixe() -> None:
+    r = _uma_casa_depois("bluetooth", atraso=60.0, preparo=True)
+    assert r.som.casas == 0
+    assert r.tentativa.acentos_fortes == 16
+
+
+def test_no_alto_falante_o_encaixe_corrigido_fica_no_resultado() -> None:
+    r = _uma_casa_depois("speaker", atraso=250.0, preparo=True)
+    assert r.som.casas == 1
+    assert r.tentativa.acentos_fortes == 16
+
+
+def test_sem_acentos_nao_ha_como_desempatar() -> None:
+    # Single Stroke Roll: sem acento, o encaixe fica o de sempre.
+    rng = random.Random(2)
+    rud = RUDIMENTS[0]
+    batidas = [
+        Batida(t=e.t + 250 + rng.gauss(0, 8), forca=0.5) for e in grade_esperada(rud, 60, 4, FULL)
+    ]
+    r = analisar(rud, 60, 4, FULL, batidas, "midi", saida="bluetooth", latencia_ms=100)
+    assert r.som.casas == 0

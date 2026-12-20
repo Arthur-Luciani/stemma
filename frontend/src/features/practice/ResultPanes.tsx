@@ -145,6 +145,8 @@ export function TempoPane({ attempt }: { attempt: PracticeAttempt }) {
   // Som pelo Bluetooth (adendo de 19/12 da ADR 0039): o tempo foi medido em volta do atraso
   // calculado pelas batidas; no lugar do "Em média", o atraso do som e quanto ele andou.
   const som = r.som?.saida === 'bluetooth' ? r.som : null;
+  // As batidas foram encaixadas pelos acentos numa nota vizinha (o atraso passou de meia casa).
+  const casas = r.som?.casas ?? 0;
   const side = som ? t.tempo.bluetoothRegular : t.tempo.side[f.lado];
   return (
     <>
@@ -173,8 +175,10 @@ export function TempoPane({ attempt }: { attempt: PracticeAttempt }) {
             <span className={cx(styles.statBig, f.lado !== 'on_click' && styles.badText)}>
               {side}
             </span>
-            <span className={styles.statSub}>
-              {t.ms(f.lado === 'on_click' ? signed(f.media_ms) : String(absMs(f.media_ms)))}
+            <span className={cx(styles.statSub, casas !== 0 && styles.badText)}>
+              {casas !== 0
+                ? t.tempo.shifted(casas)
+                : t.ms(f.lado === 'on_click' ? signed(f.media_ms) : String(absMs(f.media_ms)))}
             </span>
           </span>
         )}

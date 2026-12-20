@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from app.domain.practice.align import Batida, Casamento, alinhar
-from app.domain.practice.audio_delay import centrar_pelo_som
+from app.domain.practice.audio_delay import AtrasoDoSom, centrar_pelo_som
 from app.domain.practice.constants import (
     CENTER_MS,
     CLEAN_PCT,
@@ -26,6 +26,9 @@ from app.domain.practice.constants import (
     ON_TIME_MS,
     REASON_NOTE_MS,
     REASON_TENDENCY_MS,
+    SHIFT_MAX_SLOTS,
+    SHIFT_MIN_CONTRAST,
+    SHIFT_MIN_MATCHED,
     SOFT_EVEN,
     SOFT_SOME,
     STRONG,
@@ -279,6 +282,9 @@ class SomResultado:
     atraso_ms: float | None = None
     atraso_min_ms: float | None = None
     atraso_max_ms: float | None = None
+    # Casas da grade que as batidas foram puxadas para trás para os acentos caírem nas notas
+    # acentuadas (positivo = chegaram depois): 0 quando o encaixe de sempre já servia.
+    casas: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -316,24 +322,21 @@ def analisar(
     casar com a grade (`centrar_pelo_som`); `latencia_ms` só entra no atraso mostrado.
     """
     esperadas = grade_esperada(rudimento, bpm, compassos, tocado_ms)
-    meio = slot_ms(rudimento, bpm) / 2
-    som = SomResultado(saida=saida)
-    todas = sorted(batidas, key=lambda b: b.t)
+    slot = slot_ms(rudimento, bpm)
+    meio = slot / 2
     bluetooth = saida == "bluetooth"
-    if bluetooth:
-        todas, atraso = centrar_pelo_som(esperadas, todas, meio, bpm)
-        base = latencia_ms or 0.0
-        if atraso is not None:
-            som = SomResultado(
-                saida=saida,
-                atraso_ms=round(base + atraso.mediana_ms, 1),
-                atraso_min_ms=round(base + atraso.minimo_ms, 1),
-                atraso_max_ms=round(base + atraso.maximo_ms, 1),
-            )
-    # Fora da janela da tentativa (a contagem, o que chegou depois do fim) não conta nada.
-    fim = (esperadas[-1].t if esperadas else 0.0) + meio
-    dentro = [b for b in todas if -meio - GRACE_MAX_MS <= b.t <= fim]
-    casamentos = alinhar(esperadas, dentro, meio)
+    todas = sorted(batidas, key=lambda b: b.t)
+    casas, dentro, casamentos, atraso = _encaixe(esperadas, todas, meio, slot, bpm, bluetooth)
+    som = SomResultado(saida=saida, casas=casas)
+    if atraso is not None:
+        base = (latencia_ms or 0.0) + casas * slot
+        som = SomResultado(
+            saida=saida,
+            atraso_ms=round(base + atraso.mediana_ms, 1),
+            atraso_min_ms=round(base + atraso.minimo_ms, 1),
+            atraso_max_ms=round(base + atraso.maximo_ms, 1),
+            casas=casas,
+        )
 
     usadas: set[int] = set()
     for c in casamentos:
@@ -375,6 +378,93 @@ def analisar(
         fatos=fatos,
         som=som,
     )
+
+
+Encaixe = tuple[int, list[Batida], list[Casamento], AtrasoDoSom | None]
+
+
+def _casar(
+    esperadas: list[Esperada],
+    todas: list[Batida],
+    meio: float,
+    bpm: float,
+    bluetooth: bool,
+) -> tuple[list[Batida], list[Casamento], AtrasoDoSom | None]:
+    """Centra pelo som (com o Bluetooth), corta a janela da tentativa e casa com a grade."""
+    atraso: AtrasoDoSom | None = None
+    if bluetooth:
+        todas, atraso = centrar_pelo_som(esperadas, todas, meio, bpm)
+    # Fora da janela da tentativa (a contagem, o que chegou depois do fim) não conta nada.
+    fim = (esperadas[-1].t if esperadas else 0.0) + meio
+    dentro = [b for b in todas if -meio - GRACE_MAX_MS <= b.t <= fim]
+    return dentro, alinhar(esperadas, dentro, meio), atraso
+
+
+def _contraste(
+    esperadas: list[Esperada], dentro: list[Batida], casamentos: list[Casamento]
+) -> tuple[int, float | None]:
+    """Notas com batida e a força média das acentuadas menos a das outras (`None` sem força ou
+    sem os dois tipos de nota casados)."""
+    acentos: list[float] = []
+    outras: list[float] = []
+    casadas = 0
+    for e, c in zip(esperadas, casamentos, strict=True):
+        if c.principal is None:
+            continue
+        casadas += 1
+        f = dentro[c.principal].forca
+        if f is not None:
+            (acentos if e.acento else outras).append(f)
+    if not acentos or not outras:
+        return casadas, None
+    return casadas, statistics.fmean(acentos) - statistics.fmean(outras)
+
+
+def _encaixe(
+    esperadas: list[Esperada],
+    todas: list[Batida],
+    meio: float,
+    slot: float,
+    bpm: float,
+    bluetooth: bool,
+) -> Encaixe:
+    """Casa as batidas com a grade, desempatando o encaixe pelos acentos.
+
+    Quando as batidas chegam mais de meia casa depois (ou antes) do que a calibração previa (o som
+    pelo Bluetooth anda de 70 a 200 ms e mais; uma calibração feita em outra saída), cada uma casa
+    com a nota vizinha e os acentos caem todos na nota errada. Com a força medida e um rudimento
+    com acentos, só quando os toques fortes caem claramente mais nas notas sem acento
+    (`SHIFT_MIN_CONTRAST` de contraste ao contrário), testa as batidas puxadas até
+    `SHIFT_MAX_SLOTS` casas para cada lado e fica com o encaixe em que eles caem nas acentuadas, se
+    ele ganhar de verdade (`SHIFT_MIN_CONTRAST` a mais) sem perder notas (`SHIFT_MIN_MATCHED` das
+    casadas no de sempre). O resultado diz quantas casas (`som.casas`): no alto-falante, a tela
+    pede para calibrar de novo, porque um acento sempre na nota seguinte também cabe aqui.
+    """
+    dentro, casamentos, atraso = _casar(esperadas, todas, meio, bpm, bluetooth)
+    melhor: Encaixe = (0, dentro, casamentos, atraso)
+    if not any(e.acento for e in esperadas) or not any(b.forca is not None for b in todas):
+        return melhor
+    casadas0, contraste0 = _contraste(esperadas, dentro, casamentos)
+    if contraste0 is None or contraste0 > -SHIFT_MIN_CONTRAST:
+        return melhor
+    melhor_contraste = contraste0
+    for casas in sorted(range(-SHIFT_MAX_SLOTS, SHIFT_MAX_SLOTS + 1), key=abs):
+        if casas == 0:
+            continue
+        puxadas = [
+            Batida(t=b.t - casas * slot, forca=b.forca, peca=b.peca, zona=b.zona) for b in todas
+        ]
+        d, c, a = _casar(esperadas, puxadas, meio, bpm, bluetooth)
+        casadas, contraste = _contraste(esperadas, d, c)
+        if (
+            contraste is not None
+            and casadas >= SHIFT_MIN_MATCHED * casadas0
+            and contraste >= contraste0 + SHIFT_MIN_CONTRAST
+            and contraste > melhor_contraste
+        ):
+            melhor = (casas, d, c, a)
+            melhor_contraste = contraste
+    return melhor
 
 
 def _rufos(

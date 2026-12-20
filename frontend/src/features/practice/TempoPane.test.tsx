@@ -10,7 +10,13 @@ describe('aba Tempo com o som pelo Bluetooth (adendo de 19/12 da ADR 0039)', () 
       audio_output: 'bluetooth',
       result: {
         ...base.result,
-        som: { saida: 'bluetooth', atraso_ms: 151.4, atraso_min_ms: 92, atraso_max_ms: 203.6 },
+        som: {
+          saida: 'bluetooth',
+          atraso_ms: 151.4,
+          atraso_min_ms: 92,
+          atraso_max_ms: 203.6,
+          casas: 0,
+        },
       },
     });
     render(<TempoPane attempt={attempt} />);
@@ -19,6 +25,15 @@ describe('aba Tempo com o som pelo Bluetooth (adendo de 19/12 da ADR 0039)', () 
     expect(screen.getByText('atraso de 92 a 204 ms')).toBeInTheDocument();
     expect(screen.getByText('regular')).toBeInTheDocument();
     expect(screen.queryByText('Em média')).not.toBeInTheDocument();
+  });
+
+  it('no alto-falante, com o encaixe puxado uma nota, pede para calibrar de novo', () => {
+    const base = makeAttempt('limpa');
+    const attempt = makeAttempt('limpa', {
+      result: { ...base.result, som: { saida: 'speaker', casas: 1 } },
+    });
+    render(<TempoPane attempt={attempt} />);
+    expect(screen.getByText('1 nota depois · calibre de novo')).toBeInTheDocument();
   });
 
   it('no alto-falante, continua o "Em média"', () => {

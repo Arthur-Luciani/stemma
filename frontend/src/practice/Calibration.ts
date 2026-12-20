@@ -1,5 +1,5 @@
 import { planoPadrao } from './ports/calibracao';
-import { instanteOuvido } from './ports/clock';
+import { atrasoDeSaidaMs, instanteOuvido } from './ports/clock';
 import type { FaseDeCalibracao, Latencia, PortaDeEntrada } from './ports/types';
 import { renderSounds } from './sounds';
 import type { SomAgendado } from './types';
@@ -90,6 +90,8 @@ export class Calibration {
     const primeira = plano.passos[0]?.fase ?? 'count';
     const agenda = { sons };
     void port.iniciar(ctx, agenda);
+    // O maior atraso de saída declarado enquanto mede (começa em 0 antes de o som sair).
+    let saidaMs = 0;
 
     return new Promise<Latencia>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -121,13 +123,14 @@ export class Calibration {
         // O tempo da vez é o que se ouve agora, não o que foi agendado (sai do alto-falante
         // depois): quem bate junto com o número na tela bate junto com o som.
         const ouvido = instanteOuvido(ctx, this.now());
+        saidaMs = Math.max(saidaMs, atrasoDeSaidaMs(ctx));
         const k = Math.floor((ouvido - t0) / beatS);
         if (ouvido >= t0 + ultimo * beatS + plano.caudaS) {
           port.calibrar(agenda).then(
             (lat) => {
               if (closed) return;
               close();
-              resolve(lat);
+              resolve(saidaMs > 0 ? { ...lat, saidaMs } : lat);
             },
             (err: unknown) => {
               if (closed) return;

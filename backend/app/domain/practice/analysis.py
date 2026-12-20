@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from app.domain.practice.align import Batida, Casamento, alinhar
+from app.domain.practice.audio_delay import centrar_pelo_som
 from app.domain.practice.constants import (
     CENTER_MS,
     CLEAN_PCT,
@@ -29,6 +30,7 @@ from app.domain.practice.constants import (
     SOFT_SOME,
     STRONG,
     WORST_NOTE_MS,
+    AudioOutput,
     Entrada,
 )
 from app.domain.practice.grid import Esperada, grade_esperada, slot_ms
@@ -265,6 +267,21 @@ class Fatos:
 
 
 @dataclass(frozen=True, slots=True)
+class SomResultado:
+    """Por onde o som saiu (adendo de 19/12 da ADR 0039).
+
+    Com `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):
+    o "adiantado ou atrasado no geral" não é medido. `atraso_*` é o atraso das batidas em relação
+    ao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.
+    """
+
+    saida: AudioOutput = "speaker"
+    atraso_ms: float | None = None
+    atraso_min_ms: float | None = None
+    atraso_max_ms: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Resultado:
     medido: Medido
     tentativa: TentativaResultado
@@ -273,6 +290,7 @@ class Resultado:
     notas: list[NotaResultado]
     extras: list[Extra]
     fatos: Fatos
+    som: SomResultado = field(default_factory=SomResultado)
 
 
 # ---------------------------------------------------------------------------- cálculo
@@ -289,13 +307,32 @@ def analisar(
     tocado_ms: float,
     batidas: list[Batida],
     entrada: Entrada,
+    saida: AudioOutput = "speaker",
+    latencia_ms: float | None = None,
 ) -> Resultado:
-    """Analisa a tentativa. `batidas` em ms desde o primeiro tempo, já sem a latência."""
+    """Analisa a tentativa. `batidas` em ms desde o primeiro tempo, já sem a latência.
+
+    Com `saida="bluetooth"`, as batidas são centradas pelo atraso do som calculado nelas antes de
+    casar com a grade (`centrar_pelo_som`); `latencia_ms` só entra no atraso mostrado.
+    """
     esperadas = grade_esperada(rudimento, bpm, compassos, tocado_ms)
     meio = slot_ms(rudimento, bpm) / 2
+    som = SomResultado(saida=saida)
+    todas = sorted(batidas, key=lambda b: b.t)
+    bluetooth = saida == "bluetooth"
+    if bluetooth:
+        todas, atraso = centrar_pelo_som(esperadas, todas, meio, bpm)
+        base = latencia_ms or 0.0
+        if atraso is not None:
+            som = SomResultado(
+                saida=saida,
+                atraso_ms=round(base + atraso.mediana_ms, 1),
+                atraso_min_ms=round(base + atraso.minimo_ms, 1),
+                atraso_max_ms=round(base + atraso.maximo_ms, 1),
+            )
     # Fora da janela da tentativa (a contagem, o que chegou depois do fim) não conta nada.
     fim = (esperadas[-1].t if esperadas else 0.0) + meio
-    dentro = sorted((b for b in batidas if -meio - GRACE_MAX_MS <= b.t <= fim), key=lambda b: b.t)
+    dentro = [b for b in todas if -meio - GRACE_MAX_MS <= b.t <= fim]
     casamentos = alinhar(esperadas, dentro, meio)
 
     usadas: set[int] = set()
@@ -327,7 +364,7 @@ def analisar(
         forca=None if not forca_medida else ("estimado" if entrada == "microfone" else "medido"),
         onde_bateu=any(n.peca is not None for n in notas),
     )
-    fatos = _fatos(rudimento, notas, tentativa, posicoes, compassos_res, forca_medida)
+    fatos = _fatos(rudimento, notas, tentativa, posicoes, compassos_res, forca_medida, bluetooth)
     return Resultado(
         medido=medido,
         tentativa=tentativa,
@@ -336,6 +373,7 @@ def analisar(
         notas=notas,
         extras=extras,
         fatos=fatos,
+        som=som,
     )
 
 
@@ -550,17 +588,19 @@ def _fatos(
     posicoes: list[PosicaoResultado],
     compassos: list[CompassoResultado],
     forca_medida: bool,
+    bluetooth: bool = False,
 ) -> Fatos:
+    """Com o som por Bluetooth, o lado (adiantado ou atrasado no geral) não é medido."""
     escapa = _nota_que_escapa(posicoes)
     fatos_escapa = escapa if escapa and abs(escapa.desvio_medio_ms) > WORST_NOTE_MS else None
     fracos = t.acentos - (t.acentos_fortes or 0)
     return Fatos(
         tempo=FatoTempo(
-            codigo=_codigo_tempo(t),
+            codigo=_codigo_tempo(t, bluetooth),
             media_ms=t.media_ms,
             firmeza_ms=t.firmeza_ms,
             aceleracao_ms=t.aceleracao_ms,
-            lado=_lado(t.media_ms),
+            lado="on_click" if bluetooth else _lado(t.media_ms),
             firmeza=_firmeza(t.firmeza_ms),
             fim=_fim(t.aceleracao_ms),
         ),
@@ -582,7 +622,7 @@ def _fatos(
                 c.compasso for c in compassos if not c.tempo_ok or c.forca_ok is False
             ]
         ),
-        motivo=[] if t.limpa else _motivo(t, escapa, forca_medida),
+        motivo=[] if t.limpa else _motivo(t, escapa, forca_medida, bluetooth),
     )
 
 
@@ -596,11 +636,13 @@ def _nota_que_escapa(posicoes: list[PosicaoResultado]) -> NotaQueEscapa | None:
     return NotaQueEscapa(indice=p.indice, mao=p.mao, desvio_medio_ms=p.desvio_medio_ms)
 
 
-def _codigo_tempo(t: TentativaResultado) -> CodigoTempo:
-    """O selo da aba Tempo, na ordem do protótipo: o fim mudou, a média saiu do clique, solto."""
+def _codigo_tempo(t: TentativaResultado, bluetooth: bool = False) -> CodigoTempo:
+    """O selo da aba Tempo, na ordem do protótipo: o fim mudou, a média saiu do clique, solto.
+
+    Com o som por Bluetooth, a média não diz nada (as batidas foram centradas): fica de fora."""
     if t.aceleracao_ms is not None and abs(t.aceleracao_ms) >= DRIFT_MS:
         return "rushed_end" if t.aceleracao_ms < 0 else "dragged_end"
-    if t.media_ms is not None and abs(t.media_ms) > CENTER_MS:
+    if not bluetooth and t.media_ms is not None and abs(t.media_ms) > CENTER_MS:
         return "ahead" if t.media_ms < 0 else "behind"
     if t.firmeza_ms is None or t.firmeza_ms > FIRM_SD_MS:
         return "loose"
@@ -670,14 +712,17 @@ def _codigo_dinamica(
 
 
 def _motivo(
-    t: TentativaResultado, escapa: NotaQueEscapa | None, forca_medida: bool
+    t: TentativaResultado,
+    escapa: NotaQueEscapa | None,
+    forca_medida: bool,
+    bluetooth: bool = False,
 ) -> list[Motivo]:
     """Os fatos que derrubaram o critério, na ordem do protótipo."""
     out: list[Motivo] = []
     pct = arredondar_pct(t.pct_no_tempo)
     if pct < CLEAN_PCT:
         fora = t.notas - t.no_tempo
-        out.append(_porque(t, escapa, fora, CLEAN_PCT - pct))
+        out.append(_porque(t, escapa, fora, CLEAN_PCT - pct, bluetooth))
     if forca_medida:
         fracos = t.acentos - (t.acentos_fortes or 0)
         if t.acentos and fracos:
@@ -687,7 +732,13 @@ def _motivo(
     return out
 
 
-def _porque(t: TentativaResultado, escapa: NotaQueEscapa | None, fora: int, faltou: int) -> Motivo:
+def _porque(
+    t: TentativaResultado,
+    escapa: NotaQueEscapa | None,
+    fora: int,
+    faltou: int,
+    bluetooth: bool = False,
+) -> Motivo:
     def m(porque: Porque, **kw: object) -> Motivo:
         return Motivo(codigo="time", faltou_pct=faltou, porque=porque, **kw)  # type: ignore[arg-type]
 
@@ -696,7 +747,7 @@ def _porque(t: TentativaResultado, escapa: NotaQueEscapa | None, fora: int, falt
         return m("missed", quantos=t.faltas)
     if t.aceleracao_ms is not None and abs(t.aceleracao_ms) >= DRIFT_MS:
         return m("rushed" if t.aceleracao_ms < 0 else "dragged", ms=abs(t.aceleracao_ms))
-    if t.media_ms is not None and abs(t.media_ms) >= REASON_TENDENCY_MS:
+    if not bluetooth and t.media_ms is not None and abs(t.media_ms) >= REASON_TENDENCY_MS:
         return m("ahead" if t.media_ms < 0 else "behind", ms=abs(t.media_ms))
     if escapa and abs(escapa.desvio_medio_ms) >= REASON_NOTE_MS:
         return m("note", indice=escapa.indice, mao=escapa.mao, ms=escapa.desvio_medio_ms)

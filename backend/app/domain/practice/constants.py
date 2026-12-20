@@ -41,6 +41,15 @@ HANDS_SAME_MS = 6.0  # Mãos: direita e esquerda são "iguais" com menos de 6 ms
 SOFT_EVEN = 8 / 127
 SOFT_SOME = 14 / 127
 
+# Som por Bluetooth (adendo de 19/12 da ADR 0039): o atraso do som é a mediana dos desvios num
+# trecho de 2 compassos em volta de cada batida, em duas passadas. Com menos de 8 notas casadas, a
+# tentativa fica como veio; um trecho com menos de 4 usa a mediana da tentativa inteira.
+AudioOutput = Literal["speaker", "bluetooth"]
+AUDIO_WINDOW_BARS = 2
+AUDIO_PASSES = 2
+AUDIO_MIN_PAIRS = 8
+AUDIO_WINDOW_MIN = 4
+
 # Histórico e Seu treino (#297), como no protótipo.
 # As tendências comparam as 3 primeiras tentativas com as 3 últimas. Com menos de 4 tentativas,
 # o Tempo diz só se as últimas estão firmes (até ±10 ms).

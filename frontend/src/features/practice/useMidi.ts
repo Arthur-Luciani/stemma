@@ -62,6 +62,7 @@ export function useCalibration(port: PortaMidi = portaMidi, runner: Calibration 
             ms: latencia.ms,
             variacao: latencia.variacao,
             at: new Date().toISOString(),
+            ...(latencia.saidaMs !== undefined ? { saidaMs: latencia.saidaMs } : {}),
           });
           if (alive.current) setState({ status: 'done', latencia });
         },

@@ -1961,6 +1961,12 @@ export interface components {
          * @description A tentativa montada no celular ao fim (ADR 0039, "O que vai para o PC ao fim").
          */
         PracticeAttemptCreate: {
+            /**
+             * Audio Output
+             * @default speaker
+             * @enum {string}
+             */
+            audio_output: "speaker" | "bluetooth";
             /** Bars Played */
             bars_played: number;
             /** Bars Requested */
@@ -2046,6 +2052,11 @@ export interface components {
         PracticeAttemptOut: {
             /** Analysis Version */
             analysis_version: number;
+            /**
+             * Audio Output
+             * @enum {string}
+             */
+            audio_output: "speaker" | "bluetooth";
             /** Bars Played */
             bars_played: number;
             /** Bars Requested */
@@ -2212,6 +2223,7 @@ export interface components {
             notas: components["schemas"]["NotaResultado"][];
             /** Posicoes */
             posicoes: components["schemas"]["PosicaoResultado"][];
+            som?: components["schemas"]["SomResultado"];
             tentativa: components["schemas"]["TentativaResultado"];
         };
         /** ResumoDoTreino */
@@ -2633,6 +2645,28 @@ export interface components {
              * @default []
              */
             session_ids: string[];
+        };
+        /**
+         * SomResultado
+         * @description Por onde o som saiu (adendo de 19/12 da ADR 0039).
+         *
+         *     Com `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):
+         *     o "adiantado ou atrasado no geral" não é medido. `atraso_*` é o atraso das batidas em relação
+         *     ao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.
+         */
+        SomResultado: {
+            /** Atraso Max Ms */
+            atraso_max_ms?: number | null;
+            /** Atraso Min Ms */
+            atraso_min_ms?: number | null;
+            /** Atraso Ms */
+            atraso_ms?: number | null;
+            /**
+             * Saida
+             * @default speaker
+             * @enum {string}
+             */
+            saida: "speaker" | "bluetooth";
         };
         /**
          * Stem

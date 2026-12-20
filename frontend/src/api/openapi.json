@@ -2550,6 +2550,15 @@
         "additionalProperties": false,
         "description": "A tentativa montada no celular ao fim (ADR 0039, \"O que vai para o PC ao fim\").",
         "properties": {
+          "audio_output": {
+            "default": "speaker",
+            "enum": [
+              "speaker",
+              "bluetooth"
+            ],
+            "title": "Audio Output",
+            "type": "string"
+          },
           "bars_played": {
             "maximum": 400.0,
             "minimum": 1.0,
@@ -2784,6 +2793,14 @@
             "title": "Analysis Version",
             "type": "integer"
           },
+          "audio_output": {
+            "enum": [
+              "speaker",
+              "bluetooth"
+            ],
+            "title": "Audio Output",
+            "type": "string"
+          },
           "bars_played": {
             "title": "Bars Played",
             "type": "integer"
@@ -2865,6 +2882,7 @@
           "bars_played",
           "played_ms",
           "latency_ms",
+          "audio_output",
           "created_at",
           "analysis_version",
           "clean",
@@ -3204,6 +3222,9 @@
             },
             "title": "Posicoes",
             "type": "array"
+          },
+          "som": {
+            "$ref": "#/components/schemas/SomResultado"
           },
           "tentativa": {
             "$ref": "#/components/schemas/TentativaResultado"
@@ -4456,6 +4477,55 @@
           "name"
         ],
         "title": "SetlistSave",
+        "type": "object"
+      },
+      "SomResultado": {
+        "description": "Por onde o som saiu (adendo de 19/12 da ADR 0039).\n\nCom `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):\no \"adiantado ou atrasado no geral\" não é medido. `atraso_*` é o atraso das batidas em relação\nao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.",
+        "properties": {
+          "atraso_max_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atraso Max Ms"
+          },
+          "atraso_min_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atraso Min Ms"
+          },
+          "atraso_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atraso Ms"
+          },
+          "saida": {
+            "default": "speaker",
+            "enum": [
+              "speaker",
+              "bluetooth"
+            ],
+            "title": "Saida",
+            "type": "string"
+          }
+        },
+        "title": "SomResultado",
         "type": "object"
       },
       "Stem": {

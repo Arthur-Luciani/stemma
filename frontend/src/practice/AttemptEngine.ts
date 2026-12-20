@@ -1,10 +1,12 @@
 import type { Rudiment } from '../api/types';
 import type { PlaybackState } from '../audio/AudioEngine';
 import type { PortaId } from './ports/mede';
-import { instanteOuvido } from './ports/clock';
+import { detectOutput } from './output';
+import { atrasoDeSaidaMs, instanteOuvido } from './ports/clock';
 import { portaDe } from './ports/registro';
-import type { PortaDeEntrada } from './ports/types';
+import type { Latencia, PortaDeEntrada } from './ports/types';
 import {
+  BEATS_PER_BAR,
   barsPlayed,
   MIN_NOTES,
   notesPlayed,
@@ -15,7 +17,7 @@ import {
   type PlannedSound,
 } from './schedule';
 import { renderSounds, type SoundBank } from './sounds';
-import type { AgendaDeSom, Batida, SomAgendado, Tentativa } from './types';
+import type { AgendaDeSom, AudioOutput, Batida, SomAgendado, Tentativa } from './types';
 
 /**
  * O motor da tentativa (#293, ADR 0039): toca a contagem, o clique e o som do rudimento numa
@@ -40,6 +42,15 @@ const MIN_TICK_MS = 4;
 const MAX_LATE_S = 0.03;
 /** O contexto fecha um pouco depois do fim, para o último som não ser cortado. */
 const CLOSE_DELAY_MS = 250;
+/**
+ * Som por Bluetooth (adendo de 19/12 da ADR 0039): a folha acende com o atraso calculado pelas
+ * batidas, a mediana dos desvios nos últimos 2 compassos, a partir do 2º compasso; antes, só com a
+ * latência da calibração. Precisa de 4 batidas no trecho.
+ */
+export const AUDIO_WINDOW_BARS = 2;
+export const AUDIO_WINDOW_MIN = 4;
+/** O atraso da folha fica neste intervalo (ms): fora dele a conta está errada, não o som. */
+export const AUDIO_SHIFT_MAX_MS = 600;
 
 /**
  * `finishing`: a tentativa acabou e espera as últimas batidas da porta (o microfone ouve com
@@ -53,6 +64,13 @@ export interface AttemptRequest {
   bars: number;
   input: PortaId;
   click: boolean;
+  /** Por onde sai o som; sem isto, o alto-falante. */
+  audioOutput?: AudioOutput;
+  /**
+   * A calibração de cada saída do som, com o atraso de saída declarado nela: na contagem, a
+   * tentativa fica com a saída cujo número está mais perto do de agora e usa a latência dela.
+   */
+  outputProfiles?: Partial<Record<AudioOutput, { saidaMs: number; latencia: Latencia }>>;
 }
 
 export interface AttemptView extends AttemptPosition {
@@ -115,6 +133,15 @@ interface Running {
   /** A porta que manda as batidas, e a função que para de ouvir. */
   port: PortaDeEntrada | null;
   unlisten: () => void;
+  /** O maior atraso de saída declarado pelo contexto na tentativa (ms). */
+  saidaMs: number;
+  /** A saída do som da tentativa: a pedida, até a detecção no último tempo da contagem. */
+  output: AudioOutput;
+  outputDecided: boolean;
+  /** As notas principais (sem enfeite), em ms desde o primeiro tempo, em ordem. */
+  mainNotes: number[];
+  /** Som por Bluetooth: o desvio de cada batida da nota mais perto (instante da nota, ms). */
+  desvios: { t: number; d: number }[];
 }
 
 export class AttemptEngine {
@@ -199,6 +226,14 @@ export class AttemptEngine {
       batidas: [],
       port: null,
       unlisten: () => undefined,
+      saidaMs: 0,
+      output: req.audioOutput ?? 'speaker',
+      outputDecided: false,
+      mainNotes: plan.notes
+        .filter((n) => n.tipo !== 'enfeite')
+        .map((n) => n.t * 1000)
+        .sort((a, b) => a - b),
+      desvios: [],
     };
     this.listen(this.run);
     this.setPhase('counting');
@@ -230,7 +265,10 @@ export class AttemptEngine {
     if (!port) return;
     run.port = port;
     run.unlisten = port.aoBater((b) => {
-      if (this.run === run || this.closing === run) run.batidas.push(b);
+      if (this.run === run || this.closing === run) {
+        run.batidas.push(b);
+        this.noteDeviation(run, b);
+      }
     });
     const agenda: AgendaDeSom = {
       get sons() {
@@ -250,6 +288,7 @@ export class AttemptEngine {
     const run = this.run ?? this.closing;
     if (!run || this._phase === 'idle') return;
     run.batidas.push(batida);
+    this.noteDeviation(run, batida);
   }
 
   /**
@@ -319,8 +358,72 @@ export class AttemptEngine {
 
   /** O instante que sai no alto-falante agora (s); nunca anda para trás (a leitura oscila). */
   private audibleTime(run: Running): number {
-    run.heard = Math.max(run.heard, instanteOuvido(run.ctx, this.now()));
+    run.saidaMs = Math.max(run.saidaMs, atrasoDeSaidaMs(run.ctx));
+    const ouvido = instanteOuvido(run.ctx, this.now());
+    if (!run.outputDecided && ouvido >= run.t0 - run.plan.beatS) this.decideOutput(run);
+    run.heard = Math.max(run.heard, ouvido - this.audioShiftMs(run, ouvido) / 1000);
     return run.heard;
+  }
+
+  /**
+   * Detecta a saída do som pelo atraso de saída que o contexto declarou na contagem (adendo de
+   * 19/12 da ADR 0039): fica a saída cuja calibração declarava o número mais perto, e a porta passa
+   * a descontar a latência dela. Uma vez por tentativa, antes do primeiro tempo.
+   */
+  private decideOutput(run: Running): void {
+    run.outputDecided = true;
+    const perfis = run.req.outputProfiles;
+    if (!perfis) return;
+    const numeros: Partial<Record<AudioOutput, number>> = {};
+    for (const [o, p] of Object.entries(perfis) as [AudioOutput, { saidaMs: number }][]) {
+      numeros[o] = p.saidaMs;
+    }
+    const output = detectOutput(run.saidaMs, run.output, numeros);
+    if (output === run.output) return;
+    run.output = output;
+    const calib = perfis[output];
+    if (calib && run.port) run.port.latencia = calib.latencia;
+  }
+
+  /**
+   * Som por Bluetooth: quanto o som chega depois do que o navegador declara (ms). O navegador não
+   * vê parte do atraso do Bluetooth, e ele anda dentro da tentativa; as batidas mostram quanto é.
+   * No alto-falante, 0.
+   */
+  private audioShiftMs(run: Running, ouvido: number): number {
+    if (run.output !== 'bluetooth') return 0;
+    const base = run.port?.latencia?.ms ?? 0;
+    const barMs = run.plan.beatS * BEATS_PER_BAR * 1000;
+    const tocado = (ouvido - run.t0) * 1000;
+    let resto = 0;
+    if (tocado >= barMs) {
+      const desde = tocado - AUDIO_WINDOW_BARS * barMs;
+      const trecho = run.desvios.filter((x) => x.t >= desde).map((x) => x.d);
+      if (trecho.length >= AUDIO_WINDOW_MIN) resto = median(trecho);
+    }
+    return Math.max(0, Math.min(AUDIO_SHIFT_MAX_MS, base + resto));
+  }
+
+  /** Som por Bluetooth: guarda o desvio da batida da nota principal mais perto (meia casa). */
+  private noteDeviation(run: Running, b: Batida): void {
+    if (run.output !== 'bluetooth') return;
+    const notes = run.mainNotes;
+    const rel = b.t - run.t0 * 1000;
+    let lo = 0;
+    let hi = notes.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((notes[mid] ?? 0) < rel) lo = mid + 1;
+      else hi = mid;
+    }
+    let best: number | null = null;
+    for (const i of [lo - 1, lo]) {
+      const n = notes[i];
+      if (n === undefined) continue;
+      if (best === null || Math.abs(rel - n) < Math.abs(rel - best)) best = n;
+    }
+    if (best === null || Math.abs(rel - best) > (run.plan.slotS * 1000) / 2) return;
+    run.desvios.push({ t: best, d: rel - best });
   }
 
   private schedule(run: Running, now: number): void {
@@ -424,6 +527,8 @@ export class AttemptEngine {
             tocadoMs: elapsed * 1000,
             t0: run.t0 * 1000,
             ...(run.port?.latencia ? { latencia: run.port.latencia.ms } : {}),
+            saida: run.output,
+            ...(run.saidaMs > 0 ? { saidaMs: run.saidaMs } : {}),
             batidas: run.batidas.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
           };
     // Parar e ver corta o que ainda ia soar; no fim natural o último som termina.
@@ -498,6 +603,12 @@ export class AttemptEngine {
     this._view = view;
     for (const l of this.listeners.view) l(view);
   }
+}
+
+function median(v: number[]): number {
+  const s = [...v].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
 }
 
 /** O motor do app: um só, como o `player` (a tentativa é uma de cada vez). */

@@ -133,7 +133,10 @@ export interface Answer {
 
 export function tempoAnswer(r: AttemptResult): Answer {
   const c = r.fatos.tempo.codigo;
-  return { ok: c === 'on_click', text: t.tempo.answer[c] };
+  // Com o som pelo Bluetooth, o lado não é medido: "no clique" vira "regular".
+  const text =
+    c === 'on_click' && r.som?.saida === 'bluetooth' ? t.tempo.bluetoothAnswer : t.tempo.answer[c];
+  return { ok: c === 'on_click', text };
 }
 
 export function driftAnswer(r: AttemptResult): Answer {

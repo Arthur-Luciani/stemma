@@ -8,9 +8,11 @@ import {
   type AttemptEnd,
   type AttemptEngine,
   type AttemptPhase,
+  type AttemptRequest,
   type AttemptView,
 } from '../../practice/AttemptEngine';
 import type { PortaId } from '../../practice/ports/mede';
+import type { AudioOutput } from '../../practice/types';
 
 function usePhase(engine: AttemptEngine): AttemptPhase {
   return useSyncExternalStore(
@@ -41,6 +43,10 @@ export interface StartAttempt {
   bars: number;
   input: PortaId;
   click: boolean;
+  /** Por onde sai o som (adendo de 19/12 da ADR 0039); sem isto, o alto-falante. */
+  audioOutput?: AudioOutput;
+  /** A calibração de cada saída, para detectar a saída na contagem. */
+  outputProfiles?: AttemptRequest['outputProfiles'];
 }
 
 /**

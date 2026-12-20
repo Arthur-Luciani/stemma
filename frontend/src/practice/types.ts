@@ -16,6 +16,12 @@ export interface Batida {
   origem: PortaId;
 }
 
+/**
+ * Por onde sai o som da Prática (adendo de 19/12 da ADR 0039): o alto-falante do celular ou o
+ * Bluetooth (um fone ligado na bateria, uma caixa), que atrasa mais de 100 ms e varia.
+ */
+export type AudioOutput = 'speaker' | 'bluetooth';
+
 /** O que o app toca: o clique (com o tempo 1 forte) e o som do rudimento (toque, acento, enfeite). */
 export type TipoDeSom = 'clique' | 'cliqueForte' | 'toque' | 'acento' | 'enfeite';
 
@@ -56,5 +62,9 @@ export interface Tentativa {
   t0: number;
   /** ms descontados das batidas, quando a porta mediu na calibração (#294, #298). */
   latencia?: number;
+  /** Por onde o som saiu: com o Bluetooth, o PC mede o tempo em volta do atraso calculado. */
+  saida: AudioOutput;
+  /** O maior atraso de saída que o navegador declarou na tentativa (ms), se declarou. */
+  saidaMs?: number;
   batidas: Batida[];
 }

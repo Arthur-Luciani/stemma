@@ -855,8 +855,11 @@ describe('Mixer', () => {
       // Tocar no ativo desliga o loop; ligado de novo, ele continua ao voltar ao mixer (ADR 0027).
       await userEvent.click(screen.getByRole('button', { name: /^Tema, 2:05–3:14, em loop/ }));
       expect(engine()?.getLoop()).toBeNull();
-      // Com o cursor dentro da Intro, um toque só já liga o loop.
-      await userEvent.click(screen.getByRole('button', { name: /^Intro, 0:00–0:41, o cursor/ }));
+      // Com o cursor dentro da Intro, um toque só já liga o loop. O rótulo "o cursor" segue a
+      // posição do player, que a tela lê no próximo quadro: espera ele chegar.
+      await userEvent.click(
+        await screen.findByRole('button', { name: /^Intro, 0:00–0:41, o cursor/ }),
+      );
       expect(engine()?.getLoop()).toEqual({ a: 0, b: 41 });
       await userEvent.click(screen.getByRole('button', { name: 'Voltar para o mixer' }));
       await waitFor(() => {

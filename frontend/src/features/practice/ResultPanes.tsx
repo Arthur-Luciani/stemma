@@ -141,21 +141,43 @@ export function TempoPane({ attempt }: { attempt: PracticeAttempt }) {
   const f = r.fatos.tempo;
   const tt = r.tentativa;
   const band = tt.criterio_ms;
-  const side = t.tempo.side[f.lado];
   const firm = t.tempo.firmness[f.firmeza];
+  // Som pelo Bluetooth (adendo de 19/12 da ADR 0039): o tempo foi medido em volta do atraso
+  // calculado pelas batidas; no lugar do "Em média", o atraso do som e quanto ele andou.
+  const som = r.som?.saida === 'bluetooth' ? r.som : null;
+  const side = som ? t.tempo.bluetoothRegular : t.tempo.side[f.lado];
   return (
     <>
       <QHead question={t.tempo.question} answer={tempoAnswer(r)} />
       <div className={styles.twoCols}>
-        <span className={styles.colStat}>
-          <span className={styles.statLabel}>{t.tempo.average}</span>
-          <span className={cx(styles.statBig, f.lado !== 'on_click' && styles.badText)}>
-            {side}
+        {som ? (
+          <span className={styles.colStat}>
+            <span className={styles.statLabel}>{t.tempo.bluetooth}</span>
+            <span className={styles.statBig}>
+              {som.atraso_ms != null
+                ? t.tempo.bluetoothDelay(Math.round(som.atraso_ms))
+                : t.tempo.bluetoothRegular}
+            </span>
+            <span className={styles.statSub}>
+              {som.atraso_min_ms != null && som.atraso_max_ms != null
+                ? t.tempo.bluetoothRange(
+                    Math.round(som.atraso_min_ms),
+                    Math.round(som.atraso_max_ms),
+                  )
+                : t.tempo.bluetoothRegular}
+            </span>
           </span>
-          <span className={styles.statSub}>
-            {t.ms(f.lado === 'on_click' ? signed(f.media_ms) : String(absMs(f.media_ms)))}
+        ) : (
+          <span className={styles.colStat}>
+            <span className={styles.statLabel}>{t.tempo.average}</span>
+            <span className={cx(styles.statBig, f.lado !== 'on_click' && styles.badText)}>
+              {side}
+            </span>
+            <span className={styles.statSub}>
+              {t.ms(f.lado === 'on_click' ? signed(f.media_ms) : String(absMs(f.media_ms)))}
+            </span>
           </span>
-        </span>
+        )}
         <span className={cx(styles.colStat, styles.colEnd)}>
           <span className={styles.statLabel}>{t.tempo.hits}</span>
           <span className={cx(styles.statBig, f.firmeza !== 'firm' && styles.badText)}>{firm}</span>

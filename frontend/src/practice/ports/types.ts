@@ -14,6 +14,11 @@ export interface Latencia {
   batidas?: number;
   /** Cliques da calibração. */
   cliques?: number;
+  /**
+   * O atraso de saída que o navegador declarava na calibração (`outputLatency`, ms): muda quando
+   * o som troca de saída (alto-falante ↔ Bluetooth), e aí a medida não vale mais.
+   */
+  saidaMs?: number;
 }
 
 /** As partes de uma calibração: contagem e medida (MIDI), silêncio e bater junto (microfone). */

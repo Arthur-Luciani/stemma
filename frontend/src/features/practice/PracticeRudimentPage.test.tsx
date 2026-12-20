@@ -326,6 +326,43 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
   });
 
+  it('saída do som: o Bluetooth fica guardado e a troca desde a calibração é avisada', async () => {
+    stubMidi();
+    savePracticeLatency('midi', {
+      ms: 28,
+      variacao: 4.5,
+      at: '2026-12-19T15:00:00-03:00',
+      saidaMs: 296,
+    });
+    // A última tentativa saiu com outro atraso declarado (o Bluetooth).
+    updatePracticeSettings({ lastOutputMs: 400 });
+    renderApp('/pratica/16');
+    expect(
+      await screen.findByRole('button', { name: /a saída do som mudou: calibre de novo/ }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: /a saída do som mudou: calibre de novo/ }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      within(sheet).getByText('A saída do som mudou desde a calibração. Calibre de novo.'),
+    ).toBeInTheDocument();
+    const bt = within(sheet).getByRole('button', { name: 'Bluetooth' });
+    expect(bt).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(bt);
+    expect(bt).toHaveAttribute('aria-pressed', 'true');
+    expect(readPracticeSettings().audioOutput).toBe('bluetooth');
+  });
+
+  it('a linha da entrada mostra a saída do som de agora', async () => {
+    stubMidi();
+    updatePracticeSettings({ audioOutput: 'bluetooth' });
+    renderApp('/pratica/16');
+    expect(
+      await screen.findByText(/mede tempo, força e pad · contagem · som pelo Bluetooth/),
+    ).toBeInTheDocument();
+  });
+
   it('Calibrar toca a contagem e pode ser cancelado', async () => {
     stubMidi();
     const { contexts } = stubAudioGlobals();

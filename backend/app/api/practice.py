@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import PracticeServiceDep
+from app.api.deps import DrumSetupServiceDep, PracticeServiceDep
 from app.api.errors import ERROR_RESPONSES
 from app.domain.practice.history import PracticeSummary
 from app.domain.rudiments import RUDIMENTS
@@ -12,6 +12,8 @@ from app.schemas.practice import (
     CalibrationBody,
     CalibrationOut,
     CalibrationPlanOut,
+    DrumSetupIn,
+    DrumSetupOut,
     PracticeAttemptListOut,
     PracticeAttemptOut,
     PracticePlanCreate,
@@ -44,6 +46,11 @@ def get_calibration_plan(
 @router.post("/calibrations", status_code=status.HTTP_201_CREATED)
 def create_calibration(data: CalibrationBody, service: PracticeServiceDep) -> CalibrationOut:
     return service.calibrate(data)
+
+
+@router.post("/drums/setup")
+def setup_drums(data: DrumSetupIn, service: DrumSetupServiceDep) -> DrumSetupOut:
+    return service.advance(data)
 
 
 @router.post("/attempts", status_code=status.HTTP_201_CREATED)

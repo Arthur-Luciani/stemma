@@ -339,6 +339,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/drums/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setup Drums */
+        post: operations["setup_drums_api_practice_drums_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/plans": {
         parameters: {
             query?: never;
@@ -1673,6 +1690,59 @@ export interface components {
             profile: string;
             /** Sent */
             sent: components["schemas"]["SentSoundIn"][];
+        };
+        /**
+         * DrumSetupIn
+         * @description O pedido do próximo passo do preparo. Sem `session`, começa um preparo novo.
+         */
+        DrumSetupIn: {
+            /** Device Name */
+            device_name: string;
+            /**
+             * Replies
+             * @default []
+             */
+            replies: string[];
+            /** Session */
+            session?: string | null;
+        };
+        /**
+         * DrumSetupOut
+         * @description Um passo do preparo. O celular manda `send` na ordem, espera `await_replies` respostas SysEx
+         *     por até `timeout_ms`, espera `wait_ms` e chama de novo com o que chegou, até `done`.
+         */
+        DrumSetupOut: {
+            /**
+             * Await Replies
+             * @default 0
+             */
+            await_replies: number;
+            /** Done */
+            done: boolean;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Restore
+             * @default []
+             */
+            restore: string[];
+            /**
+             * Send
+             * @default []
+             */
+            send: string[];
+            /** Session */
+            session?: string | null;
+            /**
+             * Timeout Ms
+             * @default 0
+             */
+            timeout_ms: number;
+            /**
+             * Wait Ms
+             * @default 0
+             */
+            wait_ms: number;
         };
         /** DynamicsFact */
         DynamicsFact: {
@@ -4207,6 +4277,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalibrationPlanOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setup_drums_api_practice_drums_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrumSetupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrumSetupOut"];
                 };
             };
             /** @description Não encontrado */

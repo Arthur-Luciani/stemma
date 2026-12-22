@@ -1,10 +1,14 @@
-"""O perfil da bateria (ADR 0040, issue #326): peças, sons e escolha pelo nome do aparelho."""
+"""O perfil da bateria (ADR 0040, issues #326 e #331): peças, sons, escolha pelo nome
+do aparelho e preparo do kit."""
+
+import contextlib
 
 import pytest
 
-from app.domain.practice.drums.profile import DrumPiece, Piece, SetupStep, SoundKind
+from app.domain.practice.drums.profile import DrumPiece, DrumSetupError, Piece, SoundKind
 from app.domain.practice.drums.registry import PROFILES, profile_by_id, profile_for_device
 from app.domain.practice.drums.td07 import Td07Profile
+from tests.td07_fake import FakeTd07, prepare
 
 TD07 = Td07Profile()
 
@@ -131,5 +135,165 @@ def test_enfeite_nao_tem_acento() -> None:
 # ------------------------------------------------------------------ preparo
 
 
-def test_preparo_acaba_no_primeiro_passo() -> None:
-    assert TD07.setup(0, []) == SetupStep(send=(), await_replies=0, done=True)
+def test_conversa_com_a_bateria_como_na_prova() -> None:
+    """Os bytes são os da #322 e da #324: lê o kit e os timbres, acerta e só então muda."""
+    drum = FakeTd07(kit=12)
+    steps = prepare(drum)
+
+    assert [m for s in steps for m in s.send] == [
+        bytes.fromhex(m)
+        for m in (
+            "F0 41 10 00 00 00 75 11 00 00 00 00 00 00 00 01 7F F7",  # que kit está em uso
+            "F0 41 10 00 00 00 75 11 03 62 4A 00 00 00 00 04 4D F7",  # timbre do clique
+            "F0 41 10 00 00 00 75 12 03 62 4A 00 00 00 08 09 40 F7",  # 94 → 137
+            "F0 41 10 00 00 00 75 11 03 62 4A 00 00 00 00 04 4D F7",
+            "F0 41 10 00 00 00 75 11 03 62 4B 00 00 00 00 04 4C F7",  # timbre do rudimento
+            "F0 41 10 00 00 00 75 12 03 62 4B 00 00 00 08 06 42 F7",  # 95 → 134
+            "F0 41 10 00 00 00 75 11 03 62 4B 00 00 00 00 04 4C F7",
+            "C9 31",  # kit 50
+            "F0 41 10 00 00 00 75 11 00 00 00 00 00 00 00 01 7F F7",
+        )
+    ]
+    assert (drum.kit, drum.bow, drum.edge) == (50, 137, 134)
+    assert steps[-1].done
+    assert steps[-1].restore == (bytes.fromhex("C9 0B"),)
+
+
+def test_uma_mensagem_por_passo_e_a_espera_de_cada_uma() -> None:
+    for step in prepare(FakeTd07())[:-1]:
+        (message,) = step.send
+        if message[0] == 0xF0 and message[7] == 0x11:
+            assert (step.await_replies, step.wait_ms) == (1, 0)
+        else:
+            # Timbre: 1,2 s. Kit: 0,8 s, bem acima dos 200 ms em que o som se acerta (#324).
+            assert (step.await_replies, step.wait_ms) == (0, 800 if message[0] == 0xC9 else 1200)
+
+
+def test_volta_ao_kit_de_antes() -> None:
+    drum = FakeTd07(kit=30)
+    for message in prepare(drum)[-1].restore:
+        drum.receive(message)
+    # Os sons ficam: o kit 50 é o da Prática, e o próximo preparo só confere.
+    assert (drum.kit, drum.bow, drum.edge) == (30, 137, 134)
+    assert [m[0] for s in prepare(drum) for m in s.send] == [0xF0] * 3 + [0xC9, 0xF0]
+
+
+def test_o_que_desfaz_vai_antes_de_mudar_a_bateria() -> None:
+    for step in prepare(FakeTd07(kit=12)):
+        for message in step.send:
+            if message[0] == 0xC9:
+                assert step.originals["kit"] == 12 - 1
+                assert step.restore == (bytes.fromhex("C9 0B"),)
+            elif message[7] == 0x12:
+                assert step.originals[message[8:12].hex()] in (94, 95)
+
+
+def test_leitura_sem_resposta_ou_estragada_se_repete() -> None:
+    lost = FakeTd07(lose_replies={1, 3})
+    assert prepare(lost)[-1].done
+    assert (lost.kit, lost.bow, lost.edge) == (50, 137, 134)
+
+    broken = FakeTd07(break_replies={0, 2})
+    assert prepare(broken)[-1].done
+    assert (broken.kit, broken.bow, broken.edge) == (50, 137, 134)
+
+
+def test_batida_e_resposta_atrasada_no_meio_nao_atrapalham() -> None:
+    drum = FakeTd07(kit=12)
+    late = drum.receive(bytes.fromhex("F0 41 10 00 00 00 75 11 03 62 4A 00 00 00 00 04 4D F7"))
+    noise = [note_on(38), bytes.fromhex("F0 7E 7F 06 02 F7"), *late]
+    assert prepare(drum, noise=noise)[-1].done
+    assert (drum.kit, drum.bow, drum.edge) == (50, 137, 134)
+
+
+def test_sem_resposta_nenhuma_desiste_sem_mudar_nada() -> None:
+    drum = FakeTd07(kit=12, lose_replies=set(range(100)))
+    with pytest.raises(DrumSetupError) as exc:
+        prepare(drum)
+    assert exc.value.reason == "no_reply"
+    assert len(drum.received) == 3
+    assert (drum.kit, drum.bow, drum.edge) == (12, 94, 95)
+
+
+def test_timbre_que_nao_confere_e_escrito_de_novo_e_depois_desiste() -> None:
+    once = FakeTd07(ignore_writes=1)
+    assert prepare(once)[-1].done
+    assert (once.bow, once.edge) == (137, 134)
+
+    never = FakeTd07(kit=12, ignore_writes=100)
+    with pytest.raises(DrumSetupError) as exc:
+        prepare(never)
+    assert exc.value.reason == "rejected"
+    # Sem os sons certos, não muda de kit.
+    assert never.kit == 12
+
+
+def test_sem_program_change_muda_e_volta_por_sysex() -> None:
+    drum = FakeTd07(kit=12, program_change=False)
+    last = prepare(drum)[-1]
+    assert drum.kit == 50
+    assert drum.received[-2] == bytes.fromhex("F0 41 10 00 00 00 75 12 00 00 00 00 31 4F F7")
+    for message in last.restore:
+        drum.receive(message)
+    assert drum.kit == 12
+
+
+def test_kit_que_nao_muda_e_recusado() -> None:
+    drum = FakeTd07(kit=12, program_change=False, sysex_kit=False)
+    with pytest.raises(DrumSetupError) as exc:
+        prepare(drum)
+    assert exc.value.reason == "rejected"
+    assert drum.kit == 12
+
+
+def test_mudou_de_kit_sem_confirmar_volta_antes_de_desistir() -> None:
+    # As cinco primeiras leituras são o kit e os timbres; a confirmação do kit se perde.
+    drum = FakeTd07(kit=12, lose_replies=set(range(5, 100)))
+    with pytest.raises(DrumSetupError) as exc:
+        prepare(drum)
+    assert exc.value.reason == "no_reply"
+    assert drum.received[-1] == bytes.fromhex("C9 0B")
+    assert drum.kit == 12
+
+
+def test_ja_no_kit_da_pratica_volta_ao_ultimo_conhecido() -> None:
+    drum = FakeTd07(kit=12)
+    originals = prepare(drum)[-1].originals
+    # O Bluetooth caiu: a bateria ficou no 50, com os sons trocados.
+    again = prepare(drum, originals)
+    assert [m[0] for s in again for m in s.send] == [0xF0] * 3
+    assert again[-1].restore == (bytes.fromhex("C9 0B"),)
+    assert again[-1].originals == originals
+
+
+def test_ja_no_kit_da_pratica_na_primeira_vez_nao_tem_volta() -> None:
+    drum = FakeTd07(kit=50)
+    last = prepare(drum)[-1]
+    assert last.restore == ()
+    assert "kit" not in last.originals
+    assert (drum.kit, drum.bow, drum.edge) == (50, 137, 134)
+
+
+def test_guarda_o_timbre_de_antes_da_primeira_vez_e_o_kit_da_ultima() -> None:
+    drum = FakeTd07(kit=12)
+    first = prepare(drum)[-1].originals
+    drum.kit = 30
+    second = prepare(drum, first)[-1].originals
+    assert first == {"kit": 11, "03624a00": 94, "03624b00": 95}
+    assert second == {**first, "kit": 29}
+
+
+def test_sysex_so_escreve_nos_enderecos_conferidos() -> None:
+    """O fake recusa qualquer outro endereço; aqui, todos os caminhos juntos."""
+    drums = [
+        FakeTd07(),
+        FakeTd07(program_change=False),
+        FakeTd07(program_change=False, sysex_kit=False),
+        FakeTd07(ignore_writes=100),
+        FakeTd07(lose_replies=set(range(5, 100))),
+    ]
+    for drum in drums:
+        with contextlib.suppress(DrumSetupError):
+            prepare(drum)
+        written = {m[8:12].hex() for m in drum.received if m[0] == 0xF0 and m[7] == 0x12}
+        assert written <= {"00000000", "03624a00", "03624b00"}

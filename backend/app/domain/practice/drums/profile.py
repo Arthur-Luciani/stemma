@@ -1,9 +1,9 @@
 """O que uma bateria precisa saber fazer (ADR 0040, "MIDI padrão no celular")."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Generator, Mapping, Sequence
+from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Protocol
+from typing import Literal, Protocol
 
 from app.domain.practice.constants import Zone
 
@@ -43,11 +43,34 @@ class SoundKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class SetupStep:
-    """Um passo do preparo: o que o celular manda e quantas respostas espera antes do próximo."""
+    """Um passo do preparo: o que o celular manda e o que ele espera antes de pedir o próximo."""
 
     send: tuple[bytes, ...] = ()
+    # Quantas respostas SysEx esperar, e por quanto tempo. O tempo acabou: segue com as que vieram.
     await_replies: int = 0
+    timeout_ms: int = 2000
+    # Quanto esperar antes de seguir, para a bateria assentar o que recebeu.
+    wait_ms: int = 0
+    # O que mandar ao sair da Prática para a bateria voltar ao kit de antes. Vale o do último
+    # passo.
+    restore: tuple[bytes, ...] = ()
+    # Como a bateria estava antes de o app mexer. Só o perfil entende os nomes e os valores; o PC
+    # guarda antes de entregar o passo e devolve no preparo seguinte.
+    originals: Mapping[str, int] = field(default_factory=dict)
     done: bool = False
+
+
+class DrumSetupError(Exception):
+    """O preparo não deu certo: a bateria não respondeu ou não ficou com o que foi mandado."""
+
+    def __init__(self, reason: Literal["no_reply", "rejected"]) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+# A conversa do preparo: cada `yield` é um passo e recebe as respostas dele. O último passo é o
+# `done`.
+DrumSetup = Generator[SetupStep, Sequence[bytes], None]
 
 
 class DrumProfile(Protocol):
@@ -73,6 +96,9 @@ class DrumProfile(Protocol):
         não tem acento e ignora."""
         ...
 
-    def setup(self, step: int, replies: Sequence[bytes]) -> SetupStep:
-        """O passo `step` (0, 1…) do preparo, dadas as respostas da bateria ao passo anterior."""
+    def setup(self, originals: Mapping[str, int]) -> DrumSetup:
+        """A conversa que deixa a bateria pronta. `originals` são os do último preparo dela, vazio
+        no primeiro. As mesmas respostas dão sempre os mesmos passos: o PC refaz a conversa do
+        começo a cada resposta. Sem nada a preparar, o primeiro passo já é o `done`. Levanta
+        `DrumSetupError`."""
         ...

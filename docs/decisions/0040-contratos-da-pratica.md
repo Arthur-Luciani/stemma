@@ -76,7 +76,7 @@ class DrumProfile(Protocol):
     def matches(self, device_name: str) -> bool: ...
     def piece(self, midi: bytes) -> Piece | None: ...            # None = não é batida
     def sound(self, kind: SoundKind, strong: bool = False) -> bytes: ...
-    def setup(self, step: int, replies: Sequence[bytes]) -> SetupStep: ...
+    def setup(self, originals: Mapping[str, int]) -> DrumSetup: ...  # um passo por vez
 ```
 
 - O código fica em `backend/app/domain/practice/drums/` (#326): a interface em `profile.py`, uma bateria por arquivo e o registro em `registry.py`, que acha o perfil pelo nome do aparelho ou pelo `id`.
@@ -85,6 +85,29 @@ class DrumProfile(Protocol):
 - O core só fala em clique, rudimento, enfeite e peça. Canal, números de nota, endereços e timbres ficam dentro do perfil.
 - **Preparo** (`POST /api/practice/drums/setup`): o PC manda as mensagens prontas e o celular as repassa e devolve as respostas, sem entendê-las, até o PC dizer que acabou. Sem perfil para o aparelho, acaba no primeiro passo e a pessoa ajusta o kit na mão.
 - **Um kit só da Prática**, que o app ajusta sozinho. A troca é por **Program Change**, que é MIDI padrão; por SysEx também funcionou e fica como plano B (#324).
+
+### O preparo da bateria e a volta
+- O código entrou na #331: a conversa da TD-07 fica no perfil (`drums/td07.py`), `DrumSetupService` (`services/practice_drums.py`) a guarda em `practice_drum_setups` e a rota só repassa.
+- **Decisões do Arthur (22/12):** o kit da Prática é o **50**, com os sons da prova, 808 Claves (137) no clique e 808 Maracas (134) no rudimento. Ele pode trocá-los de ouvido no teste do fim do épico: são duas constantes no topo do preparo, em `td07.py`. E, quando a prática acaba, **o app volta sozinho ao kit em que ele estava**.
+- **A ordem:** lê o kit em uso; lê cada timbre do CRASH 2 no kit 50, escreve se for outro e confere lendo de novo; só então muda para o kit 50 e confere. Uma falha nos sons deixa a pessoa no kit dela. Se a troca não se confirma, a volta é mandada antes de desistir.
+- **Uma mensagem por passo**, esperando cada resposta, com as pausas da #324: 1,2 s depois de um timbre e 0,8 s depois do kit. Com os sons já certos são seis chamadas; na primeira vez, dez.
+- **O que não confere se repete:** até 3 leituras sem resposta (ou com a soma errada) e 2 escritas. Depois disso o PC recusa, com o motivo em português: `drum_setup_no_reply` ou `drum_setup_rejected`.
+- **A volta já vem pronta em `restore`**, desde o passo que muda o kit. O celular guarda o do último passo e o manda ao sair da Prática, sem depender da rede nem de resposta. Voltar à Prática pede um preparo novo.
+- **O PC guarda como a bateria estava antes de responder com a mensagem que a muda.** Se o Bluetooth cai, ela fica no kit 50; no preparo seguinte, o PC a encontra lá e devolve o kit que já conhecia. O preço: quem escolher o kit 50 no módulo e abrir a Prática volta ao último kit anterior a ele.
+- **A volta só muda o kit.** Os sons ficam no 50, que é o kit da Prática: assim o preparo seguinte só confere, e sair é uma mensagem só. Os timbres de antes de o app mexer pela primeira vez ficam guardados (`originals`), mas nada no app os devolve ainda.
+- **O app só escreve por SysEx em três endereços**, os conferidos nas provas: o kit em uso e os dois do CRASH 2 do kit 50. Outro número de kit pede outros endereços, conferidos antes por leitura na bateria.
+- **Até a #332 nada no app chama a rota.**
+
+O que o preparo tem de diferente da especificação (seções 3 e 4):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| muda de kit primeiro, depois ajusta os sons | acerta os sons e muda por último | a #324 mostrou que dá, e uma falha nos sons não tira a pessoa do kit dela |
+| kit e leitura do timbre no mesmo passo | uma mensagem por passo | esperar cada resposta foi o que manteve a #324 estável |
+| sem a espera | `wait_ms`, e `timeout_ms` para a resposta que não vem | a bateria precisa de um tempo depois de cada escrita, e uma leitura pode se perder |
+| sem a volta | `restore` em cada passo | a decisão de voltar sozinho |
+| `setup(step, replies)` | `setup(originals)`, um gerador: cada `yield` é um passo e recebe as respostas dele | o passo depende de tudo o que já foi lido, não só da última resposta; o PC refaz a conversa das respostas guardadas |
+| sem dizer o que acontece quando falha | erro, com o motivo | o celular mostra a mensagem e a pessoa conecta de novo |
 
 ### O bruto é guardado intacto
 - Toda tentativa guarda no PC o que saiu e o que chegou, como o celular registrou: horas de cada escrita e batidas em bytes crus (bateria), ou sons agendados, pares de relógio e batidas ouvidas (alto-falante).
@@ -176,22 +199,20 @@ Descartado:
 São decisões do Arthur, perguntadas na issue que depende de cada uma:
 
 - **O limite do tempo** (#329): um erro de até 12 ms é aceitável e os 25 ms podem afrouxar, mas falta o número. Até lá, 25 ms.
-- **O kit da Prática e os timbres** do clique e do rudimento (#331). O kit 50 e os timbres das provas foram só exemplo.
-- **Voltar sozinho ao kit de antes** ao sair da Prática (#331). A #324 mostrou que dá.
 - **O som numa bateria sem perfil** (perguntado na #326). Até a resposta, ela não toca som: `profile_for_device` devolve `None`.
-- **As forças do clique, do toque e do enfeite** na TD-07 (#331, com os timbres). As da #326 seguem a proporção de volume dos sons do celular e não foram ouvidas na bateria.
+- **As forças do clique, do toque e do enfeite** na TD-07, no teste do fim do épico, junto com os timbres. As da #326 seguem a proporção de volume dos sons do celular e não foram ouvidas na bateria.
 
 ## Consequências
 
 - A `AttemptEngine`, a `MidiPort` e a calibração de hoje se dividem nos módulos acima. O destino de cada função está na seção 5 da especificação.
-- Entram quatro rotas (`plans`, `calibrations`, `calibrations/plan`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e a `analysis_version` 2, sem a correção de atraso (#329).
+- Entram quatro rotas (`plans`, `calibrations`, `calibrations/plan`, `drums/setup`), as tabelas dos planos, do bruto, das calibrações e dos preparos, e a `analysis_version` 2, sem a correção de atraso (#329).
 - `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
   - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.
   - **Clique desligado:** resolvido no plano (#327): os cliques vêm sempre, e o celular pula. Na #333, falta o celular fazer isso, e só o rudimento da contagem leva o `countIn` da agenda de hoje: o `count_in` do plano marca também os cliques, que o detector do microfone precisa continuar vendo.
   - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328). Falta o celular (#332, #333) continuar gravando um pouco depois do fim: com a bateria, a batida da última nota chega uns 40 ms depois dela.
-  - **Preparo** (#331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar. Os três campos dele têm valor padrão, então entram campos novos sem mudar o que existe.
+  - **Preparo:** resolvido (#331), com a espera, a volta e os valores de antes em `SetupStep`. No celular (#332), só contam como resposta as mensagens SysEx: uma batida que chega no meio não conta para `await_replies`.
   - **Microfone:** resolvido no `ClockSync` (#328), que não soma o atraso medido com a constante. O perfil do som do app e o volume do toque continuam guardados no celular, que precisa deles para achar as batidas, e o volume do toque vai em cada tentativa (`tap_db`). A rota da #330 só devolve a constante, então a calibração do microfone segue medindo os dois no celular. Na #334, a parte em silêncio de hoje vem antes da rodada nova: sem o perfil, o detector ouviria a guia como batida.
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje. No microfone isso faz diferença: o atraso medido nos cliques da tentativa não tem esse costume, então ligar ou desligar o clique pode mudar um pouco o "Em média". O `mic_delay_ms` da rodada fica guardado, para comparar os dois números.
   - **Web MIDI** (#332): a porta de hoje também recebe a bateria pelo MIDI do sistema; a especificação só fala na conexão pelo Bluetooth.
-- **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria. O teste no celular é no fim do épico.
+- **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). O teste no celular é no fim do épico.

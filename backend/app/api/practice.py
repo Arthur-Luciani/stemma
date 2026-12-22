@@ -8,7 +8,7 @@ from app.api.errors import ERROR_RESPONSES
 from app.domain.practice.history import PracticeSummary
 from app.domain.rudiments import RUDIMENTS
 from app.schemas.practice import (
-    PracticeAttemptCreate,
+    AttemptBody,
     PracticeAttemptListOut,
     PracticeAttemptOut,
     PracticePlanCreate,
@@ -30,7 +30,7 @@ def create_plan(data: PracticePlanCreate, service: PracticeServiceDep) -> Practi
 
 
 @router.post("/attempts", status_code=status.HTTP_201_CREATED)
-def create_attempt(data: PracticeAttemptCreate, service: PracticeServiceDep) -> PracticeAttemptOut:
+def create_attempt(data: AttemptBody, service: PracticeServiceDep) -> PracticeAttemptOut:
     return service.record(data)
 
 

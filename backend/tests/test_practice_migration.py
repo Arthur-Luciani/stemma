@@ -150,6 +150,8 @@ def test_tentativa_antiga_abre_no_historico_e_no_resultado(old_db: Settings) -> 
         history = client.get("/api/practice/attempts?rudiment=16").json()["history"]
         opened = [client.get(f"/api/practice/attempts/{i['id']}").json() for i in listed]
 
+    # Sem bruto, ficam como estão (0024).
+    assert all(attempt["clock_sync"] is None for attempt in opened)
     assert history["attempts"] == 2
     assert history["trends"]["notes"]["attempts"] == 2
     assert history["trends"]["hands"] is not None and history["trends"]["timing"] is not None
@@ -190,3 +192,14 @@ def test_0022_downgrade_devolve_o_formato_antigo(old_db: Settings) -> None:
 
     assert rows(old_db) == before
     command.upgrade(config, "head")
+
+
+def test_0024_ida_e_volta_nao_mexe_nas_tentativas(old_db: Settings) -> None:
+    config = alembic_config(old_db.database_url)
+    command.upgrade(config, "0023")
+    before = rows(old_db)
+    command.upgrade(config, "0024")
+    assert [{k: v for k, v in r.items() if k != "clock_sync"} for r in rows(old_db)] == before
+    command.downgrade(config, "0023")
+
+    assert rows(old_db) == before

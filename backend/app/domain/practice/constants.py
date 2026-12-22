@@ -91,3 +91,7 @@ ANALYSIS_VERSION = 1
 # Limites do que chega do celular: 5 minutos a 160 BPM são 200 compassos.
 MAX_BARS = 400
 MAX_HITS = 20000
+# O maior plano possível tem uns 16 mil sons, e uma leitura dos relógios a cada 200 ms dá 12 mil em
+# 400 compassos a 40 BPM.
+MAX_SOUNDS = 20000
+MAX_CLOCK_READINGS = 20000

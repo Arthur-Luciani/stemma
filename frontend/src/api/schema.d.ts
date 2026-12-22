@@ -305,6 +305,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/calibrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Calibration */
+        post: operations["create_calibration_api_practice_calibrations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/calibrations/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calibration Plan */
+        get: operations["get_calibration_plan_api_practice_calibrations_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/plans": {
         parameters: {
             query?: never;
@@ -1215,6 +1249,31 @@ export interface components {
             times: number[];
         };
         /**
+         * CalibrationOut
+         * @description A calibração guardada. Batidas de menos são recusadas com erro.
+         */
+        CalibrationOut: {
+            /** Constant Ms */
+            constant_ms: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Spread Ms */
+            spread_ms: number;
+        };
+        /**
+         * CalibrationPlanOut
+         * @description A rodada que o celular toca para calibrar.
+         */
+        CalibrationPlanOut: {
+            /** Sounds */
+            sounds: components["schemas"]["PlannedSoundOut"][];
+            /** Taps */
+            taps: number[];
+        };
+        /**
          * CleanMark
          * @description A primeira tentativa limpa: é dela que a evolução conta ("+16 BPM desde 10/11").
          */
@@ -1596,6 +1655,24 @@ export interface components {
             sent: components["schemas"]["SentSoundIn"][];
             /** T0 Perf Ms */
             t0_perf_ms: number;
+        };
+        /**
+         * DrumCalibrationCreate
+         * @description O bruto da rodada pela bateria, como o da tentativa: envio e chegada em
+         *     `performance.now()`.
+         */
+        DrumCalibrationCreate: {
+            /** Hits */
+            hits: components["schemas"]["MidiHitIn"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            output: "drum_midi";
+            /** Profile */
+            profile: string;
+            /** Sent */
+            sent: components["schemas"]["SentSoundIn"][];
         };
         /** DynamicsFact */
         DynamicsFact: {
@@ -2994,6 +3071,21 @@ export interface components {
             tap_db?: number | null;
         };
         /**
+         * SpeakerCalibrationCreate
+         * @description O bruto da rodada pelo alto-falante, com o microfone: tudo no relógio do `AudioContext`.
+         */
+        SpeakerCalibrationCreate: {
+            /** Hits */
+            hits: components["schemas"]["MicHitIn"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            output: "speaker";
+            /** Played */
+            played: components["schemas"]["PlayedSoundIn"][];
+        };
+        /**
          * Stem
          * @enum {string}
          */
@@ -4015,6 +4107,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeAttemptOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_calibration_api_practice_calibrations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrumCalibrationCreate"] | components["schemas"]["SpeakerCalibrationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_calibration_plan_api_practice_calibrations_plan_get: {
+        parameters: {
+            query?: {
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationPlanOut"];
                 };
             };
             /** @description Não encontrado */

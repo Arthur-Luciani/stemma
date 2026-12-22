@@ -1,4 +1,4 @@
-"""O ClockSync (issue #328, ADR 0040), com brutos simulados nas duas saídas."""
+"""O ClockSync (issues #328 e #330, ADR 0040), com brutos simulados nas duas saídas."""
 
 import pytest
 
@@ -7,8 +7,10 @@ from app.domain.practice.clock_sync import (
     ClockSync,
     MicArrival,
     PlayedSound,
+    measure_calibration,
     output_delay_ms,
 )
+from app.domain.practice.constants import CALIB_MIN_TAPS
 from app.domain.practice.mic_force import estimated_force
 
 T0 = 10420.0
@@ -119,6 +121,59 @@ def test_atraso_da_saida_e_so_informado() -> None:
 )
 def test_atraso_da_saida_numa_leitura(clock: ClockReading, expected: float) -> None:
     assert output_delay_ms(clock) == expected
+
+
+# ---------------------------------------------------------------------------- calibração
+
+INTERVAL = 1714.0
+CLICKS = [T0 + i * INTERVAL for i in range(13)]
+MIDDLES = [c + INTERVAL / 2 for c in CLICKS[:-1]]
+# Uma mão de verdade: cada batida um pouco antes ou depois. A mediana é 0.
+HAND = [-9.0, 4.0, 0.0, 7.0, -3.0, 0.0, 2.0, -6.0, 9.0, -1.0, 0.0, 3.0]
+
+
+@pytest.mark.parametrize("delay", [42.0, 0.0, 61.0, 550.0, -100.0])
+def test_calibracao_mede_o_atraso_da_batida(delay: float) -> None:
+    """42 ms é o da TD-07 na #322; 550 ms, o maior já visto no microfone do celular."""
+    hits = [m + delay + h for m, h in zip(MIDDLES, HAND, strict=True)]
+    measure = measure_calibration(CLICKS, hits)
+
+    assert (measure.gaps, measure.taps, measure.off_beat) == (12, 12, 0)
+    assert measure.constant_ms == -delay
+    assert measure.spread_ms == 5.1
+
+
+def test_a_constante_medida_poe_a_batida_na_nota() -> None:
+    measure = measure_calibration(CLICKS, [m + 42 for m in MIDDLES])
+    synced = ClockSync(measure.constant_ms).drum(T0, [T0 + b + 42 for b in BEATS], [])
+    assert synced.times == BEATS
+
+
+def test_calibracao_aguenta_repique_batida_solta_e_espaco_vazio() -> None:
+    hits = [m + 42 for m in MIDDLES[2:]]
+    # O repique da baqueta em três batidas, e uma batida em cima de um clique.
+    hits += [m + 42 + 90 for m in MIDDLES[4:7]] + [CLICKS[6] + 42]
+    measure = measure_calibration(CLICKS, hits)
+
+    assert (measure.taps, measure.off_beat) == (10, 1)
+    assert (measure.constant_ms, measure.spread_ms) == (-42.0, 0.0)
+
+
+@pytest.mark.parametrize("taps", [0, 1, CALIB_MIN_TAPS - 1])
+def test_calibracao_com_batidas_de_menos_nao_tem_constante(taps: int) -> None:
+    measure = measure_calibration(CLICKS, [m + 42 for m in MIDDLES[:taps]])
+    assert (measure.taps, measure.constant_ms, measure.spread_ms) == (taps, None, None)
+
+
+def test_calibracao_com_o_minimo_de_batidas() -> None:
+    measure = measure_calibration(CLICKS, [m + 42 for m in MIDDLES[:CALIB_MIN_TAPS]])
+    assert measure.constant_ms == -42.0
+
+
+@pytest.mark.parametrize("delay", [0.0, 42.0, 550.0])
+def test_bater_junto_com_o_clique_nao_vira_um_atraso_enorme(delay: float) -> None:
+    measure = measure_calibration(CLICKS, [c + delay for c in CLICKS])
+    assert (measure.taps, measure.off_beat, measure.constant_ms) == (0, 13, None)
 
 
 # ---------------------------------------------------------------------------- força

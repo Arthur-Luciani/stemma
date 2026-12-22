@@ -114,7 +114,7 @@ O que o bruto tem de diferente da especificação (seção 3):
 | `speaker`, sem ele | `ctx_s − t0.ctx_s + constant_ms` |
 
 - **O microfone nunca soma os dois:** o `mic_delay_ms` já é a ida mais a volta.
-- **Sem `calibration_id`, nada é somado.** Um id que o PC não conhece é recusado (`practice_calibration_unknown`); até a #330 não existe nenhum.
+- **Sem `calibration_id`, nada é somado.** Um id que o PC não conhece é recusado (`practice_calibration_unknown`), e também a calibração de outra saída ou de outra bateria (`practice_calibration_mismatch`).
 - **A conversão de relógio só informa.** O microfone grava no mesmo relógio em que o som é agendado, então nenhuma batida precisa ser convertida. Os pares de relógio dão o atraso da saída (`output_delay_ms`), a mesma conta do `heardTime`, que aparece na resposta e não muda as batidas.
 - **O som que saiu tarde também só informa** (`sound_late_ms` e `sound_late_max_ms`, a mediana e o máximo): mostra se o celular engasgou na tentativa.
 
@@ -138,6 +138,20 @@ O que a avaliação tem de diferente da especificação (seção 4):
 - Com a bateria, um número basta: a ida do clique somada à volta da batida (`constant_ms`, −40 a −44 ms na #322). A batida corrigida é `perf_ms − t0_perf_ms + constant_ms`.
 - É medida numa **rodada curta**, em que a guia toca e a pessoa bate **entre** os cliques. O celular manda o bruto e o `ClockSync` faz a conta (`POST /api/practice/calibrations`).
 - É pedida só ao **trocar de celular ou de bateria**. O celular guarda o `calibration_id` de cada bateria, e a tentativa diz qual usou.
+- O código entrou na #330: a rodada sai do `SequenceBuilder` (`calibration`), a conta é `measure_calibration`, em `clock_sync.py`, e a tabela é `practice_calibrations`, com o bruto da rodada como veio.
+- **A rodada é a D da #322:** um clique a cada 2 tempos a 70 BPM, 13 cliques e 12 batidas, uns 20 s. O último clique fecha a última batida, então o celular não precisa gravar depois dele.
+- **A conta:** o atraso de uma batida é a distância dela até o meio dos dois cliques em volta, pelo instante planejado (o mesmo de que a tentativa conta). A constante é a mediana, com o sinal trocado, e a variação é o desvio padrão. Precisa de 8 das 12 batidas; de um repique, vale só uma.
+- **Quem bate junto com o clique é recusado**, em vez de ganhar um atraso de quase um segundo: a faixa aceita vai de 214 ms antes do meio a 643 ms depois, meio intervalo de largura, e uma batida em cima do clique com o mesmo atraso sempre cai fora dela.
+- **Uma calibração nunca muda nem é apagada.** Calibrar de novo cria outra, e recalcular uma tentativa antiga usa a constante que ela citou.
+- **Até a #334 nada no app a usa:** o celular continua com a calibração de hoje e com o formato de antes, que não cita calibração.
+
+O que a calibração tem de diferente da especificação (seção 3):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| a rodada não tem de onde vir | `GET /api/practice/calibrations/plan` (`?profile=td07`, ou sem nada no alto-falante) devolve os cliques prontos e o instante de cada batida | o celular não sabe a nota do clique, e um plano de tentativa pede um rudimento |
+| `enough` na resposta | erro, com o motivo em português: `practice_calibration_few_taps` ou `practice_calibration_off_beat` | batidas de menos são recusadas e nada é guardado, então `enough` seria sempre verdadeiro |
+| só o exemplo da bateria | no alto-falante, `played` e `hits` como na tentativa | é o mesmo bruto; `clock` e `tap_db` não entram na conta |
 
 ### O que a #324 acrescenta
 - **Espera depois da troca de kit:** com 50 ms o timbre já é o do kit novo, mas até 200 ms o clique saiu cerca de 3 dB mais alto que com 500 ms, sem causa investigada.
@@ -170,14 +184,14 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 ## Consequências
 
 - A `AttemptEngine`, a `MidiPort` e a calibração de hoje se dividem nos módulos acima. O destino de cada função está na seção 5 da especificação.
-- Entram três rotas (`plans`, `calibrations`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e a `analysis_version` 2, sem a correção de atraso (#329).
+- Entram quatro rotas (`plans`, `calibrations`, `calibrations/plan`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e a `analysis_version` 2, sem a correção de atraso (#329).
 - `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
   - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.
   - **Clique desligado:** resolvido no plano (#327): os cliques vêm sempre, e o celular pula. Na #333, falta o celular fazer isso, e só o rudimento da contagem leva o `countIn` da agenda de hoje: o `count_in` do plano marca também os cliques, que o detector do microfone precisa continuar vendo.
   - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328). Falta o celular (#332, #333) continuar gravando um pouco depois do fim: com a bateria, a batida da última nota chega uns 40 ms depois dela.
   - **Preparo** (#331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar. Os três campos dele têm valor padrão, então entram campos novos sem mudar o que existe.
-  - **Microfone:** resolvido no `ClockSync` (#328), que não soma o atraso medido com a constante. O perfil do som do app e o volume do toque continuam guardados no celular, que precisa deles para achar as batidas, e o volume do toque vai em cada tentativa (`tap_db`). A rota da #330 só devolve a constante, então a calibração do microfone segue medindo os dois no celular.
-  - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje.
+  - **Microfone:** resolvido no `ClockSync` (#328), que não soma o atraso medido com a constante. O perfil do som do app e o volume do toque continuam guardados no celular, que precisa deles para achar as batidas, e o volume do toque vai em cada tentativa (`tap_db`). A rota da #330 só devolve a constante, então a calibração do microfone segue medindo os dois no celular. Na #334, a parte em silêncio de hoje vem antes da rodada nova: sem o perfil, o detector ouviria a guia como batida.
+  - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje. No microfone isso faz diferença: o atraso medido nos cliques da tentativa não tem esse costume, então ligar ou desligar o clique pode mudar um pouco o "Em média". O `mic_delay_ms` da rodada fica guardado, para comparar os dois números.
   - **Web MIDI** (#332): a porta de hoje também recebe a bateria pelo MIDI do sistema; a especificação só fala na conexão pelo Bluetooth.
 - **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria. O teste no celular é no fim do épico.

@@ -1,4 +1,5 @@
-"""O ClockSync (ADR 0040, issue #328): põe as batidas em ms desde o primeiro tempo.
+"""O ClockSync (ADR 0040, issues #328 e #330): põe as batidas em ms desde o primeiro tempo e mede a
+constante da calibração.
 
 Só mexe com tempo: não sabe o rudimento, a peça nem se a batida foi certa. Cada saída tem o seu
 relógio, em que o som é agendado e a batida chega:
@@ -11,9 +12,10 @@ relógio, em que o som é agendado e a batida chega:
 import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Literal
 
-from app.domain.practice.constants import SoundOutput
+from app.domain.practice.constants import CALIB_EARLY, CALIB_MIN_TAPS, SoundOutput
 
 # O atraso de saída que se aceita ler do navegador: acima disto a leitura é ruim.
 MAX_OUTPUT_DELAY_MS = 1000.0
@@ -90,6 +92,54 @@ def output_delay_ms(reading: ClockReading) -> float:
     else:
         delay = reading.declared_delay_ms
     return min(MAX_OUTPUT_DELAY_MS, max(0.0, delay))
+
+
+@dataclass(frozen=True, slots=True)
+class CalibrationMeasure:
+    """O que saiu de uma rodada de calibração."""
+
+    # Os espaços entre cliques, e em quantos houve uma batida que serve.
+    gaps: int
+    taps: int
+    # Batidas longe do meio: quem bate junto com o clique em vez de entre eles.
+    off_beat: int
+    # O que somar às batidas, e quanto o atraso variou de uma para outra (desvio padrão); `None`
+    # com menos de `CALIB_MIN_TAPS` batidas.
+    constant_ms: float | None = None
+    spread_ms: float | None = None
+
+
+def measure_calibration(clicks: Sequence[float], arrivals: Sequence[float]) -> CalibrationMeasure:
+    """A constante de ida e volta, com a pessoa batendo no meio de cada dois cliques.
+
+    `clicks` são os instantes planejados (os mesmos de que a tentativa conta) e `arrivals`, as
+    chegadas sem nada descontado, tudo em ms no relógio da saída. O atraso de uma batida é a
+    distância dela até o meio dos cliques. A faixa aceita tem meio intervalo de largura, então uma
+    batida dada em cima do clique cai sempre fora dela, com o mesmo atraso.
+    """
+    clicks = sorted(clicks)
+    gaps = [(b - a, (a + b) / 2) for a, b in pairwise(clicks) if b > a]
+    in_gap: list[list[float]] = []
+    for interval, middle in gaps:
+        early = CALIB_EARLY * interval
+        delays = [t - middle for t in arrivals]
+        in_gap.append([d for d in delays if -early <= d < interval / 2 - early])
+    usable = [d for delays in in_gap for d in delays]
+    off_beat = len(arrivals) - len(usable)
+    taps = sum(1 for delays in in_gap if delays)
+    if taps < CALIB_MIN_TAPS:
+        return CalibrationMeasure(gaps=len(gaps), taps=taps, off_beat=off_beat)
+    # Uma por espaço: num repique, a que chegou com o atraso mais parecido com o das outras.
+    typical = statistics.median(usable)
+    chosen = [min(delays, key=lambda d: abs(d - typical)) for delays in in_gap if delays]
+    return CalibrationMeasure(
+        gaps=len(gaps),
+        taps=taps,
+        off_beat=off_beat,
+        # `+ 0.0` para não sair um "-0.0".
+        constant_ms=round(-statistics.median(chosen), 1) + 0.0,
+        spread_ms=round(statistics.stdev(chosen), 1),
+    )
 
 
 class ClockSync:

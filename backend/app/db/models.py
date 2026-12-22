@@ -503,6 +503,28 @@ class PracticeAttemptRawModel(Base):
     data: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
+class PracticeCalibrationModel(Base):
+    """Uma calibração da Prática (ADR 0040, #330): a constante de ida e volta de um celular com uma
+    saída.
+
+    O celular guarda o `id` e o cita em cada tentativa. Calibrar de novo cria outra linha e nenhuma
+    muda depois, para as tentativas antigas se recalcularem com a constante que usaram."""
+
+    __tablename__ = "practice_calibrations"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # `drum_midi` ou `speaker`.
+    output: Mapped[str] = mapped_column(String(16))
+    # O `id` do perfil da bateria; `None` no alto-falante.
+    profile: Mapped[str | None] = mapped_column(String(32))
+    # O que se soma às batidas: negativa quando elas chegam depois.
+    constant_ms: Mapped[float]
+    spread_ms: Mapped[float]
+    # O corpo do `POST /api/practice/calibrations`, como veio.
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 def _session_storage_expression() -> Any:
     """`sessions.storage` (ADR 0030, seção 4), calculado no SELECT de cada sessão:
 

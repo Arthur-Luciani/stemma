@@ -1,14 +1,25 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Discriminator,
+    Field,
+    Tag,
+    TypeAdapter,
+    model_validator,
+)
 
 from app.domain.practice.analysis import AttemptResult
+from app.domain.practice.clock_sync import ClockSyncReport
 from app.domain.practice.constants import (
     MAX_BARS,
     MAX_BPM,
+    MAX_CLOCK_READINGS,
     MAX_HITS,
+    MAX_SOUNDS,
     MIN_BPM,
     AudioOutput,
     PortId,
@@ -143,7 +154,8 @@ class HitIn(BaseModel):
 
 
 class PracticeAttemptCreate(BaseModel):
-    """A tentativa montada no celular ao fim (ADR 0039, "O que vai para o PC ao fim")."""
+    """A tentativa com as batidas já convertidas no celular (ADR 0039, "O que vai para o PC ao
+    fim"). É o formato que o app manda até o som e as batidas mudarem (#332, #333)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -167,6 +179,143 @@ class PracticeAttemptCreate(BaseModel):
         return self
 
 
+# ---------------------------------------------------------------- o bruto (ADR 0040, #328)
+
+# Um instante em ms ou s; o relógio está no nome do campo: `perf` é `performance.now()`, `ctx` é o
+# `AudioContext`.
+_Instant = Annotated[float, Field(allow_inf_nan=False)]
+_Delay = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+class SentSoundIn(BaseModel):
+    """Um som mandado para a bateria."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # A posição em `sounds`, no plano. Um clique pulado não aparece.
+    i: Annotated[int, Field(ge=0)]
+    planned_ms: _Instant
+    # Início e fim da escrita pelo Bluetooth; sem fim, a escrita falhou ou não acabou.
+    called_ms: _Instant
+    done_ms: _Instant | None = None
+
+
+class MidiHitIn(BaseModel):
+    """Uma mensagem MIDI como chegou, batida ou não: quem sabe é o perfil da bateria."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    perf_ms: _Instant
+    # A mensagem inteira em hexadecimal ("99 26 69").
+    midi: Annotated[str, Field(max_length=1024, pattern=r"^[0-9A-Fa-f]{2}( [0-9A-Fa-f]{2})*$")]
+    # O carimbo do pacote BLE, no relógio da bateria.
+    packet_ms: Annotated[int, Field(ge=0)] | None = None
+
+
+class ContextInstantIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ctx_s: _Instant
+
+
+class ClockReadingIn(BaseModel):
+    """Os dois relógios do celular lidos juntos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    perf_ms: _Instant
+    # O `currentTime` do contexto na mesma hora.
+    ctx_s: _Instant
+    # O `getOutputTimestamp`; ausente quando o navegador não tem.
+    out_ctx_s: _Instant | None = None
+    out_perf_ms: _Instant | None = None
+    output_latency_s: _Delay = 0.0
+    base_latency_s: _Delay = 0.0
+
+
+class PlayedSoundIn(BaseModel):
+    """Um som agendado no alto-falante."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    i: Annotated[int, Field(ge=0)]
+    scheduled_ctx_s: _Instant
+
+
+class MicHitIn(BaseModel):
+    """Uma batida que o detector do microfone achou."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # O instante gravado, ainda com o atraso do alto-falante ao microfone.
+    ctx_s: _Instant
+    level_db: _Instant
+    # O atraso medido nos cliques desta tentativa; ausente sem clique para medir, e aí vale a
+    # constante da calibração.
+    mic_delay_ms: _Delay | None = None
+
+
+class _RawAttempt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # A sequência tocada: o rudimento, o andamento e a duração saem dela.
+    plan_id: uuid.UUID
+    # Sem calibração, nada é somado às batidas.
+    calibration_id: uuid.UUID | None = None
+    # ms tocados desde o primeiro tempo, até o fim ou até parar antes.
+    played_ms: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+class DrumAttemptCreate(_RawAttempt):
+    """O bruto pela bateria: envio e chegada em `performance.now()`."""
+
+    input: Literal["midi"]
+    output: Literal["drum_midi"]
+    profile: Annotated[str, Field(max_length=32)]
+    # O primeiro tempo depois da contagem.
+    t0_perf_ms: _Instant
+    sent: Annotated[list[SentSoundIn], Field(max_length=MAX_SOUNDS)]
+    hits: Annotated[list[MidiHitIn], Field(max_length=MAX_HITS)]
+
+
+class SpeakerAttemptCreate(_RawAttempt):
+    """O bruto pelo alto-falante, com o pad e o microfone: tudo no relógio do `AudioContext`."""
+
+    input: Literal["microphone"]
+    output: Literal["speaker"]
+    # O primeiro tempo depois da contagem.
+    t0: ContextInstantIn
+    clock: Annotated[list[ClockReadingIn], Field(max_length=MAX_CLOCK_READINGS)]
+    played: Annotated[list[PlayedSoundIn], Field(max_length=MAX_SOUNDS)]
+    # O volume de um toque normal, da calibração do microfone neste celular: a régua da força. Sem
+    # ele, a força não é medida.
+    tap_db: _Instant | None = None
+    hits: Annotated[list[MicHitIn], Field(max_length=MAX_HITS)]
+
+
+RawAttemptCreate = DrumAttemptCreate | SpeakerAttemptCreate
+
+# Para reler o bruto guardado.
+RAW_ATTEMPT: TypeAdapter[RawAttemptCreate] = TypeAdapter(
+    Annotated[RawAttemptCreate, Field(discriminator="output")]
+)
+
+
+def _attempt_format(body: Any) -> str | None:
+    """Só o bruto tem `output`; o formato de antes não tem."""
+    output = body.get("output", "converted") if isinstance(body, dict) else None
+    return output if isinstance(output, str) else None
+
+
+# O corpo do `POST /api/practice/attempts`: o formato de antes ou um dos dois brutos.
+AttemptBody = Annotated[
+    Annotated[PracticeAttemptCreate, Tag("converted")]
+    | Annotated[DrumAttemptCreate, Tag("drum_midi")]
+    | Annotated[SpeakerAttemptCreate, Tag("speaker")],
+    Discriminator(_attempt_format),
+]
+
+
 class PracticeAttemptOut(BaseModel):
     """Uma tentativa guardada, com o resultado completo da análise."""
 
@@ -186,6 +335,8 @@ class PracticeAttemptOut(BaseModel):
     clean_bpm_before: int | None
     new_clean_bpm: bool
     result: AttemptResult
+    # O que o ClockSync fez com o horário das batidas; `None` nas tentativas sem o bruto.
+    clock_sync: ClockSyncReport | None = None
 
 
 class PracticeAttemptItemOut(BaseModel):

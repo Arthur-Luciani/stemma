@@ -1245,6 +1245,56 @@ export interface components {
             volume: number;
         };
         /**
+         * ClockReadingIn
+         * @description Os dois relógios do celular lidos juntos.
+         */
+        ClockReadingIn: {
+            /**
+             * Base Latency S
+             * @default 0
+             */
+            base_latency_s: number;
+            /** Ctx S */
+            ctx_s: number;
+            /** Out Ctx S */
+            out_ctx_s?: number | null;
+            /** Out Perf Ms */
+            out_perf_ms?: number | null;
+            /**
+             * Output Latency S
+             * @default 0
+             */
+            output_latency_s: number;
+            /** Perf Ms */
+            perf_ms: number;
+        };
+        /**
+         * ClockSyncReport
+         * @description A conta feita, para ver esta etapa separada das outras.
+         */
+        ClockSyncReport: {
+            /** Offset Ms */
+            offset_ms: number;
+            /**
+             * Offset Source
+             * @enum {string}
+             */
+            offset_source: "none" | "calibration" | "mic_delay";
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "drum_midi" | "speaker";
+            /** Output Delay Ms */
+            output_delay_ms?: number | null;
+            /** Sound Late Max Ms */
+            sound_late_max_ms: number | null;
+            /** Sound Late Ms */
+            sound_late_ms: number | null;
+            /** T0 Ms */
+            t0_ms: number;
+        };
+        /**
          * CloudBudgetIn
          * @description Novo orçamento do disco local (originais + stems), em bytes.
          */
@@ -1405,6 +1455,11 @@ export interface components {
              */
             type: "cloud.updated";
         };
+        /** ContextInstantIn */
+        ContextInstantIn: {
+            /** Ctx S */
+            ctx_s: number;
+        };
         /** CoverChoice */
         CoverChoice: {
             /**
@@ -1509,6 +1564,39 @@ export interface components {
         DownbeatIn: {
             /** Offset */
             offset: number;
+        };
+        /**
+         * DrumAttemptCreate
+         * @description O bruto pela bateria: envio e chegada em `performance.now()`.
+         */
+        DrumAttemptCreate: {
+            /** Calibration Id */
+            calibration_id?: string | null;
+            /** Hits */
+            hits: components["schemas"]["MidiHitIn"][];
+            /**
+             * Input
+             * @constant
+             */
+            input: "midi";
+            /**
+             * Output
+             * @constant
+             */
+            output: "drum_midi";
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Played Ms */
+            played_ms: number;
+            /** Profile */
+            profile: string;
+            /** Sent */
+            sent: components["schemas"]["SentSoundIn"][];
+            /** T0 Perf Ms */
+            t0_perf_ms: number;
         };
         /** DynamicsFact */
         DynamicsFact: {
@@ -1893,6 +1981,30 @@ export interface components {
             /** Where Hit */
             where_hit: boolean;
         };
+        /**
+         * MicHitIn
+         * @description Uma batida que o detector do microfone achou.
+         */
+        MicHitIn: {
+            /** Ctx S */
+            ctx_s: number;
+            /** Level Db */
+            level_db: number;
+            /** Mic Delay Ms */
+            mic_delay_ms?: number | null;
+        };
+        /**
+         * MidiHitIn
+         * @description Uma mensagem MIDI como chegou, batida ou não: quem sabe é o perfil da bateria.
+         */
+        MidiHitIn: {
+            /** Midi */
+            midi: string;
+            /** Packet Ms */
+            packet_ms?: number | null;
+            /** Perf Ms */
+            perf_ms: number;
+        };
         /** MixStateIn */
         MixStateIn: {
             click?: components["schemas"]["ClickMix"];
@@ -1991,6 +2103,16 @@ export interface components {
             t_ms: number;
         };
         /**
+         * PlayedSoundIn
+         * @description Um som agendado no alto-falante.
+         */
+        PlayedSoundIn: {
+            /** I */
+            i: number;
+            /** Scheduled Ctx S */
+            scheduled_ctx_s: number;
+        };
+        /**
          * PositionResult
          * @description Uma nota da sequência ("a 4ª, o L"), somada em todos os ciclos.
          */
@@ -2049,7 +2171,8 @@ export interface components {
         };
         /**
          * PracticeAttemptCreate
-         * @description A tentativa montada no celular ao fim (ADR 0039, "O que vai para o PC ao fim").
+         * @description A tentativa com as batidas já convertidas no celular (ADR 0039, "O que vai para o PC ao
+         *     fim"). É o formato que o app manda até o som e as batidas mudarem (#332, #333).
          */
         PracticeAttemptCreate: {
             /**
@@ -2158,6 +2281,7 @@ export interface components {
             clean: boolean;
             /** Clean Bpm Before */
             clean_bpm_before: number | null;
+            clock_sync?: components["schemas"]["ClockSyncReport"] | null;
             /**
              * Created At
              * Format: date-time
@@ -2564,6 +2688,20 @@ export interface components {
             start_s?: number | null;
         };
         /**
+         * SentSoundIn
+         * @description Um som mandado para a bateria.
+         */
+        SentSoundIn: {
+            /** Called Ms */
+            called_ms: number;
+            /** Done Ms */
+            done_ms?: number | null;
+            /** I */
+            i: number;
+            /** Planned Ms */
+            planned_ms: number;
+        };
+        /**
          * SessionCreate
          * @description Rascunho de sessão: fonte escolhida em Descobrir + identidade confirmada.
          */
@@ -2853,6 +2991,40 @@ export interface components {
              * @default 0
              */
             slots: number;
+        };
+        /**
+         * SpeakerAttemptCreate
+         * @description O bruto pelo alto-falante, com o pad e o microfone: tudo no relógio do `AudioContext`.
+         */
+        SpeakerAttemptCreate: {
+            /** Calibration Id */
+            calibration_id?: string | null;
+            /** Clock */
+            clock: components["schemas"]["ClockReadingIn"][];
+            /** Hits */
+            hits: components["schemas"]["MicHitIn"][];
+            /**
+             * Input
+             * @constant
+             */
+            input: "microphone";
+            /**
+             * Output
+             * @constant
+             */
+            output: "speaker";
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Played */
+            played: components["schemas"]["PlayedSoundIn"][];
+            /** Played Ms */
+            played_ms: number;
+            t0: components["schemas"]["ContextInstantIn"];
+            /** Tap Db */
+            tap_db?: number | null;
         };
         /**
          * Stem
@@ -3816,7 +3988,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PracticeAttemptCreate"];
+                "application/json": components["schemas"]["PracticeAttemptCreate"] | components["schemas"]["DrumAttemptCreate"] | components["schemas"]["SpeakerAttemptCreate"];
             };
         };
         responses: {

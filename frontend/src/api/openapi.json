@@ -390,6 +390,133 @@
         "title": "ClickMix",
         "type": "object"
       },
+      "ClockReadingIn": {
+        "additionalProperties": false,
+        "description": "Os dois relógios do celular lidos juntos.",
+        "properties": {
+          "base_latency_s": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Base Latency S",
+            "type": "number"
+          },
+          "ctx_s": {
+            "title": "Ctx S",
+            "type": "number"
+          },
+          "out_ctx_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Ctx S"
+          },
+          "out_perf_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Perf Ms"
+          },
+          "output_latency_s": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Output Latency S",
+            "type": "number"
+          },
+          "perf_ms": {
+            "title": "Perf Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perf_ms",
+          "ctx_s"
+        ],
+        "title": "ClockReadingIn",
+        "type": "object"
+      },
+      "ClockSyncReport": {
+        "description": "A conta feita, para ver esta etapa separada das outras.",
+        "properties": {
+          "offset_ms": {
+            "title": "Offset Ms",
+            "type": "number"
+          },
+          "offset_source": {
+            "enum": [
+              "none",
+              "calibration",
+              "mic_delay"
+            ],
+            "title": "Offset Source",
+            "type": "string"
+          },
+          "output": {
+            "enum": [
+              "drum_midi",
+              "speaker"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "output_delay_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Delay Ms"
+          },
+          "sound_late_max_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sound Late Max Ms"
+          },
+          "sound_late_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sound Late Ms"
+          },
+          "t0_ms": {
+            "title": "T0 Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "output",
+          "t0_ms",
+          "offset_ms",
+          "offset_source",
+          "sound_late_ms",
+          "sound_late_max_ms"
+        ],
+        "title": "ClockSyncReport",
+        "type": "object"
+      },
       "CloudBudgetIn": {
         "additionalProperties": false,
         "description": "Novo orçamento do disco local (originais + stems), em bytes.",
@@ -883,6 +1010,20 @@
         "title": "CloudUpdatedEvent",
         "type": "object"
       },
+      "ContextInstantIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ctx_s": {
+            "title": "Ctx S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ctx_s"
+        ],
+        "title": "ContextInstantIn",
+        "type": "object"
+      },
       "CoverChoice": {
         "properties": {
           "choice": {
@@ -1194,6 +1335,81 @@
           "offset"
         ],
         "title": "DownbeatIn",
+        "type": "object"
+      },
+      "DrumAttemptCreate": {
+        "additionalProperties": false,
+        "description": "O bruto pela bateria: envio e chegada em `performance.now()`.",
+        "properties": {
+          "calibration_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Id"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/MidiHitIn"
+            },
+            "maxItems": 20000,
+            "title": "Hits",
+            "type": "array"
+          },
+          "input": {
+            "const": "midi",
+            "title": "Input",
+            "type": "string"
+          },
+          "output": {
+            "const": "drum_midi",
+            "title": "Output",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "played_ms": {
+            "minimum": 0.0,
+            "title": "Played Ms",
+            "type": "number"
+          },
+          "profile": {
+            "maxLength": 32,
+            "title": "Profile",
+            "type": "string"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/SentSoundIn"
+            },
+            "maxItems": 20000,
+            "title": "Sent",
+            "type": "array"
+          },
+          "t0_perf_ms": {
+            "title": "T0 Perf Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "plan_id",
+          "played_ms",
+          "input",
+          "output",
+          "profile",
+          "t0_perf_ms",
+          "sent",
+          "hits"
+        ],
+        "title": "DrumAttemptCreate",
         "type": "object"
       },
       "DynamicsFact": {
@@ -2341,6 +2557,72 @@
         "title": "Measured",
         "type": "object"
       },
+      "MicHitIn": {
+        "additionalProperties": false,
+        "description": "Uma batida que o detector do microfone achou.",
+        "properties": {
+          "ctx_s": {
+            "title": "Ctx S",
+            "type": "number"
+          },
+          "level_db": {
+            "title": "Level Db",
+            "type": "number"
+          },
+          "mic_delay_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mic Delay Ms"
+          }
+        },
+        "required": [
+          "ctx_s",
+          "level_db"
+        ],
+        "title": "MicHitIn",
+        "type": "object"
+      },
+      "MidiHitIn": {
+        "additionalProperties": false,
+        "description": "Uma mensagem MIDI como chegou, batida ou não: quem sabe é o perfil da bateria.",
+        "properties": {
+          "midi": {
+            "maxLength": 1024,
+            "pattern": "^[0-9A-Fa-f]{2}( [0-9A-Fa-f]{2})*$",
+            "title": "Midi",
+            "type": "string"
+          },
+          "packet_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packet Ms"
+          },
+          "perf_ms": {
+            "title": "Perf Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perf_ms",
+          "midi"
+        ],
+        "title": "MidiHitIn",
+        "type": "object"
+      },
       "MixStateIn": {
         "additionalProperties": false,
         "properties": {
@@ -2644,6 +2926,27 @@
         "title": "PlannedSoundOut",
         "type": "object"
       },
+      "PlayedSoundIn": {
+        "additionalProperties": false,
+        "description": "Um som agendado no alto-falante.",
+        "properties": {
+          "i": {
+            "minimum": 0.0,
+            "title": "I",
+            "type": "integer"
+          },
+          "scheduled_ctx_s": {
+            "title": "Scheduled Ctx S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "i",
+          "scheduled_ctx_s"
+        ],
+        "title": "PlayedSoundIn",
+        "type": "object"
+      },
       "PositionResult": {
         "description": "Uma nota da sequência (\"a 4ª, o L\"), somada em todos os ciclos.",
         "properties": {
@@ -2800,7 +3103,7 @@
       },
       "PracticeAttemptCreate": {
         "additionalProperties": false,
-        "description": "A tentativa montada no celular ao fim (ADR 0039, \"O que vai para o PC ao fim\").",
+        "description": "A tentativa com as batidas já convertidas no celular (ADR 0039, \"O que vai para o PC ao\nfim\"). É o formato que o app manda até o som e as batidas mudarem (#332, #333).",
         "properties": {
           "audio_output": {
             "default": "speaker",
@@ -3079,6 +3382,16 @@
               }
             ],
             "title": "Clean Bpm Before"
+          },
+          "clock_sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClockSyncReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -4139,6 +4452,43 @@
         "title": "SectionUpdate",
         "type": "object"
       },
+      "SentSoundIn": {
+        "additionalProperties": false,
+        "description": "Um som mandado para a bateria.",
+        "properties": {
+          "called_ms": {
+            "title": "Called Ms",
+            "type": "number"
+          },
+          "done_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done Ms"
+          },
+          "i": {
+            "minimum": 0.0,
+            "title": "I",
+            "type": "integer"
+          },
+          "planned_ms": {
+            "title": "Planned Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "i",
+          "planned_ms",
+          "called_ms"
+        ],
+        "title": "SentSoundIn",
+        "type": "object"
+      },
       "SessionCreate": {
         "additionalProperties": false,
         "description": "Rascunho de sessão: fonte escolhida em Descobrir + identidade confirmada.",
@@ -4994,6 +5344,94 @@
           }
         },
         "title": "SoundResult",
+        "type": "object"
+      },
+      "SpeakerAttemptCreate": {
+        "additionalProperties": false,
+        "description": "O bruto pelo alto-falante, com o pad e o microfone: tudo no relógio do `AudioContext`.",
+        "properties": {
+          "calibration_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Id"
+          },
+          "clock": {
+            "items": {
+              "$ref": "#/components/schemas/ClockReadingIn"
+            },
+            "maxItems": 20000,
+            "title": "Clock",
+            "type": "array"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/MicHitIn"
+            },
+            "maxItems": 20000,
+            "title": "Hits",
+            "type": "array"
+          },
+          "input": {
+            "const": "microphone",
+            "title": "Input",
+            "type": "string"
+          },
+          "output": {
+            "const": "speaker",
+            "title": "Output",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "played": {
+            "items": {
+              "$ref": "#/components/schemas/PlayedSoundIn"
+            },
+            "maxItems": 20000,
+            "title": "Played",
+            "type": "array"
+          },
+          "played_ms": {
+            "minimum": 0.0,
+            "title": "Played Ms",
+            "type": "number"
+          },
+          "t0": {
+            "$ref": "#/components/schemas/ContextInstantIn"
+          },
+          "tap_db": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tap Db"
+          }
+        },
+        "required": [
+          "plan_id",
+          "played_ms",
+          "input",
+          "output",
+          "t0",
+          "clock",
+          "played",
+          "hits"
+        ],
+        "title": "SpeakerAttemptCreate",
         "type": "object"
       },
       "Stem": {
@@ -6375,7 +6813,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PracticeAttemptCreate"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PracticeAttemptCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DrumAttemptCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SpeakerAttemptCreate"
+                  }
+                ],
+                "title": "Data"
               }
             }
           },

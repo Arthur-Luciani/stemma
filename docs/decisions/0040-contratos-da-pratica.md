@@ -90,6 +90,33 @@ class DrumProfile(Protocol):
 - Toda tentativa guarda no PC o que saiu e o que chegou, como o celular registrou: horas de cada escrita e batidas em bytes crus (bateria), ou sons agendados, pares de relógio e batidas ouvidas (alto-falante).
 - **O resultado sempre pode ser recalculado do bruto.** A resposta traz também o que o `ClockSync` fez, para dar para ver cada etapa.
 - As tentativas de antes ficam como estão, sem bruto.
+- O código entrou na #328: `practice_attempt_raws` guarda o corpo da requisição como veio e o plano tocado; `clock_sync.py` (`domain/practice/`) acerta o horário; `practice_raw.py` (`services/`) junta o horário, a peça do perfil e a força. As batidas corrigidas ficam em `practice_attempts.hits`, já em ms desde o 1º tempo, e a conta do ClockSync em `practice_attempts.clock_sync`.
+- `PracticeService.recalculate` refaz tudo do bruto e do plano guardado, e guarda o resultado novo. Nenhuma rota nem comando a chama ainda. O rudimento e os critérios são os do código de agora; o plano dá o andamento e a duração.
+- **A rota é a mesma** (`POST /api/practice/attempts`): o bruto se reconhece pelo campo `output`, que o formato de antes não tem. O formato de antes sai quando o celular deixar de mandá-lo (#333).
+- **Sem resultado, nada é guardado**, como antes: menos de 8 notas ou nenhuma batida. Também são recusados um plano que o PC não tem (`practice_plan_unknown`) e uma tentativa que não corresponde ao plano dela (`practice_plan_mismatch`).
+
+O que o bruto tem de diferente da especificação (seção 3):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| sem dizer quanto se tocou | `played_ms`, nos dois formatos | quem para antes do fim tem menos notas a avaliar; os compassos tocados o PC calcula |
+| `clock[]` sem o relógio do contexto na hora da leitura | `ctx_s` (o `currentTime`) em cada leitura | sem ele não dá para saber quanto o som demora para sair |
+| sem a régua da força do microfone | `tap_db`, o volume de um toque na calibração do microfone | a força sai do volume comparado com ele; sem ele, a força fica sem medida |
+| `mic_delay_ms` em cada batida | opcional | sem clique na contagem não há o que medir, e aí vale a constante da calibração |
+| `done_ms` em cada som | opcional | uma escrita pelo Bluetooth pode falhar |
+| `hits[].ctx_s` sem dizer se já tem o atraso tirado | é o instante gravado, com o atraso | é o bruto; quem tira é o `ClockSync` |
+
+### O que o ClockSync faz em cada saída
+| Saída | Batida em ms desde o 1º tempo |
+|---|---|
+| `drum_midi` | `perf_ms − t0_perf_ms + constant_ms` |
+| `speaker`, com o atraso medido na tentativa | `ctx_s − t0.ctx_s − mic_delay_ms` |
+| `speaker`, sem ele | `ctx_s − t0.ctx_s + constant_ms` |
+
+- **O microfone nunca soma os dois:** o `mic_delay_ms` já é a ida mais a volta.
+- **Sem `calibration_id`, nada é somado.** Um id que o PC não conhece é recusado (`practice_calibration_unknown`); até a #330 não existe nenhum.
+- **A conversão de relógio só informa.** O microfone grava no mesmo relógio em que o som é agendado, então nenhuma batida precisa ser convertida. Os pares de relógio dão o atraso da saída (`output_delay_ms`), a mesma conta do `heardTime`, que aparece na resposta e não muda as batidas.
+- **O som que saiu tarde também só informa** (`sound_late_ms` e `sound_late_max_ms`, a mediana e o máximo): mostra se o celular engasgou na tentativa.
 
 ### A calibração é uma constante de ida e volta
 - Com a bateria, um número basta: a ida do clique somada à volta da batida (`constant_ms`, −40 a −44 ms na #322). A batida corrigida é `perf_ms − t0_perf_ms + constant_ms`.
@@ -132,9 +159,9 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
   - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.
   - **Clique desligado:** resolvido no plano (#327): os cliques vêm sempre, e o celular pula. Na #333, falta o celular fazer isso, e só o rudimento da contagem leva o `countIn` da agenda de hoje: o `count_in` do plano marca também os cliques, que o detector do microfone precisa continuar vendo.
-  - **Parar antes do fim** (#328): `expected_notes` aceita o `played_ms`, mas os compassos e os ms tocados não estão no bruto proposto, e a análise precisa deles.
+  - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328). Falta o celular (#332, #333) continuar gravando um pouco depois do fim: com a bateria, a batida da última nota chega uns 40 ms depois dela.
   - **Preparo** (#331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar. Os três campos dele têm valor padrão, então entram campos novos sem mudar o que existe.
-  - **Microfone** (#328, #330): o atraso dele é medido em cada tentativa, e a constante da calibração só vale quando não houve clique para medir; somar os dois corrigiria em dobro. O perfil do som do app e o volume do toque também vêm da calibração, e a rota nova só devolve a constante.
+  - **Microfone:** resolvido no `ClockSync` (#328), que não soma o atraso medido com a constante. O perfil do som do app e o volume do toque continuam guardados no celular, que precisa deles para achar as batidas, e o volume do toque vai em cada tentativa (`tap_db`). A rota da #330 só devolve a constante, então a calibração do microfone segue medindo os dois no celular.
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje.
   - **Web MIDI** (#332): a porta de hoje também recebe a bateria pelo MIDI do sistema; a especificação só fala na conexão pelo Bluetooth.
 - **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria. O teste no celular é no fim do épico.

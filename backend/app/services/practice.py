@@ -6,25 +6,30 @@ limpo, primeira limpa, última tentativa) são calculados na hora, a partir das 
 """
 
 import logging
+import math
 import uuid
 from dataclasses import asdict
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import PracticeAttemptModel, PracticePlanModel
+from app.db.models import PracticeAttemptModel, PracticeAttemptRawModel, PracticePlanModel
 from app.db.types import utcnow
-from app.domain.errors import InvalidInputError, NotFoundError
+from app.domain.errors import ConflictError, InvalidInputError, NotFoundError
 from app.domain.practice.align import Hit
 from app.domain.practice.analysis import analyze, expected_note_count
+from app.domain.practice.clock_sync import ClockSync
 from app.domain.practice.constants import (
     ANALYSIS_VERSION,
     BEATS_PER_BAR,
     MIN_NOTES,
     NOTES_ATTEMPTS,
+    AudioOutput,
+    PortId,
 )
+from app.domain.practice.drums.profile import DrumProfile
 from app.domain.practice.drums.registry import profile_by_id
 from app.domain.practice.history import (
     AttemptSummary,
@@ -36,7 +41,9 @@ from app.domain.practice.history import (
 from app.domain.practice.sequence import SequenceBuilder
 from app.domain.rudiments import RUDIMENTS, Rudiment
 from app.schemas.practice import (
+    RAW_ATTEMPT,
     CleanMark,
+    DrumAttemptCreate,
     LastAttempt,
     PlannedNoteOut,
     PlannedSoundOut,
@@ -46,10 +53,12 @@ from app.schemas.practice import (
     PracticeAttemptOut,
     PracticePlanCreate,
     PracticePlanOut,
+    RawAttemptCreate,
     RudimentHistoryOut,
     RudimentOut,
     RudimentProgressOut,
 )
+from app.services.practice_raw import drum_hits, speaker_hits
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +70,16 @@ def _rudiment(n: int) -> Rudiment:
     if rud is None:
         raise InvalidInputError("rudiment_unknown", "Rudimento desconhecido.")
     return rud
+
+
+def _profile(profile_id: str) -> DrumProfile:
+    profile = profile_by_id(profile_id)
+    if profile is None:
+        raise InvalidInputError(
+            "drum_profile_unknown",
+            "O app ainda não conhece esta bateria e não consegue tocar por ela.",
+        )
+    return profile
 
 
 # Os números de cada tentativa que as listas usam, lidos do JSON do resultado no próprio SQLite
@@ -123,12 +142,7 @@ class PracticeService:
     def plan(self, data: PracticePlanCreate) -> PracticePlanOut:
         """Monta a sequência da tentativa, guarda e devolve inteira."""
         rud = _rudiment(data.rudiment)
-        profile = profile_by_id(data.profile) if data.profile is not None else None
-        if data.profile is not None and profile is None:
-            raise InvalidInputError(
-                "drum_profile_unknown",
-                "O app ainda não conhece esta bateria e não consegue tocar por ela.",
-            )
+        profile = _profile(data.profile) if data.profile is not None else None
         sequence = SequenceBuilder(profile).build(rud, data.bpm, data.bars)
         out = PracticePlanOut(
             plan_id=uuid.uuid4(),
@@ -167,59 +181,157 @@ class PracticeService:
         self.db.commit()
         return out
 
-    def record(self, data: PracticeAttemptCreate) -> PracticeAttemptOut:
-        """Analisa a tentativa e guarda com as batidas brutas; devolve o resultado."""
-        rud = _rudiment(data.rudiment)
-        total_ms = data.bars_requested * BEATS_PER_BAR * 60000.0 / data.bpm
-        played_ms = min(data.played_ms, total_ms)
-        if expected_note_count(rud, data.bpm, data.bars_requested, played_ms) < MIN_NOTES:
-            raise InvalidInputError(
-                "practice_attempt_too_short",
-                "Tentativa curta demais para medir. Nada foi guardado.",
+    def record(self, data: PracticeAttemptCreate | RawAttemptCreate) -> PracticeAttemptOut:
+        """Analisa a tentativa e guarda; devolve o resultado. Com o bruto, ele fica intacto."""
+        row = PracticeAttemptModel(id=uuid.uuid4(), created_at=utcnow())
+        if isinstance(data, PracticeAttemptCreate):
+            self._fill_converted(row, data)
+        else:
+            self._fill_from_raw(row, data)
+            self.db.add(
+                PracticeAttemptRawModel(
+                    attempt_id=row.id,
+                    plan_id=data.plan_id,
+                    data=data.model_dump(mode="json", exclude_unset=True),
+                )
             )
-        if not data.hits:
-            raise InvalidInputError(
-                "practice_attempt_no_hits",
-                "Nenhuma batida chegou. Nada foi guardado.",
-            )
-        hits = [
-            Hit(t=h.t - data.t0_ms, force=h.force, piece=h.piece, zone=h.zone) for h in data.hits
-        ]
-        result = analyze(
-            rud,
-            data.bpm,
-            data.bars_requested,
-            played_ms,
-            hits,
-            data.input,
-            output=data.audio_output,
-            latency_ms=data.latency_ms,
-        )
-        row = PracticeAttemptModel(
-            rudiment=rud.n,
-            bpm=data.bpm,
-            input=data.input,
-            bars_requested=data.bars_requested,
-            bars_played=data.bars_played,
-            played_ms=played_ms,
-            t0_ms=data.t0_ms,
-            latency_ms=data.latency_ms,
-            audio_output=data.audio_output,
-            hits=[h.model_dump(exclude_none=True) for h in data.hits],
-            result=asdict(result),
-            clean=result.totals.clean,
-            analysis_version=ANALYSIS_VERSION,
-            created_at=utcnow(),
-        )
         self.db.add(row)
         self.db.commit()
         logger.info(
             "Tentativa do rudimento %d a %d BPM guardada (%s)",
-            rud.n,
-            data.bpm,
+            row.rudiment,
+            row.bpm,
             "clean" if row.clean else "não limpa",
         )
         return self._out(row)
+
+    def recalculate(self, attempt_id: uuid.UUID) -> PracticeAttemptOut:
+        """Refaz a conta da tentativa do zero, a partir do bruto, e guarda o resultado novo."""
+        row = self.db.get(PracticeAttemptModel, attempt_id)
+        if row is None:
+            raise attempt_not_found()
+        raw = self.db.get(PracticeAttemptRawModel, attempt_id)
+        if raw is None:
+            raise ConflictError(
+                "practice_attempt_without_raw",
+                "Esta tentativa é de antes de o app guardar o registro completo, e não dá para"
+                " refazer a conta dela.",
+            )
+        self._fill_from_raw(row, RAW_ATTEMPT.validate_python(raw.data))
+        self.db.commit()
+        return self._out(row)
+
+    def _fill_converted(self, row: PracticeAttemptModel, data: PracticeAttemptCreate) -> None:
+        """O formato de antes: as batidas já vêm no relógio do áudio e sem a latência."""
+        row.input = data.input
+        row.bars_played = data.bars_played
+        row.t0_ms = data.t0_ms
+        row.latency_ms = data.latency_ms
+        row.audio_output = data.audio_output
+        row.hits = [h.model_dump(exclude_none=True) for h in data.hits]
+        self._analyze(
+            row,
+            _rudiment(data.rudiment),
+            data.bpm,
+            data.bars_requested,
+            data.played_ms,
+            [Hit(t=h.t - data.t0_ms, force=h.force, piece=h.piece, zone=h.zone) for h in data.hits],
+        )
+
+    def _fill_from_raw(self, row: PracticeAttemptModel, raw: RawAttemptCreate) -> None:
+        """Tudo o que sai do bruto: as batidas corrigidas, a conta do ClockSync e o resultado."""
+        plan = self._plan_of(raw)
+        planned_ms = [float(s["t_ms"]) for s in plan.sounds]
+        sync = ClockSync(self._constant_ms(raw.calibration_id))
+        if isinstance(raw, DrumAttemptCreate):
+            corrected = drum_hits(raw, _profile(raw.profile), planned_ms, sync)
+        else:
+            corrected = speaker_hits(raw, planned_ms, sync)
+        bar_ms = BEATS_PER_BAR * 60000.0 / plan.bpm
+        row.input = raw.input
+        # O compasso interrompido conta. A folga é o arredondamento do relógio.
+        row.bars_played = min(plan.bars, max(1, math.ceil(raw.played_ms / bar_ms - 1e-6)))
+        # As batidas já contam do primeiro tempo, sem latência a descontar.
+        row.t0_ms = 0.0
+        row.latency_ms = None
+        row.audio_output = "speaker"
+        row.hits = [{k: v for k, v in asdict(h).items() if v is not None} for h in corrected.hits]
+        row.clock_sync = asdict(corrected.clock_sync)
+        self._analyze(
+            row, _rudiment(plan.rudiment), plan.bpm, plan.bars, raw.played_ms, corrected.hits
+        )
+
+    def _plan_of(self, raw: RawAttemptCreate) -> PracticePlanModel:
+        """O plano que a tentativa tocou, conferido com o que ela diz."""
+        plan = self.db.get(PracticePlanModel, raw.plan_id)
+        if plan is None:
+            raise InvalidInputError(
+                "practice_plan_unknown",
+                "O PC não tem a sequência desta tentativa. Nada foi guardado.",
+            )
+        profile = raw.profile if isinstance(raw, DrumAttemptCreate) else None
+        cited = (
+            [s.i for s in raw.sent]
+            if isinstance(raw, DrumAttemptCreate)
+            else [p.i for p in raw.played]
+        )
+        if (plan.output, plan.profile) != (raw.output, profile) or any(
+            i >= len(plan.sounds) for i in cited
+        ):
+            raise InvalidInputError(
+                "practice_plan_mismatch",
+                "A tentativa não corresponde à sequência montada para ela. Nada foi guardado.",
+            )
+        return plan
+
+    def _constant_ms(self, calibration_id: uuid.UUID | None) -> float | None:
+        """A constante da calibração que a tentativa cita; sem calibração, `None`."""
+        if calibration_id is None:
+            return None
+        # As calibrações entram na #330; até lá, nenhum id existe.
+        raise InvalidInputError(
+            "practice_calibration_unknown",
+            "O PC não tem a calibração desta tentativa. Calibre de novo nos Ajustes.",
+        )
+
+    def _analyze(
+        self,
+        row: PracticeAttemptModel,
+        rud: Rudiment,
+        bpm: int,
+        bars: int,
+        played_ms: float,
+        hits: list[Hit],
+    ) -> None:
+        """Avalia as batidas (em ms desde o primeiro tempo) e põe o resultado na tentativa."""
+        played_ms = min(played_ms, bars * BEATS_PER_BAR * 60000.0 / bpm)
+        if expected_note_count(rud, bpm, bars, played_ms) < MIN_NOTES:
+            raise InvalidInputError(
+                "practice_attempt_too_short",
+                "Tentativa curta demais para medir. Nada foi guardado.",
+            )
+        if not hits:
+            raise InvalidInputError(
+                "practice_attempt_no_hits",
+                "Nenhuma batida chegou. Nada foi guardado.",
+            )
+        result = analyze(
+            rud,
+            bpm,
+            bars,
+            played_ms,
+            hits,
+            cast(PortId, row.input),
+            output=cast(AudioOutput, row.audio_output),
+            latency_ms=row.latency_ms,
+        )
+        row.rudiment = rud.n
+        row.bpm = bpm
+        row.bars_requested = bars
+        row.played_ms = played_ms
+        row.result = asdict(result)
+        row.clean = result.totals.clean
+        row.analysis_version = ANALYSIS_VERSION
 
     def get(self, attempt_id: uuid.UUID) -> PracticeAttemptOut:
         row = self.db.get(PracticeAttemptModel, attempt_id)
@@ -316,6 +428,7 @@ class PracticeService:
             "clean_bpm_before": before,
             "new_clean_bpm": row.clean and (before is None or row.bpm > before),
             "result": row.result,
+            "clock_sync": row.clock_sync,
         }
         return PracticeAttemptOut.model_validate(data)
 

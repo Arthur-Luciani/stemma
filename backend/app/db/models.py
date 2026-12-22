@@ -465,21 +465,42 @@ class PracticeAttemptModel(Base):
     bars_requested: Mapped[int]
     bars_played: Mapped[int]
     played_ms: Mapped[float]
-    # Instante do primeiro tempo, em ms no relógio do `AudioContext` da tentativa.
+    # Instante do primeiro tempo no relógio de `hits`: o do `AudioContext` no formato de antes, 0
+    # nas tentativas com o bruto guardado (#328), em que `hits` já conta do primeiro tempo.
     t0_ms: Mapped[float]
     # Latência da calibração, já descontada das batidas.
     latency_ms: Mapped[float | None]
     # `speaker` ou `bluetooth`: com `bluetooth`, o tempo é medido em volta do atraso do som
-    # calculado pelas batidas (adendo de 19/12 da ADR 0039).
+    # calculado pelas batidas (adendo de 19/12 da ADR 0039). Só o formato de antes diz por onde o
+    # som saiu; com o bruto, isso está em `clock_sync.output`, e aqui fica `speaker`.
     audio_output: Mapped[str] = mapped_column(
         String(16), default="speaker", server_default="speaker"
     )
-    # [{t, force?, piece?, zone?}] como chegaram (t no relógio do `AudioContext`).
+    # [{t, force?, piece?, zone?}] no relógio de `t0_ms`: como chegaram, no formato de antes; já
+    # corrigidas pelo ClockSync, com o bruto (que fica em `practice_attempt_raws`).
     hits: Mapped[list[Any]] = mapped_column(JSON)
+    # O que o ClockSync fez (`ClockSyncReport`); vazio nas tentativas sem o bruto.
+    clock_sync: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     result: Mapped[dict[str, Any]] = mapped_column(JSON)
     clean: Mapped[bool]
     analysis_version: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class PracticeAttemptRawModel(Base):
+    """O bruto de uma tentativa (ADR 0040, #328): o que o celular registrou, sem mexer em nada.
+
+    Com ele, o plano e a calibração, o resultado se recalcula do zero. Fica numa tabela à parte
+    porque é grande e só interessa para refazer a conta."""
+
+    __tablename__ = "practice_attempt_raws"
+
+    attempt_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("practice_attempts.id", ondelete="CASCADE"), primary_key=True
+    )
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("practice_plans.id"))
+    # O corpo do `POST /api/practice/attempts` (`DrumAttemptCreate` ou `SpeakerAttemptCreate`).
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
 def _session_storage_expression() -> Any:

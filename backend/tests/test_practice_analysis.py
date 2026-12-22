@@ -1,12 +1,12 @@
-"""Análise da tentativa com batidas sintéticas (issue #295, ADR 0039)."""
+"""Avaliação da tentativa com batidas sintéticas, já com o horário corrigido (issues #295 e #329,
+ADRs 0039 e 0040)."""
 
 from collections.abc import Callable
 
 import pytest
 
 from app.domain.practice.align import Hit
-from app.domain.practice.analysis import AttemptResult, analyze
-from app.domain.practice.constants import PortId
+from app.domain.practice.analysis import AttemptResult, ForceMeasurement, PerformanceEvaluator
 from app.domain.practice.grid import ExpectedNote, expected_notes
 from app.domain.rudiments import RUDIMENTS, Rudiment
 
@@ -33,7 +33,7 @@ def play(
     skip: Callable[[ExpectedNote], bool] = lambda e: False,
     grace_ms: float | None = 25.0,
     extras: list[Hit] | None = None,
-    port: PortId = "midi",
+    force_is: ForceMeasurement = "measured",
     played_ms: float = FULL,
 ) -> AttemptResult:
     hits: list[Hit] = []
@@ -47,7 +47,7 @@ def play(
             for g in range(e.grace):
                 hits.append(Hit(t=t - grace_ms - 8 * g, force=None if f is None else 0.2))
     hits.extend(extras or [])
-    return analyze(rud, bpm, bars, played_ms, hits, port)
+    return PerformanceEvaluator(rud, bpm, bars, played_ms).evaluate(hits, force_is)
 
 
 def test_grade_esperada_do_paradiddle() -> None:
@@ -109,6 +109,25 @@ def test_pouco_adiantada_continua_limpa() -> None:
 
     assert r.totals.clean
     assert r.facts.timing.code == "ahead"  # o selo aponta, mas o critério passa
+
+
+def test_atraso_que_sobrou_conta_como_atraso() -> None:
+    """O horário das batidas é tomado como certo: nada é centrado."""
+    r = play(deviation=lambda e: 40.0)
+
+    assert r.totals.mean_ms == 40.0 and r.totals.pct_in_time == 0.0
+    assert (r.facts.timing.code, r.facts.timing.side) == ("behind", "behind")
+    assert r.totals.accents_strong == r.totals.accents
+
+
+def test_mais_de_meia_casa_fora_nao_se_encaixa_pelos_acentos() -> None:
+    """A 60 BPM a casa tem 250 ms: 150 ms depois, cada batida cai mais perto da nota seguinte, e
+    os acentos vão junto. Quem acerta isso é o ClockSync, antes."""
+    r = play(bpm=60, deviation=lambda e: 150.0)
+    t = r.totals
+
+    assert t.mean_ms == -100.0 and t.missed == 1
+    assert t.accents_strong == 0 and t.strong_misplaced == t.accents
 
 
 def test_acelerando_mostra_a_aceleracao_em_quartos() -> None:
@@ -256,7 +275,7 @@ def test_drag_acha_as_duas_notas_do_enfeite() -> None:
 
 
 def test_entrada_sem_forca_so_o_tempo_decide() -> None:
-    r = play(force=lambda e: None, port="microphone")
+    r = play(force=lambda e: None, force_is="estimated")
     t = r.totals
 
     assert r.measured.force is None and not r.measured.where_hit
@@ -267,8 +286,8 @@ def test_entrada_sem_forca_so_o_tempo_decide() -> None:
     assert t.clean
 
 
-def test_microfone_com_volume_estima_a_forca() -> None:
-    r = play(port="microphone", force=lambda e: 0.4)
+def test_forca_estimada_fica_dita_no_resultado() -> None:
+    r = play(force_is="estimated", force=lambda e: 0.4)
 
     assert r.measured.force == "estimated"
     assert r.totals.accents_strong == 0

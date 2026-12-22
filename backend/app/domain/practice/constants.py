@@ -5,6 +5,9 @@ from typing import Literal
 PortId = Literal["midi", "microphone"]
 # Por onde a tentativa toca (ADR 0040): a bateria, por nota MIDI, ou o alto-falante do celular.
 SoundOutput = Literal["drum_midi", "speaker"]
+# Por onde o som saiu, no formato de antes da tentativa. Só fica guardado: a análise não olha. Sai
+# com o formato (#333).
+AudioOutput = Literal["speaker", "bluetooth"]
 # Onde a baqueta caiu na peça: pele ou aro.
 Zone = Literal["head", "rim"]
 
@@ -52,22 +55,6 @@ HANDS_SAME_MS = 6.0  # Mãos: direita e esquerda são "iguais" com menos de 6 ms
 SOFT_EVEN = 8 / 127
 SOFT_SOME = 14 / 127
 
-# Som por Bluetooth (adendo de 19/12 da ADR 0039): o atraso do som é a mediana dos desvios num
-# trecho de 2 compassos em volta de cada batida, em duas passadas. Com menos de 8 notas casadas, a
-# tentativa fica como veio; um trecho com menos de 4 usa a mediana da tentativa inteira.
-AudioOutput = Literal["speaker", "bluetooth"]
-AUDIO_WINDOW_BARS = 2
-AUDIO_PASSES = 2
-AUDIO_MIN_PAIRS = 8
-AUDIO_WINDOW_MIN = 4
-# Encaixe pelos acentos: com as batidas chegando mais de meia casa fora do previsto, cada uma casa
-# com a nota vizinha. Testa até 2 casas para cada lado e troca quando o contraste de força entre as
-# notas acentuadas e as outras sobe 0,1 ou mais (13 de 127 no MIDI) sem perder mais de 10% das
-# notas casadas.
-SHIFT_MAX_SLOTS = 2
-SHIFT_MIN_CONTRAST = 0.1
-SHIFT_MIN_MATCHED = 0.9
-
 # Histórico e Seu treino (#297), como no protótipo.
 # As tendências comparam as 3 primeiras tentativas com as 3 últimas. Com menos de 4 tentativas,
 # o Tempo diz só se as últimas estão firmes (até ±10 ms).
@@ -84,9 +71,11 @@ NOTE_OUT_MS = REASON_NOTE_MS
 CALENDAR_WEEKS = 7
 MONTH_DAYS = 30
 
-# Sobe quando a análise mudar o resultado de uma tentativa guardada: as batidas brutas ficam
-# guardadas para recalcular.
-ANALYSIS_VERSION = 1
+# Sobe quando a análise mudar o resultado de uma tentativa guardada.
+# 1: a da #295, com a correção de atraso (o tempo em volta do som pelo Bluetooth, o encaixe pelos
+#    acentos). Essas tentativas ficam como estão.
+# 2: sem correção de atraso (#329): o horário das batidas vem pronto.
+ANALYSIS_VERSION = 2
 
 # Limites do que chega do celular: 5 minutos a 160 BPM são 200 compassos.
 MAX_BARS = 400

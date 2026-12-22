@@ -55,9 +55,6 @@
             "title": "Positions",
             "type": "array"
           },
-          "sound": {
-            "$ref": "#/components/schemas/SoundResult"
-          },
           "totals": {
             "$ref": "#/components/schemas/AttemptTotals"
           }
@@ -3348,14 +3345,6 @@
             "title": "Analysis Version",
             "type": "integer"
           },
-          "audio_output": {
-            "enum": [
-              "speaker",
-              "bluetooth"
-            ],
-            "title": "Audio Output",
-            "type": "string"
-          },
           "bars_played": {
             "title": "Bars Played",
             "type": "integer"
@@ -3447,7 +3436,6 @@
           "bars_played",
           "played_ms",
           "latency_ms",
-          "audio_output",
           "created_at",
           "analysis_version",
           "clean",
@@ -5291,60 +5279,6 @@
         ],
         "title": "SoundKind",
         "type": "string"
-      },
-      "SoundResult": {
-        "description": "Por onde o som saiu (adendo de 19/12 da ADR 0039).\n\nCom `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):\no \"adiantado ou atrasado no geral\" não é medido. `atraso_*` é o atraso das batidas em relação\nao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.",
-        "properties": {
-          "delay_max_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delay Max Ms"
-          },
-          "delay_min_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delay Min Ms"
-          },
-          "delay_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delay Ms"
-          },
-          "output": {
-            "default": "speaker",
-            "enum": [
-              "speaker",
-              "bluetooth"
-            ],
-            "title": "Output",
-            "type": "string"
-          },
-          "slots": {
-            "default": 0,
-            "title": "Slots",
-            "type": "integer"
-          }
-        },
-        "title": "SoundResult",
-        "type": "object"
       },
       "SpeakerAttemptCreate": {
         "additionalProperties": false,

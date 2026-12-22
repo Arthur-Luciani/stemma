@@ -576,21 +576,6 @@ export const strings = {
           loose: 'solto',
         },
         average: 'Em média',
-        /** Som por Bluetooth: o lado não é medido, só a regularidade (adendo de 19/12). */
-        bluetooth: 'Som pelo Bluetooth',
-        /** O atraso calculado pelas batidas: "≈ 150 ms". */
-        bluetoothDelay: (ms: number) => `≈ ${String(ms)} ms`,
-        bluetoothRegular: 'mede a regularidade',
-        bluetoothRange: (min: number, max: number) =>
-          `atraso de ${String(min)} a ${String(max)} ms`,
-        /**
-         * No alto-falante, as batidas casaram `slots` notas depois (ou antes) do previsto, pelos
-         * acentos: a calibração não vale para esta saída.
-         */
-        shifted: (slots: number) =>
-          `${Math.abs(slots) === 1 ? '1 nota' : `${String(Math.abs(slots))} notas`} ${slots > 0 ? 'depois' : 'antes'} · calibre de novo`,
-        /** "Ficou no clique?" com o som pelo Bluetooth: firme e sem mudar é "regular". */
-        bluetoothAnswer: 'regular',
         side: { on_click: 'no clique', ahead: 'adiantado', behind: 'atrasado' },
         hits: 'Batida a batida',
         firmness: { firm: 'firme', loose: 'ainda solto', spread: 'espalhado' },

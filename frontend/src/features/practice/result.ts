@@ -150,12 +150,7 @@ export interface Answer {
 
 export function timingAnswer(r: AttemptResult): Answer {
   const c = r.facts.timing.code;
-  // Com o som pelo Bluetooth, o lado não é medido: "no clique" vira "regular".
-  const text =
-    c === 'on_click' && r.sound?.output === 'bluetooth'
-      ? t.timing.bluetoothAnswer
-      : t.timing.answer[c];
-  return { ok: c === 'on_click', text };
+  return { ok: c === 'on_click', text: t.timing.answer[c] };
 }
 
 export function driftAnswer(r: AttemptResult): Answer {

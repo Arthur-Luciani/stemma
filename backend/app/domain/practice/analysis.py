@@ -1,18 +1,20 @@
 """O resultado da tentativa em quatro níveis, do mais fino ao veredito (ADR 0039, "Análise no PC").
 
-Só avalia o que a porta mediu: sem força, os campos de força ficam `None` e só o tempo decide se
-a tentativa ficou limpa. A mão é sempre a que a sequência pede. As frases ficam no front: aqui
-saem fatos com código e números (os selos das abas e o motivo de não ficar limpa).
+Quem avalia é o `PerformanceEvaluator` (ADR 0040), com as batidas já em ms desde o primeiro tempo:
+o horário é corrigido antes, no `ClockSync`. Só entra o que foi medido: sem força, os campos de
+força ficam `None` e só o tempo decide se a tentativa ficou limpa. A mão é sempre a que a sequência
+pede. As frases ficam no front: aqui saem fatos com código e números (os selos das abas e o motivo
+de não ficar limpa).
 """
 
 import bisect
 import math
 import statistics
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
 from app.domain.practice.align import Hit, Match, align_hits
-from app.domain.practice.audio_delay import SoundDelay, center_on_sound
 from app.domain.practice.constants import (
     CENTER_MS,
     CLEAN_PCT,
@@ -26,15 +28,10 @@ from app.domain.practice.constants import (
     ON_TIME_MS,
     REASON_NOTE_MS,
     REASON_TENDENCY_MS,
-    SHIFT_MAX_SLOTS,
-    SHIFT_MIN_CONTRAST,
-    SHIFT_MIN_MATCHED,
     SOFT_EVEN,
     SOFT_SOME,
     STRONG,
     WORST_NOTE_MS,
-    AudioOutput,
-    PortId,
 )
 from app.domain.practice.grid import ExpectedNote, expected_notes, slot_ms
 from app.domain.rudiments import Hand, Rudiment
@@ -270,24 +267,6 @@ class Facts:
 
 
 @dataclass(frozen=True, slots=True)
-class SoundResult:
-    """Por onde o som saiu (adendo de 19/12 da ADR 0039).
-
-    Com `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):
-    o "adiantado ou atrasado no geral" não é medido. `atraso_*` é o atraso das batidas em relação
-    ao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.
-    """
-
-    output: AudioOutput = "speaker"
-    delay_ms: float | None = None
-    delay_min_ms: float | None = None
-    delay_max_ms: float | None = None
-    # Casas da grade que as batidas foram puxadas para trás para os acentos caírem nas notas
-    # acentuadas (positivo = chegaram depois): 0 quando o encaixe de sempre já servia.
-    slots: int = 0
-
-
-@dataclass(frozen=True, slots=True)
 class AttemptResult:
     measured: Measured
     totals: AttemptTotals
@@ -296,176 +275,76 @@ class AttemptResult:
     notes: list[NoteResult]
     extras: list[ExtraHit]
     facts: Facts
-    sound: SoundResult = field(default_factory=SoundResult)
 
 
 # ---------------------------------------------------------------------------- cálculo
 
 
-def expected_note_count(rudiment: Rudiment, bpm: float, bars: int, played_ms: float) -> int:
-    return len(expected_notes(rudiment, bpm, bars, played_ms))
+class PerformanceEvaluator:
+    """Confere tempo, mãos e acentos de uma tentativa (ADR 0040).
 
-
-def analyze(
-    rudiment: Rudiment,
-    bpm: float,
-    bars: int,
-    played_ms: float,
-    hits: list[Hit],
-    port: PortId,
-    output: AudioOutput = "speaker",
-    latency_ms: float | None = None,
-) -> AttemptResult:
-    """Analisa a tentativa. `hits` em ms desde o primeiro tempo, já sem a latência.
-
-    Com `output="bluetooth"`, as batidas são centradas pelo atraso do som calculado nelas antes de
-    casar com a grade (`center_on_sound`); `latency_ms` só entra no atraso mostrado.
+    Não sabe por onde o som saiu, nem de relógio, calibração ou bateria: toma o horário das batidas
+    como certo. Um atraso que tenha sobrado aparece como a pessoa tocando atrasada.
     """
-    expected = expected_notes(rudiment, bpm, bars, played_ms)
-    slot = slot_ms(rudiment, bpm)
-    half_slot = slot / 2
-    bluetooth = output == "bluetooth"
-    all_hits = sorted(hits, key=lambda b: b.t)
-    slots, in_window, matches, delay = _fit(expected, all_hits, half_slot, slot, bpm, bluetooth)
-    sound = SoundResult(output=output, slots=slots)
-    if delay is not None:
-        base = (latency_ms or 0.0) + slots * slot
-        sound = SoundResult(
-            output=output,
-            delay_ms=round(base + delay.median_ms, 1),
-            delay_min_ms=round(base + delay.min_ms, 1),
-            delay_max_ms=round(base + delay.max_ms, 1),
-            slots=slots,
+
+    def __init__(self, rudiment: Rudiment, bpm: float, bars: int, played_ms: float) -> None:
+        self.rudiment = rudiment
+        self.bpm = bpm
+        # O que se espera de quem tocou até `played_ms`.
+        self.expected = expected_notes(rudiment, bpm, bars, played_ms)
+
+    def evaluate(self, hits: Sequence[Hit], force: ForceMeasurement = "measured") -> AttemptResult:
+        """`hits` em ms desde o primeiro tempo, já corrigidas. `force` diz se a força delas foi
+        medida ou estimada; sem força nenhuma, não conta."""
+        expected = self.expected
+        half_slot = slot_ms(self.rudiment, self.bpm) / 2
+        # Fora da janela da tentativa (a contagem, o que chegou depois do fim) não conta nada.
+        end = (expected[-1].t if expected else 0.0) + half_slot
+        in_window = sorted(
+            (b for b in hits if -half_slot - GRACE_MAX_MS <= b.t <= end), key=lambda b: b.t
         )
+        matches = align_hits(expected, in_window, half_slot)
 
-    used: set[int] = set()
-    for c in matches:
-        if c.main is not None:
-            used.add(c.main)
-        used.update(c.graces)
-    _absorb_buzz(expected, matches, in_window, half_slot, used)
+        used: set[int] = set()
+        for c in matches:
+            if c.main is not None:
+                used.add(c.main)
+            used.update(c.graces)
+        _absorb_buzz(expected, matches, in_window, half_slot, used)
 
-    force_measured = any(in_window[c.main].force is not None for c in matches if c.main is not None)
-    notes = [
-        _note_result(e, c, in_window, force_measured)
-        for e, c in zip(expected, matches, strict=True)
-    ]
-    beat_ms = 60000.0 / bpm
-    extras = [
-        ExtraHit(
-            t_ms=round(b.t, 1),
-            bar=max(1, int(b.t / beat_ms // 4) + 1),
-            force=b.force,
+        force_measured = any(
+            in_window[c.main].force is not None for c in matches if c.main is not None
         )
-        for i, b in enumerate(in_window)
-        if i not in used
-    ]
-    totals = _totals(notes, len(extras), force_measured)
-    positions = _positions(rudiment, notes)
-    bar_results = _bar_results(notes, force_measured)
-    measured = Measured(
-        time=True,
-        force=None if not force_measured else ("estimated" if port == "microphone" else "measured"),
-        where_hit=any(n.piece is not None for n in notes),
-    )
-    facts = _facts(rudiment, notes, totals, positions, bar_results, force_measured, bluetooth)
-    return AttemptResult(
-        measured=measured,
-        totals=totals,
-        positions=positions,
-        bars=bar_results,
-        notes=notes,
-        extras=extras,
-        facts=facts,
-        sound=sound,
-    )
-
-
-Fit = tuple[int, list[Hit], list[Match], SoundDelay | None]
-
-
-def _match(
-    expected: list[ExpectedNote],
-    all_hits: list[Hit],
-    half_slot: float,
-    bpm: float,
-    bluetooth: bool,
-) -> tuple[list[Hit], list[Match], SoundDelay | None]:
-    """Centra pelo som (com o Bluetooth), corta a janela da tentativa e casa com a grade."""
-    delay: SoundDelay | None = None
-    if bluetooth:
-        all_hits, delay = center_on_sound(expected, all_hits, half_slot, bpm)
-    # Fora da janela da tentativa (a contagem, o que chegou depois do fim) não conta nada.
-    end = (expected[-1].t if expected else 0.0) + half_slot
-    in_window = [b for b in all_hits if -half_slot - GRACE_MAX_MS <= b.t <= end]
-    return in_window, align_hits(expected, in_window, half_slot), delay
-
-
-def _accent_contrast(
-    expected: list[ExpectedNote], in_window: list[Hit], matches: list[Match]
-) -> tuple[int, float | None]:
-    """Notas com batida e a força média das acentuadas menos a das outras (`None` sem força ou
-    sem os dois tipos de nota casados)."""
-    accents: list[float] = []
-    others: list[float] = []
-    matched = 0
-    for e, c in zip(expected, matches, strict=True):
-        if c.main is None:
-            continue
-        matched += 1
-        f = in_window[c.main].force
-        if f is not None:
-            (accents if e.accent else others).append(f)
-    if not accents or not others:
-        return matched, None
-    return matched, statistics.fmean(accents) - statistics.fmean(others)
-
-
-def _fit(
-    expected: list[ExpectedNote],
-    all_hits: list[Hit],
-    half_slot: float,
-    slot: float,
-    bpm: float,
-    bluetooth: bool,
-) -> Fit:
-    """Casa as batidas com a grade, desempatando o encaixe pelos acentos.
-
-    Quando as batidas chegam mais de meia casa depois (ou antes) do que a calibração previa (o som
-    pelo Bluetooth anda de 70 a 200 ms e mais; uma calibração feita em outra saída), cada uma casa
-    com a nota vizinha e os acentos caem todos na nota errada. Com a força medida e um rudimento
-    com acentos, só quando os toques fortes caem claramente mais nas notas sem acento
-    (`SHIFT_MIN_CONTRAST` de contraste ao contrário), testa as batidas puxadas até
-    `SHIFT_MAX_SLOTS` casas para cada lado e fica com o encaixe em que eles caem nas acentuadas, se
-    ele ganhar de verdade (`SHIFT_MIN_CONTRAST` a mais) sem perder notas (`SHIFT_MIN_MATCHED` das
-    casadas no de sempre). O resultado diz quantas casas (`sound.slots`): no alto-falante, a tela
-    pede para calibrar de novo, porque um acento sempre na nota seguinte também cabe aqui.
-    """
-    in_window, matches, delay = _match(expected, all_hits, half_slot, bpm, bluetooth)
-    best: Fit = (0, in_window, matches, delay)
-    if not any(e.accent for e in expected) or not any(b.force is not None for b in all_hits):
-        return best
-    matched0, contrast0 = _accent_contrast(expected, in_window, matches)
-    if contrast0 is None or contrast0 > -SHIFT_MIN_CONTRAST:
-        return best
-    best_contrast = contrast0
-    for slots in sorted(range(-SHIFT_MAX_SLOTS, SHIFT_MAX_SLOTS + 1), key=abs):
-        if slots == 0:
-            continue
-        shifted = [
-            Hit(t=b.t - slots * slot, force=b.force, piece=b.piece, zone=b.zone) for b in all_hits
+        notes = [
+            _note_result(e, c, in_window, force_measured)
+            for e, c in zip(expected, matches, strict=True)
         ]
-        d, c, a = _match(expected, shifted, half_slot, bpm, bluetooth)
-        matched, contrast = _accent_contrast(expected, d, c)
-        if (
-            contrast is not None
-            and matched >= SHIFT_MIN_MATCHED * matched0
-            and contrast >= contrast0 + SHIFT_MIN_CONTRAST
-            and contrast > best_contrast
-        ):
-            best = (slots, d, c, a)
-            best_contrast = contrast
-    return best
+        beat_ms = 60000.0 / self.bpm
+        extras = [
+            ExtraHit(
+                t_ms=round(b.t, 1),
+                bar=max(1, int(b.t / beat_ms // 4) + 1),
+                force=b.force,
+            )
+            for i, b in enumerate(in_window)
+            if i not in used
+        ]
+        totals = _totals(notes, len(extras), force_measured)
+        positions = _positions(self.rudiment, notes)
+        bar_results = _bar_results(notes, force_measured)
+        return AttemptResult(
+            measured=Measured(
+                time=True,
+                force=force if force_measured else None,
+                where_hit=any(n.piece is not None for n in notes),
+            ),
+            totals=totals,
+            positions=positions,
+            bars=bar_results,
+            notes=notes,
+            extras=extras,
+            facts=_facts(self.rudiment, notes, totals, positions, bar_results, force_measured),
+        )
 
 
 def _absorb_buzz(
@@ -679,9 +558,7 @@ def _facts(
     positions: list[PositionResult],
     bars: list[BarResult],
     force_measured: bool,
-    bluetooth: bool = False,
 ) -> Facts:
-    """Com o som por Bluetooth, o lado (adiantado ou atrasado no geral) não é medido."""
     escaping = _escaping_note(positions)
     escaping_fact = (
         escaping if escaping and abs(escaping.mean_deviation_ms) > WORST_NOTE_MS else None
@@ -689,11 +566,11 @@ def _facts(
     weak = t.accents - (t.accents_strong or 0)
     return Facts(
         timing=TimingFact(
-            code=_timing_code(t, bluetooth),
+            code=_timing_code(t),
             mean_ms=t.mean_ms,
             firmness_ms=t.firmness_ms,
             drift_ms=t.drift_ms,
-            side="on_click" if bluetooth else _side(t.mean_ms),
+            side=_side(t.mean_ms),
             firmness=_firmness(t.firmness_ms),
             ending=_ending(t.drift_ms),
         ),
@@ -713,7 +590,7 @@ def _facts(
         notes=NotesFact(
             bars_with_errors=[c.bar for c in bars if not c.time_ok or c.force_ok is False]
         ),
-        reason=[] if t.clean else _reasons(t, escaping, force_measured, bluetooth),
+        reason=[] if t.clean else _reasons(t, escaping, force_measured),
     )
 
 
@@ -727,13 +604,11 @@ def _escaping_note(positions: list[PositionResult]) -> EscapingNote | None:
     return EscapingNote(index=p.index, hand=p.hand, mean_deviation_ms=p.mean_deviation_ms)
 
 
-def _timing_code(t: AttemptTotals, bluetooth: bool = False) -> TimingCode:
-    """O selo da aba Tempo, na ordem do protótipo: o fim mudou, a média saiu do clique, solto.
-
-    Com o som por Bluetooth, a média não diz nada (as batidas foram centradas): fica de fora."""
+def _timing_code(t: AttemptTotals) -> TimingCode:
+    """O selo da aba Tempo, na ordem do protótipo: o fim mudou, a média saiu do clique, solto."""
     if t.drift_ms is not None and abs(t.drift_ms) >= DRIFT_MS:
         return "rushed_end" if t.drift_ms < 0 else "dragged_end"
-    if not bluetooth and t.mean_ms is not None and abs(t.mean_ms) > CENTER_MS:
+    if t.mean_ms is not None and abs(t.mean_ms) > CENTER_MS:
         return "ahead" if t.mean_ms < 0 else "behind"
     if t.firmness_ms is None or t.firmness_ms > FIRM_SD_MS:
         return "loose"
@@ -800,18 +675,13 @@ def _dynamics_code(rudiment: Rudiment, t: AttemptTotals, force_measured: bool) -
     return "all"
 
 
-def _reasons(
-    t: AttemptTotals,
-    escaping: EscapingNote | None,
-    force_measured: bool,
-    bluetooth: bool = False,
-) -> list[Reason]:
+def _reasons(t: AttemptTotals, escaping: EscapingNote | None, force_measured: bool) -> list[Reason]:
     """Os fatos que derrubaram o critério, na ordem do protótipo."""
     out: list[Reason] = []
     pct = round_pct(t.pct_in_time)
     if pct < CLEAN_PCT:
         off_time = t.notes - t.in_time
-        out.append(_time_reason(t, escaping, off_time, CLEAN_PCT - pct, bluetooth))
+        out.append(_time_reason(t, escaping, off_time, CLEAN_PCT - pct))
     if force_measured:
         weak = t.accents - (t.accents_strong or 0)
         if t.accents and weak:
@@ -822,11 +692,7 @@ def _reasons(
 
 
 def _time_reason(
-    t: AttemptTotals,
-    escaping: EscapingNote | None,
-    off_time: int,
-    missing: int,
-    bluetooth: bool = False,
+    t: AttemptTotals, escaping: EscapingNote | None, off_time: int, missing: int
 ) -> Reason:
     def m(cause: ReasonCause, **kw: object) -> Reason:
         return Reason(code="time", missing_pct=missing, cause=cause, **kw)  # type: ignore[arg-type]
@@ -836,7 +702,7 @@ def _time_reason(
         return m("missed", count=t.missed)
     if t.drift_ms is not None and abs(t.drift_ms) >= DRIFT_MS:
         return m("rushed" if t.drift_ms < 0 else "dragged", ms=abs(t.drift_ms))
-    if not bluetooth and t.mean_ms is not None and abs(t.mean_ms) >= REASON_TENDENCY_MS:
+    if t.mean_ms is not None and abs(t.mean_ms) >= REASON_TENDENCY_MS:
         return m("ahead" if t.mean_ms < 0 else "behind", ms=abs(t.mean_ms))
     if escaping and abs(escaping.mean_deviation_ms) >= REASON_NOTE_MS:
         return m("note", index=escaping.index, hand=escaping.hand, ms=escaping.mean_deviation_ms)

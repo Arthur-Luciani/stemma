@@ -10,7 +10,7 @@ import math
 import uuid
 from dataclasses import asdict
 from datetime import timedelta
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,15 +19,13 @@ from app.db.models import PracticeAttemptModel, PracticeAttemptRawModel, Practic
 from app.db.types import utcnow
 from app.domain.errors import ConflictError, InvalidInputError, NotFoundError
 from app.domain.practice.align import Hit
-from app.domain.practice.analysis import analyze, expected_note_count
+from app.domain.practice.analysis import PerformanceEvaluator
 from app.domain.practice.clock_sync import ClockSync
 from app.domain.practice.constants import (
     ANALYSIS_VERSION,
     BEATS_PER_BAR,
     MIN_NOTES,
     NOTES_ATTEMPTS,
-    AudioOutput,
-    PortId,
 )
 from app.domain.practice.drums.profile import DrumProfile
 from app.domain.practice.drums.registry import profile_by_id
@@ -254,7 +252,6 @@ class PracticeService:
         # As batidas já contam do primeiro tempo, sem latência a descontar.
         row.t0_ms = 0.0
         row.latency_ms = None
-        row.audio_output = "speaker"
         row.hits = [{k: v for k, v in asdict(h).items() if v is not None} for h in corrected.hits]
         row.clock_sync = asdict(corrected.clock_sync)
         self._analyze(
@@ -305,7 +302,8 @@ class PracticeService:
     ) -> None:
         """Avalia as batidas (em ms desde o primeiro tempo) e põe o resultado na tentativa."""
         played_ms = min(played_ms, bars * BEATS_PER_BAR * 60000.0 / bpm)
-        if expected_note_count(rud, bpm, bars, played_ms) < MIN_NOTES:
+        evaluator = PerformanceEvaluator(rud, bpm, bars, played_ms)
+        if len(evaluator.expected) < MIN_NOTES:
             raise InvalidInputError(
                 "practice_attempt_too_short",
                 "Tentativa curta demais para medir. Nada foi guardado.",
@@ -315,15 +313,9 @@ class PracticeService:
                 "practice_attempt_no_hits",
                 "Nenhuma batida chegou. Nada foi guardado.",
             )
-        result = analyze(
-            rud,
-            bpm,
-            bars,
-            played_ms,
-            hits,
-            cast(PortId, row.input),
-            output=cast(AudioOutput, row.audio_output),
-            latency_ms=row.latency_ms,
+        # Pelo microfone, a força sai do volume.
+        result = evaluator.evaluate(
+            hits, force="estimated" if row.input == "microphone" else "measured"
         )
         row.rudiment = rud.n
         row.bpm = bpm
@@ -421,7 +413,6 @@ class PracticeService:
             "bars_played": row.bars_played,
             "played_ms": row.played_ms,
             "latency_ms": row.latency_ms,
-            "audio_output": row.audio_output,
             "created_at": row.created_at,
             "analysis_version": row.analysis_version,
             "clean": row.clean,

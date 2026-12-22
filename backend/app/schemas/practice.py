@@ -168,7 +168,7 @@ class PracticeAttemptCreate(BaseModel):
     # Instante do primeiro tempo depois da contagem, no mesmo relógio das batidas.
     t0_ms: Annotated[float, Field(allow_inf_nan=False)]
     latency_ms: Annotated[float, Field(allow_inf_nan=False)] | None = None
-    # Por onde o som saiu: com `bluetooth`, o tempo é medido em volta do atraso do som.
+    # Por onde o som saiu. Só é guardado: não muda o resultado.
     audio_output: AudioOutput = "speaker"
     hits: Annotated[list[HitIn], Field(max_length=MAX_HITS)]
 
@@ -327,7 +327,6 @@ class PracticeAttemptOut(BaseModel):
     bars_played: int
     played_ms: float
     latency_ms: float | None
-    audio_output: AudioOutput
     created_at: datetime
     analysis_version: int
     clean: bool

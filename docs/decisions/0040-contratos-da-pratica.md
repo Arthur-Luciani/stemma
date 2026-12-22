@@ -118,6 +118,22 @@ O que o bruto tem de diferente da especificação (seção 3):
 - **A conversão de relógio só informa.** O microfone grava no mesmo relógio em que o som é agendado, então nenhuma batida precisa ser convertida. Os pares de relógio dão o atraso da saída (`output_delay_ms`), a mesma conta do `heardTime`, que aparece na resposta e não muda as batidas.
 - **O som que saiu tarde também só informa** (`sound_late_ms` e `sound_late_max_ms`, a mediana e o máximo): mostra se o celular engasgou na tentativa.
 
+### A avaliação toma o horário como certo
+- O código fica em `backend/app/domain/practice/analysis.py` (#329): `PerformanceEvaluator(rudimento, BPM, compassos, ms tocados)` monta as notas esperadas, e `evaluate(batidas, força)` devolve o resultado. As batidas chegam em ms desde o 1º tempo, já corrigidas.
+- **Saíram** o tempo medido em volta do atraso do som (`audio_delay.py`), o encaixe pelos acentos e o bloco `sound` do resultado. Os quatro níveis, o alinhamento e os critérios são os mesmos: numa tentativa em que nada disso agia, o resultado é igual ao de antes.
+- **Um atraso que tenha sobrado aparece como a pessoa tocando atrasada**, e com mais de meia casa cada batida casa com a nota vizinha. A calibração (#330) é que evita isso.
+- **`analysis_version` 2.** As tentativas da versão 1 ficam como estão, sem recalcular: sem o bruto, uma feita com o som pelo Bluetooth só pioraria. O histórico e o Seu treino leem as duas juntas, porque os campos que eles usam não mudaram. A firmeza das feitas pelo Bluetooth foi medida em volta do atraso, então comparar com elas é aproximado.
+- **O bloco `sound` das antigas continua no banco**, mas não vai na resposta. A tela mostra nelas o "Em média" normal: nas do Bluetooth ele fica perto de zero porque as batidas foram centradas, e não porque o lado foi medido.
+- **`audio_output` fica na tabela, sem migration, e sai da resposta.** O celular manda o campo até a #333: a rota aceita e guarda, e ele não muda mais o resultado. Nas antigas, é o que diz quais foram medidas em volta do atraso.
+- **Até a #333, a branch do épico tem um degrau conhecido:** os Ajustes ainda oferecem o som pelo Bluetooth, com o texto de que o resultado mede a regularidade, e isso já não vale. A `main` só recebe tudo junto.
+
+O que a avaliação tem de diferente da especificação (seção 4):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| recebe rudimento, andamento e batidas | também os compassos e os ms tocados | quem para antes do fim tem menos notas a avaliar |
+| sem dizer de onde vem a força | `force`: `measured` ou `estimated` | a tela diz "velocidade MIDI" ou "≈ pelo volume"; assim o módulo não precisa saber qual foi a entrada |
+
 ### A calibração é uma constante de ida e volta
 - Com a bateria, um número basta: a ida do clique somada à volta da batida (`constant_ms`, −40 a −44 ms na #322). A batida corrigida é `perf_ms − t0_perf_ms + constant_ms`.
 - É medida numa **rodada curta**, em que a guia toca e a pessoa bate **entre** os cliques. O celular manda o bruto e o `ClockSync` faz a conta (`POST /api/practice/calibrations`).
@@ -154,7 +170,7 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 ## Consequências
 
 - A `AttemptEngine`, a `MidiPort` e a calibração de hoje se dividem nos módulos acima. O destino de cada função está na seção 5 da especificação.
-- Entram três rotas (`plans`, `calibrations`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e uma `analysis_version` nova quando a correção de atraso sair da análise (#329).
+- Entram três rotas (`plans`, `calibrations`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e a `analysis_version` 2, sem a correção de atraso (#329).
 - `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
   - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.

@@ -1124,7 +1124,6 @@ export interface components {
             notes: components["schemas"]["NoteResult"][];
             /** Positions */
             positions: components["schemas"]["PositionResult"][];
-            sound?: components["schemas"]["SoundResult"];
             totals: components["schemas"]["AttemptTotals"];
         };
         /** AttemptTotals */
@@ -2266,11 +2265,6 @@ export interface components {
         PracticeAttemptOut: {
             /** Analysis Version */
             analysis_version: number;
-            /**
-             * Audio Output
-             * @enum {string}
-             */
-            audio_output: "speaker" | "bluetooth";
             /** Bars Played */
             bars_played: number;
             /** Bars Requested */
@@ -2965,33 +2959,6 @@ export interface components {
          * @enum {string}
          */
         SoundKind: "click" | "rudiment" | "grace";
-        /**
-         * SoundResult
-         * @description Por onde o som saiu (adendo de 19/12 da ADR 0039).
-         *
-         *     Com `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):
-         *     o "adiantado ou atrasado no geral" não é medido. `atraso_*` é o atraso das batidas em relação
-         *     ao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.
-         */
-        SoundResult: {
-            /** Delay Max Ms */
-            delay_max_ms?: number | null;
-            /** Delay Min Ms */
-            delay_min_ms?: number | null;
-            /** Delay Ms */
-            delay_ms?: number | null;
-            /**
-             * Output
-             * @default speaker
-             * @enum {string}
-             */
-            output: "speaker" | "bluetooth";
-            /**
-             * Slots
-             * @default 0
-             */
-            slots: number;
-        };
         /**
          * SpeakerAttemptCreate
          * @description O bruto pelo alto-falante, com o pad e o microfone: tudo no relógio do `AudioContext`.

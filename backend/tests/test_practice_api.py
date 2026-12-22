@@ -86,7 +86,7 @@ def test_guarda_a_tentativa_e_devolve_o_resultado(client: TestClient) -> None:
     assert body["clean"] is True
     assert body["new_clean_bpm"] is True and body["clean_bpm_before"] is None
     assert body["latency_ms"] == 42.0
-    assert body["analysis_version"] == 1
+    assert body["analysis_version"] == 2
     result = body["result"]
     assert result["totals"]["pct_in_time"] == 100.0
     assert result["totals"]["clean"] is True
@@ -108,6 +108,21 @@ def test_batidas_brutas_ficam_guardadas(client: TestClient, db: Session) -> None
     assert len(row.hits) == 64
     assert row.hits[0] == {"t": T0, "force": 0.9, "piece": "snare", "zone": "head"}
     assert row.t0_ms == T0 and row.created_at.tzinfo is not None
+
+
+def test_saida_do_som_do_formato_de_antes_so_fica_guardada(client: TestClient, db: Session) -> None:
+    """O celular ainda manda `audio_output` até a #333: não muda o resultado (#329)."""
+    late = {"deviation": 40.0}
+    speaker = client.post("/api/practice/attempts", json=attempt_body(**late)).json()
+    res = client.post("/api/practice/attempts", json=attempt_body(**late, audio_output="bluetooth"))
+
+    assert res.status_code == 201
+    body = res.json()
+    assert body["result"] == speaker["result"]
+    assert body["result"]["facts"]["timing"]["side"] == "behind"
+    assert "audio_output" not in body and "sound" not in body["result"]
+    row = db.get(PracticeAttemptModel, uuid.UUID(body["id"]))
+    assert row is not None and row.audio_output == "bluetooth"
 
 
 def test_tentativa_nao_limpa_e_bpm_limpo_novo(client: TestClient) -> None:

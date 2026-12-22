@@ -19,6 +19,7 @@ from app.config import Settings
 from app.db.engine import make_engine
 from app.main import create_app
 from tests.conftest import alembic_config
+from tests.test_practice_api import attempt_body
 
 OLD: list[dict[str, Any]] = json.loads(
     (Path(__file__).parent / "data" / "practice_attempts_0021.json").read_text(encoding="utf-8")
@@ -177,11 +178,34 @@ def test_tentativa_antiga_abre_no_historico_e_no_resultado(old_db: Settings) -> 
         ]
         assert len(result["bars"]) == len(before["result"]["compassos"])
         assert result["facts"]["timing"]["code"] == before["result"]["fatos"]["tempo"]["codigo"]
-    # A que não tinha os campos da #296 e do Bluetooth abre com os padrões deles.
-    oldest = opened[-1]["result"]
-    assert oldest["totals"]["criterion_pct"] == 90
-    assert oldest["sound"]["output"] == "speaker"
-    assert opened[1]["result"]["sound"]["delay_ms"] == OLD[1]["result"]["som"]["atraso_ms"]
+    # A que não tinha os campos da #296 abre com os padrões deles.
+    assert opened[-1]["result"]["totals"]["criterion_pct"] == 90
+    # O bloco do som (#329) não vai mais na resposta, mas continua no banco.
+    assert all("sound" not in attempt["result"] for attempt in opened)
+    kept = rows(old_db)[1]["result"]["sound"]
+    assert kept["delay_ms"] == OLD[1]["result"]["som"]["atraso_ms"]
+
+
+def test_tentativas_das_duas_versoes_da_analise_convivem(old_db: Settings) -> None:
+    """As da versão 1 (com a correção de atraso) ficam como estão, no meio das novas (#329)."""
+    command.upgrade(alembic_config(old_db.database_url), "head")
+    before = rows(old_db)
+
+    with TestClient(create_app(old_db, job_handlers={})) as client:
+        new = client.post("/api/practice/attempts", json=attempt_body()).json()
+        listed = client.get("/api/practice/attempts?rudiment=16").json()
+        opened = [client.get(f"/api/practice/attempts/{i['id']}").json() for i in listed["items"]]
+        summary = client.get("/api/practice/summary")
+        rudiments = client.get("/api/practice/rudiments").json()["items"]
+
+    assert [attempt["analysis_version"] for attempt in opened] == [2, 1, 1]
+    history = listed["history"]
+    assert history["attempts"] == 3 and history["trends"]["notes"]["attempts"] == 3
+    assert history["trends"]["timing"] is not None and history["trends"]["hands"] is not None
+    assert summary.status_code == 200 and summary.json()["rudiments_played"] >= 1
+    progress = rudiments[15]["progress"]
+    assert progress["attempts"] == 3 and progress["last_attempt"]["id"] == new["id"]
+    assert [r for r in rows(old_db) if r["analysis_version"] == 1] == before
 
 
 def test_0022_downgrade_devolve_o_formato_antigo(old_db: Settings) -> None:

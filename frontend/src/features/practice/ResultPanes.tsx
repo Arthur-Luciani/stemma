@@ -142,46 +142,20 @@ export function TimingPane({ attempt }: { attempt: PracticeAttempt }) {
   const tt = r.totals;
   const band = tt.criterion_ms;
   const firm = t.timing.firmness[f.firmness];
-  // Som pelo Bluetooth (adendo de 19/12 da ADR 0039): o tempo foi medido em volta do atraso
-  // calculado pelas batidas; no lugar do "Em média", o atraso do som e quanto ele andou.
-  const sound = r.sound?.output === 'bluetooth' ? r.sound : null;
-  // As batidas foram encaixadas pelos acentos numa nota vizinha (o atraso passou de meia casa).
-  const slots = r.sound?.slots ?? 0;
-  const side = sound ? t.timing.bluetoothRegular : t.timing.side[f.side];
+  const side = t.timing.side[f.side];
   return (
     <>
       <QHead question={t.timing.question} answer={timingAnswer(r)} />
       <div className={styles.twoCols}>
-        {sound ? (
-          <span className={styles.colStat}>
-            <span className={styles.statLabel}>{t.timing.bluetooth}</span>
-            <span className={styles.statBig}>
-              {sound.delay_ms != null
-                ? t.timing.bluetoothDelay(Math.round(sound.delay_ms))
-                : t.timing.bluetoothRegular}
-            </span>
-            <span className={styles.statSub}>
-              {sound.delay_min_ms != null && sound.delay_max_ms != null
-                ? t.timing.bluetoothRange(
-                    Math.round(sound.delay_min_ms),
-                    Math.round(sound.delay_max_ms),
-                  )
-                : t.timing.bluetoothRegular}
-            </span>
+        <span className={styles.colStat}>
+          <span className={styles.statLabel}>{t.timing.average}</span>
+          <span className={cx(styles.statBig, f.side !== 'on_click' && styles.badText)}>
+            {side}
           </span>
-        ) : (
-          <span className={styles.colStat}>
-            <span className={styles.statLabel}>{t.timing.average}</span>
-            <span className={cx(styles.statBig, f.side !== 'on_click' && styles.badText)}>
-              {side}
-            </span>
-            <span className={cx(styles.statSub, slots !== 0 && styles.badText)}>
-              {slots !== 0
-                ? t.timing.shifted(slots)
-                : t.ms(f.side === 'on_click' ? signed(f.mean_ms) : String(absMs(f.mean_ms)))}
-            </span>
+          <span className={styles.statSub}>
+            {t.ms(f.side === 'on_click' ? signed(f.mean_ms) : String(absMs(f.mean_ms)))}
           </span>
-        )}
+        </span>
         <span className={cx(styles.colStat, styles.colEnd)}>
           <span className={styles.statLabel}>{t.timing.hits}</span>
           <span className={cx(styles.statBig, f.firmness !== 'firm' && styles.badText)}>

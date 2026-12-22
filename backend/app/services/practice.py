@@ -15,7 +15,12 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import PracticeAttemptModel, PracticeAttemptRawModel, PracticePlanModel
+from app.db.models import (
+    PracticeAttemptModel,
+    PracticeAttemptRawModel,
+    PracticeCalibrationModel,
+    PracticePlanModel,
+)
 from app.db.types import utcnow
 from app.domain.errors import ConflictError, InvalidInputError, NotFoundError
 from app.domain.practice.align import Hit
@@ -36,12 +41,16 @@ from app.domain.practice.history import (
     history_trends,
     summarize,
 )
-from app.domain.practice.sequence import SequenceBuilder
+from app.domain.practice.sequence import PlannedSound, SequenceBuilder
 from app.domain.rudiments import RUDIMENTS, Rudiment
 from app.schemas.practice import (
     RAW_ATTEMPT,
+    CalibrationCreate,
+    CalibrationOut,
+    CalibrationPlanOut,
     CleanMark,
     DrumAttemptCreate,
+    DrumCalibrationCreate,
     LastAttempt,
     PlannedNoteOut,
     PlannedSoundOut,
@@ -56,7 +65,12 @@ from app.schemas.practice import (
     RudimentOut,
     RudimentProgressOut,
 )
-from app.services.practice_raw import drum_hits, speaker_hits
+from app.services.practice_raw import (
+    drum_calibration,
+    drum_hits,
+    speaker_calibration,
+    speaker_hits,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +92,16 @@ def _profile(profile_id: str) -> DrumProfile:
             "O app ainda não conhece esta bateria e não consegue tocar por ela.",
         )
     return profile
+
+
+def _sound_out(s: PlannedSound) -> PlannedSoundOut:
+    return PlannedSoundOut(
+        t_ms=s.t_ms,
+        kind=s.kind,
+        strong=s.strong,
+        count_in=s.count_in,
+        midi=s.midi.hex(" ").upper() if s.midi is not None else None,
+    )
 
 
 # Os números de cada tentativa que as listas usam, lidos do JSON do resultado no próprio SQLite
@@ -146,16 +170,7 @@ class PracticeService:
             plan_id=uuid.uuid4(),
             bpm=data.bpm,
             slot_ms=sequence.slot_ms,
-            sounds=[
-                PlannedSoundOut(
-                    t_ms=s.t_ms,
-                    kind=s.kind,
-                    strong=s.strong,
-                    count_in=s.count_in,
-                    midi=s.midi.hex(" ").upper() if s.midi is not None else None,
-                )
-                for s in sequence.sounds
-            ],
+            sounds=[_sound_out(s) for s in sequence.sounds],
             notes=[
                 PlannedNoteOut(k=n.k, t_ms=n.t, hand=n.hand, accent=n.accent)
                 for n in sequence.notes
@@ -178,6 +193,51 @@ class PracticeService:
         )
         self.db.commit()
         return out
+
+    def calibration_plan(self, profile_id: str | None) -> CalibrationPlanOut:
+        """A rodada da calibração, igual para todos; com o perfil, os cliques levam os bytes."""
+        profile = _profile(profile_id) if profile_id is not None else None
+        plan = SequenceBuilder(profile).calibration()
+        return CalibrationPlanOut(sounds=[_sound_out(s) for s in plan.sounds], taps=plan.taps)
+
+    def calibrate(self, data: CalibrationCreate) -> CalibrationOut:
+        """Mede a constante de ida e volta de uma rodada e guarda, com o bruto intacto."""
+        if isinstance(data, DrumCalibrationCreate):
+            profile = _profile(data.profile)
+            measure = drum_calibration(data, profile)
+        else:
+            profile = None
+            measure = speaker_calibration(data)
+        if measure.constant_ms is None or measure.spread_ms is None:
+            if measure.off_beat > measure.taps:
+                raise InvalidInputError(
+                    "practice_calibration_off_beat",
+                    "As batidas caíram longe do meio dos cliques. Calibre de novo, batendo no"
+                    " silêncio entre um clique e o outro.",
+                )
+            raise InvalidInputError(
+                "practice_calibration_few_taps",
+                f"Batidas de menos para calibrar: {measure.taps} de {measure.gaps}. Calibre de"
+                " novo, batendo uma vez entre um clique e o outro.",
+            )
+        row = PracticeCalibrationModel(
+            id=uuid.uuid4(),
+            output=data.output,
+            profile=profile.id if profile else None,
+            constant_ms=measure.constant_ms,
+            spread_ms=measure.spread_ms,
+            data=data.model_dump(mode="json", exclude_unset=True),
+            created_at=utcnow(),
+        )
+        self.db.add(row)
+        self.db.commit()
+        logger.info(
+            "Calibração da Prática guardada (%s): %.1f ms, variação de %.1f ms",
+            row.output,
+            row.constant_ms,
+            row.spread_ms,
+        )
+        return CalibrationOut(id=row.id, constant_ms=row.constant_ms, spread_ms=row.spread_ms)
 
     def record(self, data: PracticeAttemptCreate | RawAttemptCreate) -> PracticeAttemptOut:
         """Analisa a tentativa e guarda; devolve o resultado. Com o bruto, ele fica intacto."""
@@ -240,7 +300,7 @@ class PracticeService:
         """Tudo o que sai do bruto: as batidas corrigidas, a conta do ClockSync e o resultado."""
         plan = self._plan_of(raw)
         planned_ms = [float(s["t_ms"]) for s in plan.sounds]
-        sync = ClockSync(self._constant_ms(raw.calibration_id))
+        sync = ClockSync(self._constant_ms(raw))
         if isinstance(raw, DrumAttemptCreate):
             corrected = drum_hits(raw, _profile(raw.profile), planned_ms, sync)
         else:
@@ -281,15 +341,24 @@ class PracticeService:
             )
         return plan
 
-    def _constant_ms(self, calibration_id: uuid.UUID | None) -> float | None:
+    def _constant_ms(self, raw: RawAttemptCreate) -> float | None:
         """A constante da calibração que a tentativa cita; sem calibração, `None`."""
-        if calibration_id is None:
+        if raw.calibration_id is None:
             return None
-        # As calibrações entram na #330; até lá, nenhum id existe.
-        raise InvalidInputError(
-            "practice_calibration_unknown",
-            "O PC não tem a calibração desta tentativa. Calibre de novo nos Ajustes.",
-        )
+        calibration = self.db.get(PracticeCalibrationModel, raw.calibration_id)
+        if calibration is None:
+            raise InvalidInputError(
+                "practice_calibration_unknown",
+                "O PC não tem a calibração desta tentativa. Calibre de novo nos Ajustes.",
+            )
+        profile = raw.profile if isinstance(raw, DrumAttemptCreate) else None
+        if (calibration.output, calibration.profile) != (raw.output, profile):
+            raise InvalidInputError(
+                "practice_calibration_mismatch",
+                "A calibração desta tentativa é de outra bateria ou de outra saída do som."
+                " Calibre de novo nos Ajustes.",
+            )
+        return calibration.constant_ms
 
     def _analyze(
         self,

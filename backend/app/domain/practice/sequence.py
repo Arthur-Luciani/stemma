@@ -1,4 +1,5 @@
-"""O SequenceBuilder (ADR 0040, issue #327): monta o que a tentativa toca e o que se espera ouvir.
+"""O SequenceBuilder (ADR 0040, issue #327): monta o que a tentativa toca e o que se espera ouvir,
+e a rodada da calibração (#330).
 
 Tudo em ms desde o primeiro tempo depois da contagem. Não toca, não mede e não avalia.
 """
@@ -7,6 +8,9 @@ from dataclasses import dataclass
 
 from app.domain.practice.constants import (
     BEATS_PER_BAR,
+    CALIB_BPM,
+    CALIB_CLICK_BEATS,
+    CALIB_TAPS,
     COUNT_IN_BEATS,
     GRACE_LEAD_MS,
     GRACE_LEAD_SLOT,
@@ -35,6 +39,15 @@ class AttemptSequence:
     # Em ordem de tempo; no mesmo instante, o clique vem antes do rudimento.
     sounds: list[PlannedSound]
     notes: list[ExpectedNote]
+
+
+@dataclass(frozen=True, slots=True)
+class CalibrationRound:
+    """A rodada da calibração, em ms desde o primeiro clique."""
+
+    sounds: list[PlannedSound]
+    # Quando a pessoa bate: no meio de cada dois cliques.
+    taps: list[float]
 
 
 def grace_lead_ms(slot: float) -> float:
@@ -69,6 +82,17 @@ class SequenceBuilder:
         sounds.sort(key=lambda s: s.t_ms)
         return AttemptSequence(
             slot_ms=slot, sounds=sounds, notes=expected_notes(rudiment, bpm, bars)
+        )
+
+    def calibration(self) -> CalibrationRound:
+        """Só a guia, com todos os cliques iguais; entre um e outro, a pessoa bate."""
+        interval = CALIB_CLICK_BEATS * 60000.0 / CALIB_BPM
+        return CalibrationRound(
+            sounds=[
+                self._sound(i * interval, SoundKind.CLICK, strong=True, count_in=False)
+                for i in range(CALIB_TAPS + 1)
+            ],
+            taps=[(i + 0.5) * interval for i in range(CALIB_TAPS)],
         )
 
     def _sound(self, t_ms: float, kind: SoundKind, strong: bool, count_in: bool) -> PlannedSound:

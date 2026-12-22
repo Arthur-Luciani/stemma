@@ -1,4 +1,5 @@
-"""Do bruto da tentativa às batidas que a análise recebe (ADR 0040, issue #328).
+"""Do bruto da tentativa às batidas que a análise recebe (ADR 0040, issue #328), e do bruto da
+rodada à constante da calibração (#330).
 
 Funções puras: o ClockSync acerta o horário, o perfil da bateria diz a peça (e o volume, a força do
 microfone). O mesmo bruto dá sempre as mesmas batidas.
@@ -9,15 +10,23 @@ from dataclasses import dataclass
 
 from app.domain.practice.align import Hit
 from app.domain.practice.clock_sync import (
+    CalibrationMeasure,
     ClockReading,
     ClockSync,
     ClockSyncReport,
     MicArrival,
     PlayedSound,
+    measure_calibration,
 )
 from app.domain.practice.drums.profile import DrumProfile
 from app.domain.practice.mic_force import estimated_force
-from app.schemas.practice import ClockReadingIn, DrumAttemptCreate, SpeakerAttemptCreate
+from app.schemas.practice import (
+    ClockReadingIn,
+    DrumAttemptCreate,
+    DrumCalibrationCreate,
+    SpeakerAttemptCreate,
+    SpeakerCalibrationCreate,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +71,19 @@ def speaker_hits(
         for t, h in zip(synced.times, raw.hits, strict=True)
     ]
     return CorrectedHits(hits=hits, clock_sync=synced.report)
+
+
+def drum_calibration(raw: DrumCalibrationCreate, profile: DrumProfile) -> CalibrationMeasure:
+    return measure_calibration(
+        [s.planned_ms for s in raw.sent],
+        [h.perf_ms for h in raw.hits if profile.piece(bytes.fromhex(h.midi)) is not None],
+    )
+
+
+def speaker_calibration(raw: SpeakerCalibrationCreate) -> CalibrationMeasure:
+    return measure_calibration(
+        [s.scheduled_ctx_s * 1000 for s in raw.played], [h.ctx_s * 1000 for h in raw.hits]
+    )
 
 
 def _reading(r: ClockReadingIn) -> ClockReading:

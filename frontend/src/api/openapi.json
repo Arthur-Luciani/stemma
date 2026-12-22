@@ -347,6 +347,56 @@
         "title": "BeatsOut",
         "type": "object"
       },
+      "CalibrationOut": {
+        "description": "A calibração guardada. Batidas de menos são recusadas com erro.",
+        "properties": {
+          "constant_ms": {
+            "title": "Constant Ms",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "spread_ms": {
+            "title": "Spread Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "constant_ms",
+          "spread_ms"
+        ],
+        "title": "CalibrationOut",
+        "type": "object"
+      },
+      "CalibrationPlanOut": {
+        "description": "A rodada que o celular toca para calibrar.",
+        "properties": {
+          "sounds": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSoundOut"
+            },
+            "title": "Sounds",
+            "type": "array"
+          },
+          "taps": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Taps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sounds",
+          "taps"
+        ],
+        "title": "CalibrationPlanOut",
+        "type": "object"
+      },
       "CleanMark": {
         "description": "A primeira tentativa limpa: é dela que a evolução conta (\"+16 BPM desde 10/11\").",
         "properties": {
@@ -1407,6 +1457,47 @@
           "hits"
         ],
         "title": "DrumAttemptCreate",
+        "type": "object"
+      },
+      "DrumCalibrationCreate": {
+        "additionalProperties": false,
+        "description": "O bruto da rodada pela bateria, como o da tentativa: envio e chegada em\n`performance.now()`.",
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/MidiHitIn"
+            },
+            "maxItems": 20000,
+            "title": "Hits",
+            "type": "array"
+          },
+          "output": {
+            "const": "drum_midi",
+            "title": "Output",
+            "type": "string"
+          },
+          "profile": {
+            "maxLength": 32,
+            "title": "Profile",
+            "type": "string"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/SentSoundIn"
+            },
+            "maxItems": 20000,
+            "minItems": 2,
+            "title": "Sent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "output",
+          "profile",
+          "sent",
+          "hits"
+        ],
+        "title": "DrumCalibrationCreate",
         "type": "object"
       },
       "DynamicsFact": {
@@ -5368,6 +5459,41 @@
         "title": "SpeakerAttemptCreate",
         "type": "object"
       },
+      "SpeakerCalibrationCreate": {
+        "additionalProperties": false,
+        "description": "O bruto da rodada pelo alto-falante, com o microfone: tudo no relógio do `AudioContext`.",
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/MicHitIn"
+            },
+            "maxItems": 20000,
+            "title": "Hits",
+            "type": "array"
+          },
+          "output": {
+            "const": "speaker",
+            "title": "Output",
+            "type": "string"
+          },
+          "played": {
+            "items": {
+              "$ref": "#/components/schemas/PlayedSoundIn"
+            },
+            "maxItems": 20000,
+            "minItems": 2,
+            "title": "Played",
+            "type": "array"
+          }
+        },
+        "required": [
+          "output",
+          "played",
+          "hits"
+        ],
+        "title": "SpeakerCalibrationCreate",
+        "type": "object"
+      },
       "Stem": {
         "enum": [
           "vocals",
@@ -6870,6 +6996,152 @@
           }
         },
         "summary": "Get Attempt",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/calibrations": {
+      "post": {
+        "operationId": "create_calibration_api_practice_calibrations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "drum_midi": "#/components/schemas/DrumCalibrationCreate",
+                    "speaker": "#/components/schemas/SpeakerCalibrationCreate"
+                  },
+                  "propertyName": "output"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/DrumCalibrationCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SpeakerCalibrationCreate"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Create Calibration",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/calibrations/plan": {
+      "get": {
+        "operationId": "get_calibration_plan_api_practice_calibrations_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Get Calibration Plan",
         "tags": [
           "practice"
         ]

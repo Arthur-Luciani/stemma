@@ -316,6 +316,56 @@ AttemptBody = Annotated[
 ]
 
 
+# ---------------------------------------------------------------- a calibração (ADR 0040, #330)
+
+
+class CalibrationPlanOut(BaseModel):
+    """A rodada que o celular toca para calibrar."""
+
+    # ms desde o primeiro clique. Só a guia, com os bytes prontos quando é a bateria que toca.
+    sounds: list[PlannedSoundOut]
+    # Quando a pessoa bate (no meio de cada dois cliques), para a tela marcar.
+    taps: list[float]
+
+
+class DrumCalibrationCreate(BaseModel):
+    """O bruto da rodada pela bateria, como o da tentativa: envio e chegada em
+    `performance.now()`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    output: Literal["drum_midi"]
+    profile: Annotated[str, Field(max_length=32)]
+    sent: Annotated[list[SentSoundIn], Field(min_length=2, max_length=MAX_SOUNDS)]
+    hits: Annotated[list[MidiHitIn], Field(max_length=MAX_HITS)]
+
+
+class SpeakerCalibrationCreate(BaseModel):
+    """O bruto da rodada pelo alto-falante, com o microfone: tudo no relógio do `AudioContext`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    output: Literal["speaker"]
+    played: Annotated[list[PlayedSoundIn], Field(min_length=2, max_length=MAX_SOUNDS)]
+    # O `mic_delay_ms` só fica guardado: a constante sai das batidas, nas duas saídas.
+    hits: Annotated[list[MicHitIn], Field(max_length=MAX_HITS)]
+
+
+CalibrationCreate = DrumCalibrationCreate | SpeakerCalibrationCreate
+CalibrationBody = Annotated[CalibrationCreate, Field(discriminator="output")]
+
+
+class CalibrationOut(BaseModel):
+    """A calibração guardada. Batidas de menos são recusadas com erro."""
+
+    # O celular guarda e cita em cada tentativa (`calibration_id`).
+    id: uuid.UUID
+    # O que o PC soma às batidas: negativo quando elas chegam depois.
+    constant_ms: float
+    # Quanto o atraso variou de uma batida para outra (desvio padrão).
+    spread_ms: float
+
+
 class PracticeAttemptOut(BaseModel):
     """Uma tentativa guardada, com o resultado completo da análise."""
 

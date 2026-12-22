@@ -1,0 +1,238 @@
+"""`/api/practice/calibrations` (issue #330, ADR 0040): a rodada, a conta e o uso na tentativa."""
+
+import uuid
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.db.models import PracticeAttemptModel, PracticeCalibrationModel
+from app.services.practice import PracticeService
+from tests.test_practice_raw_api import drum_raw, make_plan, speaker_raw
+
+URL = "/api/practice/calibrations"
+ATTEMPTS = "/api/practice/attempts"
+START_PERF = 5230.0
+START_CTX = 1.5
+
+
+def round_of(client: TestClient, profile: str | None = "td07") -> dict[str, Any]:
+    res = client.get(f"{URL}/plan", params={"profile": profile} if profile else {})
+    assert res.status_code == 200
+    plan: dict[str, Any] = res.json()
+    return plan
+
+
+def drum_round(client: TestClient, delay: float = 42.0, **extra: Any) -> dict[str, Any]:
+    """O que o celular registra na rodada: cada batida chega `delay` ms depois do meio dos
+    cliques, com a mão variando 4 ms para cada lado."""
+    plan = round_of(client)
+    return {
+        "output": "drum_midi",
+        "profile": "td07",
+        "sent": [
+            {
+                "i": i,
+                "planned_ms": START_PERF + s["t_ms"],
+                "called_ms": START_PERF + s["t_ms"] + 1,
+                "done_ms": START_PERF + s["t_ms"] + 13,
+            }
+            for i, s in enumerate(plan["sounds"])
+        ],
+        "hits": [
+            {"perf_ms": START_PERF + t + delay + 4 * (i % 3 - 1), "midi": "99 26 50"}
+            for i, t in enumerate(plan["taps"])
+        ],
+        **extra,
+    }
+
+
+def speaker_round(client: TestClient, delay: float = 61.0) -> dict[str, Any]:
+    plan = round_of(client, None)
+    return {
+        "output": "speaker",
+        "played": [
+            {"i": i, "scheduled_ctx_s": START_CTX + s["t_ms"] / 1000}
+            for i, s in enumerate(plan["sounds"])
+        ],
+        "hits": [
+            {"ctx_s": START_CTX + (t + delay) / 1000, "level_db": -20.0, "mic_delay_ms": 58.0}
+            for t in plan["taps"]
+        ],
+    }
+
+
+def calibrate(client: TestClient, body: dict[str, Any]) -> dict[str, Any]:
+    res = client.post(URL, json=body)
+    assert res.status_code == 201, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+# ---------------------------------------------------------------------------- a rodada
+
+
+def test_a_rodada_traz_a_guia_com_os_bytes_da_bateria(client: TestClient) -> None:
+    plan = round_of(client)
+
+    assert (len(plan["sounds"]), len(plan["taps"])) == (13, 12)
+    first, second = plan["sounds"][:2]
+    assert first == {
+        "t_ms": 0,
+        "kind": "click",
+        "strong": True,
+        "count_in": False,
+        "midi": "99 39 7F",
+    }
+    # Um clique a cada 2 tempos, a 70 BPM, e a batida no meio.
+    assert second["t_ms"] == pytest.approx(1714.3, abs=0.1)
+    assert plan["taps"][0] == pytest.approx(857.1, abs=0.1)
+
+
+def test_a_rodada_do_alto_falante_vem_sem_bytes(client: TestClient) -> None:
+    plan = round_of(client, None)
+    assert not any("midi" in s for s in plan["sounds"])
+    assert plan["taps"] == round_of(client)["taps"]
+
+
+def test_rodada_de_bateria_desconhecida(client: TestClient) -> None:
+    res = client.get(f"{URL}/plan", params={"profile": "dtx"})
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "drum_profile_unknown"
+
+
+# ---------------------------------------------------------------------------- calibrar
+
+
+def test_calibrar_pela_bateria(client: TestClient, db: Session) -> None:
+    raw = drum_round(client)
+    # O pedal do chimbal e a troca de kit no módulo não são batidas.
+    raw["hits"] += [{"perf_ms": START_PERF + 900, "midi": m} for m in ("99 2C 40", "C9 31")]
+    out = calibrate(client, raw)
+
+    assert set(out) == {"id", "constant_ms", "spread_ms"}
+    assert (out["constant_ms"], out["spread_ms"]) == (-42, 3.4)
+    row = db.get(PracticeCalibrationModel, uuid.UUID(out["id"]))
+    assert row is not None
+    assert (row.output, row.profile, row.constant_ms) == ("drum_midi", "td07", -42)
+    assert row.data == raw
+
+
+def test_calibrar_pelo_alto_falante(client: TestClient, db: Session) -> None:
+    raw = speaker_round(client)
+    out = calibrate(client, raw)
+
+    # A das batidas (61), sem somar o atraso que o microfone mediu (58).
+    assert (out["constant_ms"], out["spread_ms"]) == (-61, 0)
+    row = db.get(PracticeCalibrationModel, uuid.UUID(out["id"]))
+    assert row is not None
+    assert (row.output, row.profile, row.data) == ("speaker", None, raw)
+
+
+def refused(client: TestClient, db: Session, body: dict[str, Any]) -> dict[str, str]:
+    res = client.post(URL, json=body)
+    assert res.status_code == 422
+    assert db.query(PracticeCalibrationModel).count() == 0
+    error: dict[str, str] = res.json()["error"]
+    return error
+
+
+def test_poucas_batidas(client: TestClient, db: Session) -> None:
+    raw = drum_round(client)
+    raw["hits"] = raw["hits"][:5]
+
+    assert refused(client, db, raw) == {
+        "code": "practice_calibration_few_taps",
+        "message": "Batidas de menos para calibrar: 5 de 12. Calibre de novo, batendo uma vez"
+        " entre um clique e o outro.",
+    }
+
+
+def test_quem_bate_junto_com_o_clique_ouve_como_se_faz(client: TestClient, db: Session) -> None:
+    raw = drum_round(client)
+    raw["hits"] = [{"perf_ms": s["planned_ms"] + 42, "midi": "99 26 50"} for s in raw["sent"]]
+
+    error = refused(client, db, raw)
+    assert error["code"] == "practice_calibration_off_beat"
+    assert "entre um clique e o outro" in error["message"]
+
+
+@pytest.mark.parametrize(
+    ("extra", "code"),
+    [
+        ({"hits": []}, "practice_calibration_few_taps"),
+        ({"profile": "dtx"}, "drum_profile_unknown"),
+        ({"sent": []}, "validation_error"),
+        ({"output": "speaker"}, "validation_error"),
+        ({"output": "bluetooth"}, "validation_error"),
+        ({"constant_ms": -42}, "validation_error"),
+    ],
+)
+def test_rodada_recusada(client: TestClient, db: Session, extra: dict[str, Any], code: str) -> None:
+    assert refused(client, db, drum_round(client, **extra))["code"] == code
+
+
+# ---------------------------------------------------------------------------- na tentativa
+
+
+def test_a_tentativa_usa_a_constante_da_calibracao(client: TestClient) -> None:
+    calibration = calibrate(client, drum_round(client))
+    plan = make_plan(client)
+
+    # Toca 5 ms atrasado, com as batidas chegando 42 ms depois.
+    without = client.post(ATTEMPTS, json=drum_raw(plan, late=47)).json()
+    raw = drum_raw(plan, late=47, calibration_id=calibration["id"])
+    body = client.post(ATTEMPTS, json=raw).json()
+
+    assert without["result"]["totals"]["mean_ms"] == 47
+    assert without["clean"] is False
+    assert (body["clock_sync"]["offset_ms"], body["clock_sync"]["offset_source"]) == (
+        -42,
+        "calibration",
+    )
+    assert body["result"]["totals"]["mean_ms"] == 5
+    assert body["clean"] is True
+
+
+def test_no_microfone_a_constante_so_vale_sem_o_atraso_medido(client: TestClient) -> None:
+    calibration = calibrate(client, speaker_round(client))
+    raw = speaker_raw(make_plan(client, "speaker"), calibration_id=calibration["id"])
+
+    measured = client.post(ATTEMPTS, json=raw).json()
+    for hit in raw["hits"]:
+        del hit["mic_delay_ms"]
+    unmeasured = client.post(ATTEMPTS, json=raw).json()
+
+    assert measured["clock_sync"]["offset_source"] == "mic_delay"
+    assert unmeasured["clock_sync"]["offset_source"] == "calibration"
+    for body in (measured, unmeasured):
+        assert body["clock_sync"]["offset_ms"] == -61
+        assert body["result"]["totals"]["mean_ms"] == 5
+
+
+@pytest.mark.parametrize("output", ["drum_midi", "speaker"])
+def test_calibracao_de_outra_saida(client: TestClient, db: Session, output: str) -> None:
+    if output == "drum_midi":
+        other = calibrate(client, speaker_round(client))
+        raw = drum_raw(make_plan(client), calibration_id=other["id"])
+    else:
+        other = calibrate(client, drum_round(client))
+        raw = speaker_raw(make_plan(client, "speaker"), calibration_id=other["id"])
+
+    res = client.post(ATTEMPTS, json=raw)
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "practice_calibration_mismatch"
+    assert db.query(PracticeAttemptModel).count() == 0
+
+
+def test_recalcular_usa_a_calibracao_da_tentativa(client: TestClient, db: Session) -> None:
+    """Calibrar de novo não mexe nas tentativas de antes, nem ao recalcular."""
+    first = calibrate(client, drum_round(client))
+    raw = drum_raw(make_plan(client), late=47, calibration_id=first["id"])
+    before = client.post(ATTEMPTS, json=raw).json()
+    second = calibrate(client, drum_round(client, delay=80))
+    assert second["id"] != first["id"] and second["constant_ms"] == -80
+
+    after = PracticeService(db).recalculate(uuid.UUID(before["id"]))
+    assert after.model_dump(mode="json") == before

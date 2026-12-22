@@ -9,6 +9,9 @@ from app.domain.practice.history import PracticeSummary
 from app.domain.rudiments import RUDIMENTS
 from app.schemas.practice import (
     AttemptBody,
+    CalibrationBody,
+    CalibrationOut,
+    CalibrationPlanOut,
     PracticeAttemptListOut,
     PracticeAttemptOut,
     PracticePlanCreate,
@@ -27,6 +30,20 @@ def list_rudiments(service: PracticeServiceDep) -> RudimentListOut:
 @router.post("/plans", status_code=status.HTTP_201_CREATED, response_model_exclude_none=True)
 def create_plan(data: PracticePlanCreate, service: PracticeServiceDep) -> PracticePlanOut:
     return service.plan(data)
+
+
+@router.get("/calibrations/plan", response_model_exclude_none=True)
+def get_calibration_plan(
+    service: PracticeServiceDep,
+    # O perfil da bateria que vai tocar a guia; sem ele, a rodada é a do alto-falante.
+    profile: Annotated[str | None, Query(max_length=32)] = None,
+) -> CalibrationPlanOut:
+    return service.calibration_plan(profile)
+
+
+@router.post("/calibrations", status_code=status.HTTP_201_CREATED)
+def create_calibration(data: CalibrationBody, service: PracticeServiceDep) -> CalibrationOut:
+    return service.calibrate(data)
 
 
 @router.post("/attempts", status_code=status.HTTP_201_CREATED)

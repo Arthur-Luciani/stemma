@@ -18,6 +18,18 @@ MAX_BPM = 160
 BEATS_PER_BAR = 4
 # A contagem: um compasso de clique, com o rudimento tocando junto para entrar no ritmo.
 COUNT_IN_BEATS = BEATS_PER_BAR
+
+# A rodada da calibração (ADR 0040), como a D da prova #322: um clique a cada 2 tempos a 70 BPM, e a
+# pessoa bate no tempo vazio, no meio de dois cliques. São 12 batidas em uns 20 s.
+CALIB_BPM = 70
+CALIB_CLICK_BEATS = 2
+CALIB_TAPS = 12
+# Batidas que precisam servir para a conta valer.
+CALIB_MIN_TAPS = 8
+# Quanto antes do meio uma batida ainda conta, em parte do intervalo entre os cliques (214 ms na
+# rodada acima): quem bate um pouco adiantado, com quase nenhum atraso.
+CALIB_EARLY = 1 / 8
+
 # Com menos notas principais, a tentativa não tem resultado e nada é guardado.
 MIN_NOTES = 8
 

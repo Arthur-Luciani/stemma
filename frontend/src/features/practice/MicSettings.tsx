@@ -1,4 +1,4 @@
-import { portaMicrofone, type EstadoMic, type PortaMicrofone } from '../../practice/ports/mic';
+import { micPort, type MicState, type MicPort } from '../../practice/ports/mic';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { micStatusText } from './micText';
@@ -14,17 +14,17 @@ const m = strings.practice.mic;
  * O microfone nos Ajustes (#298): o estado (a permissão) e a calibração, guardada neste aparelho.
  */
 export function MicSettings({
-  estado,
-  port = portaMicrofone,
+  portState,
+  port = micPort,
 }: {
-  estado: EstadoMic;
-  port?: PortaMicrofone;
+  portState: MicState;
+  port?: MicPort;
 }) {
   const saved = usePracticeSettings().mic;
   const { state, start, cancel } = useMicCalibration(port);
-  const ready = estado.tipo === 'pronto';
+  const ready = portState.kind === 'ready';
   // Depois de um erro ao gravar, calibrar de novo tenta ligar o microfone outra vez.
-  const canCalibrate = ready || estado.tipo === 'erro';
+  const canCalibrate = ready || portState.kind === 'error';
   const running = state.status === 'running';
 
   let progress: string | null = null;
@@ -40,23 +40,23 @@ export function MicSettings({
   let failure: string | null = null;
   if (state.status === 'failed') {
     failure =
-      state.motivo === 'clique'
-        ? m.failedClick(state.encontradas, state.total)
-        : state.motivo === 'batidas'
-          ? m.failedTaps(state.encontradas, state.total)
+      state.reason === 'click'
+        ? m.failedClick(state.found, state.total)
+        : state.reason === 'hits'
+          ? m.failedTaps(state.found, state.total)
           : m.failed;
   }
 
   return (
-    <section className={styles.section} aria-labelledby="pratica-microfone">
-      <span className={styles.label} id="pratica-microfone">
+    <section className={styles.section} aria-labelledby="practice-microphone">
+      <span className={styles.label} id="practice-microphone">
         {m.section}
       </span>
       <p
-        className={cx(styles.status, !ready && estado.tipo !== 'pedindo' && styles.alert)}
+        className={cx(styles.status, !ready && portState.kind !== 'requesting' && styles.alert)}
         role="status"
       >
-        {micStatusText(estado)}
+        {micStatusText(portState)}
       </p>
 
       <div className={styles.latency}>
@@ -64,7 +64,7 @@ export function MicSettings({
           <span className={styles.latencyTitle}>{m.calibrationTitle}</span>
           <span className={styles.latencyValue}>
             {saved
-              ? `${m.calibrationValue(saved.latencia)} · ${m.calibrationDate(shortDate(saved.at))}`
+              ? `${m.calibrationValue(saved.latency)} · ${m.calibrationDate(shortDate(saved.at))}`
               : m.calibrationNone}
           </span>
         </span>

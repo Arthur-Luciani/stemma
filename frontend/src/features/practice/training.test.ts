@@ -8,7 +8,7 @@ import {
   trendDynamicsAnswer,
   trendHandsAnswer,
   trendNotesAnswer,
-  trendTempoAnswer,
+  trendTimingAnswer,
 } from './training';
 
 const paradiddle = makeRudiments().find((r) => r.n === 16);
@@ -48,13 +48,13 @@ describe('histórico e Seu treino (#297)', () => {
   it('as respostas das abas vêm dos códigos do PC', () => {
     const h = makeHistory().history;
     if (!h) throw new Error('history');
-    expect(trendTempoAnswer(h.trends)).toEqual({ ok: true, text: 'mais firme, 3 ms' });
+    expect(trendTimingAnswer(h.trends)).toEqual({ ok: true, text: 'mais firme, 3 ms' });
     expect(trendHandsAnswer(h.trends)).toEqual({ ok: true, text: 'iguais' });
     expect(trendDynamicsAnswer(h.trends)).toEqual({ ok: true, text: 'saindo' });
     expect(trendNotesAnswer(paradiddle, h.trends)).toEqual({ ok: false, text: 'a 4ª, o R' });
-    const apart = { ...h.trends, maos: { codigo: 'apart' as const, ms: 8.4 } };
+    const apart = { ...h.trends, hands: { code: 'apart' as const, ms: 8.4 } };
     expect(trendHandsAnswer(apart)).toEqual({ ok: false, text: 'esquerda 8 ms fora' });
-    const missing = { ...h.trends, dinamica: { codigo: 'missing' as const, faltou: 2, de: 3 } };
+    const missing = { ...h.trends, dynamics: { code: 'missing' as const, missing: 2, total: 3 } };
     expect(trendDynamicsAnswer(missing)).toEqual({ ok: false, text: 'faltou em 2 das últimas 3' });
   });
 
@@ -69,9 +69,9 @@ describe('histórico e Seu treino (#297)', () => {
   it('o resumo vira os números do painel, no dia que o PC devolve', () => {
     const t = trainingOf(
       makeSummary({
-        dias: [{ dia: '2026-12-16', tentativas: 3 }],
-        tocado_ms_mapa: 47.4 * 60000,
-        ganho: { bpm: 8, rudimentos: 1, desde: '2026-11-17' },
+        days: [{ day: '2026-12-16', attempts: 3 }],
+        played_ms_map: 47.4 * 60000,
+        gain: { bpm: 8, rudiments: 1, since: '2026-11-17' },
       }),
     );
     expect(t.today.getDate()).toBe(17);

@@ -4,34 +4,34 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.domain.practice.analysis import Resultado
+from app.domain.practice.analysis import AttemptResult
 from app.domain.practice.constants import (
     MAX_BARS,
     MAX_BPM,
     MAX_HITS,
     MIN_BPM,
     AudioOutput,
-    Entrada,
+    PortId,
 )
-from app.domain.practice.history import TendenciasDoHistorico
-from app.domain.rudiments import RUDIMENTS, Familia
+from app.domain.practice.history import HistoryTrends
+from app.domain.rudiments import RUDIMENTS, RudimentFamily
 
 
-class EnfeiteOut(BaseModel):
+class GraceOut(BaseModel):
     """Notas de enfeite logo antes da principal: `n` 1 = flam, 2 = drag."""
 
-    mao: Literal["R", "L"]
+    hand: Literal["R", "L"]
     n: int
 
 
-class NotaOut(BaseModel):
+class RudimentNoteOut(BaseModel):
     """Uma nota principal do ciclo. A pausa é a posição da grade sem nota."""
 
     pos: int
-    mao: Literal["R", "L"]
-    acento: bool = False
-    enfeite: EnfeiteOut | None = None
-    rufo: bool = False
+    hand: Literal["R", "L"]
+    accent: bool = False
+    grace: GraceOut | None = None
+    buzz: bool = False
 
 
 class CleanMark(BaseModel):
@@ -60,11 +60,11 @@ class RudimentProgressOut(BaseModel):
 
 class RudimentOut(BaseModel):
     n: int
-    nome: str
-    familia: Familia
-    grade: int
-    tempos: int
-    notas: list[NotaOut]
+    name: str
+    family: RudimentFamily
+    grid: int
+    beats: int
+    notes: list[RudimentNoteOut]
     progress: RudimentProgressOut
 
 
@@ -79,9 +79,9 @@ class HitIn(BaseModel):
 
     # ms no relógio do `AudioContext` da tentativa, já sem a latência da calibração.
     t: Annotated[float, Field(allow_inf_nan=False)]
-    forca: Annotated[float, Field(ge=0, le=1)] | None = None
-    peca: Annotated[str, Field(max_length=32)] | None = None
-    zona: Literal["pele", "aro"] | None = None
+    force: Annotated[float, Field(ge=0, le=1)] | None = None
+    piece: Annotated[str, Field(max_length=32)] | None = None
+    zone: Literal["head", "rim"] | None = None
 
 
 class PracticeAttemptCreate(BaseModel):
@@ -91,7 +91,7 @@ class PracticeAttemptCreate(BaseModel):
 
     rudiment: Annotated[int, Field(ge=1, le=len(RUDIMENTS))]
     bpm: Annotated[int, Field(ge=MIN_BPM, le=MAX_BPM)]
-    input: Entrada
+    input: PortId
     bars_requested: Annotated[int, Field(ge=1, le=MAX_BARS)]
     bars_played: Annotated[int, Field(ge=1, le=MAX_BARS)]
     played_ms: Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -115,7 +115,7 @@ class PracticeAttemptOut(BaseModel):
     id: uuid.UUID
     rudiment: int
     bpm: int
-    input: Entrada
+    input: PortId
     bars_requested: int
     bars_played: int
     played_ms: float
@@ -127,7 +127,7 @@ class PracticeAttemptOut(BaseModel):
     # O BPM limpo do rudimento antes desta tentativa, e se ela o superou ("BPM limpo novo").
     clean_bpm_before: int | None
     new_clean_bpm: bool
-    result: Resultado
+    result: AttemptResult
 
 
 class PracticeAttemptItemOut(BaseModel):
@@ -137,7 +137,7 @@ class PracticeAttemptItemOut(BaseModel):
     id: uuid.UUID
     rudiment: int
     bpm: int
-    input: Entrada
+    input: PortId
     created_at: datetime
     clean: bool
     # Subiu o BPM limpo do rudimento quando foi tocada.
@@ -164,7 +164,7 @@ class RudimentHistoryOut(BaseModel):
     first_at: datetime
     clean_bpm: int | None
     first_clean: CleanMark | None
-    trends: TendenciasDoHistorico
+    trends: HistoryTrends
 
 
 class PracticeAttemptListOut(BaseModel):

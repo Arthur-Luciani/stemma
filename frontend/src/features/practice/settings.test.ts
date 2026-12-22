@@ -56,15 +56,15 @@ describe('preferências da Prática', () => {
   });
 
   it('guarda neste aparelho e ignora o que não reconhece', () => {
-    updatePracticeSettings({ input: 'microfone', duration: bars(8) });
-    expect(readPracticeSettings()).toMatchObject({ input: 'microfone', duration: bars(8) });
+    updatePracticeSettings({ input: 'microphone', duration: bars(8) });
+    expect(readPracticeSettings()).toMatchObject({ input: 'microphone', duration: bars(8) });
     window.localStorage.setItem(
       PRACTICE_STORAGE_KEY,
       JSON.stringify({
         input: 'teclado',
         click: 'sim',
         duration: { mode: 'x', bars: -2 },
-        latency: { midi: { ms: 'muito' }, microfone: 3 },
+        latency: { midi: { ms: 'muito' }, microphone: 3 },
         audioOutput: 'fone',
         lastOutputMs: -4,
       }),
@@ -80,7 +80,7 @@ describe('preferências da Prática', () => {
   });
 
   it('guarda a latência medida de cada entrada (#294)', () => {
-    const midi = { ms: 28, variacao: 4.5, at: '2026-12-19T10:00:00.000Z' };
+    const midi = { ms: 28, spread: 4.5, at: '2026-12-19T10:00:00.000Z' };
     updatePracticeSettings({ latency: { midi } });
     expect(readPracticeSettings().latency).toEqual({ midi });
   });
@@ -91,12 +91,12 @@ describe('preferências da Prática', () => {
     // Calibrada no alto-falante (296 ms declarados): a calibração vale para a saída de agora.
     savePracticeLatency('midi', {
       ms: 30,
-      variacao: 6,
+      spread: 6,
       at: '2026-12-19T10:00:00.000Z',
-      saidaMs: 296,
+      outputMs: 296,
     });
     let s = readPracticeSettings();
-    expect(s.latency.midi?.saidaMs).toBe(296);
+    expect(s.latency.midi?.outputMs).toBe(296);
     expect(s.lastOutputMs).toBe(296);
     expect(outputChanged(s, 'midi')).toBe(false);
     // A tentativa seguinte saiu pelo Bluetooth (400 ms declarados): avisa.
@@ -113,25 +113,25 @@ describe('preferências da Prática', () => {
   it('a calibração da bateria fica com a saída de agora; trocar a saída usa a dela', () => {
     savePracticeLatency('midi', {
       ms: 30,
-      variacao: 6,
+      spread: 6,
       at: '2026-12-19T10:00:00.000Z',
-      saidaMs: 296,
+      outputMs: 296,
     });
     setAudioOutput('bluetooth');
     // Sem calibrar no Bluetooth, a latência do alto-falante continua valendo (e o aviso pede).
     expect(readPracticeSettings().latency.midi?.ms).toBe(30);
     savePracticeLatency('midi', {
       ms: 95,
-      variacao: 9,
+      spread: 9,
       at: '2026-12-19T11:00:00.000Z',
-      saidaMs: 400,
+      outputMs: 400,
     });
     let s = readPracticeSettings();
-    expect(s.midiOutputs.speaker?.saidaMs).toBe(296);
-    expect(s.midiOutputs.bluetooth?.saidaMs).toBe(400);
+    expect(s.midiOutputs.speaker?.outputMs).toBe(296);
+    expect(s.midiOutputs.bluetooth?.outputMs).toBe(400);
     expect(outputProfiles(s)).toEqual({
-      speaker: { saidaMs: 296, latencia: { ms: 30, variacao: 6 } },
-      bluetooth: { saidaMs: 400, latencia: { ms: 95, variacao: 9 } },
+      speaker: { outputMs: 296, latency: { ms: 30, spread: 6 } },
+      bluetooth: { outputMs: 400, latency: { ms: 95, spread: 9 } },
     });
     setAudioOutput('speaker');
     s = readPracticeSettings();
@@ -144,11 +144,84 @@ describe('preferências da Prática', () => {
       PRACTICE_STORAGE_KEY,
       JSON.stringify({
         audioOutput: 'bluetooth',
-        latency: { midi: { ms: 90, variacao: 8, at: '2026-12-19T10:00:00.000Z', saidaMs: 400 } },
+        latency: { midi: { ms: 90, spread: 8, at: '2026-12-19T10:00:00.000Z', outputMs: 400 } },
       }),
     );
     expect(readPracticeSettings().midiOutputs).toEqual({
-      bluetooth: { ms: 90, variacao: 8, at: '2026-12-19T10:00:00.000Z', saidaMs: 400 },
+      bluetooth: { ms: 90, spread: 8, at: '2026-12-19T10:00:00.000Z', outputMs: 400 },
     });
+  });
+
+  // Como a v1.36.3 gravou no aparelho, com nomes em português (#321).
+  const LEGACY = {
+    input: 'microfone',
+    click: false,
+    duration: { mode: 'bars', bars: 8, minutes: 2 },
+    latency: {
+      midi: { ms: 95, variacao: 9, at: '2026-12-19T11:00:00.000Z', saidaMs: 400 },
+      microfone: { ms: 548, variacao: 0.6, at: '2026-12-20T10:00:00.000Z' },
+    },
+    mic: {
+      latencia: 548,
+      variacao: 0.6,
+      clique: -31.5,
+      toque: -22.4,
+      vazamento: {
+        clique: [-40, -41],
+        cliqueForte: [-38, -39],
+        toque: [-30, -31],
+        acento: [-28, -29],
+        enfeite: [-35, -36],
+      },
+      at: '2026-12-20T10:00:00.000Z',
+    },
+    audioOutput: 'bluetooth',
+    midiOutputs: {
+      speaker: { ms: 30, variacao: 6, at: '2026-12-19T10:00:00.000Z', saidaMs: 296 },
+      bluetooth: { ms: 95, variacao: 9, at: '2026-12-19T11:00:00.000Z', saidaMs: 400 },
+    },
+    lastOutputMs: 398,
+  };
+  const CURRENT = {
+    input: 'microphone',
+    click: false,
+    duration: { mode: 'bars', bars: 8, minutes: 2 },
+    latency: {
+      midi: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z', outputMs: 400 },
+      microphone: { ms: 548, spread: 0.6, at: '2026-12-20T10:00:00.000Z' },
+    },
+    mic: {
+      latency: 548,
+      spread: 0.6,
+      click: -31.5,
+      tap: -22.4,
+      leak: {
+        click: [-40, -41],
+        strongClick: [-38, -39],
+        tap: [-30, -31],
+        accent: [-28, -29],
+        grace: [-35, -36],
+      },
+      at: '2026-12-20T10:00:00.000Z',
+    },
+    audioOutput: 'bluetooth',
+    midiOutputs: {
+      speaker: { ms: 30, spread: 6, at: '2026-12-19T10:00:00.000Z', outputMs: 296 },
+      bluetooth: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z', outputMs: 400 },
+    },
+    lastOutputMs: 398,
+  };
+
+  it('lê o que foi gravado com os nomes antigos: a entrada e as calibrações ficam', () => {
+    window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(LEGACY));
+    expect(readPracticeSettings()).toEqual(CURRENT);
+  });
+
+  it('a próxima gravação sai no formato novo, sem perder nada', () => {
+    window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(LEGACY));
+    updatePracticeSettings({ click: true });
+    const saved: unknown = JSON.parse(window.localStorage.getItem(PRACTICE_STORAGE_KEY) ?? '');
+    expect(saved).toEqual({ ...CURRENT, click: true });
+    expect(readPracticeSettings()).toEqual({ ...CURRENT, click: true });
   });
 });

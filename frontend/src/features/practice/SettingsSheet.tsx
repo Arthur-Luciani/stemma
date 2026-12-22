@@ -1,6 +1,6 @@
-import { MEDE, PORTAS, type Mede, type PortaId } from '../../practice/ports/mede';
-import type { EstadoMic } from '../../practice/ports/mic';
-import type { EstadoMidi } from '../../practice/ports/midi';
+import { MEASURES, PORTS, type Measures, type PortId } from '../../practice/ports/measures';
+import type { MicState } from '../../practice/ports/mic';
+import type { MidiState } from '../../practice/ports/midi';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';
@@ -22,19 +22,19 @@ import styles from './SettingsSheet.module.css';
 const s = strings.practice.settings;
 
 type Row = keyof typeof s.rows;
-const ROWS: readonly Row[] = ['tempo', 'acento', 'ondeBateu', 'mao'];
+const ROWS: readonly Row[] = ['time', 'accent', 'whereHit', 'hand'];
 
 /** O que a porta mede em cada linha do comparativo; `null` é "não medido". */
-function cellText(mede: Mede, row: Row): string | null {
+function cellText(measures: Measures, row: Row): string | null {
   switch (row) {
-    case 'tempo':
+    case 'time':
       return s.measured;
-    case 'acento':
-      return mede.acento === 'medido' ? s.accentMeasured : s.accentEstimated;
-    case 'ondeBateu':
-      return mede.ondeBateu ? s.wherePad : null;
-    case 'mao':
-      // Nenhuma porta sabe qual mão bateu (`mao: false` na declaração).
+    case 'accent':
+      return measures.accent === 'measured' ? s.accentMeasured : s.accentEstimated;
+    case 'whereHit':
+      return measures.whereHit ? s.wherePad : null;
+    case 'hand':
+      // Nenhuma porta sabe qual mão bateu (`hand: false` na declaração).
       return null;
   }
 }
@@ -42,12 +42,12 @@ function cellText(mede: Mede, row: Row): string | null {
 interface SettingsSheetProps {
   open: boolean;
   onClose: () => void;
-  input: PortaId;
-  onInput: (port: PortaId) => void;
+  input: PortId;
+  onInput: (port: PortId) => void;
   /** O estado da bateria MIDI (#294). */
-  midi: EstadoMidi;
+  midi: MidiState;
   /** O estado do microfone (#298). */
-  mic: EstadoMic;
+  mic: MicState;
   bpm: number;
   duration: Duration;
   defaultDuration: Duration;
@@ -58,7 +58,7 @@ interface SettingsSheetProps {
 
 /**
  * Ajustes da tela de praticar (#292): a entrada (MIDI ou microfone), com o comparativo do que cada
- * uma mede lido da declaração `mede` das portas, a bateria MIDI (#294) ou o microfone (#298) com a
+ * uma mede lido da declaração `measures` das portas, a bateria MIDI (#294) ou o microfone (#298) com a
  * calibração e a duração (compassos ou minutos), que pode
  * valer só nesta tentativa ou virar o padrão.
  */
@@ -90,11 +90,11 @@ export function SettingsSheet({
       </div>
 
       <section className={styles.section}>
-        <span className={styles.label} id="pratica-entrada">
+        <span className={styles.label} id="practice-input">
           {s.input}
         </span>
-        <div role="radiogroup" aria-labelledby="pratica-entrada" className={styles.options}>
-          {PORTAS.map((port) => (
+        <div role="radiogroup" aria-labelledby="practice-input" className={styles.options}>
+          {PORTS.map((port) => (
             <button
               key={port}
               type="button"
@@ -110,8 +110,8 @@ export function SettingsSheet({
               <span className={styles.optionText}>
                 <span className={styles.optionName}>{strings.practice.ports[port].name}</span>
                 <span className={styles.optionDesc}>
-                  {port === 'midi' && midi.tipo === 'conectado'
-                    ? strings.practice.midi.connectedDesc(midi.nome)
+                  {port === 'midi' && midi.kind === 'connected'
+                    ? strings.practice.midi.connectedDesc(midi.name)
                     : strings.practice.ports[port].desc}
                 </span>
               </span>
@@ -125,7 +125,7 @@ export function SettingsSheet({
         <div role="table" aria-label={s.measuresTitle} className={styles.table}>
           <div role="row" className={cx(styles.tr, styles.thead)}>
             <span role="columnheader" />
-            {PORTAS.map((port) => (
+            {PORTS.map((port) => (
               <span
                 key={port}
                 role="columnheader"
@@ -141,8 +141,8 @@ export function SettingsSheet({
               <b role="rowheader" className={styles.rowHead}>
                 {s.rows[row]}
               </b>
-              {PORTAS.map((port) => {
-                const text = cellText(MEDE[port], row);
+              {PORTS.map((port) => {
+                const text = cellText(MEASURES[port], row);
                 return (
                   <span
                     key={port}
@@ -159,8 +159,8 @@ export function SettingsSheet({
         <p className={styles.note}>{s.note}</p>
       </section>
 
-      {input === 'midi' && <MidiSettings estado={midi} />}
-      {input === 'microfone' && <MicSettings estado={mic} />}
+      {input === 'midi' && <MidiSettings portState={midi} />}
+      {input === 'microphone' && <MicSettings portState={mic} />}
 
       <section className={styles.section}>
         <span className={styles.durationHead}>

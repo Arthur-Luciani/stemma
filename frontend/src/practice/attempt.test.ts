@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import { attemptBody } from './attempt';
-import type { Tentativa } from './types';
+import type { Attempt } from './types';
 
-const base: Tentativa = {
-  rudimento: 16,
+const base: Attempt = {
+  rudiment: 16,
   bpm: 84,
-  entrada: 'midi',
-  compassosPedidos: 4,
-  compassosTocados: 4,
-  tocadoMs: 11428.6,
+  input: 'midi',
+  requestedBars: 4,
+  playedBars: 4,
+  playedMs: 11428.6,
   t0: 5234.5,
-  latencia: 38,
-  saida: 'speaker',
-  saidaMs: 296,
-  batidas: [
-    { t: 5234, forca: 0.8, peca: 'caixa', zona: 'pele', origem: 'midi' },
-    { t: 5410, origem: 'microfone' },
+  latency: 38,
+  output: 'speaker',
+  outputMs: 296,
+  hits: [
+    { t: 5234, force: 0.8, piece: 'snare', zone: 'head', source: 'midi' },
+    { t: 5410, source: 'microphone' },
   ],
 };
 
@@ -32,17 +32,17 @@ describe('attemptBody', () => {
       t0_ms: 5234.5,
       latency_ms: 38,
       audio_output: 'speaker',
-      hits: [{ t: 5234, forca: 0.8, peca: 'caixa', zona: 'pele' }, { t: 5410 }],
+      hits: [{ t: 5234, force: 0.8, piece: 'snare', zone: 'head' }, { t: 5410 }],
     });
   });
 
   it('leva a saída do som pelo Bluetooth', () => {
-    expect(attemptBody({ ...base, saida: 'bluetooth' }).audio_output).toBe('bluetooth');
+    expect(attemptBody({ ...base, output: 'bluetooth' }).audio_output).toBe('bluetooth');
   });
 
   it('sem calibração, sem latência', () => {
-    const sem: Tentativa = { ...base };
-    delete sem.latencia;
-    expect(attemptBody(sem)).not.toHaveProperty('latency_ms');
+    const noLatency: Attempt = { ...base };
+    delete noLatency.latency;
+    expect(attemptBody(noLatency)).not.toHaveProperty('latency_ms');
   });
 });

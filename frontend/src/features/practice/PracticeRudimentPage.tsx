@@ -5,7 +5,7 @@ import { isApiError } from '../../api/client';
 import type { Rudiment } from '../../api/types';
 import { useGoBack } from '../../app/useGoBack';
 import { useUrlParam } from '../../app/useUrlParam';
-import { MEDE } from '../../practice/ports/mede';
+import { MEASURES } from '../../practice/ports/measures';
 import { strings } from '../../strings';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
@@ -62,8 +62,8 @@ const MAX_ROWS = 3;
  * sem batida, erro ao guardar). Guardada, a tela de resultado abre (#296).
  */
 function endText(end: AttemptEnd, save: ReturnType<typeof useSaveAttempt>): string | null {
-  if (!end.tentativa) return tp.tooShort;
-  if (end.tentativa.batidas.length === 0) return tp.nothingMeasured;
+  if (!end.attempt) return tp.tooShort;
+  if (end.attempt.hits.length === 0) return tp.nothingMeasured;
   if (save.isError) return isApiError(save.error) ? save.error.message : tp.saveFailed;
   if (save.isSuccess) return null;
   return tp.saving;
@@ -85,14 +85,14 @@ export function RudimentHead({
   return (
     <div className={styles.head}>
       <FamilyEmblem
-        family={rudiment.familia}
+        family={rudiment.family}
         n={rudiment.n}
         played={(progress?.attempts ?? 0) > 0}
       />
       <span className={styles.headText}>
-        <h1 className={styles.name}>{rudiment.nome}</h1>
+        <h1 className={styles.name}>{rudiment.name}</h1>
         <span className={styles.meta}>
-          {t.meta(rudiment.familia, rudiment.n, statusText(progress))}
+          {t.meta(strings.practice.filterNames[rudiment.family], rudiment.n, statusText(progress))}
         </span>
       </span>
     </div>
@@ -129,23 +129,23 @@ function PracticeScreen({
   const save = useSaveAttempt();
   const attempt = useAttempt(undefined, (end) => {
     // O atraso de saída desta tentativa: se mudou desde a calibração, a entrada avisa.
-    if (end.tentativa?.saidaMs !== undefined) {
-      updatePracticeSettings({ lastOutputMs: end.tentativa.saidaMs });
+    if (end.attempt?.outputMs !== undefined) {
+      updatePracticeSettings({ lastOutputMs: end.attempt.outputMs });
     }
     // A saída do som detectada na contagem passa a ser a de agora (com a calibração dela).
     if (
-      end.tentativa?.entrada === 'midi' &&
-      end.tentativa.saida !== readPracticeSettings().audioOutput
+      end.attempt?.input === 'midi' &&
+      end.attempt.output !== readPracticeSettings().audioOutput
     ) {
-      setAudioOutput(end.tentativa.saida);
+      setAudioOutput(end.attempt.output);
     }
     // Sem batida nenhuma (a bateria não estava conectada), nada é medido nem guardado.
-    if (end.tentativa && end.tentativa.batidas.length > 0) {
-      save.mutate(end.tentativa, {
+    if (end.attempt && end.attempt.hits.length > 0) {
+      save.mutate(end.attempt, {
         // Guardada, abre o resultado por cima da tela de praticar: o back volta para cá.
         onSuccess: (a) => {
           void navigate(`/pratica/${String(rudiment.n)}/tentativas/${a.id}`, {
-            state: { from: 'praticar' } satisfies ResultState,
+            state: { from: 'practice' } satisfies ResultState,
           });
         },
       });
@@ -168,7 +168,7 @@ function PracticeScreen({
   }, [rudiment.n]);
   const port = settings.input;
   const midi = useMidi(port === 'midi');
-  const mic = useMic(port === 'microfone');
+  const mic = useMic(port === 'microphone');
   const micCalibrated = settings.mic !== undefined;
   // Por que a entrada não mede agora (sem bateria, sem microfone, sem calibrar), ou `null`.
   const inputOff = port === 'midi' ? midiShortStatus(midi) : micShortStatus(mic, micCalibrated);
@@ -177,8 +177,8 @@ function PracticeScreen({
   const outputMoved = port === 'midi' && inputOff === null && outputChanged(settings, 'midi');
   const liveOff = port === 'midi' ? strings.practice.midi.liveOff : strings.practice.mic.liveOff;
   const portName =
-    port === 'midi' && midi.tipo === 'conectado'
-      ? strings.practice.midi.nameWith(midi.nome)
+    port === 'midi' && midi.kind === 'connected'
+      ? strings.practice.midi.nameWith(midi.name)
       : strings.practice.ports[port].name;
   const live = attempt.phase !== 'idle';
   const counting = attempt.phase === 'counting';
@@ -219,7 +219,7 @@ function PracticeScreen({
             <Button variant="ghost" icon="chevron_left" iconOnly label={t.back} onClick={goBack} />
             <Link
               to={historyUrl(rudiment.n)}
-              state={{ from: 'praticar' } satisfies HistoryState}
+              state={{ from: 'practice' } satisfies HistoryState}
               className={styles.historyLink}
             >
               {strings.practice.history.link}
@@ -311,7 +311,7 @@ function PracticeScreen({
               </span>
             ) : inputOff === null ? (
               <span className={styles.inputSub}>
-                {measuresSummary(MEDE[port])} · {t.countIn}
+                {measuresSummary(MEASURES[port])} · {t.countIn}
                 {port === 'midi' && ` · ${strings.practice.midi.outputLine[settings.audioOutput]}`}
               </span>
             ) : (

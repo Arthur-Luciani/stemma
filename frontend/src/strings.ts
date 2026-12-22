@@ -297,6 +297,15 @@ export const strings = {
     searchLabel: 'Buscar rudimento',
     searchPlaceholder: 'Buscar nos 40 rudimentos',
     filters: 'Filtros',
+    /** O nome de cada filtro da lista; o das famílias é também o título do grupo. */
+    filterNames: {
+      all: 'Todos',
+      played: 'Já toquei',
+      Rolls: 'Rulos',
+      Diddles: 'Diddles',
+      Flams: 'Flams',
+      Drags: 'Drags',
+    },
     loadError: 'Não deu para carregar os rudimentos.',
     loading: 'Carregando os rudimentos',
     noMatch: 'Nenhum rudimento com esse nome.',
@@ -390,7 +399,7 @@ export const strings = {
         accMissing: '□ faltou acento',
         accExtra: '▬ forte a mais',
       },
-      tempo: {
+      timing: {
         question: 'Está ficando no clique?',
         firm: 'firme',
         loose: 'ainda solto',
@@ -398,13 +407,13 @@ export const strings = {
         looser: (ms: number) => `mais solto, ${String(ms)} ms`,
         same: 'igual',
       },
-      maos: {
+      hands: {
         question: 'As mãos estão se igualando?',
         same: 'iguais',
         converging: 'se igualando',
         apart: (ms: number) => `esquerda ${String(ms)} ms fora`,
       },
-      dinamica: {
+      dynamics: {
         question: 'Os acentos estão saindo?',
         noAccents: 'sem acentos',
         noAccentsText: 'Este rudimento não tem acentos.',
@@ -412,7 +421,7 @@ export const strings = {
         ok: 'saindo',
         missing: (n: number, of: number) => `faltou em ${String(n)} das últimas ${String(of)}`,
       },
-      notas: {
+      notes: {
         question: 'Qual nota escapa sempre?',
         none: 'nenhuma',
         escapes: (ord: string, hand: string) => `a ${ord}, o ${hand}`,
@@ -551,12 +560,12 @@ export const strings = {
         strong: (n: number) =>
           `${String(n)} ${n > 1 ? 'notas fortes' : 'nota forte'} fora do lugar.`,
       },
-      tabs: { tempo: 'Tempo', maos: 'Mãos', dinamica: 'Dinâmica', notas: 'Notas' },
+      tabs: { timing: 'Tempo', hands: 'Mãos', dynamics: 'Dinâmica', notes: 'Notas' },
       tabsLabel: 'Análises',
       signedMs: (ms: number) => `${ms > 0 ? '+' : ms < 0 ? '−' : ''}${String(Math.abs(ms))}`,
       ms: (text: string) => `${text} ms`,
       spreadMs: (ms: number) => `±${String(ms)} ms`,
-      tempo: {
+      timing: {
         question: 'Ficou no clique?',
         answer: {
           on_click: 'sim',
@@ -575,11 +584,11 @@ export const strings = {
         bluetoothRange: (min: number, max: number) =>
           `atraso de ${String(min)} a ${String(max)} ms`,
         /**
-         * No alto-falante, as batidas casaram `casas` notas depois (ou antes) do previsto, pelos
+         * No alto-falante, as batidas casaram `slots` notas depois (ou antes) do previsto, pelos
          * acentos: a calibração não vale para esta saída.
          */
-        shifted: (casas: number) =>
-          `${Math.abs(casas) === 1 ? '1 nota' : `${String(Math.abs(casas))} notas`} ${casas > 0 ? 'depois' : 'antes'} · calibre de novo`,
+        shifted: (slots: number) =>
+          `${Math.abs(slots) === 1 ? '1 nota' : `${String(Math.abs(slots))} notas`} ${slots > 0 ? 'depois' : 'antes'} · calibre de novo`,
         /** "Ficou no clique?" com o som pelo Bluetooth: firme e sem mudar é "regular". */
         bluetoothAnswer: 'regular',
         side: { on_click: 'no clique', ahead: 'adiantado', behind: 'atrasado' },
@@ -593,15 +602,15 @@ export const strings = {
         legendAverage: 'média',
         legendSpread: 'quanto variou',
         drift: 'Do começo ao fim',
-        driftAnswer: (fim: 'same' | 'rushed' | 'dragged', ms: number) =>
-          fim === 'same'
+        driftAnswer: (ending: 'same' | 'rushed' | 'dragged', ms: number) =>
+          ending === 'same'
             ? 'não mudou'
-            : `${fim === 'rushed' ? 'acelerou' : 'atrasou'} ${String(ms)} ms`,
+            : `${ending === 'rushed' ? 'acelerou' : 'atrasou'} ${String(ms)} ms`,
         quartersLabel: 'Média por trecho, do começo ao fim',
         quarter: (a: number, b: number) =>
           a === b ? `c. ${String(a)}` : `c. ${String(a)}–${String(b)}`,
       },
-      maos: {
+      hands: {
         question: 'Alguma nota escapa?',
         none: 'nenhuma',
         escapes: (ord: string, hand: string) => `a ${ord}, o ${hand}`,
@@ -617,7 +626,7 @@ export const strings = {
         handLabel: (hand: 'R' | 'L', ms: string, pct: number) =>
           `${hand === 'R' ? 'direita' : 'esquerda'}: ${ms} ms, ${String(pct)}% no tempo`,
       },
-      dinamica: {
+      dynamics: {
         question: 'Os acentos saíram?',
         all: 'todos',
         noAccents: 'sem acentos',
@@ -643,7 +652,7 @@ export const strings = {
         dash: '—',
         soft: { even: 'iguais', some: 'variam pouco', uneven: 'variam muito' },
       },
-      notas: {
+      notes: {
         question: 'Onde errou?',
         none: 'em nenhum',
         bars: (list: number[]) => {
@@ -670,7 +679,7 @@ export const strings = {
         legend: (force: boolean, ms: number) =>
           `${force ? 'em cima: acento fora do lugar · ' : ''}embaixo: mais de ${String(ms)} ms`,
       },
-      pageCompasso: (n: number) => `c. ${String(n)}`,
+      pageBar: (n: number) => `c. ${String(n)}`,
       pageBeats: (a: number, b: number) => `t. ${String(a)}–${String(b)}`,
       pageLabel: (text: string) => `Mostrar ${text}`,
       again: 'Tocar de novo',
@@ -789,14 +798,14 @@ export const strings = {
     },
     ports: {
       midi: { name: 'MIDI', desc: 'Bateria eletrônica por Bluetooth' },
-      microfone: { name: 'Microfone', desc: 'Ouve o pad pelo celular, junto com o clique' },
+      microphone: { name: 'Microfone', desc: 'Ouve o pad pelo celular, junto com o clique' },
     },
     measures: {
       summary: (parts: string[]) => {
         const last = parts.at(-1) ?? '';
         return `mede ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${last}` : last}`;
       },
-      tempo: 'tempo',
+      time: 'tempo',
       force: 'força',
       forceEstimated: 'força estimada',
       pad: 'pad',
@@ -806,7 +815,7 @@ export const strings = {
       close: 'Fechar',
       input: 'Entrada',
       measuresTitle: 'O que cada entrada mede',
-      rows: { tempo: 'Tempo', acento: 'Acento', ondeBateu: 'Onde bateu', mao: 'Mão' },
+      rows: { time: 'Tempo', accent: 'Acento', whereHit: 'Onde bateu', hand: 'Mão' },
       measured: 'medido',
       accentMeasured: 'pela força da batida',
       accentEstimated: 'estimado pelo volume',

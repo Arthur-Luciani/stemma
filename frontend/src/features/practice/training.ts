@@ -41,20 +41,20 @@ export interface TrainingSummary {
 
 export function trainingOf(s: PracticeSummary): TrainingSummary {
   return {
-    today: localDate(s.hoje),
-    perDay: new Map(s.dias.map((d) => [d.dia, d.tentativas])),
-    daysThisWeek: s.dias_nesta_semana,
+    today: localDate(s.today),
+    perDay: new Map(s.days.map((d) => [d.day, d.attempts])),
+    daysThisWeek: s.days_this_week,
     gain: {
-      sum: s.ganho.bpm,
-      rudiments: s.ganho.rudimentos,
-      since: shortDate(localDate(s.ganho.desde)),
+      sum: s.gain.bpm,
+      rudiments: s.gain.rudiments,
+      since: shortDate(localDate(s.gain.since)),
     },
-    minutes: minutes(s.tocado_ms_mapa),
-    minutesWeek: minutes(s.tocado_ms_semana),
-    monthClean: s.limpas_no_mes,
-    monthAttempts: s.tentativas_no_mes,
-    played: s.rudimentos_tocados,
-    recent: s.rudimentos_recentes ?? [],
+    minutes: minutes(s.played_ms_map),
+    minutesWeek: minutes(s.played_ms_week),
+    monthClean: s.clean_in_month,
+    monthAttempts: s.attempts_in_month,
+    played: s.rudiments_played,
+    recent: s.recent_rudiments ?? [],
   };
 }
 
@@ -98,69 +98,69 @@ export function decimalMinutes(ms: number): string {
 // ---------------------------------------------------------------------------- tendências
 
 /** Tempo, "Está ficando no clique?". */
-export function trendTempoAnswer(tr: HistoryTrends): Answer | null {
-  const t = tr.tempo;
+export function trendTimingAnswer(tr: HistoryTrends): Answer | null {
+  const t = tr.timing;
   if (!t) return null;
   const ms = Math.round(t.ms ?? 0);
-  switch (t.codigo) {
+  switch (t.code) {
     case 'firm':
-      return { ok: true, text: h.tempo.firm };
+      return { ok: true, text: h.timing.firm };
     case 'loose':
-      return { ok: false, text: h.tempo.loose };
+      return { ok: false, text: h.timing.loose };
     case 'firmer':
-      return { ok: true, text: h.tempo.firmer(ms) };
+      return { ok: true, text: h.timing.firmer(ms) };
     case 'looser':
-      return { ok: false, text: h.tempo.looser(ms) };
+      return { ok: false, text: h.timing.looser(ms) };
     case 'same':
-      return { ok: true, text: h.tempo.same };
+      return { ok: true, text: h.timing.same };
   }
 }
 
 /** Mãos, "As mãos estão se igualando?". */
 export function trendHandsAnswer(tr: HistoryTrends): Answer | null {
-  const m = tr.maos;
+  const m = tr.hands;
   if (!m) return null;
-  switch (m.codigo) {
+  switch (m.code) {
     case 'same':
-      return { ok: true, text: h.maos.same };
+      return { ok: true, text: h.hands.same };
     case 'converging':
-      return { ok: true, text: h.maos.converging };
+      return { ok: true, text: h.hands.converging };
     case 'apart':
-      return { ok: false, text: h.maos.apart(Math.round(m.ms)) };
+      return { ok: false, text: h.hands.apart(Math.round(m.ms)) };
   }
 }
 
 /** Dinâmica, "Os acentos estão saindo?". */
 export function trendDynamicsAnswer(tr: HistoryTrends): Answer {
-  const d = tr.dinamica;
-  switch (d.codigo) {
+  const d = tr.dynamics;
+  switch (d.code) {
     case 'no_accents':
-      return { ok: true, text: h.dinamica.noAccents };
+      return { ok: true, text: h.dynamics.noAccents };
     case 'not_measured':
       return { ok: true, text: strings.practice.result.notMeasured, notMeasured: true };
     case 'ok':
-      return { ok: true, text: h.dinamica.ok };
+      return { ok: true, text: h.dynamics.ok };
     case 'missing':
-      return { ok: false, text: h.dinamica.missing(d.faltou, d.de) };
+      return { ok: false, text: h.dynamics.missing(d.missing, d.total) };
   }
 }
 
 /** Notas, "Qual nota escapa sempre?". */
 export function trendNotesAnswer(rudiment: Rudiment, tr: HistoryTrends): Answer {
-  const n = tr.notas;
-  const i = n?.escapa;
-  if (!n || i == null) return { ok: true, text: h.notas.none };
-  const pos = n.posicoes[i];
-  return { ok: false, text: h.notas.escapes(ordinal(rudiment, i), pos?.mao ?? 'R') };
+  const n = tr.notes;
+  const i = n?.escaping;
+  if (!n || i == null) return { ok: true, text: h.notes.none };
+  const pos = n.positions[i];
+  return { ok: false, text: h.notes.escapes(ordinal(rudiment, i), pos?.hand ?? 'R') };
 }
 
 /** A frase embaixo da folha: "A 4ª nota, o R, saiu fora em 4 das últimas 5 tentativas." */
 export function trendNotesText(rudiment: Rudiment, tr: HistoryTrends): string {
-  const n = tr.notas;
-  const i = n?.escapa;
-  if (!n || i == null) return h.notas.noneText;
-  const pos = n.posicoes[i];
-  return h.notas.escapesText(ordinal(rudiment, i), pos?.mao ?? 'R', pos?.fora ?? 0, n.tentativas);
+  const n = tr.notes;
+  const i = n?.escaping;
+  if (!n || i == null) return h.notes.noneText;
+  const pos = n.positions[i];
+  return h.notes.escapesText(ordinal(rudiment, i), pos?.hand ?? 'R', pos?.out ?? 0, n.attempts);
 }
 
 // ---------------------------------------------------------------------------- gráficos

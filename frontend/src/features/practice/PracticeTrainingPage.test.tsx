@@ -7,18 +7,18 @@ import { renderApp } from '../../test/render';
 import { server } from '../../test/server';
 
 const SUMMARY = makeSummary({
-  dias: [
-    { dia: '2026-12-15', tentativas: 2 },
-    { dia: '2026-12-16', tentativas: 3 },
+  days: [
+    { day: '2026-12-15', attempts: 2 },
+    { day: '2026-12-16', attempts: 3 },
   ],
-  dias_nesta_semana: 2,
-  ganho: { bpm: 30, rudimentos: 4, desde: '2026-11-17' },
-  tocado_ms_mapa: 47 * 60000,
-  tocado_ms_semana: 9 * 60000,
-  tentativas_no_mes: 18,
-  limpas_no_mes: 11,
-  rudimentos_tocados: 2,
-  rudimentos_recentes: [16, 1],
+  days_this_week: 2,
+  gain: { bpm: 30, rudiments: 4, since: '2026-11-17' },
+  played_ms_map: 47 * 60000,
+  played_ms_week: 9 * 60000,
+  attempts_in_month: 18,
+  clean_in_month: 11,
+  rudiments_played: 2,
+  recent_rudiments: [16, 1],
 });
 
 function withTraining() {
@@ -89,7 +89,7 @@ describe('Seu treino (#297)', () => {
 
     await userEvent.click(yours[0] as HTMLElement);
     expect(router.state.location.pathname).toBe('/pratica/16/historico');
-    expect(router.state.location.state).toEqual({ from: 'treino' });
+    expect(router.state.location.state).toEqual({ from: 'training' });
     expect(await screen.findByRole('button', { name: 'Voltar ao seu treino' })).toBeInTheDocument();
   });
 

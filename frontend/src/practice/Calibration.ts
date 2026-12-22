@@ -1,8 +1,8 @@
-import { planoPadrao } from './ports/calibracao';
-import { atrasoDeSaidaMs, instanteOuvido } from './ports/clock';
-import type { FaseDeCalibracao, Latencia, PortaDeEntrada } from './ports/types';
+import { defaultPlan } from './ports/calibration';
+import { outputDelayMs, heardTime } from './ports/clock';
+import type { CalibrationPhase, Latency, InputPort } from './ports/types';
 import { renderSounds } from './sounds';
-import type { SomAgendado } from './types';
+import type { ScheduledSound } from './types';
 
 /**
  * A calibração da entrada (#294, #298): o que a porta pede (o padrão é um compasso de contagem e
@@ -15,7 +15,7 @@ const TICK_MS = 40;
 
 export interface CalibrationProgress {
   /** Contando, medindo (MIDI), em silêncio ou batendo junto (microfone). */
-  phase: FaseDeCalibracao;
+  phase: CalibrationPhase;
   /** Tempo da vez dentro da fase, a partir de 1. */
   n: number;
   total: number;
@@ -54,46 +54,46 @@ export class Calibration {
    * casaram com o clique.
    */
   start(
-    port: PortaDeEntrada,
+    port: InputPort,
     onProgress: (p: CalibrationProgress) => void = () => undefined,
-  ): Promise<Latencia> {
+  ): Promise<Latency> {
     this.cancel();
-    const plano = port.planoDeCalibracao?.() ?? planoPadrao();
+    const plan = port.calibrationPlan?.() ?? defaultPlan();
     const ctx = this.createContext();
     void ctx.resume();
     const out = ctx.createGain();
     out.connect(ctx.destination);
-    const sounds = renderSounds(ctx);
-    const beatS = 60 / plano.bpm;
-    const t0 = ctx.currentTime + plano.folgaS;
+    const bank = renderSounds(ctx);
+    const beatS = 60 / plan.bpm;
+    const t0 = ctx.currentTime + plan.leadS;
     const sources: AudioBufferSourceNode[] = [];
-    const sons: SomAgendado[] = [];
-    for (const passo of plano.passos) {
-      const at = t0 + passo.batida * beatS;
+    const sounds: ScheduledSound[] = [];
+    for (const step of plan.steps) {
+      const at = t0 + step.beat * beatS;
       const source = ctx.createBufferSource();
-      source.buffer = sounds[passo.tipo];
+      source.buffer = bank[step.kind];
       source.connect(out);
       source.start(at);
       sources.push(source);
-      if (passo.medir) sons.push({ t: at * 1000, tipo: passo.tipo });
+      if (step.measure) sounds.push({ t: at * 1000, kind: step.kind });
     }
     // A fase de cada tempo inteiro, e a posição dele dentro da fase.
-    const fases = new Map<number, { phase: FaseDeCalibracao; n: number }>();
-    const totais = new Map<FaseDeCalibracao, number>();
-    for (const passo of plano.passos) {
-      if (!Number.isInteger(passo.batida) || fases.has(passo.batida)) continue;
-      const n = (totais.get(passo.fase) ?? 0) + 1;
-      totais.set(passo.fase, n);
-      fases.set(passo.batida, { phase: passo.fase, n });
+    const phases = new Map<number, { phase: CalibrationPhase; n: number }>();
+    const totals = new Map<CalibrationPhase, number>();
+    for (const step of plan.steps) {
+      if (!Number.isInteger(step.beat) || phases.has(step.beat)) continue;
+      const n = (totals.get(step.phase) ?? 0) + 1;
+      totals.set(step.phase, n);
+      phases.set(step.beat, { phase: step.phase, n });
     }
-    const ultimo = Math.max(...plano.passos.map((p) => p.batida));
-    const primeira = plano.passos[0]?.fase ?? 'count';
-    const agenda = { sons };
-    void port.iniciar(ctx, agenda);
+    const lastBeat = Math.max(...plan.steps.map((p) => p.beat));
+    const firstPhase = plan.steps[0]?.phase ?? 'count';
+    const soundSchedule = { sounds };
+    void port.start(ctx, soundSchedule);
     // O maior atraso de saída declarado enquanto mede (começa em 0 antes de o som sair).
-    let saidaMs = 0;
+    let outputMs = 0;
 
-    return new Promise<Latencia>((resolve, reject) => {
+    return new Promise<Latency>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
       let last = '';
       let closed = false;
@@ -103,7 +103,7 @@ export class Calibration {
         if (timer !== null) clearTimeout(timer);
         timer = null;
         this.stopRun = null;
-        port.parar();
+        port.stop();
         for (const s of sources) {
           try {
             s.stop();
@@ -122,15 +122,15 @@ export class Calibration {
       const tick = () => {
         // O tempo da vez é o que se ouve agora, não o que foi agendado (sai do alto-falante
         // depois): quem bate junto com o número na tela bate junto com o som.
-        const ouvido = instanteOuvido(ctx, this.now());
-        saidaMs = Math.max(saidaMs, atrasoDeSaidaMs(ctx));
-        const k = Math.floor((ouvido - t0) / beatS);
-        if (ouvido >= t0 + ultimo * beatS + plano.caudaS) {
-          port.calibrar(agenda).then(
+        const heard = heardTime(ctx, this.now());
+        outputMs = Math.max(outputMs, outputDelayMs(ctx));
+        const k = Math.floor((heard - t0) / beatS);
+        if (heard >= t0 + lastBeat * beatS + plan.tailS) {
+          port.calibrate(soundSchedule).then(
             (lat) => {
               if (closed) return;
               close();
-              resolve(saidaMs > 0 ? { ...lat, saidaMs } : lat);
+              resolve(outputMs > 0 ? { ...lat, outputMs } : lat);
             },
             (err: unknown) => {
               if (closed) return;
@@ -140,10 +140,10 @@ export class Calibration {
           );
           return;
         }
-        const f = fases.get(Math.max(0, Math.min(ultimo, k)));
+        const f = phases.get(Math.max(0, Math.min(lastBeat, k)));
         const p: CalibrationProgress = f
-          ? { phase: f.phase, n: f.n, total: totais.get(f.phase) ?? f.n }
-          : { phase: primeira, n: 1, total: totais.get(primeira) ?? 1 };
+          ? { phase: f.phase, n: f.n, total: totals.get(f.phase) ?? f.n }
+          : { phase: firstPhase, n: 1, total: totals.get(firstPhase) ?? 1 };
         const key = `${p.phase}${String(p.n)}`;
         if (key !== last) {
           last = key;

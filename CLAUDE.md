@@ -67,6 +67,9 @@ Um processo uvicorn (1 worker) serve `/api`, `/ws` e o `frontend/dist` na mesma 
 - Mobile-first; alvos de toque ≥ 44px; nada depende de hover.
 - UI em português do Brasil com acentuação correta; sem CAIXA ALTA em botões.
 
+**Idioma**
+- Código em inglês (nomes, chaves de JSON, códigos da API); textos da tela, comentários e documentação em português. O glossário da Prática fica na [ADR 0039](docs/decisions/0039-engine-de-pratica.md).
+
 **Processo**
 - Uma branch por tarefa, PR com squash merge, título em Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
 - CI verde é obrigatório. Não desabilite regra de lint para passar; corrija.

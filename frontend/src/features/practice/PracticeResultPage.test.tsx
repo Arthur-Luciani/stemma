@@ -11,14 +11,14 @@ const url = (key: AttemptExample, n = 16) =>
 async function fromPractice(key: AttemptExample, bpm = 86) {
   const app = renderApp(`/pratica/16?bpm=${String(bpm)}`);
   await screen.findByRole('heading', { name: 'Single Paradiddle' });
-  await act(() => app.router.navigate(url(key), { state: { from: 'praticar' } }));
+  await act(() => app.router.navigate(url(key), { state: { from: 'practice' } }));
   await screen.findByRole('tablist', { name: 'Análises' });
   return app;
 }
 
 describe('resultado da tentativa (#296)', () => {
   it('limpa: % no tempo, Limpa, BPM limpo novo e o critério cumprido', async () => {
-    renderApp(url('limpa'));
+    renderApp(url('clean'));
     expect(await screen.findByRole('heading', { name: 'Single Paradiddle' })).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
     expect(screen.getByText('Limpa')).toBeInTheDocument();
@@ -34,7 +34,7 @@ describe('resultado da tentativa (#296)', () => {
   });
 
   it('não limpa: o motivo sob o veredito e as quatro abas por ícone', async () => {
-    const { router } = renderApp(url('escapa'));
+    const { router } = renderApp(url('escapes'));
     expect(await screen.findByText('Não limpa')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -67,7 +67,7 @@ describe('resultado da tentativa (#296)', () => {
   });
 
   it('as setas andam pelos compassos com problema', async () => {
-    renderApp(`${url('acelerou')}?aba=notas`);
+    renderApp(`${url('rushed')}?aba=notas`);
     expect(await screen.findByText('compassos 3 e 4')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Compasso com problema anterior' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Próximo compasso com problema' }));
@@ -76,12 +76,12 @@ describe('resultado da tentativa (#296)', () => {
   });
 
   it('microfone avisa o ≈, e sem força a Dinâmica fica "não medido"', async () => {
-    const mic = renderApp(`${url('microfone')}?aba=dinamica`);
+    const mic = renderApp(`${url('microphone')}?aba=dinamica`);
     expect(await screen.findByText('≈ 16 de 16')).toBeInTheDocument();
     expect(screen.getByText('força de cada nota · ≈ pelo volume')).toBeInTheDocument();
     mic.unmount();
 
-    renderApp(`${url('sem_forca')}?aba=dinamica`);
+    renderApp(`${url('noForce')}?aba=dinamica`);
     expect(
       await screen.findByText(
         'A força não foi medida nesta tentativa: só o tempo decidiu se ficou limpa.',
@@ -101,7 +101,7 @@ describe('resultado da tentativa (#296)', () => {
   });
 
   it('"Descer para 82" volta à tela de praticar já no andamento novo', async () => {
-    const { router } = await fromPractice('escapa');
+    const { router } = await fromPractice('escapes');
     await userEvent.click(screen.getByRole('button', { name: 'Descer para 82' }));
     expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/pratica/16');
@@ -111,7 +111,7 @@ describe('resultado da tentativa (#296)', () => {
   });
 
   it('"Tocar de novo" volta no mesmo andamento', async () => {
-    const { router } = await fromPractice('escapa');
+    const { router } = await fromPractice('escapes');
     await userEvent.click(screen.getByRole('button', { name: 'Tocar de novo' }));
     expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
     expect(router.state.location.search).toBe('?bpm=86');
@@ -120,7 +120,7 @@ describe('resultado da tentativa (#296)', () => {
   it('vindo do histórico, o pé diz "Praticar a N BPM"', async () => {
     const app = renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
-    await act(() => app.router.navigate(url('escapa'), { state: { from: 'historico' } }));
+    await act(() => app.router.navigate(url('escapes'), { state: { from: 'history' } }));
     const go = await screen.findByRole('button', { name: 'Praticar a 86 BPM' });
     expect(screen.queryByRole('button', { name: 'Tocar de novo' })).not.toBeInTheDocument();
     await userEvent.click(go);

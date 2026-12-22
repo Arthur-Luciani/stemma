@@ -10,9 +10,9 @@ import { ContinueCard, RudimentRow } from './PracticeListPage';
 import { trainingOf } from './training';
 import { TrainingPanel } from './TrainingPanel';
 
-const rud = (nome: string) => {
-  const r = makeRudiments().find((x) => x.nome === nome);
-  if (!r) throw new Error(nome);
+const rud = (name: string) => {
+  const r = makeRudiments().find((x) => x.name === name);
+  if (!r) throw new Error(name);
   return r;
 };
 
@@ -26,9 +26,9 @@ describe('lista dos rudimentos (#292)', () => {
       '/pratica/16',
     );
     expect(familyNames()).toEqual(['Seu treino', 'Rulos', 'Diddles', 'Flams', 'Drags']);
-    const rulos = screen.getByRole('region', { name: 'Rulos' });
-    expect(within(rulos).getAllByRole('link')).toHaveLength(15);
-    expect(within(rulos).getByText('0 de 15 tocados')).toBeInTheDocument();
+    const rolls = screen.getByRole('region', { name: 'Rulos' });
+    expect(within(rolls).getAllByRole('link')).toHaveLength(15);
+    expect(within(rolls).getByText('0 de 15 tocados')).toBeInTheDocument();
     expect(screen.getAllByText('nunca tocado')).toHaveLength(40);
     // Sem tentativa ainda, não há o que continuar.
     expect(screen.queryByText('Continuar')).not.toBeInTheDocument();
@@ -139,13 +139,13 @@ describe('lista dos rudimentos (#292)', () => {
         total={40}
         summary={trainingOf(
           makeSummary({
-            dias: [
-              { dia: '2026-12-15', tentativas: 2 },
-              { dia: '2026-12-16', tentativas: 3 },
+            days: [
+              { day: '2026-12-15', attempts: 2 },
+              { day: '2026-12-16', attempts: 3 },
             ],
-            dias_nesta_semana: 2,
-            ganho: { bpm: 30, rudimentos: 4, desde: '2026-11-17' },
-            tocado_ms_mapa: 47 * 60000,
+            days_this_week: 2,
+            gain: { bpm: 30, rudiments: 4, since: '2026-11-17' },
+            played_ms_map: 47 * 60000,
           }),
         )}
       />,

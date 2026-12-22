@@ -1,4 +1,4 @@
-import type { EstadoMic } from '../../practice/ports/mic';
+import type { MicState } from '../../practice/ports/mic';
 import { strings } from '../../strings';
 
 const m = strings.practice.mic;
@@ -7,46 +7,46 @@ const m = strings.practice.mic;
  * A linha curta da entrada microfone na tela de praticar quando ele não está pronto para medir
  * (sem permissão, sem microfone ou sem calibrar).
  */
-export function micShortStatus(estado: EstadoMic, calibrated: boolean): string | null {
-  switch (estado.tipo) {
-    case 'pronto':
+export function micShortStatus(portState: MicState, calibrated: boolean): string | null {
+  switch (portState.kind) {
+    case 'ready':
       return calibrated ? null : m.short.uncalibrated;
-    case 'sem-suporte':
+    case 'unsupported':
       return m.short.noSupport;
-    case 'fechado':
-    case 'pedindo':
+    case 'closed':
+    case 'requesting':
       return m.short.asking;
-    case 'negado':
+    case 'denied':
       return m.short.denied;
-    case 'sem-microfone':
+    case 'no-microphone':
       return m.short.noMic;
-    case 'erro':
+    case 'error':
       return m.short.error;
   }
 }
 
 /** O estado do microfone por extenso, nos Ajustes. */
-export function micStatusText(estado: EstadoMic): string {
-  switch (estado.tipo) {
-    case 'pronto':
+export function micStatusText(portState: MicState): string {
+  switch (portState.kind) {
+    case 'ready':
       return m.status.ready;
-    case 'sem-suporte':
+    case 'unsupported':
       return m.status.noSupport;
-    case 'fechado':
-    case 'pedindo':
+    case 'closed':
+    case 'requesting':
       return m.status.asking;
-    case 'negado':
+    case 'denied':
       return m.status.denied;
-    case 'sem-microfone':
+    case 'no-microphone':
       return m.status.noMic;
-    case 'erro':
+    case 'error':
       return m.status.error;
   }
 }
 
 /** O microfone não está pronto por um motivo que pede ação (não só esperando). */
-export function micNeedsAction(estado: EstadoMic, calibrated: boolean): boolean {
-  return estado.tipo === 'pronto'
+export function micNeedsAction(portState: MicState, calibrated: boolean): boolean {
+  return portState.kind === 'ready'
     ? !calibrated
-    : estado.tipo !== 'fechado' && estado.tipo !== 'pedindo';
+    : portState.kind !== 'closed' && portState.kind !== 'requesting';
 }

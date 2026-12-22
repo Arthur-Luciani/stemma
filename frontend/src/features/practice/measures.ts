@@ -1,10 +1,10 @@
-import type { Mede } from '../../practice/ports/mede';
+import type { Measures } from '../../practice/ports/measures';
 import { strings } from '../../strings';
 
-/** "mede tempo, força e pad", lido da declaração `mede` da porta (ADR 0039). */
-export function measuresSummary(mede: Mede): string {
+/** "mede tempo, força e pad", lido da declaração `measures` da porta (ADR 0039). */
+export function measuresSummary(measures: Measures): string {
   const m = strings.practice.measures;
-  const parts: string[] = [m.tempo, mede.acento === 'medido' ? m.force : m.forceEstimated];
-  if (mede.ondeBateu) parts.push(m.pad);
+  const parts: string[] = [m.time, measures.accent === 'measured' ? m.force : m.forceEstimated];
+  if (measures.whereHit) parts.push(m.pad);
   return m.summary(parts);
 }

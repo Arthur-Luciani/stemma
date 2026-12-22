@@ -7,9 +7,9 @@ import {
   type Calibration,
   type CalibrationProgress,
 } from '../../practice/Calibration';
-import { portaMicrofone, type EstadoMic, type PortaMicrofone } from '../../practice/ports/mic';
-import { ErroCalibracaoMic } from '../../practice/ports/micDetector';
-import type { Latencia } from '../../practice/ports/types';
+import { micPort, type MicState, type MicPort } from '../../practice/ports/mic';
+import { MicCalibrationError } from '../../practice/ports/micDetector';
+import type { Latency } from '../../practice/ports/types';
 import { savePracticeMic, usePracticeSettings } from './settings';
 
 /**
@@ -17,36 +17,33 @@ import { savePracticeMic, usePracticeSettings } from './settings';
  * ligado enquanto a tela de praticar estiver aberta; a calibração guardada neste aparelho vai para
  * a porta.
  */
-export function useMic(enabled: boolean, port: PortaMicrofone = portaMicrofone): EstadoMic {
-  const estado = useSyncExternalStore(port.aoMudarEstado, () => port.estado);
+export function useMic(enabled: boolean, port: MicPort = micPort): MicState {
+  const portState = useSyncExternalStore(port.onStateChange, () => port.state);
   const saved = usePracticeSettings().mic;
   useEffect(() => {
     if (!enabled) return;
-    void port.abrir();
+    void port.open();
     return () => {
-      port.fechar();
+      port.close();
     };
   }, [enabled, port]);
   useEffect(() => {
-    port.definirPerfil(saved ?? null);
+    port.setProfile(saved ?? null);
   }, [port, saved]);
-  return estado;
+  return portState;
 }
 
 export type MicCalibrationState =
   | { status: 'idle' }
   | { status: 'running'; progress: CalibrationProgress | null }
-  | { status: 'done'; latencia: Latencia }
-  | { status: 'failed'; motivo: 'clique' | 'batidas' | null; encontradas: number; total: number };
+  | { status: 'done'; latency: Latency }
+  | { status: 'failed'; reason: 'click' | 'hits' | null; found: number; total: number };
 
 /**
  * A calibração do microfone nos Ajustes: pausa a música, toca o clique e o som do rudimento (em
  * silêncio) e depois o clique para bater junto, e guarda o perfil neste aparelho. Sair cancela.
  */
-export function useMicCalibration(
-  port: PortaMicrofone = portaMicrofone,
-  runner: Calibration = appCalibration,
-) {
+export function useMicCalibration(port: MicPort = micPort, runner: Calibration = appCalibration) {
   const [state, setState] = useState<MicCalibrationState>({ status: 'idle' });
   const alive = useRef(true);
   useEffect(() => {
@@ -65,21 +62,21 @@ export function useMicCalibration(
         if (alive.current) setState({ status: 'running', progress });
       })
       .then(
-        (latencia) => {
-          if (port.perfil) savePracticeMic(port.perfil, new Date().toISOString());
-          if (alive.current) setState({ status: 'done', latencia });
+        (latency) => {
+          if (port.profile) savePracticeMic(port.profile, new Date().toISOString());
+          if (alive.current) setState({ status: 'done', latency });
         },
         (err: unknown) => {
           if (!alive.current) return;
           if (err instanceof CalibrationCancelled) setState({ status: 'idle' });
-          else if (err instanceof ErroCalibracaoMic)
+          else if (err instanceof MicCalibrationError)
             setState({
               status: 'failed',
-              motivo: err.motivo,
-              encontradas: err.encontradas,
+              reason: err.reason,
+              found: err.found,
               total: err.total,
             });
-          else setState({ status: 'failed', motivo: null, encontradas: 0, total: 0 });
+          else setState({ status: 'failed', reason: null, found: 0, total: 0 });
         },
       );
   }, [port, runner]);

@@ -7,7 +7,7 @@
   display: block;
 }
 
-.rulos.played {
+.rolls.played {
   --family: var(--stem-vocals);
 }
 

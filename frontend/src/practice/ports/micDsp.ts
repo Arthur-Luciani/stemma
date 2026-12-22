@@ -7,8 +7,8 @@
 type Coef = readonly [b0: number, b1: number, b2: number, a1: number, a2: number];
 
 /** Coeficientes de um biquad (RBJ): passa-baixa, passa-alta ou passa-faixa (ganho 0 dB no pico). */
-export function biquad(type: 'lp' | 'hp' | 'bp', f: number, q: number, taxa: number): Coef {
-  const w = (2 * Math.PI * f) / taxa;
+export function biquad(type: 'lp' | 'hp' | 'bp', f: number, q: number, rate: number): Coef {
+  const w = (2 * Math.PI * f) / rate;
   const c = Math.cos(w);
   const s = Math.sin(w);
   const a = s / (2 * q);
@@ -23,17 +23,17 @@ export function biquad(type: 'lp' | 'hp' | 'bp', f: number, q: number, taxa: num
 }
 
 /** Uma cascata de biquads com estado: filtra o áudio em pedaços, sem emenda entre eles. */
-export class Cascata {
-  private readonly estados: Float64Array[];
+export class Cascade {
+  private readonly states: Float64Array[];
 
-  constructor(private readonly estagios: readonly Coef[]) {
-    this.estados = estagios.map(() => new Float64Array(4));
+  constructor(private readonly stages: readonly Coef[]) {
+    this.states = stages.map(() => new Float64Array(4));
   }
 
-  filtrar(x: Float32Array): Float32Array {
+  process(x: Float32Array): Float32Array {
     const y = Float32Array.from(x);
-    this.estagios.forEach(([b0, b1, b2, a1, a2], s) => {
-      const z = this.estados[s] ?? new Float64Array(4);
+    this.stages.forEach(([b0, b1, b2, a1, a2], s) => {
+      const z = this.states[s] ?? new Float64Array(4);
       let [x1, x2, y1, y2] = [z[0] ?? 0, z[1] ?? 0, z[2] ?? 0, z[3] ?? 0];
       for (let i = 0; i < y.length; i++) {
         const xi = y[i] ?? 0;
@@ -59,30 +59,30 @@ export class Cascata {
  * passa-baixa Butterworth de 8ª ordem em 700 Hz corta uns 31 dB no clique de 1100 Hz e mais no
  * resto. O pad dá uma pancada larga, com bastante energia abaixo disso.
  */
-export const CORTE_BATIDA_HZ = 700;
+export const HIT_CUTOFF_HZ = 700;
 const Q_BUTTER_8 = [0.5098, 0.6013, 0.9, 2.5629];
 
-export function filtroBatida(taxa: number): Cascata {
-  return new Cascata([
-    biquad('hp', 40, Math.SQRT1_2, taxa),
-    ...Q_BUTTER_8.map((q) => biquad('lp', CORTE_BATIDA_HZ, q, taxa)),
+export function hitFilter(rate: number): Cascade {
+  return new Cascade([
+    biquad('hp', 40, Math.SQRT1_2, rate),
+    ...Q_BUTTER_8.map((q) => biquad('lp', HIT_CUTOFF_HZ, q, rate)),
   ]);
 }
 
 /** Faixa do clique: dois passa-faixa (Q 3) em cada tom do clique, somados. */
-export class FiltroClique {
-  private readonly cadeias: Cascata[];
+export class ClickFilter {
+  private readonly chains: Cascade[];
 
-  constructor(taxa: number, tons: readonly number[]) {
-    this.cadeias = tons.map(
-      (hz) => new Cascata([biquad('bp', hz, 3, taxa), biquad('bp', hz, 3, taxa)]),
+  constructor(rate: number, tones: readonly number[]) {
+    this.chains = tones.map(
+      (hz) => new Cascade([biquad('bp', hz, 3, rate), biquad('bp', hz, 3, rate)]),
     );
   }
 
-  filtrar(x: Float32Array): Float32Array {
+  process(x: Float32Array): Float32Array {
     const out = new Float32Array(x.length);
-    for (const c of this.cadeias) {
-      const y = c.filtrar(x);
+    for (const c of this.chains) {
+      const y = c.process(x);
       for (let i = 0; i < y.length; i++) out[i] = (out[i] ?? 0) + (y[i] ?? 0);
     }
     return out;
@@ -90,20 +90,20 @@ export class FiltroClique {
 }
 
 /** Amostras por quadro de 1 ms (48 a 48 kHz). */
-export function amostrasPorMs(taxa: number): number {
-  return Math.max(1, Math.round(taxa / 1000));
+export function samplesPerMs(rate: number): number {
+  return Math.max(1, Math.round(rate / 1000));
 }
 
 /** Energia em dB da soma de quadrados de `n` amostras. */
-export function db(somaQuadrados: number, n: number): number {
-  return 10 * Math.log10(somaQuadrados / Math.max(1, n) + 1e-12);
+export function db(sumOfSquares: number, n: number): number {
+  return 10 * Math.log10(sumOfSquares / Math.max(1, n) + 1e-12);
 }
 
 /** Leitura de amostras por índice absoluto (a fita guarda só os últimos segundos). */
-export type Leitor = (i: number) => number;
+export type SampleReader = (i: number) => number;
 
 /** Onde está o pico (em módulo) entre `a` e `b`. */
-export function picoEm(y: Leitor, a: number, b: number): number {
+export function peakAt(y: SampleReader, a: number, b: number): number {
   let p = a;
   let v = -1;
   for (let i = a; i < b; i++) {
@@ -117,41 +117,41 @@ export function picoEm(y: Leitor, a: number, b: number): number {
 }
 
 /**
- * Início do som: volta do pico `p` até achar `quieto` amostras seguidas abaixo de `razao` do pico
- * (no máximo `maxVolta`) e devolve a primeira amostra dali para a frente que passa do limiar.
+ * Início do som: volta do pico `p` até achar `quiet` amostras seguidas abaixo de `ratio` do pico
+ * (no máximo `maxBack`) e devolve a primeira amostra dali para a frente que passa do limiar.
  */
-export function inicioAntes(
-  y: Leitor,
+export function onsetBefore(
+  y: SampleReader,
   p: number,
-  razao: number,
-  quieto: number,
-  maxVolta: number,
-  menor = -Infinity,
+  ratio: number,
+  quiet: number,
+  maxBack: number,
+  lowest = -Infinity,
 ): number {
-  const limiar = Math.abs(y(p)) * razao;
-  const lim = Math.max(menor, p - maxVolta);
-  let seguidas = 0;
-  let de = lim;
-  for (let n = p; n > lim; n--) {
-    if (Math.abs(y(n)) < limiar) {
-      if (++seguidas >= quieto) {
-        de = n + quieto;
+  const threshold = Math.abs(y(p)) * ratio;
+  const limit = Math.max(lowest, p - maxBack);
+  let streak = 0;
+  let from = limit;
+  for (let n = p; n > limit; n--) {
+    if (Math.abs(y(n)) < threshold) {
+      if (++streak >= quiet) {
+        from = n + quiet;
         break;
       }
-    } else seguidas = 0;
+    } else streak = 0;
   }
-  for (let i = de; i <= p; i++) if (Math.abs(y(i)) >= limiar) return i;
+  for (let i = from; i <= p; i++) if (Math.abs(y(i)) >= threshold) return i;
   return p;
 }
 
-export function mediana(v: readonly number[]): number {
+export function median(v: readonly number[]): number {
   if (v.length === 0) return NaN;
   const s = [...v].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? (s[m] ?? NaN) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
 }
 
-export function desvio(v: readonly number[]): number {
+export function stdDev(v: readonly number[]): number {
   if (v.length < 2) return 0;
   const m = v.reduce((a, b) => a + b, 0) / v.length;
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));

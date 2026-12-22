@@ -46,7 +46,7 @@ function Cell({ slot }: { slot: Slot }) {
  * renderiza nesse ritmo): a nota da vez em laranja, as já tocadas da linha de cima apagadas e o
  * número do tempo da vez sublinhado. Na contagem, a primeira nota acende para mostrar onde começa.
  */
-function paint(root: HTMLElement, view: AttemptView, per: number, grade: number) {
+function paint(root: HTMLElement, view: AttemptView, per: number, grid: number) {
   const counting = view.slot < 0;
   const now = counting ? 0 : view.slot;
   const rowStart = Math.floor(now / per) * per;
@@ -54,7 +54,7 @@ function paint(root: HTMLElement, view: AttemptView, per: number, grade: number)
     const k = Number(el.dataset.k);
     el.dataset.state = k === now ? 'now' : !counting && k >= rowStart && k < now ? 'past' : '';
   });
-  const beat = counting ? -1 : Math.floor(now / grade);
+  const beat = counting ? -1 : Math.floor(now / grid);
   root.querySelectorAll<HTMLElement>('[data-b]').forEach((el) => {
     el.dataset.state = Number(el.dataset.b) === beat ? 'now' : '';
   });
@@ -89,8 +89,8 @@ export function SequenceSheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const width = useElementWidth(ref, SHEET_WIDTH);
-  const { beats, cell } = rowLayout(rudiment.grade, width);
-  const per = beats * rudiment.grade;
+  const { beats, cell } = rowLayout(rudiment.grid, width);
+  const per = beats * rudiment.grid;
   const lines = useMemo(() => {
     const track = buildTrack(rudiment, bars);
     const out: Line[] = [];
@@ -117,18 +117,18 @@ export function SequenceSheet({
     const root = ref.current;
     if (!engine || !root) return;
     const off = engine.on('view', (v) => {
-      paint(root, v, per, rudiment.grade);
+      paint(root, v, per, rudiment.grid);
     });
     return () => {
       off();
       clearPaint(root);
     };
-  }, [engine, per, rudiment.grade]);
+  }, [engine, per, rudiment.grid]);
 
   // As linhas que entram depois de uma troca de linha nascem sem marca: acende de novo.
   useLayoutEffect(() => {
     const root = ref.current;
-    if (engine && root) paint(root, engine.view, per, rudiment.grade);
+    if (engine && root) paint(root, engine.view, per, rudiment.grid);
   });
 
   return (

@@ -12,8 +12,10 @@ from app.domain.practice.constants import (
     MIN_BPM,
     AudioOutput,
     PortId,
+    SoundOutput,
     Zone,
 )
+from app.domain.practice.drums.profile import SoundKind
 from app.domain.practice.history import HistoryTrends
 from app.domain.rudiments import RUDIMENTS, RudimentFamily
 
@@ -71,6 +73,61 @@ class RudimentOut(BaseModel):
 
 class RudimentListOut(BaseModel):
     items: list[RudimentOut]
+
+
+class PracticePlanCreate(BaseModel):
+    """O pedido da sequência de uma tentativa (ADR 0040, "A sequência é montada no PC")."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rudiment: Annotated[int, Field(ge=1, le=len(RUDIMENTS))]
+    bpm: Annotated[int, Field(ge=MIN_BPM, le=MAX_BPM)]
+    # Em compassos: a duração em minutos já chega convertida.
+    bars: Annotated[int, Field(ge=1, le=MAX_BARS)]
+    output: SoundOutput
+    # O perfil da bateria que vai tocar; só com `drum_midi`.
+    profile: Annotated[str, Field(max_length=32)] | None = None
+
+    @model_validator(mode="after")
+    def _profile_goes_with_drum(self) -> "PracticePlanCreate":
+        if (self.output == "drum_midi") != (self.profile is not None):
+            raise ValueError("profile é obrigatório com drum_midi e não existe com speaker")
+        return self
+
+
+class PlannedSoundOut(BaseModel):
+    """Um som da sequência. A tentativa cita cada um pela posição na lista."""
+
+    # ms desde o primeiro tempo; negativo na contagem e no enfeite da primeira nota.
+    t_ms: float
+    # Com o clique desligado, o celular pula os `click`; a lista não muda.
+    kind: SoundKind
+    # O tempo 1 no clique, o acento no rudimento.
+    strong: bool
+    # Do compasso da contagem: não conta nota nem vai para a análise.
+    count_in: bool
+    # Os bytes prontos para a bateria, em hexadecimal ("99 39 7F"); ausente no alto-falante.
+    midi: str | None = None
+
+
+class PlannedNoteOut(BaseModel):
+    """Uma nota principal esperada."""
+
+    k: int
+    t_ms: float
+    hand: Literal["R", "L"]
+    accent: bool
+
+
+class PracticePlanOut(BaseModel):
+    """A sequência inteira da tentativa, para tocar sem depender da rede."""
+
+    plan_id: uuid.UUID
+    bpm: int
+    # ms de uma casa da grade.
+    slot_ms: float
+    sounds: list[PlannedSoundOut]
+    notes: list[PlannedNoteOut]
 
 
 class HitIn(BaseModel):

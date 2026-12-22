@@ -1,4 +1,5 @@
-"""Prática de rudimentos (épico #288, ADR 0039): os 40 rudimentos e as tentativas guardadas.
+"""Prática de rudimentos (épico #288, ADR 0039): os 40 rudimentos, a sequência
+de cada tentativa (ADR 0040) e as tentativas guardadas.
 
 A análise é pura (`app.domain.practice`); aqui ela é chamada, guardada e lida. Os agregados (BPM
 limpo, primeira limpa, última tentativa) são calculados na hora, a partir das tentativas.
@@ -13,7 +14,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import PracticeAttemptModel
+from app.db.models import PracticeAttemptModel, PracticePlanModel
 from app.db.types import utcnow
 from app.domain.errors import InvalidInputError, NotFoundError
 from app.domain.practice.align import Hit
@@ -24,6 +25,7 @@ from app.domain.practice.constants import (
     MIN_NOTES,
     NOTES_ATTEMPTS,
 )
+from app.domain.practice.drums.registry import profile_by_id
 from app.domain.practice.history import (
     AttemptSummary,
     PracticeSummary,
@@ -31,14 +33,19 @@ from app.domain.practice.history import (
     history_trends,
     summarize,
 )
+from app.domain.practice.sequence import SequenceBuilder
 from app.domain.rudiments import RUDIMENTS, Rudiment
 from app.schemas.practice import (
     CleanMark,
     LastAttempt,
+    PlannedNoteOut,
+    PlannedSoundOut,
     PracticeAttemptCreate,
     PracticeAttemptItemOut,
     PracticeAttemptListOut,
     PracticeAttemptOut,
+    PracticePlanCreate,
+    PracticePlanOut,
     RudimentHistoryOut,
     RudimentOut,
     RudimentProgressOut,
@@ -112,6 +119,53 @@ class PracticeService:
             )
             for r in RUDIMENTS
         ]
+
+    def plan(self, data: PracticePlanCreate) -> PracticePlanOut:
+        """Monta a sequência da tentativa, guarda e devolve inteira."""
+        rud = _rudiment(data.rudiment)
+        profile = profile_by_id(data.profile) if data.profile is not None else None
+        if data.profile is not None and profile is None:
+            raise InvalidInputError(
+                "drum_profile_unknown",
+                "O app ainda não conhece esta bateria e não consegue tocar por ela.",
+            )
+        sequence = SequenceBuilder(profile).build(rud, data.bpm, data.bars)
+        out = PracticePlanOut(
+            plan_id=uuid.uuid4(),
+            bpm=data.bpm,
+            slot_ms=sequence.slot_ms,
+            sounds=[
+                PlannedSoundOut(
+                    t_ms=s.t_ms,
+                    kind=s.kind,
+                    strong=s.strong,
+                    count_in=s.count_in,
+                    midi=s.midi.hex(" ").upper() if s.midi is not None else None,
+                )
+                for s in sequence.sounds
+            ],
+            notes=[
+                PlannedNoteOut(k=n.k, t_ms=n.t, hand=n.hand, accent=n.accent)
+                for n in sequence.notes
+            ],
+        )
+        stored = out.model_dump(mode="json", exclude_none=True)
+        self.db.add(
+            PracticePlanModel(
+                id=out.plan_id,
+                rudiment=rud.n,
+                bpm=data.bpm,
+                bars=data.bars,
+                output=data.output,
+                profile=data.profile,
+                slot_ms=out.slot_ms,
+                sounds=stored["sounds"],
+                notes=stored["notes"],
+                created_at=utcnow(),
+            )
+        )
+        self.db.commit()
+        return out
 
     def record(self, data: PracticeAttemptCreate) -> PracticeAttemptOut:
         """Analisa a tentativa e guarda com as batidas brutas; devolve o resultado."""

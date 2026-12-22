@@ -422,6 +422,30 @@ class CloudFileModel(Base):
     last_error_code: Mapped[str | None] = mapped_column(String(64))
 
 
+class PracticePlanModel(Base):
+    """A sequência que o PC montou para uma tentativa (ADR 0040, #327).
+
+    `sounds` e `notes` ficam como foram para o celular: a tentativa cita cada som pela posição na
+    lista, e o resultado se recalcula mesmo que o rudimento ou o perfil da bateria mudem depois."""
+
+    __tablename__ = "practice_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    rudiment: Mapped[int]
+    bpm: Mapped[int]
+    bars: Mapped[int]
+    # `drum_midi` ou `speaker`.
+    output: Mapped[str] = mapped_column(String(16))
+    # O `id` do perfil da bateria; `None` no alto-falante.
+    profile: Mapped[str | None] = mapped_column(String(32))
+    slot_ms: Mapped[float]
+    # [{t_ms, kind, strong, count_in, midi?}] em ordem de tempo.
+    sounds: Mapped[list[Any]] = mapped_column(JSON)
+    # [{k, t_ms, hand, accent}] em ordem.
+    notes: Mapped[list[Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 class PracticeAttemptModel(Base):
     """Uma tentativa da Prática (ADR 0039, "Guardar e recalcular"; #295).
 

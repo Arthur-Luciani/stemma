@@ -16,7 +16,7 @@ interface Shape {
 const SHIFT = 'translate(3 3)';
 
 const SHAPES: Record<RudimentFamily, Shape> = {
-  Rulos: {
+  Rolls: {
     outline: (cls, shift) => (
       <circle className={cls} cx="19" cy="19" r="15" transform={shift ? SHIFT : undefined} />
     ),
@@ -68,7 +68,7 @@ const SHAPES: Record<RudimentFamily, Shape> = {
 };
 
 const FAMILY_CLASS: Record<RudimentFamily, string | undefined> = {
-  Rulos: styles.rulos,
+  Rolls: styles.rolls,
   Diddles: styles.diddles,
   Flams: styles.flams,
   Drags: styles.drags,

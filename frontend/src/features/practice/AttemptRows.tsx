@@ -23,7 +23,7 @@ function AttemptRow({
   onOpen: (item: PracticeAttemptItem) => void;
 }) {
   const pct = roundPct(item.pct_in_time);
-  const mic = item.input === 'microfone';
+  const mic = item.input === 'microphone';
   return (
     <button
       type="button"

@@ -12,13 +12,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal
 
-Mao = Literal["R", "L"]
+Hand = Literal["R", "L"]
 
 
-class Familia(StrEnum):
+class RudimentFamily(StrEnum):
     """Família do rudimento na folha da PAS; escolhe o emblema na lista."""
 
-    RULOS = "Rulos"
+    ROLLS = "Rolls"
     DIDDLES = "Diddles"
     FLAMS = "Flams"
     DRAGS = "Drags"
@@ -30,77 +30,82 @@ DRAG = 2
 
 
 @dataclass(frozen=True, slots=True)
-class Enfeite:
-    mao: Mao
+class Grace:
+    hand: Hand
     n: int
 
 
 @dataclass(frozen=True, slots=True)
-class Nota:
+class Note:
     """Uma nota principal. A pausa não tem campo: é a posição da grade sem nota."""
 
     pos: int
-    mao: Mao
-    acento: bool = False
-    enfeite: Enfeite | None = None
+    hand: Hand
+    accent: bool = False
+    grace: Grace | None = None
     # Rufo fechado (Multiple Bounce Roll): conta a continuidade, não o número de batidas.
-    rufo: bool = False
+    buzz: bool = False
 
 
 @dataclass(frozen=True, slots=True)
-class Rudimento:
+class Rudiment:
     n: int
-    nome: str
-    familia: Familia
+    name: str
+    family: RudimentFamily
     # Subdivisões por tempo: 4 = semicolcheia, 8 = fusa, 3 = tercina de colcheia, 6 = tercina
     # de semicolcheia (sextina), 9 = tercina de semicolcheia dentro do grupo de três colcheias.
-    grade: int
+    grid: int
     # Tamanho do ciclo em tempos.
-    tempos: int
-    notas: tuple[Nota, ...]
+    beats: int
+    notes: tuple[Note, ...]
 
     @property
-    def casas(self) -> int:
-        """Quantas posições a grade tem no ciclo (as notas ficam de 0 a `casas - 1`)."""
-        return self.grade * self.tempos
+    def slots(self) -> int:
+        """Quantas posições a grade tem no ciclo (as notas ficam de 0 a `slots - 1`)."""
+        return self.grid * self.beats
 
 
-def _nota(pos: int, token: str) -> Nota:
+def _note(pos: int, token: str) -> Note:
     """Uma casa com nota: enfeite em minúsculas na frente, `>` acento, `z` rufo. Ex.: `llR>`."""
-    enf = ""
+    grace_letters = ""
     while token and token[0] in "rl":
-        enf += token[0]
+        grace_letters += token[0]
         token = token[1:]
     if not token or token[0] not in "RL":
         raise ValueError(f"nota sem mão principal: {token!r}")
-    mao: Mao = "R" if token[0] == "R" else "L"
-    marcas = token[1:]
-    if set(marcas) - {">", "z"}:
+    hand: Hand = "R" if token[0] == "R" else "L"
+    marks = token[1:]
+    if set(marks) - {">", "z"}:
         raise ValueError(f"marca desconhecida: {token!r}")
-    enfeite = None
-    if enf:
-        if len(set(enf)) != 1 or len(enf) not in (FLAM, DRAG):
-            raise ValueError(f"enfeite inválido: {enf!r}")
-        enfeite = Enfeite(mao="R" if enf[0] == "r" else "L", n=len(enf))
-    return Nota(pos=pos, mao=mao, acento=">" in marcas, enfeite=enfeite, rufo="z" in marcas)
+    grace = None
+    if grace_letters:
+        if len(set(grace_letters)) != 1 or len(grace_letters) not in (FLAM, DRAG):
+            raise ValueError(f"enfeite inválido: {grace_letters!r}")
+        grace = Grace(hand="R" if grace_letters[0] == "r" else "L", n=len(grace_letters))
+    return Note(pos=pos, hand=hand, accent=">" in marks, grace=grace, buzz="z" in marks)
 
 
-def _rud(n: int, nome: str, familia: Familia, grade: int, tempos: int, casas: str) -> Rudimento:
+def _rud(n: int, name: str, family: RudimentFamily, grid: int, beats: int, slots: str) -> Rudiment:
     """Escreve o ciclo como na folha: uma palavra por casa da grade, `-` é pausa."""
-    tokens = casas.split()
-    if len(tokens) != grade * tempos:
-        raise ValueError(f"{nome}: {len(tokens)} casas para uma grade de {grade * tempos}")
-    notas = tuple(_nota(pos, t) for pos, t in enumerate(tokens) if t != "-")
-    return Rudimento(n=n, nome=nome, familia=familia, grade=grade, tempos=tempos, notas=notas)
+    tokens = slots.split()
+    if len(tokens) != grid * beats:
+        raise ValueError(f"{name}: {len(tokens)} casas para uma grade de {grid * beats}")
+    notes = tuple(_note(pos, t) for pos, t in enumerate(tokens) if t != "-")
+    return Rudiment(n=n, name=name, family=family, grid=grid, beats=beats, notes=notes)
 
 
-_R, _D, _F, _G = Familia.RULOS, Familia.DIDDLES, Familia.FLAMS, Familia.DRAGS
+_R, _D, _F, _G = (
+    RudimentFamily.ROLLS,
+    RudimentFamily.DIDDLES,
+    RudimentFamily.FLAMS,
+    RudimentFamily.DRAGS,
+)
 
 # O ciclo é o que a folha escreve na linha do rudimento. Os rulos são fusas (grade 8): na
 # folha, cada nota com traços vira batidas duplas de fusa. Os grupos de três colcheias ou
 # seis semicolcheias, que a folha escreve sem compasso, ficam em tercina: o clique cai no
 # começo de cada grupo, como num 6/8.
-RUDIMENTS: tuple[Rudimento, ...] = (
+RUDIMENTS: tuple[Rudiment, ...] = (
     # I. Rulos. A. Single stroke
     _rud(1, "Single Stroke Roll", _R, 4, 2, "R L R L R L R L"),
     _rud(2, "Single Stroke Four", _R, 6, 2, "R L R L - - R L R L - -"),

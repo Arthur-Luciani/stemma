@@ -45,15 +45,15 @@ export async function addSong(page: Page, artist: string, title: string): Promis
 
 interface Nota {
   pos: number;
-  mao: 'R' | 'L';
-  acento: boolean;
-  enfeite: { mao: string; n: number } | null;
+  hand: 'R' | 'L';
+  accent: boolean;
+  grace: { hand: string; n: number } | null;
 }
 export interface Rud {
   n: number;
-  grade: number;
-  tempos: number;
-  notas: Nota[];
+  grid: number;
+  beats: number;
+  notes: Nota[];
 }
 
 /**
@@ -62,18 +62,18 @@ export interface Rud {
  */
 export async function saveAttempt(request: APIRequestContext, rud: Rud, bpm: number, bad: boolean) {
   const beat = 60000 / bpm;
-  const hits: { t: number; forca: number; peca: string }[] = [];
+  const hits: { t: number; force: number; piece: string }[] = [];
   let k = 0;
-  for (let r = 0; r * rud.tempos < 16; r++) {
-    for (const [i, n] of rud.notas.entries()) {
-      const beats = r * rud.tempos + n.pos / rud.grade;
+  for (let r = 0; r * rud.beats < 16; r++) {
+    for (const [i, n] of rud.notes.entries()) {
+      const beats = r * rud.beats + n.pos / rud.grid;
       if (beats >= 16) break;
-      const late = bad && i === Math.min(3, rud.notas.length - 1) ? 34 : 0;
+      const late = bad && i === Math.min(3, rud.notes.length - 1) ? 34 : 0;
       const t = beats * beat + late + 4 * Math.sin(k * 1.7);
-      const weak = bad && n.acento && r % 3 === 0;
-      hits.push({ t, forca: n.acento && !weak ? 0.9 : 0.4, peca: 'caixa' });
-      for (let g = 0; g < (n.enfeite?.n ?? 0); g++)
-        hits.push({ t: t - 25 - 8 * g, forca: 0.2, peca: 'caixa' });
+      const weak = bad && n.accent && r % 3 === 0;
+      hits.push({ t, force: n.accent && !weak ? 0.9 : 0.4, piece: 'snare' });
+      for (let g = 0; g < (n.grace?.n ?? 0); g++)
+        hits.push({ t: t - 25 - 8 * g, force: 0.2, piece: 'snare' });
       k++;
     }
   }

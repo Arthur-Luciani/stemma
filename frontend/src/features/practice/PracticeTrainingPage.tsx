@@ -107,7 +107,7 @@ export function PracticeTrainingPage() {
 
   const open = (it: PracticeAttemptItem) => {
     void navigate(`/pratica/${String(it.rudiment)}/tentativas/${it.id}`, {
-      state: { from: 'treino' } satisfies ResultState,
+      state: { from: 'training' } satisfies ResultState,
     });
   };
   const recent = training.recent.flatMap((n) => {
@@ -145,7 +145,7 @@ export function PracticeTrainingPage() {
                 rudiment={r}
                 progress={progress.get(r.n)}
                 to={historyUrl(r.n)}
-                state={{ from: 'treino' } satisfies HistoryState}
+                state={{ from: 'training' } satisfies HistoryState}
               />
             ))}
           </div>
@@ -156,7 +156,7 @@ export function PracticeTrainingPage() {
           <div className={styles.list}>
             <AttemptsByDay
               items={attempts.data.items}
-              nameOf={(n) => byN.get(n)?.nome ?? ''}
+              nameOf={(n) => byN.get(n)?.name ?? ''}
               onOpen={open}
             />
           </div>

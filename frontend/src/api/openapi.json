@@ -19,6 +19,315 @@
         "title": "ArtistOut",
         "type": "object"
       },
+      "AttemptResult": {
+        "properties": {
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/BarResult"
+            },
+            "title": "Bars",
+            "type": "array"
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/ExtraHit"
+            },
+            "title": "Extras",
+            "type": "array"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/Facts"
+          },
+          "measured": {
+            "$ref": "#/components/schemas/Measured"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteResult"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PositionResult"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "sound": {
+            "$ref": "#/components/schemas/SoundResult"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AttemptTotals"
+          }
+        },
+        "required": [
+          "measured",
+          "totals",
+          "positions",
+          "bars",
+          "notes",
+          "extras",
+          "facts"
+        ],
+        "title": "AttemptResult",
+        "type": "object"
+      },
+      "AttemptTotals": {
+        "properties": {
+          "accents": {
+            "title": "Accents",
+            "type": "integer"
+          },
+          "accents_strong": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accents Strong"
+          },
+          "clean": {
+            "title": "Clean",
+            "type": "boolean"
+          },
+          "contrast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contrast"
+          },
+          "criterion_ms": {
+            "default": 25.0,
+            "title": "Criterion Ms",
+            "type": "number"
+          },
+          "criterion_pct": {
+            "default": 90,
+            "title": "Criterion Pct",
+            "type": "integer"
+          },
+          "drift_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drift Ms"
+          },
+          "extras": {
+            "title": "Extras",
+            "type": "integer"
+          },
+          "firmness_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmness Ms"
+          },
+          "graces_expected": {
+            "title": "Graces Expected",
+            "type": "integer"
+          },
+          "graces_flat": {
+            "title": "Graces Flat",
+            "type": "integer"
+          },
+          "graces_found": {
+            "title": "Graces Found",
+            "type": "integer"
+          },
+          "hits": {
+            "title": "Hits",
+            "type": "integer"
+          },
+          "in_time": {
+            "title": "In Time",
+            "type": "integer"
+          },
+          "left": {
+            "$ref": "#/components/schemas/HandResult"
+          },
+          "left_minus_right_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Minus Right Ms"
+          },
+          "mean_grace_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Grace Ms"
+          },
+          "mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Ms"
+          },
+          "median_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Ms"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "pct_in_time": {
+            "title": "Pct In Time",
+            "type": "number"
+          },
+          "quarters_ms": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Quarters Ms",
+            "type": "array"
+          },
+          "right": {
+            "$ref": "#/components/schemas/HandResult"
+          },
+          "strong_misplaced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strong Misplaced"
+          },
+          "strong_threshold": {
+            "default": 0.66,
+            "title": "Strong Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "notes",
+          "hits",
+          "missed",
+          "extras",
+          "in_time",
+          "pct_in_time",
+          "mean_ms",
+          "median_ms",
+          "firmness_ms",
+          "quarters_ms",
+          "drift_ms",
+          "right",
+          "left",
+          "left_minus_right_ms",
+          "accents",
+          "accents_strong",
+          "strong_misplaced",
+          "contrast",
+          "graces_expected",
+          "graces_found",
+          "graces_flat",
+          "mean_grace_ms",
+          "clean"
+        ],
+        "title": "AttemptTotals",
+        "type": "object"
+      },
+      "BarResult": {
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "integer"
+          },
+          "force_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force Ok"
+          },
+          "in_time": {
+            "title": "In Time",
+            "type": "integer"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "pct_in_time": {
+            "title": "Pct In Time",
+            "type": "number"
+          },
+          "time_ok": {
+            "title": "Time Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bar",
+          "notes",
+          "in_time",
+          "pct_in_time",
+          "time_ok",
+          "force_ok"
+        ],
+        "title": "BarResult",
+        "type": "object"
+      },
       "BeatsOut": {
         "description": "As batidas reais da música (#214): instantes em segundos e qual delas, módulo 4, abre o\ncompasso. O clique toca em cada uma, na velocidade que estiver.",
         "properties": {
@@ -574,51 +883,6 @@
         "title": "CloudUpdatedEvent",
         "type": "object"
       },
-      "CompassoResultado": {
-        "properties": {
-          "compasso": {
-            "title": "Compasso",
-            "type": "integer"
-          },
-          "forca_ok": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forca Ok"
-          },
-          "no_tempo": {
-            "title": "No Tempo",
-            "type": "integer"
-          },
-          "notas": {
-            "title": "Notas",
-            "type": "integer"
-          },
-          "pct_no_tempo": {
-            "title": "Pct No Tempo",
-            "type": "number"
-          },
-          "tempo_ok": {
-            "title": "Tempo Ok",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "compasso",
-          "notas",
-          "no_tempo",
-          "pct_no_tempo",
-          "tempo_ok",
-          "forca_ok"
-        ],
-        "title": "CompassoResultado",
-        "type": "object"
-      },
       "CoverChoice": {
         "properties": {
           "choice": {
@@ -841,25 +1105,6 @@
         "title": "CoverSource",
         "type": "string"
       },
-      "DiaDeTreino": {
-        "properties": {
-          "dia": {
-            "format": "date",
-            "title": "Dia",
-            "type": "string"
-          },
-          "tentativas": {
-            "title": "Tentativas",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "dia",
-          "tentativas"
-        ],
-        "title": "DiaDeTreino",
-        "type": "object"
-      },
       "DiskUsageOut": {
         "description": "Uso de disco do `STORAGE_ROOT` por categoria e espaço do volume dele (em bytes).",
         "properties": {
@@ -951,62 +1196,84 @@
         "title": "DownbeatIn",
         "type": "object"
       },
-      "EnfeiteNota": {
+      "DynamicsFact": {
         "properties": {
-          "achados": {
-            "title": "Achados",
+          "accents": {
+            "title": "Accents",
             "type": "integer"
           },
-          "chapado": {
-            "title": "Chapado",
-            "type": "boolean"
+          "code": {
+            "enum": [
+              "not_measured",
+              "no_accents",
+              "all",
+              "weak",
+              "extra_strong"
+            ],
+            "title": "Code",
+            "type": "string"
           },
-          "distancia_ms": {
+          "soft": {
             "anyOf": [
               {
-                "type": "number"
+                "enum": [
+                  "even",
+                  "some",
+                  "uneven"
+                ],
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Distancia Ms"
+            "title": "Soft"
           },
-          "pedidos": {
-            "title": "Pedidos",
+          "strong_misplaced": {
+            "title": "Strong Misplaced",
+            "type": "integer"
+          },
+          "weak": {
+            "title": "Weak",
             "type": "integer"
           }
         },
         "required": [
-          "pedidos",
-          "achados",
-          "distancia_ms",
-          "chapado"
+          "code",
+          "accents",
+          "weak",
+          "strong_misplaced"
         ],
-        "title": "EnfeiteNota",
+        "title": "DynamicsFact",
         "type": "object"
       },
-      "EnfeiteOut": {
-        "description": "Notas de enfeite logo antes da principal: `n` 1 = flam, 2 = drag.",
+      "DynamicsTrend": {
         "properties": {
-          "mao": {
+          "code": {
             "enum": [
-              "R",
-              "L"
+              "no_accents",
+              "not_measured",
+              "ok",
+              "missing"
             ],
-            "title": "Mao",
+            "title": "Code",
             "type": "string"
           },
-          "n": {
-            "title": "N",
+          "missing": {
+            "default": 0,
+            "title": "Missing",
+            "type": "integer"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
             "type": "integer"
           }
         },
         "required": [
-          "mao",
-          "n"
+          "code"
         ],
-        "title": "EnfeiteOut",
+        "title": "DynamicsTrend",
         "type": "object"
       },
       "ErrorDetail": {
@@ -1037,6 +1304,33 @@
           "error"
         ],
         "title": "ErrorOut",
+        "type": "object"
+      },
+      "EscapingNote": {
+        "properties": {
+          "hand": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Hand",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "mean_deviation_ms": {
+            "title": "Mean Deviation Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "index",
+          "hand",
+          "mean_deviation_ms"
+        ],
+        "title": "EscapingNote",
         "type": "object"
       },
       "ExportCreate": {
@@ -1275,14 +1569,14 @@
         "title": "ExportUpdatedEvent",
         "type": "object"
       },
-      "Extra": {
+      "ExtraHit": {
         "description": "Batida que não casou com nota nenhuma.",
         "properties": {
-          "compasso": {
-            "title": "Compasso",
+          "bar": {
+            "title": "Bar",
             "type": "integer"
           },
-          "forca": {
+          "force": {
             "anyOf": [
               {
                 "type": "number"
@@ -1291,7 +1585,7 @@
                 "type": "null"
               }
             ],
-            "title": "Forca"
+            "title": "Force"
           },
           "t_ms": {
             "title": "T Ms",
@@ -1300,87 +1594,94 @@
         },
         "required": [
           "t_ms",
-          "compasso",
-          "forca"
+          "bar",
+          "force"
         ],
-        "title": "Extra",
+        "title": "ExtraHit",
         "type": "object"
       },
-      "Familia": {
-        "description": "Família do rudimento na folha da PAS; escolhe o emblema na lista.",
-        "enum": [
-          "Rulos",
-          "Diddles",
-          "Flams",
-          "Drags"
-        ],
-        "title": "Familia",
-        "type": "string"
-      },
-      "FatoDinamica": {
+      "Facts": {
         "properties": {
-          "acentos": {
-            "title": "Acentos",
+          "dynamics": {
+            "$ref": "#/components/schemas/DynamicsFact"
+          },
+          "hands": {
+            "$ref": "#/components/schemas/HandsFact"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/NotesFact"
+          },
+          "reason": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Reason",
+            "type": "array"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/TimingFact"
+          }
+        },
+        "required": [
+          "timing",
+          "hands",
+          "dynamics",
+          "notes"
+        ],
+        "title": "Facts",
+        "type": "object"
+      },
+      "Gain": {
+        "description": "Quanto o BPM limpo subiu no mês, somando os rudimentos que subiram.",
+        "properties": {
+          "bpm": {
+            "title": "Bpm",
             "type": "integer"
           },
-          "codigo": {
+          "rudiments": {
+            "title": "Rudiments",
+            "type": "integer"
+          },
+          "since": {
+            "format": "date",
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bpm",
+          "rudiments",
+          "since"
+        ],
+        "title": "Gain",
+        "type": "object"
+      },
+      "GraceOut": {
+        "description": "Notas de enfeite logo antes da principal: `n` 1 = flam, 2 = drag.",
+        "properties": {
+          "hand": {
             "enum": [
-              "not_measured",
-              "no_accents",
-              "all",
-              "weak",
-              "extra_strong"
+              "R",
+              "L"
             ],
-            "title": "Codigo",
+            "title": "Hand",
             "type": "string"
           },
-          "fortes_fora": {
-            "title": "Fortes Fora",
-            "type": "integer"
-          },
-          "fracas": {
-            "anyOf": [
-              {
-                "enum": [
-                  "even",
-                  "some",
-                  "uneven"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fracas"
-          },
-          "fracos": {
-            "title": "Fracos",
+          "n": {
+            "title": "N",
             "type": "integer"
           }
         },
         "required": [
-          "codigo",
-          "acentos",
-          "fracos",
-          "fortes_fora"
+          "hand",
+          "n"
         ],
-        "title": "FatoDinamica",
+        "title": "GraceOut",
         "type": "object"
       },
-      "FatoMaos": {
+      "GraceResult": {
         "properties": {
-          "escapa": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/NotaQueEscapa"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "esquerda_menos_direita_ms": {
+          "distance_ms": {
             "anyOf": [
               {
                 "type": "number"
@@ -1389,9 +1690,113 @@
                 "type": "null"
               }
             ],
-            "title": "Esquerda Menos Direita Ms"
+            "title": "Distance Ms"
           },
-          "lados": {
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "flat": {
+            "title": "Flat",
+            "type": "boolean"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected",
+          "found",
+          "distance_ms",
+          "flat"
+        ],
+        "title": "GraceResult",
+        "type": "object"
+      },
+      "HandResult": {
+        "properties": {
+          "firmness_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmness Ms"
+          },
+          "hits": {
+            "title": "Hits",
+            "type": "integer"
+          },
+          "mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Ms"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "pct_in_time": {
+            "title": "Pct In Time",
+            "type": "number"
+          }
+        },
+        "required": [
+          "notes",
+          "hits",
+          "mean_ms",
+          "firmness_ms",
+          "pct_in_time"
+        ],
+        "title": "HandResult",
+        "type": "object"
+      },
+      "HandsFact": {
+        "properties": {
+          "escaping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EscapingNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "left_minus_right_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Minus Right Ms"
+          },
+          "levels": {
+            "items": {
+              "enum": [
+                "ok",
+                "loose",
+                "escapes"
+              ],
+              "type": "string"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "sides": {
             "anyOf": [
               {
                 "enum": [
@@ -1405,185 +1810,37 @@
                 "type": "null"
               }
             ],
-            "title": "Lados"
-          },
-          "niveis": {
-            "items": {
-              "enum": [
-                "ok",
-                "loose",
-                "escapes"
-              ],
-              "type": "string"
-            },
-            "title": "Niveis",
-            "type": "array"
+            "title": "Sides"
           }
         },
         "required": [
-          "escapa",
-          "esquerda_menos_direita_ms"
+          "escaping",
+          "left_minus_right_ms"
         ],
-        "title": "FatoMaos",
+        "title": "HandsFact",
         "type": "object"
       },
-      "FatoNotas": {
+      "HandsTrend": {
         "properties": {
-          "compassos_com_erro": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Compassos Com Erro",
-            "type": "array"
-          }
-        },
-        "required": [
-          "compassos_com_erro"
-        ],
-        "title": "FatoNotas",
-        "type": "object"
-      },
-      "FatoTempo": {
-        "properties": {
-          "aceleracao_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Aceleracao Ms"
-          },
-          "codigo": {
-            "enum": [
-              "on_click",
-              "rushed_end",
-              "dragged_end",
-              "ahead",
-              "behind",
-              "loose"
-            ],
-            "title": "Codigo",
-            "type": "string"
-          },
-          "fim": {
-            "default": "same",
+          "code": {
             "enum": [
               "same",
-              "rushed",
-              "dragged"
+              "converging",
+              "apart"
             ],
-            "title": "Fim",
+            "title": "Code",
             "type": "string"
           },
-          "firmeza": {
-            "default": "firm",
-            "enum": [
-              "firm",
-              "loose",
-              "spread"
-            ],
-            "title": "Firmeza",
-            "type": "string"
-          },
-          "firmeza_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Firmeza Ms"
-          },
-          "lado": {
-            "default": "on_click",
-            "enum": [
-              "on_click",
-              "ahead",
-              "behind"
-            ],
-            "title": "Lado",
-            "type": "string"
-          },
-          "media_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Media Ms"
+          "ms": {
+            "title": "Ms",
+            "type": "number"
           }
         },
         "required": [
-          "codigo",
-          "media_ms",
-          "firmeza_ms",
-          "aceleracao_ms"
+          "code",
+          "ms"
         ],
-        "title": "FatoTempo",
-        "type": "object"
-      },
-      "Fatos": {
-        "properties": {
-          "dinamica": {
-            "$ref": "#/components/schemas/FatoDinamica"
-          },
-          "maos": {
-            "$ref": "#/components/schemas/FatoMaos"
-          },
-          "motivo": {
-            "items": {
-              "$ref": "#/components/schemas/Motivo"
-            },
-            "title": "Motivo",
-            "type": "array"
-          },
-          "notas": {
-            "$ref": "#/components/schemas/FatoNotas"
-          },
-          "tempo": {
-            "$ref": "#/components/schemas/FatoTempo"
-          }
-        },
-        "required": [
-          "tempo",
-          "maos",
-          "dinamica",
-          "notas"
-        ],
-        "title": "Fatos",
-        "type": "object"
-      },
-      "Ganho": {
-        "description": "Quanto o BPM limpo subiu no mês, somando os rudimentos que subiram.",
-        "properties": {
-          "bpm": {
-            "title": "Bpm",
-            "type": "integer"
-          },
-          "desde": {
-            "format": "date",
-            "title": "Desde",
-            "type": "string"
-          },
-          "rudimentos": {
-            "title": "Rudimentos",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "bpm",
-          "rudimentos",
-          "desde"
-        ],
-        "title": "Ganho",
+        "title": "HandsTrend",
         "type": "object"
       },
       "HealthOut": {
@@ -1652,11 +1909,56 @@
         "title": "HealthOut",
         "type": "object"
       },
+      "HistoryTrends": {
+        "properties": {
+          "dynamics": {
+            "$ref": "#/components/schemas/DynamicsTrend"
+          },
+          "hands": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandsTrend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotesTrend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimingTrend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "timing",
+          "hands",
+          "dynamics",
+          "notes"
+        ],
+        "title": "HistoryTrends",
+        "type": "object"
+      },
       "HitIn": {
         "additionalProperties": false,
         "description": "Uma batida bruta (ADR 0039): o instante e o que a porta mede. Sem medida, fica ausente.",
         "properties": {
-          "forca": {
+          "force": {
             "anyOf": [
               {
                 "maximum": 1.0,
@@ -1667,9 +1969,9 @@
                 "type": "null"
               }
             ],
-            "title": "Forca"
+            "title": "Force"
           },
-          "peca": {
+          "piece": {
             "anyOf": [
               {
                 "maxLength": 32,
@@ -1679,18 +1981,18 @@
                 "type": "null"
               }
             ],
-            "title": "Peca"
+            "title": "Piece"
           },
           "t": {
             "title": "T",
             "type": "number"
           },
-          "zona": {
+          "zone": {
             "anyOf": [
               {
                 "enum": [
-                  "pele",
-                  "aro"
+                  "head",
+                  "rim"
                 ],
                 "type": "string"
               },
@@ -1698,7 +2000,7 @@
                 "type": "null"
               }
             ],
-            "title": "Zona"
+            "title": "Zone"
           }
         },
         "required": [
@@ -2005,61 +2307,14 @@
           }
         ]
       },
-      "MaoResultado": {
+      "Measured": {
         "properties": {
-          "batidas": {
-            "title": "Batidas",
-            "type": "integer"
-          },
-          "firmeza_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Firmeza Ms"
-          },
-          "media_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Media Ms"
-          },
-          "notas": {
-            "title": "Notas",
-            "type": "integer"
-          },
-          "pct_no_tempo": {
-            "title": "Pct No Tempo",
-            "type": "number"
-          }
-        },
-        "required": [
-          "notas",
-          "batidas",
-          "media_ms",
-          "firmeza_ms",
-          "pct_no_tempo"
-        ],
-        "title": "MaoResultado",
-        "type": "object"
-      },
-      "Medido": {
-        "properties": {
-          "forca": {
+          "force": {
             "anyOf": [
               {
                 "enum": [
-                  "medido",
-                  "estimado"
+                  "measured",
+                  "estimated"
                 ],
                 "type": "string"
               },
@@ -2067,23 +2322,23 @@
                 "type": "null"
               }
             ],
-            "title": "Forca"
+            "title": "Force"
           },
-          "onde_bateu": {
-            "title": "Onde Bateu",
+          "time": {
+            "title": "Time",
             "type": "boolean"
           },
-          "tempo": {
-            "title": "Tempo",
+          "where_hit": {
+            "title": "Where Hit",
             "type": "boolean"
           }
         },
         "required": [
-          "tempo",
-          "forca",
-          "onde_bateu"
+          "time",
+          "force",
+          "where_hit"
         ],
-        "title": "Medido",
+        "title": "Measured",
         "type": "object"
       },
       "MixStateIn": {
@@ -2145,67 +2400,21 @@
         "title": "MixStateOut",
         "type": "object"
       },
-      "Motivo": {
-        "description": "Um motivo de não ficar limpa.\n\n- `time`: faltou `faltou_pct` no tempo, porque (`porque`): `missed` (`quantos` faltas),\n  `rushed`/`dragged` (`ms` do começo ao fim), `ahead`/`behind` (`ms` no geral), `note` (a nota\n  `indice`, mão `mao`, chega `ms` adiantada se negativo) ou `spread` (variou ±`ms`).\n- `weak_accents`: `quantos` de `de` acentos saíram fracos.\n- `strong_misplaced`: `quantos` notas fortes fora do lugar.",
+      "NoteResult": {
         "properties": {
-          "codigo": {
-            "enum": [
-              "time",
-              "weak_accents",
-              "strong_misplaced"
-            ],
-            "title": "Codigo",
-            "type": "string"
+          "accent": {
+            "title": "Accent",
+            "type": "boolean"
           },
-          "de": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "De"
+          "bar": {
+            "title": "Bar",
+            "type": "integer"
           },
-          "faltou_pct": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Faltou Pct"
+          "beat": {
+            "title": "Beat",
+            "type": "integer"
           },
-          "indice": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Indice"
-          },
-          "mao": {
-            "anyOf": [
-              {
-                "enum": [
-                  "R",
-                  "L"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mao"
-          },
-          "ms": {
+          "deviation_ms": {
             "anyOf": [
               {
                 "type": "number"
@@ -2214,159 +2423,65 @@
                 "type": "null"
               }
             ],
-            "title": "Ms"
+            "title": "Deviation Ms"
           },
-          "porque": {
+          "force": {
             "anyOf": [
               {
-                "enum": [
-                  "missed",
-                  "rushed",
-                  "dragged",
-                  "ahead",
-                  "behind",
-                  "note",
-                  "spread"
-                ],
-                "type": "string"
+                "type": "number"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Porque"
+            "title": "Force"
           },
-          "quantos": {
+          "grace": {
             "anyOf": [
               {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Quantos"
-          }
-        },
-        "required": [
-          "codigo"
-        ],
-        "title": "Motivo",
-        "type": "object"
-      },
-      "NotaOut": {
-        "description": "Uma nota principal do ciclo. A pausa é a posição da grade sem nota.",
-        "properties": {
-          "acento": {
-            "default": false,
-            "title": "Acento",
-            "type": "boolean"
-          },
-          "enfeite": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EnfeiteOut"
+                "$ref": "#/components/schemas/GraceResult"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "mao": {
+          "hand": {
             "enum": [
               "R",
               "L"
             ],
-            "title": "Mao",
+            "title": "Hand",
             "type": "string"
+          },
+          "in_time": {
+            "title": "In Time",
+            "type": "boolean"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "piece": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece"
           },
           "pos": {
             "title": "Pos",
             "type": "integer"
           },
-          "rufo": {
-            "default": false,
-            "title": "Rufo",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "pos",
-          "mao"
-        ],
-        "title": "NotaOut",
-        "type": "object"
-      },
-      "NotaQueEscapa": {
-        "properties": {
-          "desvio_medio_ms": {
-            "title": "Desvio Medio Ms",
-            "type": "number"
-          },
-          "indice": {
-            "title": "Indice",
-            "type": "integer"
-          },
-          "mao": {
-            "enum": [
-              "R",
-              "L"
-            ],
-            "title": "Mao",
-            "type": "string"
-          }
-        },
-        "required": [
-          "indice",
-          "mao",
-          "desvio_medio_ms"
-        ],
-        "title": "NotaQueEscapa",
-        "type": "object"
-      },
-      "NotaResultado": {
-        "properties": {
-          "acento": {
-            "title": "Acento",
-            "type": "boolean"
-          },
-          "compasso": {
-            "title": "Compasso",
-            "type": "integer"
-          },
-          "desvio_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Desvio Ms"
-          },
-          "enfeite": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EnfeiteNota"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "forca": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forca"
-          },
-          "forte": {
+          "strong": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -2375,29 +2490,9 @@
                 "type": "null"
               }
             ],
-            "title": "Forte"
+            "title": "Strong"
           },
-          "indice": {
-            "title": "Indice",
-            "type": "integer"
-          },
-          "k": {
-            "title": "K",
-            "type": "integer"
-          },
-          "mao": {
-            "enum": [
-              "R",
-              "L"
-            ],
-            "title": "Mao",
-            "type": "string"
-          },
-          "no_tempo": {
-            "title": "No Tempo",
-            "type": "boolean"
-          },
-          "peca": {
+          "zone": {
             "anyOf": [
               {
                 "type": "string"
@@ -2406,100 +2501,51 @@
                 "type": "null"
               }
             ],
-            "title": "Peca"
-          },
-          "pos": {
-            "title": "Pos",
-            "type": "integer"
-          },
-          "tempo": {
-            "title": "Tempo",
-            "type": "integer"
-          },
-          "zona": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Zona"
+            "title": "Zone"
           }
         },
         "required": [
           "k",
-          "compasso",
-          "tempo",
-          "indice",
+          "bar",
+          "beat",
+          "index",
           "pos",
-          "mao",
-          "acento",
-          "desvio_ms",
-          "no_tempo",
-          "forca",
-          "forte",
-          "peca",
-          "zona",
-          "enfeite"
+          "hand",
+          "accent",
+          "deviation_ms",
+          "in_time",
+          "force",
+          "strong",
+          "piece",
+          "zone",
+          "grace"
         ],
-        "title": "NotaResultado",
+        "title": "NoteResult",
         "type": "object"
       },
-      "PosicaoResultado": {
-        "description": "Uma nota da sequência (\"a 4ª, o L\"), somada em todos os ciclos.",
+      "NotesFact": {
         "properties": {
-          "acento": {
-            "title": "Acento",
-            "type": "boolean"
-          },
-          "batidas": {
-            "title": "Batidas",
+          "bars_with_errors": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Bars With Errors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bars_with_errors"
+        ],
+        "title": "NotesFact",
+        "type": "object"
+      },
+      "NotesTrend": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
             "type": "integer"
           },
-          "desvio_medio_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Desvio Medio Ms"
-          },
-          "escaparam": {
-            "title": "Escaparam",
-            "type": "integer"
-          },
-          "faltas": {
-            "title": "Faltas",
-            "type": "integer"
-          },
-          "forca_dp": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forca Dp"
-          },
-          "forca_media": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forca Media"
-          },
-          "fortes": {
+          "escaping": {
             "anyOf": [
               {
                 "type": "integer"
@@ -2508,42 +2554,176 @@
                 "type": "null"
               }
             ],
-            "title": "Fortes"
+            "title": "Escaping"
           },
-          "indice": {
-            "title": "Indice",
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PositionTrend"
+            },
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attempts",
+          "positions",
+          "escaping"
+        ],
+        "title": "NotesTrend",
+        "type": "object"
+      },
+      "PositionResult": {
+        "description": "Uma nota da sequência (\"a 4ª, o L\"), somada em todos os ciclos.",
+        "properties": {
+          "accent": {
+            "title": "Accent",
+            "type": "boolean"
+          },
+          "escaped": {
+            "title": "Escaped",
             "type": "integer"
           },
-          "mao": {
+          "force_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force Sd"
+          },
+          "hand": {
             "enum": [
               "R",
               "L"
             ],
-            "title": "Mao",
+            "title": "Hand",
             "type": "string"
           },
-          "notas": {
-            "title": "Notas",
+          "hits": {
+            "title": "Hits",
+            "type": "integer"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "mean_deviation_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Deviation Ms"
+          },
+          "mean_force": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Force"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "notes": {
+            "title": "Notes",
             "type": "integer"
           },
           "pos": {
             "title": "Pos",
             "type": "integer"
+          },
+          "strong": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strong"
           }
         },
         "required": [
-          "indice",
+          "index",
           "pos",
-          "mao",
-          "acento",
-          "notas",
-          "batidas",
-          "faltas",
-          "desvio_medio_ms",
-          "escaparam",
-          "forca_media"
+          "hand",
+          "accent",
+          "notes",
+          "hits",
+          "missed",
+          "mean_deviation_ms",
+          "escaped",
+          "mean_force"
         ],
-        "title": "PosicaoResultado",
+        "title": "PositionResult",
+        "type": "object"
+      },
+      "PositionTrend": {
+        "description": "Uma nota da sequência nas últimas tentativas.",
+        "properties": {
+          "accent": {
+            "title": "Accent",
+            "type": "boolean"
+          },
+          "hand": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Hand",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "loose",
+              "escapes"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "mean_deviation_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Deviation Ms"
+          },
+          "out": {
+            "title": "Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "hand",
+          "accent",
+          "mean_deviation_ms",
+          "level",
+          "out"
+        ],
+        "title": "PositionTrend",
         "type": "object"
       },
       "PracticeAttemptCreate": {
@@ -2588,7 +2768,7 @@
           "input": {
             "enum": [
               "midi",
-              "microfone"
+              "microphone"
             ],
             "title": "Input",
             "type": "string"
@@ -2683,7 +2863,7 @@
           "input": {
             "enum": [
               "midi",
-              "microfone"
+              "microphone"
             ],
             "title": "Input",
             "type": "string"
@@ -2841,7 +3021,7 @@
           "input": {
             "enum": [
               "midi",
-              "microfone"
+              "microphone"
             ],
             "title": "Input",
             "type": "string"
@@ -2866,7 +3046,7 @@
             "type": "number"
           },
           "result": {
-            "$ref": "#/components/schemas/Resultado"
+            "$ref": "#/components/schemas/AttemptResult"
           },
           "rudiment": {
             "title": "Rudiment",
@@ -2891,6 +3071,75 @@
           "result"
         ],
         "title": "PracticeAttemptOut",
+        "type": "object"
+      },
+      "PracticeSummary": {
+        "properties": {
+          "attempts_in_month": {
+            "title": "Attempts In Month",
+            "type": "integer"
+          },
+          "clean_in_month": {
+            "title": "Clean In Month",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "days_this_week": {
+            "title": "Days This Week",
+            "type": "integer"
+          },
+          "gain": {
+            "$ref": "#/components/schemas/Gain"
+          },
+          "map_start": {
+            "format": "date",
+            "title": "Map Start",
+            "type": "string"
+          },
+          "played_ms_map": {
+            "title": "Played Ms Map",
+            "type": "number"
+          },
+          "played_ms_week": {
+            "title": "Played Ms Week",
+            "type": "number"
+          },
+          "recent_rudiments": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Recent Rudiments",
+            "type": "array"
+          },
+          "rudiments_played": {
+            "title": "Rudiments Played",
+            "type": "integer"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "map_start",
+          "days",
+          "days_this_week",
+          "gain",
+          "played_ms_map",
+          "played_ms_week",
+          "attempts_in_month",
+          "clean_in_month",
+          "rudiments_played"
+        ],
+        "title": "PracticeSummary",
         "type": "object"
       },
       "PresetCreate": {
@@ -3120,6 +3369,115 @@
         "title": "PreviewOut",
         "type": "object"
       },
+      "Reason": {
+        "description": "Um motivo de não ficar limpa.\n\n- `time`: faltou `missing_pct` no tempo, porque (`cause`): `missed` (`count` faltas),\n  `rushed`/`dragged` (`ms` do começo ao fim), `ahead`/`behind` (`ms` no geral), `note` (a nota\n  `index`, mão `hand`, chega `ms` adiantada se negativo) ou `spread` (variou ±`ms`).\n- `weak_accents`: `count` de `total` acentos saíram fracos.\n- `strong_misplaced`: `count` notas fortes fora do lugar.",
+        "properties": {
+          "cause": {
+            "anyOf": [
+              {
+                "enum": [
+                  "missed",
+                  "rushed",
+                  "dragged",
+                  "ahead",
+                  "behind",
+                  "note",
+                  "spread"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause"
+          },
+          "code": {
+            "enum": [
+              "time",
+              "weak_accents",
+              "strong_misplaced"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "hand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "R",
+                  "L"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "missing_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Pct"
+          },
+          "ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ms"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "Reason",
+        "type": "object"
+      },
       "ReleaseNotes": {
         "properties": {
           "sections": {
@@ -3187,129 +3545,16 @@
         "title": "RestoreState",
         "type": "string"
       },
-      "Resultado": {
-        "properties": {
-          "compassos": {
-            "items": {
-              "$ref": "#/components/schemas/CompassoResultado"
-            },
-            "title": "Compassos",
-            "type": "array"
-          },
-          "extras": {
-            "items": {
-              "$ref": "#/components/schemas/Extra"
-            },
-            "title": "Extras",
-            "type": "array"
-          },
-          "fatos": {
-            "$ref": "#/components/schemas/Fatos"
-          },
-          "medido": {
-            "$ref": "#/components/schemas/Medido"
-          },
-          "notas": {
-            "items": {
-              "$ref": "#/components/schemas/NotaResultado"
-            },
-            "title": "Notas",
-            "type": "array"
-          },
-          "posicoes": {
-            "items": {
-              "$ref": "#/components/schemas/PosicaoResultado"
-            },
-            "title": "Posicoes",
-            "type": "array"
-          },
-          "som": {
-            "$ref": "#/components/schemas/SomResultado"
-          },
-          "tentativa": {
-            "$ref": "#/components/schemas/TentativaResultado"
-          }
-        },
-        "required": [
-          "medido",
-          "tentativa",
-          "posicoes",
-          "compassos",
-          "notas",
-          "extras",
-          "fatos"
+      "RudimentFamily": {
+        "description": "Família do rudimento na folha da PAS; escolhe o emblema na lista.",
+        "enum": [
+          "Rolls",
+          "Diddles",
+          "Flams",
+          "Drags"
         ],
-        "title": "Resultado",
-        "type": "object"
-      },
-      "ResumoDoTreino": {
-        "properties": {
-          "dias": {
-            "items": {
-              "$ref": "#/components/schemas/DiaDeTreino"
-            },
-            "title": "Dias",
-            "type": "array"
-          },
-          "dias_nesta_semana": {
-            "title": "Dias Nesta Semana",
-            "type": "integer"
-          },
-          "ganho": {
-            "$ref": "#/components/schemas/Ganho"
-          },
-          "hoje": {
-            "format": "date",
-            "title": "Hoje",
-            "type": "string"
-          },
-          "inicio_mapa": {
-            "format": "date",
-            "title": "Inicio Mapa",
-            "type": "string"
-          },
-          "limpas_no_mes": {
-            "title": "Limpas No Mes",
-            "type": "integer"
-          },
-          "rudimentos_recentes": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Rudimentos Recentes",
-            "type": "array"
-          },
-          "rudimentos_tocados": {
-            "title": "Rudimentos Tocados",
-            "type": "integer"
-          },
-          "tentativas_no_mes": {
-            "title": "Tentativas No Mes",
-            "type": "integer"
-          },
-          "tocado_ms_mapa": {
-            "title": "Tocado Ms Mapa",
-            "type": "number"
-          },
-          "tocado_ms_semana": {
-            "title": "Tocado Ms Semana",
-            "type": "number"
-          }
-        },
-        "required": [
-          "hoje",
-          "inicio_mapa",
-          "dias",
-          "dias_nesta_semana",
-          "ganho",
-          "tocado_ms_mapa",
-          "tocado_ms_semana",
-          "tentativas_no_mes",
-          "limpas_no_mes",
-          "rudimentos_tocados"
-        ],
-        "title": "ResumoDoTreino",
-        "type": "object"
+        "title": "RudimentFamily",
+        "type": "string"
       },
       "RudimentHistoryOut": {
         "description": "O cartão e as tendências do histórico de um rudimento.",
@@ -3353,7 +3598,7 @@
             "type": "number"
           },
           "trends": {
-            "$ref": "#/components/schemas/TendenciasDoHistorico"
+            "$ref": "#/components/schemas/HistoryTrends"
           }
         },
         "required": [
@@ -3384,45 +3629,88 @@
         "title": "RudimentListOut",
         "type": "object"
       },
+      "RudimentNoteOut": {
+        "description": "Uma nota principal do ciclo. A pausa é a posição da grade sem nota.",
+        "properties": {
+          "accent": {
+            "default": false,
+            "title": "Accent",
+            "type": "boolean"
+          },
+          "buzz": {
+            "default": false,
+            "title": "Buzz",
+            "type": "boolean"
+          },
+          "grace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hand": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Hand",
+            "type": "string"
+          },
+          "pos": {
+            "title": "Pos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pos",
+          "hand"
+        ],
+        "title": "RudimentNoteOut",
+        "type": "object"
+      },
       "RudimentOut": {
         "properties": {
-          "familia": {
-            "$ref": "#/components/schemas/Familia"
+          "beats": {
+            "title": "Beats",
+            "type": "integer"
           },
-          "grade": {
-            "title": "Grade",
+          "family": {
+            "$ref": "#/components/schemas/RudimentFamily"
+          },
+          "grid": {
+            "title": "Grid",
             "type": "integer"
           },
           "n": {
             "title": "N",
             "type": "integer"
           },
-          "nome": {
-            "title": "Nome",
+          "name": {
+            "title": "Name",
             "type": "string"
           },
-          "notas": {
+          "notes": {
             "items": {
-              "$ref": "#/components/schemas/NotaOut"
+              "$ref": "#/components/schemas/RudimentNoteOut"
             },
-            "title": "Notas",
+            "title": "Notes",
             "type": "array"
           },
           "progress": {
             "$ref": "#/components/schemas/RudimentProgressOut"
-          },
-          "tempos": {
-            "title": "Tempos",
-            "type": "integer"
           }
         },
         "required": [
           "n",
-          "nome",
-          "familia",
-          "grade",
-          "tempos",
-          "notas",
+          "name",
+          "family",
+          "grid",
+          "beats",
+          "notes",
           "progress"
         ],
         "title": "RudimentOut",
@@ -4479,10 +4767,10 @@
         "title": "SetlistSave",
         "type": "object"
       },
-      "SomResultado": {
+      "SoundResult": {
         "description": "Por onde o som saiu (adendo de 19/12 da ADR 0039).\n\nCom `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):\no \"adiantado ou atrasado no geral\" não é medido. `atraso_*` é o atraso das batidas em relação\nao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.",
         "properties": {
-          "atraso_max_ms": {
+          "delay_max_ms": {
             "anyOf": [
               {
                 "type": "number"
@@ -4491,9 +4779,9 @@
                 "type": "null"
               }
             ],
-            "title": "Atraso Max Ms"
+            "title": "Delay Max Ms"
           },
-          "atraso_min_ms": {
+          "delay_min_ms": {
             "anyOf": [
               {
                 "type": "number"
@@ -4502,9 +4790,9 @@
                 "type": "null"
               }
             ],
-            "title": "Atraso Min Ms"
+            "title": "Delay Min Ms"
           },
-          "atraso_ms": {
+          "delay_ms": {
             "anyOf": [
               {
                 "type": "number"
@@ -4513,24 +4801,24 @@
                 "type": "null"
               }
             ],
-            "title": "Atraso Ms"
+            "title": "Delay Ms"
           },
-          "casas": {
-            "default": 0,
-            "title": "Casas",
-            "type": "integer"
-          },
-          "saida": {
+          "output": {
             "default": "speaker",
             "enum": [
               "speaker",
               "bluetooth"
             ],
-            "title": "Saida",
+            "title": "Output",
             "type": "string"
+          },
+          "slots": {
+            "default": 0,
+            "title": "Slots",
+            "type": "integer"
           }
         },
-        "title": "SomResultado",
+        "title": "SoundResult",
         "type": "object"
       },
       "Stem": {
@@ -4683,99 +4971,21 @@
         "title": "TempoStatus",
         "type": "string"
       },
-      "TendDinamica": {
+      "TimingFact": {
         "properties": {
-          "codigo": {
+          "code": {
             "enum": [
-              "no_accents",
-              "not_measured",
-              "ok",
-              "missing"
+              "on_click",
+              "rushed_end",
+              "dragged_end",
+              "ahead",
+              "behind",
+              "loose"
             ],
-            "title": "Codigo",
+            "title": "Code",
             "type": "string"
           },
-          "de": {
-            "default": 0,
-            "title": "De",
-            "type": "integer"
-          },
-          "faltou": {
-            "default": 0,
-            "title": "Faltou",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "codigo"
-        ],
-        "title": "TendDinamica",
-        "type": "object"
-      },
-      "TendMaos": {
-        "properties": {
-          "codigo": {
-            "enum": [
-              "same",
-              "converging",
-              "apart"
-            ],
-            "title": "Codigo",
-            "type": "string"
-          },
-          "ms": {
-            "title": "Ms",
-            "type": "number"
-          }
-        },
-        "required": [
-          "codigo",
-          "ms"
-        ],
-        "title": "TendMaos",
-        "type": "object"
-      },
-      "TendNotas": {
-        "properties": {
-          "escapa": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Escapa"
-          },
-          "posicoes": {
-            "items": {
-              "$ref": "#/components/schemas/TendPosicao"
-            },
-            "title": "Posicoes",
-            "type": "array"
-          },
-          "tentativas": {
-            "title": "Tentativas",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "tentativas",
-          "posicoes",
-          "escapa"
-        ],
-        "title": "TendNotas",
-        "type": "object"
-      },
-      "TendPosicao": {
-        "description": "Uma nota da sequência nas últimas tentativas.",
-        "properties": {
-          "acento": {
-            "title": "Acento",
-            "type": "boolean"
-          },
-          "desvio_medio_ms": {
+          "drift_ms": {
             "anyOf": [
               {
                 "type": "number"
@@ -4784,48 +4994,73 @@
                 "type": "null"
               }
             ],
-            "title": "Desvio Medio Ms"
+            "title": "Drift Ms"
           },
-          "fora": {
-            "title": "Fora",
-            "type": "integer"
-          },
-          "indice": {
-            "title": "Indice",
-            "type": "integer"
-          },
-          "mao": {
+          "ending": {
+            "default": "same",
             "enum": [
-              "R",
-              "L"
+              "same",
+              "rushed",
+              "dragged"
             ],
-            "title": "Mao",
+            "title": "Ending",
             "type": "string"
           },
-          "nivel": {
+          "firmness": {
+            "default": "firm",
             "enum": [
-              "ok",
+              "firm",
               "loose",
-              "escapes"
+              "spread"
             ],
-            "title": "Nivel",
+            "title": "Firmness",
+            "type": "string"
+          },
+          "firmness_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmness Ms"
+          },
+          "mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Ms"
+          },
+          "side": {
+            "default": "on_click",
+            "enum": [
+              "on_click",
+              "ahead",
+              "behind"
+            ],
+            "title": "Side",
             "type": "string"
           }
         },
         "required": [
-          "indice",
-          "mao",
-          "acento",
-          "desvio_medio_ms",
-          "nivel",
-          "fora"
+          "code",
+          "mean_ms",
+          "firmness_ms",
+          "drift_ms"
         ],
-        "title": "TendPosicao",
+        "title": "TimingFact",
         "type": "object"
       },
-      "TendTempo": {
+      "TimingTrend": {
         "properties": {
-          "codigo": {
+          "code": {
             "enum": [
               "firm",
               "loose",
@@ -4833,7 +5068,7 @@
               "looser",
               "same"
             ],
-            "title": "Codigo",
+            "title": "Code",
             "type": "string"
           },
           "ms": {
@@ -4849,264 +5084,29 @@
           }
         },
         "required": [
-          "codigo",
+          "code",
           "ms"
         ],
-        "title": "TendTempo",
+        "title": "TimingTrend",
         "type": "object"
       },
-      "TendenciasDoHistorico": {
+      "TrainingDay": {
         "properties": {
-          "dinamica": {
-            "$ref": "#/components/schemas/TendDinamica"
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
           },
-          "maos": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TendMaos"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "notas": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TendNotas"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "tempo": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TendTempo"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
           }
         },
         "required": [
-          "tempo",
-          "maos",
-          "dinamica",
-          "notas"
+          "day",
+          "attempts"
         ],
-        "title": "TendenciasDoHistorico",
-        "type": "object"
-      },
-      "TentativaResultado": {
-        "properties": {
-          "aceleracao_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Aceleracao Ms"
-          },
-          "acentos": {
-            "title": "Acentos",
-            "type": "integer"
-          },
-          "acentos_fortes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Acentos Fortes"
-          },
-          "batidas": {
-            "title": "Batidas",
-            "type": "integer"
-          },
-          "contraste": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Contraste"
-          },
-          "criterio_ms": {
-            "default": 25.0,
-            "title": "Criterio Ms",
-            "type": "number"
-          },
-          "criterio_pct": {
-            "default": 90,
-            "title": "Criterio Pct",
-            "type": "integer"
-          },
-          "direita": {
-            "$ref": "#/components/schemas/MaoResultado"
-          },
-          "enfeite_medio_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Enfeite Medio Ms"
-          },
-          "enfeites_achados": {
-            "title": "Enfeites Achados",
-            "type": "integer"
-          },
-          "enfeites_chapados": {
-            "title": "Enfeites Chapados",
-            "type": "integer"
-          },
-          "enfeites_pedidos": {
-            "title": "Enfeites Pedidos",
-            "type": "integer"
-          },
-          "esquerda": {
-            "$ref": "#/components/schemas/MaoResultado"
-          },
-          "esquerda_menos_direita_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Esquerda Menos Direita Ms"
-          },
-          "extras": {
-            "title": "Extras",
-            "type": "integer"
-          },
-          "faltas": {
-            "title": "Faltas",
-            "type": "integer"
-          },
-          "firmeza_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Firmeza Ms"
-          },
-          "fortes_fora": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fortes Fora"
-          },
-          "limiar_forte": {
-            "default": 0.66,
-            "title": "Limiar Forte",
-            "type": "number"
-          },
-          "limpa": {
-            "title": "Limpa",
-            "type": "boolean"
-          },
-          "media_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Media Ms"
-          },
-          "mediana_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mediana Ms"
-          },
-          "no_tempo": {
-            "title": "No Tempo",
-            "type": "integer"
-          },
-          "notas": {
-            "title": "Notas",
-            "type": "integer"
-          },
-          "pct_no_tempo": {
-            "title": "Pct No Tempo",
-            "type": "number"
-          },
-          "quartos_ms": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "title": "Quartos Ms",
-            "type": "array"
-          }
-        },
-        "required": [
-          "notas",
-          "batidas",
-          "faltas",
-          "extras",
-          "no_tempo",
-          "pct_no_tempo",
-          "media_ms",
-          "mediana_ms",
-          "firmeza_ms",
-          "quartos_ms",
-          "aceleracao_ms",
-          "direita",
-          "esquerda",
-          "esquerda_menos_direita_ms",
-          "acentos",
-          "acentos_fortes",
-          "fortes_fora",
-          "contraste",
-          "enfeites_pedidos",
-          "enfeites_achados",
-          "enfeites_chapados",
-          "enfeite_medio_ms",
-          "limpa"
-        ],
-        "title": "TentativaResultado",
+        "title": "TrainingDay",
         "type": "object"
       },
       "UpdateRunOut": {
@@ -6390,7 +6390,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResumoDoTreino"
+                  "$ref": "#/components/schemas/PracticeSummary"
                 }
               }
             },

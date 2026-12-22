@@ -427,17 +427,17 @@ export function makeHistory(): PracticeAttemptList {
 /** O Seu treino (#297) como o `GET /api/practice/summary` devolve; vazio por padrão. */
 export function makeSummary(overrides: Partial<PracticeSummary> = {}): PracticeSummary {
   return {
-    hoje: '2026-12-17',
-    inicio_mapa: '2026-11-02',
-    dias: [],
-    dias_nesta_semana: 0,
-    ganho: { bpm: 0, rudimentos: 0, desde: '2026-11-17' },
-    tocado_ms_mapa: 0,
-    tocado_ms_semana: 0,
-    tentativas_no_mes: 0,
-    limpas_no_mes: 0,
-    rudimentos_tocados: 0,
-    rudimentos_recentes: [],
+    today: '2026-12-17',
+    map_start: '2026-11-02',
+    days: [],
+    days_this_week: 0,
+    gain: { bpm: 0, rudiments: 0, since: '2026-11-17' },
+    played_ms_map: 0,
+    played_ms_week: 0,
+    attempts_in_month: 0,
+    clean_in_month: 0,
+    rudiments_played: 0,
+    recent_rudiments: [],
     ...overrides,
   };
 }

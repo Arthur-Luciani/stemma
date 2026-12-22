@@ -5,7 +5,7 @@ import { strings } from '../../strings';
 export { BEATS_PER_BAR };
 
 /** A ordem da folha da PAS e dos grupos da lista. */
-export const FAMILIES: readonly RudimentFamily[] = ['Rulos', 'Diddles', 'Flams', 'Drags'];
+export const FAMILIES: readonly RudimentFamily[] = ['Rolls', 'Diddles', 'Flams', 'Drags'];
 
 /** Uma casa da grade: nota (com mão, acento, enfeite, rufo) ou pausa. */
 export type Slot =
@@ -23,24 +23,24 @@ export type Slot =
 
 /** As casas de um ciclo do rudimento, com as pausas (a posição da grade sem nota). */
 export function cycleSlots(r: Rudiment): Slot[] {
-  const byPos = new Map(r.notas.map((n) => [n.pos, n]));
+  const byPos = new Map(r.notes.map((n) => [n.pos, n]));
   const slots: Slot[] = [];
-  for (let k = 0; k < r.grade * r.tempos; k++) {
-    const beat = Math.floor(k / r.grade);
+  for (let k = 0; k < r.grid * r.beats; k++) {
+    const beat = Math.floor(k / r.grid);
     const n = byPos.get(k);
     if (!n) {
       slots.push({ k, beat, rest: true });
       continue;
     }
-    const grace = n.enfeite ? n.enfeite.mao.toLowerCase().repeat(n.enfeite.n) : '';
+    const grace = n.grace ? n.grace.hand.toLowerCase().repeat(n.grace.n) : '';
     slots.push({
       k,
       beat,
       rest: false,
-      hand: n.mao,
-      accent: n.acento,
+      hand: n.hand,
+      accent: n.accent,
       grace,
-      buzz: n.rufo,
+      buzz: n.buzz,
     });
   }
   return slots;
@@ -53,12 +53,12 @@ export function cycleSlots(r: Rudiment): Slot[] {
  */
 export function buildTrack(r: Rudiment, bars: number): Slot[] {
   const cycle = cycleSlots(r);
-  const total = Math.max(1, bars) * BEATS_PER_BAR * r.grade;
+  const total = Math.max(1, bars) * BEATS_PER_BAR * r.grid;
   const track: Slot[] = [];
   for (let k = 0; k < total; k++) {
     const s = cycle[k % cycle.length];
     if (!s) continue;
-    track.push({ ...s, k, beat: Math.floor(k / r.grade) });
+    track.push({ ...s, k, beat: Math.floor(k / r.grid) });
   }
   return track;
 }
@@ -75,9 +75,9 @@ const CELL_GAP = 2;
  * ainda fica com 30 px ou mais. A nota cresce até 48 px para a linha encher a folha, então
  * colcheia, tercina, semicolcheia e fusa ocupam a tela do mesmo jeito.
  */
-export function rowLayout(grade: number, width = SHEET_WIDTH): { beats: number; cell: number } {
+export function rowLayout(grid: number, width = SHEET_WIDTH): { beats: number; cell: number } {
   for (const beats of [4, 2, 1]) {
-    const per = beats * grade;
+    const per = beats * grid;
     const cell = Math.floor((width - (beats - 1) * BEAT_GAP - (per - beats) * CELL_GAP) / per);
     if (cell >= MIN_CELL || beats === 1) return { beats, cell: Math.min(MAX_CELL, cell) };
   }
@@ -93,18 +93,18 @@ export function stickingText(r: Rudiment): string {
 
 /** Com que mão o rudimento começa, para a contagem: "Começa com a direita, acentuada". */
 export function startText(r: Rudiment): string {
-  const first = [...r.notas].sort((a, b) => a.pos - b.pos)[0];
+  const first = [...r.notes].sort((a, b) => a.pos - b.pos)[0];
   if (!first) return '';
   const p = strings.practice.playing;
-  const hand = p.hand(first.mao);
-  return first.enfeite
-    ? p.startsWithGrace(p.hand(first.enfeite.mao), hand, first.acento)
-    : p.startsWith(hand, first.acento);
+  const hand = p.hand(first.hand);
+  return first.grace
+    ? p.startsWithGrace(p.hand(first.grace.hand), hand, first.accent)
+    : p.startsWith(hand, first.accent);
 }
 
-export type ListFilter = 'Todos' | 'Já toquei' | RudimentFamily;
+export type ListFilter = 'all' | 'played' | RudimentFamily;
 
-export const LIST_FILTERS: readonly ListFilter[] = ['Todos', 'Já toquei', ...FAMILIES];
+export const LIST_FILTERS: readonly ListFilter[] = ['all', 'played', ...FAMILIES];
 
 /** Tira os acentos para a busca: "paradidle" acha o "Paradiddle", "flam" acha os flams. */
 function fold(text: string): string {
@@ -120,7 +120,7 @@ export function matchesQuery(r: Rudiment, query: string): boolean {
   const q = fold(query);
   if (!q) return true;
   if (/^\d+$/.test(q)) return String(r.n) === q;
-  return fold(r.nome).includes(q);
+  return fold(r.name).includes(q);
 }
 
 /** A lista agrupada por família, com a busca e o filtro aplicados; família sem nenhum some. */
@@ -128,12 +128,12 @@ export function groupRudiments(
   rudiments: readonly Rudiment[],
   { query, filter, played }: { query: string; filter: ListFilter; played: (n: number) => boolean },
 ): { family: RudimentFamily; items: Rudiment[] }[] {
-  return FAMILIES.filter((f) => filter === 'Todos' || filter === 'Já toquei' || filter === f)
+  return FAMILIES.filter((f) => filter === 'all' || filter === 'played' || filter === f)
     .map((family) => ({
       family,
       items: rudiments.filter(
         (r) =>
-          r.familia === family && matchesQuery(r, query) && (filter !== 'Já toquei' || played(r.n)),
+          r.family === family && matchesQuery(r, query) && (filter !== 'played' || played(r.n)),
       ),
     }))
     .filter((g) => g.items.length > 0);

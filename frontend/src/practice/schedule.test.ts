@@ -33,10 +33,10 @@ describe('agenda da tentativa (#293)', () => {
       plan.countIn.map((s) => s.t),
       [-4, -3, -2, -1],
     );
-    expect(plan.countIn.map((s) => s.tipo)).toEqual(['cliqueForte', 'clique', 'clique', 'clique']);
+    expect(plan.countIn.map((s) => s.kind)).toEqual(['strongClick', 'click', 'click', 'click']);
     expect(plan.clicks).toHaveLength(16);
-    expect(plan.clicks[4]).toEqual({ t: 4, tipo: 'cliqueForte' });
-    expect(plan.clicks[5]?.tipo).toBe('clique');
+    expect(plan.clicks[4]).toEqual({ t: 4, kind: 'strongClick' });
+    expect(plan.clicks[5]?.kind).toBe('click');
     expect(plan.durationS).toBeCloseTo(16);
   });
 
@@ -46,7 +46,7 @@ describe('agenda da tentativa (#293)', () => {
     expect(plan.countInNotes).toHaveLength(16);
     expect(plan.countInNotes[0]?.t).toBeCloseTo(-4);
     expect(plan.countInNotes.at(-1)?.t).toBeCloseTo(-0.25);
-    expect(plan.countInNotes.map((s) => s.tipo)).toEqual(plan.notes.map((s) => s.tipo));
+    expect(plan.countInNotes.map((s) => s.kind)).toEqual(plan.notes.map((s) => s.kind));
     // Não conta nota.
     expect(plan.mainTimes).toHaveLength(16);
     expect(plan.mainTimes[0]).toBe(0);
@@ -55,10 +55,10 @@ describe('agenda da tentativa (#293)', () => {
   it('no preparo, o enfeite do flam também sai antes da principal', () => {
     const plan = planAttempt(rud(FLAM), 60, 1);
     const go = graceOffset(plan.slotS);
-    const primeiro = plan.countInNotes.slice(0, 2);
-    expect(primeiro[0]).toMatchObject({ tipo: 'enfeite' });
-    expect(primeiro[0]?.t).toBeCloseTo(-4 - go);
-    expect(primeiro[1]?.t).toBeCloseTo(-4);
+    const first = plan.countInNotes.slice(0, 2);
+    expect(first[0]).toMatchObject({ kind: 'grace' });
+    expect(first[0]?.t).toBeCloseTo(-4 - go);
+    expect(first[1]?.t).toBeCloseTo(-4);
     expect(plan.countInNotes.every((s) => s.t < 0)).toBe(true);
   });
 
@@ -67,15 +67,15 @@ describe('agenda da tentativa (#293)', () => {
     // 120 BPM: tempo de 0,5 s, semicolcheia de 0,125 s; 1 compasso = 16 notas.
     expect(plan.slotS).toBeCloseTo(0.125);
     close(plan.mainTimes.slice(0, 5), [0, 0.125, 0.25, 0.375, 0.5]);
-    expect(plan.notes.slice(0, 8).map((s) => s.tipo)).toEqual([
-      'acento',
-      'toque',
-      'toque',
-      'toque',
-      'acento',
-      'toque',
-      'toque',
-      'toque',
+    expect(plan.notes.slice(0, 8).map((s) => s.kind)).toEqual([
+      'accent',
+      'tap',
+      'tap',
+      'tap',
+      'accent',
+      'tap',
+      'tap',
+      'tap',
     ]);
     expect(plan.mainTimes).toHaveLength(16);
   });
@@ -86,7 +86,7 @@ describe('agenda da tentativa (#293)', () => {
     const plan = planAttempt(r, bpm, 2);
     const expected: number[] = [];
     for (let rep = 0; rep < 4; rep++) {
-      for (const n of r.notas) expected.push(((rep * r.tempos + n.pos / r.grade) * 60) / bpm);
+      for (const n of r.notes) expected.push(((rep * r.beats + n.pos / r.grid) * 60) / bpm);
     }
     close(plan.mainTimes, expected);
   });
@@ -96,8 +96,8 @@ describe('agenda da tentativa (#293)', () => {
     // Flam: grade 1 (uma nota por tempo, a casa tem 1 s); 22% de 1 s passa de 30 ms.
     expect(graceOffset(plan.slotS)).toBe(GRACE_MAX_S);
     const [grace, main] = plan.notes;
-    expect(grace?.tipo).toBe('enfeite');
-    expect(main?.tipo).toBe('toque');
+    expect(grace?.kind).toBe('grace');
+    expect(main?.kind).toBe('tap');
     expect(grace?.t).toBeCloseTo(-0.03);
     expect(plan.notes[2]?.t).toBeCloseTo(1 - 0.03);
   });
@@ -111,7 +111,7 @@ describe('agenda da tentativa (#293)', () => {
   it('o drag tem dois enfeites, colados um no outro antes da principal', () => {
     const plan = planAttempt(rud(DRAG), 60, 1);
     const [g1, g2, main] = plan.notes;
-    expect([g1?.tipo, g2?.tipo, main?.tipo]).toEqual(['enfeite', 'enfeite', 'toque']);
+    expect([g1?.kind, g2?.kind, main?.kind]).toEqual(['grace', 'grace', 'tap']);
     expect(g1?.t).toBeCloseTo(-0.06);
     expect(g2?.t).toBeCloseTo(-0.03);
     expect(main?.t).toBeCloseTo(0);
@@ -120,11 +120,11 @@ describe('agenda da tentativa (#293)', () => {
   it('o ciclo repete até o fim do último compasso, mesmo sem fechar junto', () => {
     // Five Stroke Roll: ciclo de 2 tempos; 1 compasso = 2 ciclos, 3 compassos = 6.
     const r = rud(FIVE_STROKE);
-    expect(planAttempt(r, 80, 3).mainTimes).toHaveLength(r.notas.length * 6);
+    expect(planAttempt(r, 80, 3).mainTimes).toHaveLength(r.notes.length * 6);
     // Um ciclo de 6 tempos (Seventeen Stroke Roll) em 1 compasso: só os 4 primeiros tempos.
     const long = rud(15);
     const plan = planAttempt(long, 80, 1);
-    const inFour = long.notas.filter((n) => n.pos < 4 * long.grade).length;
+    const inFour = long.notes.filter((n) => n.pos < 4 * long.grid).length;
     expect(plan.mainTimes).toHaveLength(inFour);
     expect(Math.max(...plan.mainTimes)).toBeLessThan(plan.durationS);
   });

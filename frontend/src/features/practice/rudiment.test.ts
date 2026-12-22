@@ -9,9 +9,9 @@ import {
   tempoKeys,
 } from './rudiment';
 
-const rud = (nome: string) => {
-  const r = makeRudiments().find((x) => x.nome === nome);
-  if (!r) throw new Error(nome);
+const rud = (name: string) => {
+  const r = makeRudiments().find((x) => x.name === name);
+  if (!r) throw new Error(name);
   return r;
 };
 
@@ -67,23 +67,23 @@ describe('busca e filtros', () => {
   });
 
   it('agrupa por família, na ordem da folha, e some com a família vazia', () => {
-    const groups = groupRudiments(all, { query: '', filter: 'Todos', played: none });
+    const groups = groupRudiments(all, { query: '', filter: 'all', played: none });
     expect(groups.map((g) => [g.family, g.items.length])).toEqual([
-      ['Rulos', 15],
+      ['Rolls', 15],
       ['Diddles', 4],
       ['Flams', 11],
       ['Drags', 10],
     ]);
     expect(
-      groupRudiments(all, { query: 'paradiddle', filter: 'Todos', played: none }).map(
+      groupRudiments(all, { query: 'paradiddle', filter: 'all', played: none }).map(
         (g) => g.family,
       ),
     ).toEqual(['Diddles', 'Flams', 'Drags']);
     expect(groupRudiments(all, { query: '', filter: 'Flams', played: none })).toHaveLength(1);
-    expect(groupRudiments(all, { query: '', filter: 'Já toquei', played: none })).toEqual([]);
-    expect(
-      groupRudiments(all, { query: '', filter: 'Já toquei', played: (n) => n === 20 }),
-    ).toEqual([{ family: 'Flams', items: [rud('Flam')] }]);
+    expect(groupRudiments(all, { query: '', filter: 'played', played: none })).toEqual([]);
+    expect(groupRudiments(all, { query: '', filter: 'played', played: (n) => n === 20 })).toEqual([
+      { family: 'Flams', items: [rud('Flam')] },
+    ]);
   });
 });
 

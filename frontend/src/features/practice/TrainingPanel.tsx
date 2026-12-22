@@ -107,10 +107,10 @@ export function TrainingPanel({
   const week = s.daysThisWeek(summary.daysThisWeek);
 
   return (
-    <section className={styles.panel} aria-labelledby="seu-treino">
+    <section className={styles.panel} aria-labelledby="practice-training">
       <Link to="/pratica/treino" className={styles.open} aria-label={s.open(week)} />
       <div className={styles.top}>
-        <h2 id="seu-treino" className={styles.title}>
+        <h2 id="practice-training" className={styles.title}>
           {s.title}
         </h2>
         <span className={styles.topRight}>

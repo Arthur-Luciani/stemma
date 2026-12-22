@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from app.domain.practice.analysis import NivelNota, nivel_nota
+from app.domain.practice.analysis import NoteLevel, note_level
 from app.domain.practice.constants import (
     CALENDAR_WEEKS,
     FIRM_SD_MS,
@@ -25,51 +25,51 @@ from app.domain.practice.constants import (
     TREND_MIN_ATTEMPTS,
     TREND_SAME_MS,
     WORST_NOTE_MS,
-    Entrada,
+    PortId,
 )
-from app.domain.rudiments import Mao, Rudimento
+from app.domain.rudiments import Hand, Rudiment
 
 
 @dataclass(frozen=True, slots=True)
-class TentativaResumo:
+class AttemptSummary:
     """O que o histórico e o Seu treino leem de uma tentativa guardada."""
 
     id: uuid.UUID
-    rudimento: int
+    rudiment: int
     bpm: int
-    entrada: Entrada
+    input: PortId
     # Com timezone (o banco guarda em UTC).
-    quando: datetime
-    limpa: bool
-    tocado_ms: float
-    pct_no_tempo: float
-    firmeza_ms: float | None
-    direita_ms: float | None
-    esquerda_ms: float | None
-    acentos: int
+    at: datetime
+    clean: bool
+    played_ms: float
+    pct_in_time: float
+    firmness_ms: float | None
+    right_ms: float | None
+    left_ms: float | None
+    accents: int
     # `None` quando a porta não mediu a força.
-    acentos_fortes: int | None
-    fortes_fora: int | None
+    accents_strong: int | None
+    strong_misplaced: int | None
 
 
-def dia_local(quando: datetime, fuso: timedelta) -> date:
-    """O dia da tentativa no aparelho (`fuso` = hora local menos UTC)."""
-    return (quando + fuso).date()
+def local_day(at: datetime, utc_offset: timedelta) -> date:
+    """O dia da tentativa no aparelho (`utc_offset` = hora local menos UTC)."""
+    return (at + utc_offset).date()
 
 
-def bpm_limpo(tentativas: Sequence[TentativaResumo]) -> int | None:
+def clean_bpm(attempts: Sequence[AttemptSummary]) -> int | None:
     """O maior BPM entre as tentativas limpas."""
-    return max((t.bpm for t in tentativas if t.limpa), default=None)
+    return max((t.bpm for t in attempts if t.clean), default=None)
 
 
-def marcas_de_limpo(tentativas: Sequence[TentativaResumo]) -> set[uuid.UUID]:
+def clean_bpm_marks(attempts: Sequence[AttemptSummary]) -> set[uuid.UUID]:
     """As tentativas que subiram o BPM limpo do rudimento delas ("BPM limpo novo"), pela ordem
     em que foram tocadas: a primeira limpa conta."""
-    melhor: dict[int, int] = {}
+    best: dict[int, int] = {}
     out: set[uuid.UUID] = set()
-    for t in sorted(tentativas, key=lambda x: x.quando):
-        if t.limpa and t.bpm > melhor.get(t.rudimento, 0):
-            melhor[t.rudimento] = t.bpm
+    for t in sorted(attempts, key=lambda x: x.at):
+        if t.clean and t.bpm > best.get(t.rudiment, 0):
+            best[t.rudiment] = t.bpm
             out.add(t.id)
     return out
 
@@ -78,66 +78,66 @@ def marcas_de_limpo(tentativas: Sequence[TentativaResumo]) -> set[uuid.UUID]:
 
 # Tempo, "Está ficando no clique?": com poucas tentativas, só se está firme; depois, se ficou
 # mais firme, mais solto ou igual (firmeza das 3 primeiras contra a das 3 últimas).
-CodigoTendTempo = Literal["firm", "loose", "firmer", "looser", "same"]
+TimingTrendCode = Literal["firm", "loose", "firmer", "looser", "same"]
 # Mãos, "As mãos estão se igualando?": iguais (menos de 6 ms), se igualando ou a esquerda fora.
-CodigoTendMaos = Literal["same", "converging", "apart"]
+HandsTrendCode = Literal["same", "converging", "apart"]
 # Dinâmica, "Os acentos estão saindo?", nas 3 últimas tentativas com força medida.
-CodigoTendDinamica = Literal["no_accents", "not_measured", "ok", "missing"]
+DynamicsTrendCode = Literal["no_accents", "not_measured", "ok", "missing"]
 
 
 @dataclass(frozen=True, slots=True)
-class TendTempo:
-    codigo: CodigoTendTempo
+class TimingTrend:
+    code: TimingTrendCode
     # "firm"/"loose": a firmeza média das últimas; "firmer"/"looser": quanto mudou; senão `None`.
     ms: float | None
 
 
 @dataclass(frozen=True, slots=True)
-class TendMaos:
-    codigo: CodigoTendMaos
+class HandsTrend:
+    code: HandsTrendCode
     # A diferença média entre as mãos nas 3 últimas, em ms (sem sinal).
     ms: float
 
 
 @dataclass(frozen=True, slots=True)
-class TendDinamica:
-    codigo: CodigoTendDinamica
+class DynamicsTrend:
+    code: DynamicsTrendCode
     # Em quantas das últimas faltou acento ou saiu forte a mais, e de quantas.
-    faltou: int = 0
-    de: int = 0
+    missing: int = 0
+    total: int = 0
 
 
 @dataclass(frozen=True, slots=True)
-class TendPosicao:
+class PositionTrend:
     """Uma nota da sequência nas últimas tentativas."""
 
-    indice: int
-    mao: Mao
-    acento: bool
+    index: int
+    hand: Hand
+    accent: bool
     # A média dos desvios médios dela em cada tentativa; `None` se não bateu nenhuma vez.
-    desvio_medio_ms: float | None
-    nivel: NivelNota
+    mean_deviation_ms: float | None
+    level: NoteLevel
     # Em quantas tentativas ela passou de 9 ms em média.
-    fora: int
+    out: int
 
 
 @dataclass(frozen=True, slots=True)
-class TendNotas:
-    tentativas: int
-    posicoes: list[TendPosicao]
+class NotesTrend:
+    attempts: int
+    positions: list[PositionTrend]
     # A nota que mais escapa, quando passa de 8 ms em média; `None` = nenhuma.
-    escapa: int | None
+    escaping: int | None
 
 
 @dataclass(frozen=True, slots=True)
-class TendenciasDoHistorico:
-    tempo: TendTempo | None
-    maos: TendMaos | None
-    dinamica: TendDinamica
-    notas: TendNotas | None
+class HistoryTrends:
+    timing: TimingTrend | None
+    hands: HandsTrend | None
+    dynamics: DynamicsTrend
+    notes: NotesTrend | None
 
 
-def _media(xs: Sequence[float]) -> float | None:
+def _mean(xs: Sequence[float]) -> float | None:
     return statistics.fmean(xs) if xs else None
 
 
@@ -145,90 +145,90 @@ def _r(x: float | None) -> float | None:
     return None if x is None else round(x, 1)
 
 
-def _tempo(tentativas: Sequence[TentativaResumo]) -> TendTempo | None:
-    sd = [t.firmeza_ms for t in tentativas if t.firmeza_ms is not None]
+def _timing(attempts: Sequence[AttemptSummary]) -> TimingTrend | None:
+    sd = [t.firmness_ms for t in attempts if t.firmness_ms is not None]
     if not sd:
         return None
-    fim = statistics.fmean(sd[-TREND_ATTEMPTS:])
+    recent = statistics.fmean(sd[-TREND_ATTEMPTS:])
     if len(sd) < TREND_MIN_ATTEMPTS:
-        return TendTempo("firm" if fim <= FIRM_SD_MS else "loose", _r(fim))
-    mudou = fim - statistics.fmean(sd[:TREND_ATTEMPTS])
-    if mudou < -TREND_SAME_MS:
-        return TendTempo("firmer", _r(-mudou))
-    if mudou > TREND_SAME_MS:
-        return TendTempo("looser", _r(mudou))
-    return TendTempo("same", None)
+        return TimingTrend("firm" if recent <= FIRM_SD_MS else "loose", _r(recent))
+    change = recent - statistics.fmean(sd[:TREND_ATTEMPTS])
+    if change < -TREND_SAME_MS:
+        return TimingTrend("firmer", _r(-change))
+    if change > TREND_SAME_MS:
+        return TimingTrend("looser", _r(change))
+    return TimingTrend("same", None)
 
 
-def _maos(tentativas: Sequence[TentativaResumo]) -> TendMaos | None:
+def _hands(attempts: Sequence[AttemptSummary]) -> HandsTrend | None:
     gap = [
-        abs(t.esquerda_ms - t.direita_ms)
-        for t in tentativas
-        if t.esquerda_ms is not None and t.direita_ms is not None
+        abs(t.left_ms - t.right_ms)
+        for t in attempts
+        if t.left_ms is not None and t.right_ms is not None
     ]
     if not gap:
         return None
-    fim = statistics.fmean(gap[-TREND_ATTEMPTS:])
-    comeco = statistics.fmean(gap[:TREND_ATTEMPTS])
-    if fim < HANDS_SAME_MS:
-        codigo: CodigoTendMaos = "same"
-    elif fim < comeco - TREND_SAME_MS:
-        codigo = "converging"
+    recent = statistics.fmean(gap[-TREND_ATTEMPTS:])
+    early = statistics.fmean(gap[:TREND_ATTEMPTS])
+    if recent < HANDS_SAME_MS:
+        code: HandsTrendCode = "same"
+    elif recent < early - TREND_SAME_MS:
+        code = "converging"
     else:
-        codigo = "apart"
-    return TendMaos(codigo, round(fim, 1))
+        code = "apart"
+    return HandsTrend(code, round(recent, 1))
 
 
-def _dinamica(rudimento: Rudimento, tentativas: Sequence[TentativaResumo]) -> TendDinamica:
-    if not any(n.acento for n in rudimento.notas):
-        return TendDinamica("no_accents")
-    medidas = [t for t in tentativas if t.acentos_fortes is not None][-TREND_ATTEMPTS:]
-    if not medidas:
-        return TendDinamica("not_measured")
-    faltou = sum((t.acentos_fortes or 0) < t.acentos or bool(t.fortes_fora) for t in medidas)
-    return TendDinamica("missing" if faltou else "ok", faltou=faltou, de=len(medidas))
+def _dynamics(rudiment: Rudiment, attempts: Sequence[AttemptSummary]) -> DynamicsTrend:
+    if not any(n.accent for n in rudiment.notes):
+        return DynamicsTrend("no_accents")
+    measured = [t for t in attempts if t.accents_strong is not None][-TREND_ATTEMPTS:]
+    if not measured:
+        return DynamicsTrend("not_measured")
+    missing = sum((t.accents_strong or 0) < t.accents or bool(t.strong_misplaced) for t in measured)
+    return DynamicsTrend("missing" if missing else "ok", missing=missing, total=len(measured))
 
 
-def _notas(rudimento: Rudimento, desvios: Sequence[Sequence[float | None]]) -> TendNotas | None:
-    """`desvios`: das últimas tentativas, o desvio médio de cada nota da sequência."""
-    if not desvios:
+def _notes(rudiment: Rudiment, deviations: Sequence[Sequence[float | None]]) -> NotesTrend | None:
+    """`deviations`: das últimas tentativas, o desvio médio de cada nota da sequência."""
+    if not deviations:
         return None
-    posicoes: list[TendPosicao] = []
-    for indice, nota in enumerate(rudimento.notas):
-        valores = [v for d in desvios if indice < len(d) and (v := d[indice]) is not None]
-        m = _r(_media(valores))
-        posicoes.append(
-            TendPosicao(
-                indice=indice,
-                mao=nota.mao,
-                acento=nota.acento,
-                desvio_medio_ms=m,
-                nivel=nivel_nota(m),
-                fora=sum(abs(v) > NOTE_OUT_MS for v in valores),
+    positions: list[PositionTrend] = []
+    for index, note in enumerate(rudiment.notes):
+        values = [v for d in deviations if index < len(d) and (v := d[index]) is not None]
+        m = _r(_mean(values))
+        positions.append(
+            PositionTrend(
+                index=index,
+                hand=note.hand,
+                accent=note.accent,
+                mean_deviation_ms=m,
+                level=note_level(m),
+                out=sum(abs(v) > NOTE_OUT_MS for v in values),
             )
         )
-    candidatas = [p for p in posicoes if p.desvio_medio_ms is not None]
-    pior = max(candidatas, key=lambda p: abs(p.desvio_medio_ms or 0.0), default=None)
-    escapa = (
-        pior.indice
-        if pior is not None and abs(pior.desvio_medio_ms or 0.0) >= WORST_NOTE_MS
+    candidates = [p for p in positions if p.mean_deviation_ms is not None]
+    worst = max(candidates, key=lambda p: abs(p.mean_deviation_ms or 0.0), default=None)
+    escaping = (
+        worst.index
+        if worst is not None and abs(worst.mean_deviation_ms or 0.0) >= WORST_NOTE_MS
         else None
     )
-    return TendNotas(tentativas=len(desvios), posicoes=posicoes, escapa=escapa)
+    return NotesTrend(attempts=len(deviations), positions=positions, escaping=escaping)
 
 
-def tendencias(
-    rudimento: Rudimento,
-    tentativas: Sequence[TentativaResumo],
-    desvios_ultimas: Sequence[Sequence[float | None]],
-) -> TendenciasDoHistorico:
-    """As quatro perguntas do histórico. `tentativas` na ordem em que foram tocadas;
-    `desvios_ultimas` são os desvios médios por nota das últimas 5 (da mais antiga à mais nova)."""
-    return TendenciasDoHistorico(
-        tempo=_tempo(tentativas),
-        maos=_maos(tentativas),
-        dinamica=_dinamica(rudimento, tentativas),
-        notas=_notas(rudimento, desvios_ultimas[-NOTES_ATTEMPTS:]),
+def history_trends(
+    rudiment: Rudiment,
+    attempts: Sequence[AttemptSummary],
+    recent_deviations: Sequence[Sequence[float | None]],
+) -> HistoryTrends:
+    """As quatro perguntas do histórico. `attempts` na ordem em que foram tocadas;
+    `recent_deviations` são os desvios médios por nota das últimas 5, da mais antiga à mais nova."""
+    return HistoryTrends(
+        timing=_timing(attempts),
+        hands=_hands(attempts),
+        dynamics=_dynamics(rudiment, attempts),
+        notes=_notes(rudiment, recent_deviations[-NOTES_ATTEMPTS:]),
     )
 
 
@@ -236,99 +236,99 @@ def tendencias(
 
 
 @dataclass(frozen=True, slots=True)
-class DiaDeTreino:
-    dia: date
-    tentativas: int
+class TrainingDay:
+    day: date
+    attempts: int
 
 
 @dataclass(frozen=True, slots=True)
-class Ganho:
+class Gain:
     """Quanto o BPM limpo subiu no mês, somando os rudimentos que subiram."""
 
     bpm: int
-    rudimentos: int
+    rudiments: int
     # O primeiro dia do mês contado (hoje menos 30 dias).
-    desde: date
+    since: date
 
 
 @dataclass(frozen=True, slots=True)
-class ResumoDoTreino:
-    hoje: date
+class PracticeSummary:
+    today: date
     # A segunda-feira da primeira das 7 semanas do mapa.
-    inicio_mapa: date
+    map_start: date
     # Só os dias com tentativa, dentro do mapa.
-    dias: list[DiaDeTreino]
-    dias_nesta_semana: int
-    ganho: Ganho
-    tocado_ms_mapa: float
-    tocado_ms_semana: float
-    tentativas_no_mes: int
-    limpas_no_mes: int
-    rudimentos_tocados: int
+    days: list[TrainingDay]
+    days_this_week: int
+    gain: Gain
+    played_ms_map: float
+    played_ms_week: float
+    attempts_in_month: int
+    clean_in_month: int
+    rudiments_played: int
     # Do último tocado ao primeiro.
-    rudimentos_recentes: list[int] = field(default_factory=list)
+    recent_rudiments: list[int] = field(default_factory=list)
 
 
-def ganho_no_mes(
-    tentativas: Sequence[TentativaResumo], desde: date, fuso: timedelta
+def month_gain(
+    attempts: Sequence[AttemptSummary], since: date, utc_offset: timedelta
 ) -> tuple[int, int]:
-    """Para cada rudimento, o BPM limpo de hoje menos o maior de antes de `desde` (ou, sem limpa
+    """Para cada rudimento, o BPM limpo de hoje menos o maior de antes de `since` (ou, sem limpa
     antes, a primeira limpa depois); soma os ganhos positivos. Devolve a soma e quantos subiram."""
-    por_rudimento: dict[int, list[TentativaResumo]] = {}
-    for t in sorted(tentativas, key=lambda x: x.quando):
-        por_rudimento.setdefault(t.rudimento, []).append(t)
-    soma = subiram = 0
-    for daqui in por_rudimento.values():
-        agora = bpm_limpo(daqui)
-        if agora is None:
+    by_rudiment: dict[int, list[AttemptSummary]] = {}
+    for t in sorted(attempts, key=lambda x: x.at):
+        by_rudiment.setdefault(t.rudiment, []).append(t)
+    total = improved = 0
+    for own in by_rudiment.values():
+        now = clean_bpm(own)
+        if now is None:
             continue
-        antes = [t.bpm for t in daqui if t.limpa and dia_local(t.quando, fuso) < desde]
-        depois = (t.bpm for t in daqui if t.limpa and dia_local(t.quando, fuso) >= desde)
-        primeira = next(depois, None)
-        base = max(antes) if antes else primeira if primeira is not None else agora
-        if agora > base:
-            soma += agora - base
-            subiram += 1
-    return soma, subiram
+        before = [t.bpm for t in own if t.clean and local_day(t.at, utc_offset) < since]
+        after = (t.bpm for t in own if t.clean and local_day(t.at, utc_offset) >= since)
+        first = next(after, None)
+        base = max(before) if before else first if first is not None else now
+        if now > base:
+            total += now - base
+            improved += 1
+    return total, improved
 
 
-def resumo(
-    tentativas: Sequence[TentativaResumo], agora: datetime, fuso: timedelta
-) -> ResumoDoTreino:
+def summarize(
+    attempts: Sequence[AttemptSummary], now: datetime, utc_offset: timedelta
+) -> PracticeSummary:
     """Os números do Seu treino, no dia do aparelho."""
-    hoje = dia_local(agora, fuso)
-    segunda = hoje - timedelta(days=hoje.weekday())
-    inicio = segunda - timedelta(weeks=CALENDAR_WEEKS - 1)
-    desde = hoje - timedelta(days=MONTH_DAYS)
+    today = local_day(now, utc_offset)
+    monday = today - timedelta(days=today.weekday())
+    start = monday - timedelta(weeks=CALENDAR_WEEKS - 1)
+    since = today - timedelta(days=MONTH_DAYS)
 
-    por_dia: dict[date, int] = {}
-    tocado_mapa = tocado_semana = 0.0
-    no_mes = limpas = 0
-    ultima: dict[int, datetime] = {}
-    for t in tentativas:
-        dia = dia_local(t.quando, fuso)
-        if inicio <= dia <= hoje:
-            por_dia[dia] = por_dia.get(dia, 0) + 1
-            tocado_mapa += t.tocado_ms
-            if dia >= segunda:
-                tocado_semana += t.tocado_ms
-        if desde <= dia <= hoje:
-            no_mes += 1
-            limpas += t.limpa
-        if t.rudimento not in ultima or t.quando > ultima[t.rudimento]:
-            ultima[t.rudimento] = t.quando
+    per_day: dict[date, int] = {}
+    played_map = played_week = 0.0
+    in_month = clean_count = 0
+    last_played: dict[int, datetime] = {}
+    for t in attempts:
+        day = local_day(t.at, utc_offset)
+        if start <= day <= today:
+            per_day[day] = per_day.get(day, 0) + 1
+            played_map += t.played_ms
+            if day >= monday:
+                played_week += t.played_ms
+        if since <= day <= today:
+            in_month += 1
+            clean_count += t.clean
+        if t.rudiment not in last_played or t.at > last_played[t.rudiment]:
+            last_played[t.rudiment] = t.at
 
-    soma, subiram = ganho_no_mes(tentativas, desde, fuso)
-    return ResumoDoTreino(
-        hoje=hoje,
-        inicio_mapa=inicio,
-        dias=[DiaDeTreino(d, n) for d, n in sorted(por_dia.items())],
-        dias_nesta_semana=sum(1 for d in por_dia if d >= segunda),
-        ganho=Ganho(bpm=soma, rudimentos=subiram, desde=desde),
-        tocado_ms_mapa=round(tocado_mapa, 1),
-        tocado_ms_semana=round(tocado_semana, 1),
-        tentativas_no_mes=no_mes,
-        limpas_no_mes=limpas,
-        rudimentos_tocados=len(ultima),
-        rudimentos_recentes=sorted(ultima, key=lambda n: ultima[n], reverse=True),
+    total, improved = month_gain(attempts, since, utc_offset)
+    return PracticeSummary(
+        today=today,
+        map_start=start,
+        days=[TrainingDay(d, n) for d, n in sorted(per_day.items())],
+        days_this_week=sum(1 for d in per_day if d >= monday),
+        gain=Gain(bpm=total, rudiments=improved, since=since),
+        played_ms_map=round(played_map, 1),
+        played_ms_week=round(played_week, 1),
+        attempts_in_month=in_month,
+        clean_in_month=clean_count,
+        rudiments_played=len(last_played),
+        recent_rudiments=sorted(last_played, key=lambda n: last_played[n], reverse=True),
     )

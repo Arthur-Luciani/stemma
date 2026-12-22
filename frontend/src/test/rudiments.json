@@ -1,806 +1,3638 @@
 [
   {
     "n": 1,
-    "nome": "Single Stroke Roll",
-    "familia": "Rulos",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Stroke Roll",
+    "family": "Rolls",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 2,
-    "nome": "Single Stroke Four",
-    "familia": "Rulos",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Stroke Four",
+    "family": "Rolls",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 3,
-    "nome": "Single Stroke Seven",
-    "familia": "Rulos",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Stroke Seven",
+    "family": "Rolls",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 4,
-    "nome": "Multiple Bounce Roll",
-    "familia": "Rulos",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": true },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": true }
+    "name": "Multiple Bounce Roll",
+    "family": "Rolls",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": true
+      }
     ]
   },
   {
     "n": 5,
-    "nome": "Triple Stroke Roll",
-    "familia": "Rulos",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Triple Stroke Roll",
+    "family": "Rolls",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 6,
-    "nome": "Double Stroke Open Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 1,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Double Stroke Open Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 1,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 7,
-    "nome": "Five Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Five Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 8,
-    "nome": "Six Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Six Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 9,
-    "nome": "Seven Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Seven Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 10,
-    "nome": "Nine Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 16, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 17, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 18, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 19, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 20, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 21, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 22, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 23, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 24, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Nine Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 16,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 17,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 18,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 19,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 20,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 21,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 22,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 23,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 24,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 11,
-    "nome": "Ten Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 16, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 17, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 18, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 19, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 20, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 21, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 22, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 23, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 24, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 26, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Ten Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 16,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 17,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 18,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 19,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 20,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 21,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 22,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 23,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 24,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 26,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 12,
-    "nome": "Eleven Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 16, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 17, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 18, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 19, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 20, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 21, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 22, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 23, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 24, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 25, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 26, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Eleven Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 16,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 17,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 18,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 19,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 20,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 21,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 22,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 23,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 24,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 25,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 26,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 13,
-    "nome": "Thirteen Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 16, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 17, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 18, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 19, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 20, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 21, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 22, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 23, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 24, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 25, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 26, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 27, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 28, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Thirteen Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 16,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 17,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 18,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 19,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 20,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 21,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 22,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 23,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 24,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 25,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 26,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 27,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 28,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 14,
-    "nome": "Fifteen Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 16, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 17, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 18, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 19, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 20, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 21, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 22, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 23, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 24, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 25, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 26, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 27, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 28, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 29, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 30, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Fifteen Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 16,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 17,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 18,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 19,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 20,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 21,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 22,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 23,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 24,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 25,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 26,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 27,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 28,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 29,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 30,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 15,
-    "nome": "Seventeen Stroke Roll",
-    "familia": "Rulos",
-    "grade": 8,
-    "tempos": 6,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 15, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 16, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 24, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 25, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 26, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 27, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 28, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 29, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 30, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 31, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 32, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 33, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 34, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 35, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 36, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 37, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 38, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 39, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 40, "mao": "L", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Seventeen Stroke Roll",
+    "family": "Rolls",
+    "grid": 8,
+    "beats": 6,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 15,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 16,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 24,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 25,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 26,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 27,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 28,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 29,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 30,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 31,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 32,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 33,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 34,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 35,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 36,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 37,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 38,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 39,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 40,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 16,
-    "nome": "Single Paradiddle",
-    "familia": "Diddles",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Paradiddle",
+    "family": "Diddles",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 17,
-    "nome": "Double Paradiddle",
-    "familia": "Diddles",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Double Paradiddle",
+    "family": "Diddles",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 18,
-    "nome": "Triple Paradiddle",
-    "familia": "Diddles",
-    "grade": 4,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 15, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Triple Paradiddle",
+    "family": "Diddles",
+    "grid": 4,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 15,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 19,
-    "nome": "Single Paradiddle-Diddle",
-    "familia": "Diddles",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Paradiddle-Diddle",
+    "family": "Diddles",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 20,
-    "nome": "Flam",
-    "familia": "Flams",
-    "grade": 1,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 1 }, "rufo": false }
+    "name": "Flam",
+    "family": "Flams",
+    "grid": 1,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      }
     ]
   },
   {
     "n": 21,
-    "nome": "Flam Accent",
-    "familia": "Flams",
-    "grade": 3,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Flam Accent",
+    "family": "Flams",
+    "grid": 3,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 22,
-    "nome": "Flam Tap",
-    "familia": "Flams",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Flam Tap",
+    "family": "Flams",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 23,
-    "nome": "Flamacue",
-    "familia": "Flams",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 1 }, "rufo": false }
+    "name": "Flamacue",
+    "family": "Flams",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      }
     ]
   },
   {
     "n": 24,
-    "nome": "Flam Paradiddle",
-    "familia": "Flams",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Flam Paradiddle",
+    "family": "Flams",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 25,
-    "nome": "Single Flammed Mill",
-    "familia": "Flams",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Flammed Mill",
+    "family": "Flams",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 26,
-    "nome": "Flam Paradiddle-Diddle",
-    "familia": "Flams",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "R", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Flam Paradiddle-Diddle",
+    "family": "Flams",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 27,
-    "nome": "Pataflafla",
-    "familia": "Flams",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false }
+    "name": "Pataflafla",
+    "family": "Flams",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      }
     ]
   },
   {
     "n": 28,
-    "nome": "Swiss Army Triplet",
-    "familia": "Flams",
-    "grade": 6,
-    "tempos": 1,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Swiss Army Triplet",
+    "family": "Flams",
+    "grid": 6,
+    "beats": 1,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 29,
-    "nome": "Inverted Flam Tap",
-    "familia": "Flams",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Inverted Flam Tap",
+    "family": "Flams",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 30,
-    "nome": "Flam Drag",
-    "familia": "Flams",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": { "mao": "L", "n": 1 }, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": { "mao": "R", "n": 1 }, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Flam Drag",
+    "family": "Flams",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": {
+          "hand": "L",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": {
+          "hand": "R",
+          "n": 1
+        },
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 31,
-    "nome": "Drag",
-    "familia": "Drags",
-    "grade": 1,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false }
+    "name": "Drag",
+    "family": "Drags",
+    "grid": 1,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      }
     ]
   },
   {
     "n": 32,
-    "nome": "Single Drag Tap",
-    "familia": "Drags",
-    "grade": 2,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Single Drag Tap",
+    "family": "Drags",
+    "grid": 2,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 33,
-    "nome": "Double Drag Tap",
-    "familia": "Drags",
-    "grade": 3,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Double Drag Tap",
+    "family": "Drags",
+    "grid": 3,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 34,
-    "nome": "Lesson 25",
-    "familia": "Drags",
-    "grade": 4,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Lesson 25",
+    "family": "Drags",
+    "grid": 4,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 35,
-    "nome": "Single Dragadiddle",
-    "familia": "Drags",
-    "grade": 8,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 1, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Single Dragadiddle",
+    "family": "Drags",
+    "grid": 8,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 36,
-    "nome": "Drag Paradiddle #1",
-    "familia": "Drags",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 11, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Drag Paradiddle #1",
+    "family": "Drags",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 11,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 37,
-    "nome": "Drag Paradiddle #2",
-    "familia": "Drags",
-    "grade": 4,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 4, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 5, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 10, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 12, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 15, "mao": "L", "acento": false, "enfeite": null, "rufo": false }
+    "name": "Drag Paradiddle #2",
+    "family": "Drags",
+    "grid": 4,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 10,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 15,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 38,
-    "nome": "Single Ratamacue",
-    "familia": "Drags",
-    "grade": 6,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 1, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 2, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 3, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 7, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "R", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Single Ratamacue",
+    "family": "Drags",
+    "grid": 6,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 1,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 2,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 39,
-    "nome": "Double Ratamacue",
-    "familia": "Drags",
-    "grade": 9,
-    "tempos": 2,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 4, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 5, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 6, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 12, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 13, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 14, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 15, "mao": "R", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Double Ratamacue",
+    "family": "Drags",
+    "grid": 9,
+    "beats": 2,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 4,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 5,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 13,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 14,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 15,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   },
   {
     "n": 40,
-    "nome": "Triple Ratamacue",
-    "familia": "Drags",
-    "grade": 6,
-    "tempos": 4,
-    "notas": [
-      { "pos": 0, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 3, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 6, "mao": "R", "acento": false, "enfeite": { "mao": "L", "n": 2 }, "rufo": false },
-      { "pos": 7, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 8, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 9, "mao": "L", "acento": true, "enfeite": null, "rufo": false },
-      { "pos": 12, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 15, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 18, "mao": "L", "acento": false, "enfeite": { "mao": "R", "n": 2 }, "rufo": false },
-      { "pos": 19, "mao": "R", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 20, "mao": "L", "acento": false, "enfeite": null, "rufo": false },
-      { "pos": 21, "mao": "R", "acento": true, "enfeite": null, "rufo": false }
+    "name": "Triple Ratamacue",
+    "family": "Drags",
+    "grid": 6,
+    "beats": 4,
+    "notes": [
+      {
+        "pos": 0,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 3,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 6,
+        "hand": "R",
+        "accent": false,
+        "grace": {
+          "hand": "L",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 7,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 8,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 9,
+        "hand": "L",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 12,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 15,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 18,
+        "hand": "L",
+        "accent": false,
+        "grace": {
+          "hand": "R",
+          "n": 2
+        },
+        "buzz": false
+      },
+      {
+        "pos": 19,
+        "hand": "R",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 20,
+        "hand": "L",
+        "accent": false,
+        "grace": null,
+        "buzz": false
+      },
+      {
+        "pos": 21,
+        "hand": "R",
+        "accent": true,
+        "grace": null,
+        "buzz": false
+      }
     ]
   }
 ]

@@ -93,7 +93,7 @@ describe('histórico do rudimento (#297)', () => {
     await userEvent.click(within(day).getByRole('button'));
     const id = makeHistory().items[0]?.id ?? '';
     expect(router.state.location.pathname).toBe(`/pratica/16/tentativas/${id}`);
-    expect(router.state.location.state).toEqual({ from: 'historico' });
+    expect(router.state.location.state).toEqual({ from: 'history' });
   });
 
   it('sem tentativa ainda', async () => {
@@ -121,8 +121,8 @@ describe('histórico do rudimento (#297)', () => {
     const { router } = renderApp('/pratica/16?bpm=86');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
     await act(() =>
-      router.navigate(`/pratica/16/tentativas/${makeAttempt('limpa').id}`, {
-        state: { from: 'praticar' },
+      router.navigate(`/pratica/16/tentativas/${makeAttempt('clean').id}`, {
+        state: { from: 'practice' },
       }),
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Histórico' }));

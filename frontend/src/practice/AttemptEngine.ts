@@ -1,10 +1,10 @@
 import type { Rudiment } from '../api/types';
 import type { PlaybackState } from '../audio/AudioEngine';
-import type { PortaId } from './ports/mede';
+import type { PortId } from './ports/measures';
 import { detectOutput } from './output';
-import { atrasoDeSaidaMs, instanteOuvido } from './ports/clock';
-import { portaDe } from './ports/registro';
-import type { Latencia, PortaDeEntrada } from './ports/types';
+import { outputDelayMs, heardTime } from './ports/clock';
+import { portById } from './ports/registry';
+import type { Latency, InputPort } from './ports/types';
 import {
   BEATS_PER_BAR,
   barsPlayed,
@@ -17,7 +17,7 @@ import {
   type PlannedSound,
 } from './schedule';
 import { renderSounds, type SoundBank } from './sounds';
-import type { AgendaDeSom, AudioOutput, Batida, SomAgendado, Tentativa } from './types';
+import type { SoundSchedule, AudioOutput, Hit, ScheduledSound, Attempt } from './types';
 
 /**
  * O motor da tentativa (#293, ADR 0039): toca a contagem, o clique e o som do rudimento numa
@@ -69,7 +69,7 @@ export interface AttemptRequest {
   rudiment: Rudiment;
   bpm: number;
   bars: number;
-  input: PortaId;
+  input: PortId;
   click: boolean;
   /** Por onde sai o som; sem isto, o alto-falante. */
   audioOutput?: AudioOutput;
@@ -77,7 +77,7 @@ export interface AttemptRequest {
    * A calibração de cada saída do som, com o atraso de saída declarado nela: na contagem, a
    * tentativa fica com a saída cujo número está mais perto do de agora e usa a latência dela.
    */
-  outputProfiles?: Partial<Record<AudioOutput, { saidaMs: number; latencia: Latencia }>>;
+  outputProfiles?: Partial<Record<AudioOutput, { outputMs: number; latency: Latency }>>;
 }
 
 export interface AttemptView extends AttemptPosition {
@@ -87,13 +87,13 @@ export interface AttemptView extends AttemptPosition {
 
 /** O fim de uma tentativa: a tentativa montada, ou `null` com menos de 8 notas. */
 export interface AttemptEnd {
-  tentativa: Tentativa | null;
+  attempt: Attempt | null;
   /** Parou antes do último compasso (Parar e ver). */
-  parou: boolean;
+  stopped: boolean;
   /** Notas principais que saíram até o fim. */
-  notas: number;
-  compassosTocados: number;
-  compassosPedidos: number;
+  notes: number;
+  playedBars: number;
+  requestedBars: number;
 }
 
 interface AttemptEvents {
@@ -107,7 +107,7 @@ type Listener<T> = (payload: T) => void;
 export interface AttemptEngineOptions {
   createContext?: () => AudioContext;
   /** A porta de cada entrada (#294); sem porta, a tentativa não tem batidas. */
-  portFor?: (id: PortaId) => PortaDeEntrada | undefined;
+  portFor?: (id: PortId) => InputPort | undefined;
   /** O relógio de `performance.now()` (ms), para saber o que se ouve agora. */
   now?: () => number;
 }
@@ -134,26 +134,26 @@ interface Running {
   /** O último instante ouvido (s, relógio do contexto): a vista nunca volta. */
   heard: number;
   /** Os cliques agendados que ainda podem ser cortados (desligar o Clique no meio). */
-  pendingClicks: Map<AudioBufferSourceNode, SomAgendado>;
-  agenda: SomAgendado[];
-  batidas: Batida[];
+  pendingClicks: Map<AudioBufferSourceNode, ScheduledSound>;
+  soundSchedule: ScheduledSound[];
+  hits: Hit[];
   /** A porta que manda as batidas, e a função que para de ouvir. */
-  port: PortaDeEntrada | null;
+  port: InputPort | null;
   unlisten: () => void;
   /** O maior atraso de saída declarado pelo contexto na tentativa (ms). */
-  saidaMs: number;
+  outputMs: number;
   /** A saída do som da tentativa: a pedida, até a detecção no último tempo da contagem. */
   output: AudioOutput;
   outputDecided: boolean;
   /** As notas principais (sem enfeite), em ms desde o primeiro tempo, em ordem. */
-  mainNotes: { t: number; acento: boolean }[];
+  mainNotes: { t: number; accent: boolean }[];
   /** Som por Bluetooth: as batidas em ms desde o primeiro tempo, com a força. */
-  hits: { t: number; forca?: number }[];
+  liveHits: { t: number; force?: number }[];
 }
 
 export class AttemptEngine {
   private readonly createContext: () => AudioContext;
-  private readonly portFor: (id: PortaId) => PortaDeEntrada | undefined;
+  private readonly portFor: (id: PortId) => InputPort | undefined;
   private readonly now: () => number;
   private readonly listeners: { [K in keyof AttemptEvents]: Set<Listener<AttemptEvents[K]>> } = {
     phase: new Set(),
@@ -171,7 +171,7 @@ export class AttemptEngine {
 
   constructor(options: AttemptEngineOptions = {}) {
     this.createContext = options.createContext ?? (() => new AudioContext());
-    this.portFor = options.portFor ?? portaDe;
+    this.portFor = options.portFor ?? portById;
     this.now = options.now ?? (() => performance.now());
   }
 
@@ -188,8 +188,8 @@ export class AttemptEngine {
   }
 
   /** A agenda de tudo o que o app tocou nesta tentativa (a porta do microfone vai ler). */
-  get agenda(): AgendaDeSom {
-    return { sons: this.run ? [...this.run.agenda] : [] };
+  get soundSchedule(): SoundSchedule {
+    return { sounds: this.run ? [...this.run.soundSchedule] : [] };
   }
 
   /** Para o wake lock (`keepScreenOnWhilePlaying`): "tocando" da contagem ao fim. */
@@ -229,18 +229,18 @@ export class AttemptEngine {
       next: { countIn: 0, countInNotes: 0, clicks: 0, notes: 0 },
       heard: -Infinity,
       pendingClicks: new Map(),
-      agenda: [],
-      batidas: [],
+      soundSchedule: [],
+      hits: [],
       port: null,
       unlisten: () => undefined,
-      saidaMs: 0,
+      outputMs: 0,
       output: req.audioOutput ?? 'speaker',
       outputDecided: false,
       mainNotes: plan.notes
-        .filter((n) => n.tipo !== 'enfeite')
-        .map((n) => ({ t: n.t * 1000, acento: n.tipo === 'acento' }))
+        .filter((n) => n.kind !== 'grace')
+        .map((n) => ({ t: n.t * 1000, accent: n.kind === 'accent' }))
         .sort((a, b) => a.t - b.t),
-      hits: [],
+      liveHits: [],
     };
     this.listen(this.run);
     this.setPhase('counting');
@@ -254,10 +254,10 @@ export class AttemptEngine {
     const run = this.run;
     if (!run) return;
     if (!enabled) {
-      for (const [source, som] of run.pendingClicks) {
+      for (const [source, sound] of run.pendingClicks) {
         this.stopSource(source);
-        const i = run.agenda.indexOf(som);
-        if (i >= 0) run.agenda.splice(i, 1);
+        const i = run.soundSchedule.indexOf(sound);
+        if (i >= 0) run.soundSchedule.splice(i, 1);
       }
       run.pendingClicks.clear();
     }
@@ -271,31 +271,31 @@ export class AttemptEngine {
     const port = this.portFor(run.req.input);
     if (!port) return;
     run.port = port;
-    run.unlisten = port.aoBater((b) => {
+    run.unlisten = port.onHit((b) => {
       if (this.run === run || this.closing === run) {
-        run.batidas.push(b);
+        run.hits.push(b);
         this.noteDeviation(run, b);
       }
     });
-    const agenda: AgendaDeSom = {
-      get sons() {
-        return run.agenda;
+    const soundSchedule: SoundSchedule = {
+      get sounds() {
+        return run.soundSchedule;
       },
     };
-    void port.iniciar(run.ctx, agenda);
+    void port.start(run.ctx, soundSchedule);
   }
 
   private unlisten(run: Running): void {
     run.unlisten();
-    run.port?.parar();
+    run.port?.stop();
   }
 
   /** Uma batida que chegou de uma porta (#294, #298), já no relógio do contexto. */
-  record(batida: Batida): void {
+  record(hit: Hit): void {
     const run = this.run ?? this.closing;
     if (!run || this._phase === 'idle') return;
-    run.batidas.push(batida);
-    this.noteDeviation(run, batida);
+    run.hits.push(hit);
+    this.noteDeviation(run, hit);
   }
 
   /**
@@ -365,10 +365,10 @@ export class AttemptEngine {
 
   /** O instante que sai no alto-falante agora (s); nunca anda para trás (a leitura oscila). */
   private audibleTime(run: Running): number {
-    run.saidaMs = Math.max(run.saidaMs, atrasoDeSaidaMs(run.ctx));
-    const ouvido = instanteOuvido(run.ctx, this.now());
-    if (!run.outputDecided && ouvido >= run.t0 - run.plan.beatS) this.decideOutput(run);
-    run.heard = Math.max(run.heard, ouvido - this.audioShiftMs(run, ouvido) / 1000);
+    run.outputMs = Math.max(run.outputMs, outputDelayMs(run.ctx));
+    const heard = heardTime(run.ctx, this.now());
+    if (!run.outputDecided && heard >= run.t0 - run.plan.beatS) this.decideOutput(run);
+    run.heard = Math.max(run.heard, heard - this.audioShiftMs(run, heard) / 1000);
     return run.heard;
   }
 
@@ -379,17 +379,17 @@ export class AttemptEngine {
    */
   private decideOutput(run: Running): void {
     run.outputDecided = true;
-    const perfis = run.req.outputProfiles;
-    if (!perfis) return;
-    const numeros: Partial<Record<AudioOutput, number>> = {};
-    for (const [o, p] of Object.entries(perfis) as [AudioOutput, { saidaMs: number }][]) {
-      numeros[o] = p.saidaMs;
+    const profiles = run.req.outputProfiles;
+    if (!profiles) return;
+    const declared: Partial<Record<AudioOutput, number>> = {};
+    for (const [o, p] of Object.entries(profiles) as [AudioOutput, { outputMs: number }][]) {
+      declared[o] = p.outputMs;
     }
-    const output = detectOutput(run.saidaMs, run.output, numeros);
+    const output = detectOutput(run.outputMs, run.output, declared);
     if (output === run.output) return;
     run.output = output;
-    const calib = perfis[output];
-    if (calib && run.port) run.port.latencia = calib.latencia;
+    const calib = profiles[output];
+    if (calib && run.port) run.port.latency = calib.latency;
   }
 
   /**
@@ -397,20 +397,20 @@ export class AttemptEngine {
    * vê parte do atraso do Bluetooth, e ele anda dentro da tentativa; as batidas mostram quanto é.
    * No alto-falante, 0.
    */
-  private audioShiftMs(run: Running, ouvido: number): number {
+  private audioShiftMs(run: Running, heard: number): number {
     if (run.output !== 'bluetooth') return 0;
-    const base = run.port?.latencia?.ms ?? 0;
+    const base = run.port?.latency?.ms ?? 0;
     const barMs = run.plan.beatS * BEATS_PER_BAR * 1000;
-    const tocado = (ouvido - run.t0) * 1000;
-    let resto = 0;
-    if (tocado >= barMs) {
-      const desde = tocado - AUDIO_WINDOW_BARS * barMs;
-      resto = this.liveDelay(
+    const played = (heard - run.t0) * 1000;
+    let rest = 0;
+    if (played >= barMs) {
+      const since = played - AUDIO_WINDOW_BARS * barMs;
+      rest = this.liveDelay(
         run,
-        run.hits.filter((x) => x.t >= desde),
+        run.liveHits.filter((x) => x.t >= since),
       );
     }
-    return Math.max(0, Math.min(AUDIO_SHIFT_MAX_MS, base + resto));
+    return Math.max(0, Math.min(AUDIO_SHIFT_MAX_MS, base + rest));
   }
 
   /**
@@ -418,47 +418,50 @@ export class AttemptEngine {
    * perto, no encaixe em que os toques fortes caem nas notas acentuadas (`SHIFT_MAX_SLOTS`). Sem
    * batidas bastante, 0.
    */
-  private liveDelay(run: Running, trecho: { t: number; forca?: number }[]): number {
+  private liveDelay(run: Running, recent: { t: number; force?: number }[]): number {
     const slotMs = run.plan.slotS * 1000;
-    const encaixe = (casas: number) => {
-      const desvios: number[] = [];
-      const acentos: number[] = [];
-      const outras: number[] = [];
-      for (const h of trecho) {
-        const rel = h.t - casas * slotMs;
-        const nota = nearestNote(run.mainNotes, rel);
-        if (!nota || Math.abs(rel - nota.t) > slotMs / 2) continue;
-        desvios.push(rel - nota.t);
-        if (h.forca !== undefined) (nota.acento ? acentos : outras).push(h.forca);
+    const fit = (slots: number) => {
+      const deviations: number[] = [];
+      const accents: number[] = [];
+      const others: number[] = [];
+      for (const h of recent) {
+        const rel = h.t - slots * slotMs;
+        const note = nearestNote(run.mainNotes, rel);
+        if (!note || Math.abs(rel - note.t) > slotMs / 2) continue;
+        deviations.push(rel - note.t);
+        if (h.force !== undefined) (note.accent ? accents : others).push(h.force);
       }
-      const contraste = acentos.length && outras.length ? mean(acentos) - mean(outras) : null;
-      return { desvios, contraste };
+      const contrast = accents.length && others.length ? mean(accents) - mean(others) : null;
+      return { deviations, contrast };
     };
-    const zero = encaixe(0);
-    if (zero.desvios.length < AUDIO_WINDOW_MIN) return 0;
-    let casas = 0;
-    let melhor = zero;
-    if (zero.contraste !== null && zero.contraste <= -SHIFT_MIN_CONTRAST) {
+    const zero = fit(0);
+    if (zero.deviations.length < AUDIO_WINDOW_MIN) return 0;
+    let slots = 0;
+    let best = zero;
+    if (zero.contrast !== null && zero.contrast <= -SHIFT_MIN_CONTRAST) {
       for (const k of [1, -1, 2, -2].filter((x) => Math.abs(x) <= SHIFT_MAX_SLOTS)) {
-        const e = encaixe(k);
+        const e = fit(k);
         if (
-          e.contraste !== null &&
-          e.desvios.length >= AUDIO_WINDOW_MIN &&
-          e.contraste >= zero.contraste + SHIFT_MIN_CONTRAST &&
-          (melhor.contraste === null || e.contraste > melhor.contraste)
+          e.contrast !== null &&
+          e.deviations.length >= AUDIO_WINDOW_MIN &&
+          e.contrast >= zero.contrast + SHIFT_MIN_CONTRAST &&
+          (best.contrast === null || e.contrast > best.contrast)
         ) {
-          casas = k;
-          melhor = e;
+          slots = k;
+          best = e;
         }
       }
     }
-    return casas * slotMs + median(melhor.desvios);
+    return slots * slotMs + median(best.deviations);
   }
 
   /** Som por Bluetooth: guarda a batida (ms desde o primeiro tempo) para o atraso da folha. */
-  private noteDeviation(run: Running, b: Batida): void {
+  private noteDeviation(run: Running, b: Hit): void {
     if (run.output !== 'bluetooth') return;
-    run.hits.push({ t: b.t - run.t0 * 1000, ...(b.forca !== undefined ? { forca: b.forca } : {}) });
+    run.liveHits.push({
+      t: b.t - run.t0 * 1000,
+      ...(b.force !== undefined ? { force: b.force } : {}),
+    });
   }
 
   private schedule(run: Running, now: number): void {
@@ -467,8 +470,8 @@ export class AttemptEngine {
       list: PlannedSound[],
       key: keyof Running['next'],
       play: boolean,
-      onFire?: (source: AudioBufferSourceNode, som: SomAgendado) => void,
-      preparo = false,
+      onFire?: (source: AudioBufferSourceNode, sound: ScheduledSound) => void,
+      countIn = false,
     ) => {
       for (; run.next[key] < list.length; run.next[key]++) {
         const s = list[run.next[key]];
@@ -476,36 +479,36 @@ export class AttemptEngine {
         const at = run.t0 + s.t;
         if (at > horizon) break;
         if (!play || at < now - MAX_LATE_S) continue;
-        const som: SomAgendado = {
+        const sound: ScheduledSound = {
           t: at * 1000,
-          tipo: s.tipo,
-          ...(preparo ? { preparo: true as const } : {}),
+          kind: s.kind,
+          ...(countIn ? { countIn: true as const } : {}),
         };
-        const source = this.fire(run, som, Math.max(at, now));
-        onFire?.(source, som);
+        const source = this.fire(run, sound, Math.max(at, now));
+        onFire?.(source, sound);
       }
     };
-    queue(run.plan.countIn, 'countIn', this._click, (source, som) => {
-      run.pendingClicks.set(source, som);
+    queue(run.plan.countIn, 'countIn', this._click, (source, sound) => {
+      run.pendingClicks.set(source, sound);
     });
     // O som do rudimento já no compasso da contagem, para entrar no ritmo (fica ligado sem o Clique).
     queue(run.plan.countInNotes, 'countInNotes', true, undefined, true);
-    queue(run.plan.clicks, 'clicks', this._click, (source, som) => {
-      run.pendingClicks.set(source, som);
+    queue(run.plan.clicks, 'clicks', this._click, (source, sound) => {
+      run.pendingClicks.set(source, sound);
     });
     queue(run.plan.notes, 'notes', true);
   }
 
-  private fire(run: Running, som: SomAgendado, when: number): AudioBufferSourceNode {
+  private fire(run: Running, sound: ScheduledSound, when: number): AudioBufferSourceNode {
     const source = run.ctx.createBufferSource();
-    source.buffer = run.sounds[som.tipo];
+    source.buffer = run.sounds[sound.kind];
     source.connect(run.out);
     source.onended = () => {
       run.pendingClicks.delete(source);
       source.disconnect();
     };
     source.start(when);
-    run.agenda.push(som);
+    run.soundSchedule.push(sound);
     return source;
   }
 
@@ -516,64 +519,64 @@ export class AttemptEngine {
     this.clearTimer();
     const plan = run.plan;
     const raw = Math.max(0, run.ctx.currentTime - run.t0);
-    const parou = raw < plan.durationS - 1e-6;
-    const elapsed = parou ? raw : plan.durationS;
-    const notas = notesPlayed(plan, elapsed);
+    const stopped = raw < plan.durationS - 1e-6;
+    const elapsed = stopped ? raw : plan.durationS;
+    const notes = notesPlayed(plan, elapsed);
     const port = run.port;
-    if (port?.drenar && notas >= MIN_NOTES) {
+    if (port?.drain && notes >= MIN_NOTES) {
       // A porta ainda ouve as últimas batidas (o microfone, com o atraso do som): o contexto fica
       // aberto até ela entregar tudo, mas o que ainda ia soar para já em "Parar e ver".
-      if (parou) this.silence(run);
+      if (stopped) this.silence(run);
       this.closing = run;
       this.setView(IDLE_VIEW);
       this.setPhase('finishing');
       const endMs = (run.t0 + elapsed) * 1000 + (plan.slotS * 1000) / 2;
-      void port.drenar(endMs).then(() => {
+      void port.drain(endMs).then(() => {
         if (this.closing !== run) return;
         this.closing = null;
-        this.complete(run, elapsed, parou, 0);
+        this.complete(run, elapsed, stopped, 0);
       });
       return null;
     }
-    return this.complete(run, elapsed, parou, parou ? 0 : CLOSE_DELAY_MS);
+    return this.complete(run, elapsed, stopped, stopped ? 0 : CLOSE_DELAY_MS);
   }
 
   /** Monta a tentativa, fecha o contexto e avisa o fim. */
   private complete(
     run: Running,
     elapsed: number,
-    parou: boolean,
+    stopped: boolean,
     closeDelayMs: number,
   ): AttemptEnd {
     this.unlisten(run);
     const plan = run.plan;
-    const notas = notesPlayed(plan, elapsed);
-    const compassosTocados = parou ? barsPlayed(plan, elapsed) : plan.bars;
+    const notes = notesPlayed(plan, elapsed);
+    const playedBars = stopped ? barsPlayed(plan, elapsed) : plan.bars;
     const endMs = (run.t0 + elapsed) * 1000;
-    const tentativa: Tentativa | null =
-      notas < MIN_NOTES
+    const attempt: Attempt | null =
+      notes < MIN_NOTES
         ? null
         : {
-            rudimento: run.req.rudiment.n,
+            rudiment: run.req.rudiment.n,
             bpm: run.req.bpm,
-            entrada: run.req.input,
-            compassosPedidos: plan.bars,
-            compassosTocados,
-            tocadoMs: elapsed * 1000,
+            input: run.req.input,
+            requestedBars: plan.bars,
+            playedBars,
+            playedMs: elapsed * 1000,
             t0: run.t0 * 1000,
-            ...(run.port?.latencia ? { latencia: run.port.latencia.ms } : {}),
-            saida: run.output,
-            ...(run.saidaMs > 0 ? { saidaMs: run.saidaMs } : {}),
-            batidas: run.batidas.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
+            ...(run.port?.latency ? { latency: run.port.latency.ms } : {}),
+            output: run.output,
+            ...(run.outputMs > 0 ? { outputMs: run.outputMs } : {}),
+            hits: run.hits.filter((b) => b.t <= endMs + (plan.slotS * 1000) / 2),
           };
     // Parar e ver corta o que ainda ia soar; no fim natural o último som termina.
     this.release(run, closeDelayMs);
     const end: AttemptEnd = {
-      tentativa,
-      parou,
-      notas,
-      compassosTocados,
-      compassosPedidos: plan.bars,
+      attempt,
+      stopped,
+      notes,
+      playedBars,
+      requestedBars: plan.bars,
     };
     this.setView(IDLE_VIEW);
     this.setPhase('idle');

@@ -1,4 +1,4 @@
-import type { TipoDeSom } from './types';
+import type { SoundKind } from './types';
 
 /**
  * Os sons da tentativa, gerados uma vez por `AudioContext`: o clique é um estalo de seno (o mesmo
@@ -16,15 +16,15 @@ interface StickSpec {
   gain: number;
 }
 
-const CLICK_HZ: Record<'clique' | 'cliqueForte', number> = { clique: 1100, cliqueForte: 1650 };
-const STICK: Record<'toque' | 'acento' | 'enfeite', StickSpec> = {
-  acento: { hz: 1800, gain: 0.95 },
-  toque: { hz: 2600, gain: 0.4 },
-  enfeite: { hz: 2600, gain: 0.18 },
+const CLICK_HZ: Record<'click' | 'strongClick', number> = { click: 1100, strongClick: 1650 };
+const STICK: Record<'tap' | 'accent' | 'grace', StickSpec> = {
+  accent: { hz: 1800, gain: 0.95 },
+  tap: { hz: 2600, gain: 0.4 },
+  grace: { hz: 2600, gain: 0.18 },
 };
 
 /** Os cliques tocam em seno: 1100 Hz no tempo, 1650 Hz no tempo 1 (a porta do microfone ouve nessa faixa). */
-export const CLICK_TONES_HZ: readonly number[] = [CLICK_HZ.clique, CLICK_HZ.cliqueForte];
+export const CLICK_TONES_HZ: readonly number[] = [CLICK_HZ.click, CLICK_HZ.strongClick];
 
 function clickSamples(rate: number, hz: number): Float32Array {
   const length = Math.max(1, Math.round(CLICK_S * rate));
@@ -79,24 +79,24 @@ function stickSamples(rate: number, spec: StickSpec): Float32Array {
  * As amostras de um som, sem `AudioContext`: as mesmas que a tentativa toca (os testes do
  * microfone montam o áudio sintético com elas, e a porta mede o atraso do próprio filtro).
  */
-export function soundSamples(rate: number, tipo: TipoDeSom): Float32Array {
-  return tipo === 'clique' || tipo === 'cliqueForte'
-    ? clickSamples(rate, CLICK_HZ[tipo])
-    : stickSamples(rate, STICK[tipo]);
+export function soundSamples(rate: number, kind: SoundKind): Float32Array {
+  return kind === 'click' || kind === 'strongClick'
+    ? clickSamples(rate, CLICK_HZ[kind])
+    : stickSamples(rate, STICK[kind]);
 }
 
-export type SoundBank = Record<TipoDeSom, AudioBuffer>;
+export type SoundBank = Record<SoundKind, AudioBuffer>;
 
-const TIPOS: readonly TipoDeSom[] = ['clique', 'cliqueForte', 'toque', 'acento', 'enfeite'];
+const SOUND_KINDS: readonly SoundKind[] = ['click', 'strongClick', 'tap', 'accent', 'grace'];
 
 export function renderSounds(ctx: BaseAudioContext): SoundBank {
   const rate = ctx.sampleRate || 44100;
   const bank = {} as SoundBank;
-  for (const tipo of TIPOS) {
-    const data = soundSamples(rate, tipo);
+  for (const kind of SOUND_KINDS) {
+    const data = soundSamples(rate, kind);
     const buffer = ctx.createBuffer(1, data.length, rate);
     buffer.getChannelData(0).set(data);
-    bank[tipo] = buffer;
+    bank[kind] = buffer;
   }
   return bank;
 }

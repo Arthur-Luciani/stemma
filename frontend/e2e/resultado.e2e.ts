@@ -54,13 +54,13 @@ test('as análises do resultado cabem sem rolar nas três telas do celular', asy
   for (const size of SCREENS) {
     await page.setViewportSize(size);
     for (const c of cases) {
-      for (const aba of ['tempo', 'maos', 'dinamica', 'notas']) {
-        await page.goto(`/pratica/${String(c.n)}/tentativas/${c.id}?aba=${aba}`);
+      for (const tab of ['tempo', 'maos', 'dinamica', 'notas']) {
+        await page.goto(`/pratica/${String(c.n)}/tentativas/${c.id}?aba=${tab}`);
         await expect(page.getByRole('tablist', { name: 'Análises' })).toBeVisible();
         await expect(page.getByRole('tabpanel')).toBeVisible();
         const m = await measure(page);
         console.log(
-          `${String(size.width)}×${String(size.height)} nº ${String(c.n)} ${c.bad ? 'não limpa' : 'limpa'} ${aba}:`,
+          `${String(size.width)}×${String(size.height)} nº ${String(c.n)} ${c.bad ? 'não limpa' : 'limpa'} ${tab}:`,
           m,
         );
         expect(m.docScroll, 'a página não rola').toBeLessThanOrEqual(m.inner);

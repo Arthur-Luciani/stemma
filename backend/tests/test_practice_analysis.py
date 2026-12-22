@@ -4,11 +4,11 @@ from collections.abc import Callable
 
 import pytest
 
-from app.domain.practice.align import Batida
-from app.domain.practice.analysis import Resultado, analisar
-from app.domain.practice.constants import Entrada
-from app.domain.practice.grid import Esperada, grade_esperada
-from app.domain.rudiments import RUDIMENTS, Rudimento
+from app.domain.practice.align import Hit
+from app.domain.practice.analysis import AttemptResult, analyze
+from app.domain.practice.constants import PortId
+from app.domain.practice.grid import ExpectedNote, expected_notes
+from app.domain.rudiments import RUDIMENTS, Rudiment
 
 PARADIDDLE = RUDIMENTS[15]
 FLAM = RUDIMENTS[19]
@@ -19,84 +19,84 @@ BARS = 4
 FULL = 1e9
 
 
-def _forca_certa(e: Esperada) -> float:
-    return 0.9 if e.acento else 0.4
+def _right_force(e: ExpectedNote) -> float:
+    return 0.9 if e.accent else 0.4
 
 
-def toca(
-    rud: Rudimento = PARADIDDLE,
+def play(
+    rud: Rudiment = PARADIDDLE,
     *,
     bpm: int = BPM,
     bars: int = BARS,
-    desvio: Callable[[Esperada], float] = lambda e: 0.0,
-    forca: Callable[[Esperada], float | None] = _forca_certa,
-    pula: Callable[[Esperada], bool] = lambda e: False,
-    enfeite_ms: float | None = 25.0,
-    extras: list[Batida] | None = None,
-    entrada: Entrada = "midi",
-    tocado_ms: float = FULL,
-) -> Resultado:
-    batidas: list[Batida] = []
-    for e in grade_esperada(rud, bpm, bars, tocado_ms):
-        if pula(e):
+    deviation: Callable[[ExpectedNote], float] = lambda e: 0.0,
+    force: Callable[[ExpectedNote], float | None] = _right_force,
+    skip: Callable[[ExpectedNote], bool] = lambda e: False,
+    grace_ms: float | None = 25.0,
+    extras: list[Hit] | None = None,
+    port: PortId = "midi",
+    played_ms: float = FULL,
+) -> AttemptResult:
+    hits: list[Hit] = []
+    for e in expected_notes(rud, bpm, bars, played_ms):
+        if skip(e):
             continue
-        t = e.t + desvio(e)
-        f = forca(e)
-        batidas.append(Batida(t=t, forca=f, peca="caixa" if f is not None else None))
-        if e.enfeite and enfeite_ms is not None:
-            for g in range(e.enfeite):
-                batidas.append(Batida(t=t - enfeite_ms - 8 * g, forca=None if f is None else 0.2))
-    batidas.extend(extras or [])
-    return analisar(rud, bpm, bars, tocado_ms, batidas, entrada)
+        t = e.t + deviation(e)
+        f = force(e)
+        hits.append(Hit(t=t, force=f, piece="snare" if f is not None else None))
+        if e.grace and grace_ms is not None:
+            for g in range(e.grace):
+                hits.append(Hit(t=t - grace_ms - 8 * g, force=None if f is None else 0.2))
+    hits.extend(extras or [])
+    return analyze(rud, bpm, bars, played_ms, hits, port)
 
 
 def test_grade_esperada_do_paradiddle() -> None:
-    esp = grade_esperada(PARADIDDLE, BPM, BARS, FULL)
+    expected = expected_notes(PARADIDDLE, BPM, BARS, FULL)
 
-    assert len(esp) == 64  # 4 compassos de 4 tempos, 4 semicolcheias cada
-    assert [e.t for e in esp[:3]] == [0.0, 187.5, 375.0]
-    assert esp[16].compasso == 2 and esp[16].tempo == 1
-    assert esp[-1].compasso == 4 and esp[-1].tempo == 4
-    assert esp[3].indice == 3 and esp[3].mao == "R"
+    assert len(expected) == 64  # 4 compassos de 4 tempos, 4 semicolcheias cada
+    assert [e.t for e in expected[:3]] == [0.0, 187.5, 375.0]
+    assert expected[16].bar == 2 and expected[16].beat == 1
+    assert expected[-1].bar == 4 and expected[-1].beat == 4
+    assert expected[3].index == 3 and expected[3].hand == "R"
 
 
 def test_ciclo_que_nao_fecha_no_compasso_para_no_fim_do_ultimo() -> None:
     # Seventeen Stroke Roll: ciclo de 6 tempos; em 1 compasso (4 tempos) o ciclo fica pela metade.
-    seventeen = next(r for r in RUDIMENTS if r.nome == "Seventeen Stroke Roll")
-    esp = grade_esperada(seventeen, BPM, 1, FULL)
+    seventeen = next(r for r in RUDIMENTS if r.name == "Seventeen Stroke Roll")
+    expected = expected_notes(seventeen, BPM, 1, FULL)
 
-    assert esp and all(e.t < 4 * 750 for e in esp)
-    assert len(esp) == sum(1 for n in seventeen.notas if n.pos < 4 * seventeen.grade)
-    assert len(esp) < len(seventeen.notas)
+    assert expected and all(e.t < 4 * 750 for e in expected)
+    assert len(expected) == sum(1 for n in seventeen.notes if n.pos < 4 * seventeen.grid)
+    assert len(expected) < len(seventeen.notes)
 
 
 def test_tentativa_perfeita_fica_limpa() -> None:
-    r = toca()
-    t = r.tentativa
+    r = play()
+    t = r.totals
 
-    assert (t.notas, t.batidas, t.faltas, t.extras) == (64, 64, 0, 0)
-    assert t.pct_no_tempo == 100.0
-    assert t.acentos == 16 and t.acentos_fortes == 16 and t.fortes_fora == 0
-    assert t.limpa
-    assert r.fatos.tempo.codigo == "on_click"
-    assert r.fatos.dinamica.codigo == "all"
-    assert r.fatos.maos.escapa is None
-    assert r.fatos.notas.compassos_com_erro == []
-    assert r.fatos.motivo == []
-    assert r.medido.forca == "medido" and r.medido.onde_bateu
-    assert [c.tempo_ok and c.forca_ok for c in r.compassos] == [True] * 4
+    assert (t.notes, t.hits, t.missed, t.extras) == (64, 64, 0, 0)
+    assert t.pct_in_time == 100.0
+    assert t.accents == 16 and t.accents_strong == 16 and t.strong_misplaced == 0
+    assert t.clean
+    assert r.facts.timing.code == "on_click"
+    assert r.facts.dynamics.code == "all"
+    assert r.facts.hands.escaping is None
+    assert r.facts.notes.bars_with_errors == []
+    assert r.facts.reason == []
+    assert r.measured.force == "measured" and r.measured.where_hit
+    assert [c.time_ok and c.force_ok for c in r.bars] == [True] * 4
 
 
 def test_adiantada_sai_do_clique_e_o_motivo_diz_quanto() -> None:
-    r = toca(desvio=lambda e: -30.0)
-    t = r.tentativa
+    r = play(deviation=lambda e: -30.0)
+    t = r.totals
 
-    assert t.pct_no_tempo == 0.0
-    assert t.media_ms == -30.0 and t.mediana_ms == -30.0
-    assert not t.limpa
-    assert r.fatos.tempo.codigo == "ahead"
-    [motivo] = r.fatos.motivo
-    assert (motivo.codigo, motivo.faltou_pct, motivo.porque, motivo.ms) == (
+    assert t.pct_in_time == 0.0
+    assert t.mean_ms == -30.0 and t.median_ms == -30.0
+    assert not t.clean
+    assert r.facts.timing.code == "ahead"
+    [reason] = r.facts.reason
+    assert (reason.code, reason.missing_pct, reason.cause, reason.ms) == (
         "time",
         90,
         "ahead",
@@ -105,292 +105,292 @@ def test_adiantada_sai_do_clique_e_o_motivo_diz_quanto() -> None:
 
 
 def test_pouco_adiantada_continua_limpa() -> None:
-    r = toca(desvio=lambda e: -20.0)
+    r = play(deviation=lambda e: -20.0)
 
-    assert r.tentativa.limpa
-    assert r.fatos.tempo.codigo == "ahead"  # o selo aponta, mas o critério passa
+    assert r.totals.clean
+    assert r.facts.timing.code == "ahead"  # o selo aponta, mas o critério passa
 
 
 def test_acelerando_mostra_a_aceleracao_em_quartos() -> None:
     # Começa 15 ms atrasado e termina 30 ms adiantado.
-    r = toca(desvio=lambda e: 15.0 - e.k * 45.0 / 63)
-    t = r.tentativa
+    r = play(deviation=lambda e: 15.0 - e.k * 45.0 / 63)
+    t = r.totals
 
-    q = t.quartos_ms
+    q = t.quarters_ms
     assert q[0] is not None and q[3] is not None and q[0] > q[3]
-    assert t.aceleracao_ms is not None and t.aceleracao_ms < -8
-    assert r.fatos.tempo.codigo == "rushed_end"
-    assert not t.limpa
-    assert r.fatos.motivo[0].porque == "rushed"
+    assert t.drift_ms is not None and t.drift_ms < -8
+    assert r.facts.timing.code == "rushed_end"
+    assert not t.clean
+    assert r.facts.reason[0].cause == "rushed"
 
 
 def test_acento_fraco_derruba_a_limpa() -> None:
-    fraco = {0}  # o primeiro acento do ciclo, só na primeira repetição
+    weak = {0}  # o primeiro acento do ciclo, só na primeira repetição
 
-    def forca(e: Esperada) -> float:
-        if e.acento and e.k in fraco:
+    def force(e: ExpectedNote) -> float:
+        if e.accent and e.k in weak:
             return 0.5
-        return _forca_certa(e)
+        return _right_force(e)
 
-    r = toca(forca=forca)
+    r = play(force=force)
 
-    assert r.tentativa.pct_no_tempo == 100.0
-    assert r.tentativa.acentos_fortes == 15
-    assert not r.tentativa.limpa
-    assert r.fatos.dinamica.codigo == "weak" and r.fatos.dinamica.fracos == 1
-    assert [m.codigo for m in r.fatos.motivo] == ["weak_accents"]
-    assert (r.fatos.motivo[0].quantos, r.fatos.motivo[0].de) == (1, 16)
-    assert r.compassos[0].forca_ok is False and r.compassos[1].forca_ok is True
-    assert r.fatos.notas.compassos_com_erro == [1]
-    assert r.notas[0].acento and r.notas[0].forte is False
+    assert r.totals.pct_in_time == 100.0
+    assert r.totals.accents_strong == 15
+    assert not r.totals.clean
+    assert r.facts.dynamics.code == "weak" and r.facts.dynamics.weak == 1
+    assert [m.code for m in r.facts.reason] == ["weak_accents"]
+    assert (r.facts.reason[0].count, r.facts.reason[0].total) == (1, 16)
+    assert r.bars[0].force_ok is False and r.bars[1].force_ok is True
+    assert r.facts.notes.bars_with_errors == [1]
+    assert r.notes[0].accent and r.notes[0].strong is False
 
 
 def test_forca_no_limiar_de_0_66_e_forte() -> None:
-    r = toca(forca=lambda e: 84 / 127 if e.acento else 83 / 127)
+    r = play(force=lambda e: 84 / 127 if e.accent else 83 / 127)
 
-    assert r.tentativa.acentos_fortes == 16 and r.tentativa.fortes_fora == 0
-    assert r.tentativa.limpa
+    assert r.totals.accents_strong == 16 and r.totals.strong_misplaced == 0
+    assert r.totals.clean
 
 
 def test_forte_fora_do_lugar_derruba_a_limpa() -> None:
-    r = toca(forca=lambda e: 0.9 if e.acento or e.k == 21 else 0.4)
+    r = play(force=lambda e: 0.9 if e.accent or e.k == 21 else 0.4)
 
-    assert r.tentativa.fortes_fora == 1
-    assert not r.tentativa.limpa
-    assert r.fatos.dinamica.codigo == "extra_strong"
-    assert [(m.codigo, m.quantos) for m in r.fatos.motivo] == [("strong_misplaced", 1)]
-    assert r.fatos.notas.compassos_com_erro == [2]
+    assert r.totals.strong_misplaced == 1
+    assert not r.totals.clean
+    assert r.facts.dynamics.code == "extra_strong"
+    assert [(m.code, m.count) for m in r.facts.reason] == [("strong_misplaced", 1)]
+    assert r.facts.notes.bars_with_errors == [2]
 
 
 def test_falta_conta_como_fora_do_tempo() -> None:
-    r = toca(pula=lambda e: e.k in (5, 6, 7, 40, 41, 42, 43))
-    t = r.tentativa
+    r = play(skip=lambda e: e.k in (5, 6, 7, 40, 41, 42, 43))
+    t = r.totals
 
-    assert t.faltas == 7 and t.batidas == 57
-    assert t.pct_no_tempo == round(57 / 64 * 100, 1)
-    assert not t.limpa
-    assert r.notas[5].desvio_ms is None and not r.notas[5].no_tempo
-    assert r.fatos.motivo[0].porque == "missed" and r.fatos.motivo[0].quantos == 7
-    assert r.fatos.notas.compassos_com_erro == [1, 3]
-    pos = r.posicoes[5]
-    assert pos.faltas == 1 and pos.batidas == 7
+    assert t.missed == 7 and t.hits == 57
+    assert t.pct_in_time == round(57 / 64 * 100, 1)
+    assert not t.clean
+    assert r.notes[5].deviation_ms is None and not r.notes[5].in_time
+    assert r.facts.reason[0].cause == "missed" and r.facts.reason[0].count == 7
+    assert r.facts.notes.bars_with_errors == [1, 3]
+    pos = r.positions[5]
+    assert pos.missed == 1 and pos.hits == 7
 
 
 def test_uma_falta_so_ainda_fica_limpa() -> None:
-    r = toca(pula=lambda e: e.k == 10)
+    r = play(skip=lambda e: e.k == 10)
 
-    assert r.tentativa.faltas == 1
-    assert r.tentativa.limpa
+    assert r.totals.missed == 1
+    assert r.totals.clean
 
 
 def test_batida_a_mais_e_contada_sem_tomar_o_lugar_da_nota() -> None:
     # Uma batida extra entre duas semicolcheias, mais perto do meio do que de qualquer nota.
-    r = toca(extras=[Batida(t=187.5 * 10 + 90.0, forca=0.3), Batida(t=187.5 * 30 + 5.0)])
-    t = r.tentativa
+    r = play(extras=[Hit(t=187.5 * 10 + 90.0, force=0.3), Hit(t=187.5 * 30 + 5.0)])
+    t = r.totals
 
-    assert t.extras == 2 and t.batidas == 64 and t.faltas == 0
-    assert t.pct_no_tempo == 100.0
-    assert t.limpa  # batida a mais não entra no critério
-    assert [x.compasso for x in r.extras] == [1, 2]
+    assert t.extras == 2 and t.hits == 64 and t.missed == 0
+    assert t.pct_in_time == 100.0
+    assert t.clean  # batida a mais não entra no critério
+    assert [x.bar for x in r.extras] == [1, 2]
 
 
 def test_contagem_e_depois_do_fim_ficam_de_fora() -> None:
-    r = toca(extras=[Batida(t=-750.0), Batida(t=-1500.0), Batida(t=4 * 3000 + 400.0)])
+    r = play(extras=[Hit(t=-750.0), Hit(t=-1500.0), Hit(t=4 * 3000 + 400.0)])
 
-    assert r.tentativa.extras == 0
+    assert r.totals.extras == 0
 
 
 def test_flam_acha_o_enfeite_e_mede_a_distancia() -> None:
-    r = toca(FLAM)
-    t = r.tentativa
+    r = play(FLAM)
+    t = r.totals
 
-    assert t.notas == 16 and t.faltas == 0 and t.extras == 0
-    assert t.enfeites_pedidos == 16 and t.enfeites_achados == 16 and t.enfeites_chapados == 0
-    assert t.enfeite_medio_ms == 25.0
-    assert t.pct_no_tempo == 100.0  # o tempo que conta é o da principal
-    assert r.notas[0].enfeite is not None and r.notas[0].enfeite.distancia_ms == 25.0
-    assert t.limpa  # o Flam não tem acento na folha da PAS
+    assert t.notes == 16 and t.missed == 0 and t.extras == 0
+    assert t.graces_expected == 16 and t.graces_found == 16 and t.graces_flat == 0
+    assert t.mean_grace_ms == 25.0
+    assert t.pct_in_time == 100.0  # o tempo que conta é o da principal
+    assert r.notes[0].grace is not None and r.notes[0].grace.distance_ms == 25.0
+    assert t.clean  # o Flam não tem acento na folha da PAS
 
 
 def test_flam_atrasado_nao_troca_a_principal_pelo_enfeite() -> None:
     # A principal 20 ms atrasada e o enfeite 4 ms adiantado: o enfeite está mais perto do clique,
     # mas a principal é a segunda batida.
-    r = toca(FLAM, desvio=lambda e: 20.0, enfeite_ms=24.0)
+    r = play(FLAM, deviation=lambda e: 20.0, grace_ms=24.0)
 
-    assert r.notas[0].desvio_ms == 20.0
-    assert r.tentativa.enfeites_achados == 16 and r.tentativa.extras == 0
+    assert r.notes[0].deviation_ms == 20.0
+    assert r.totals.graces_found == 16 and r.totals.extras == 0
 
 
 def test_flam_aberto_mede_a_distancia_e_passa_de_60_ms_vira_extra() -> None:
-    aberto = toca(FLAM, enfeite_ms=55.0)
-    assert aberto.tentativa.enfeites_achados == 16
-    assert aberto.tentativa.enfeite_medio_ms == 55.0
+    open_flam = play(FLAM, grace_ms=55.0)
+    assert open_flam.totals.graces_found == 16
+    assert open_flam.totals.mean_grace_ms == 55.0
 
-    largo = toca(FLAM, enfeite_ms=80.0)
-    assert largo.tentativa.enfeites_achados == 0
-    assert largo.tentativa.extras == 16
-    assert largo.tentativa.pct_no_tempo == 100.0
+    wide = play(FLAM, grace_ms=80.0)
+    assert wide.totals.graces_found == 0
+    assert wide.totals.extras == 16
+    assert wide.totals.pct_in_time == 100.0
 
 
 def test_flam_chapado_e_sem_enfeite() -> None:
-    chapado = toca(FLAM, enfeite_ms=2.0)
-    assert chapado.tentativa.enfeites_achados == 16
-    assert chapado.tentativa.enfeites_chapados == 16
-    assert chapado.notas[0].enfeite is not None and chapado.notas[0].enfeite.chapado
-    assert chapado.tentativa.extras == 0
+    flat = play(FLAM, grace_ms=2.0)
+    assert flat.totals.graces_found == 16
+    assert flat.totals.graces_flat == 16
+    assert flat.notes[0].grace is not None and flat.notes[0].grace.flat
+    assert flat.totals.extras == 0
 
-    sem = toca(FLAM, enfeite_ms=None)
-    assert sem.tentativa.enfeites_achados == 0
-    assert sem.tentativa.enfeite_medio_ms is None
-    assert sem.notas[0].enfeite is not None and sem.notas[0].enfeite.achados == 0
-    assert sem.tentativa.pct_no_tempo == 100.0
+    without = play(FLAM, grace_ms=None)
+    assert without.totals.graces_found == 0
+    assert without.totals.mean_grace_ms is None
+    assert without.notes[0].grace is not None and without.notes[0].grace.found == 0
+    assert without.totals.pct_in_time == 100.0
 
 
 def test_drag_acha_as_duas_notas_do_enfeite() -> None:
-    drag = next(r for r in RUDIMENTS if r.nome == "Drag")
-    r = toca(drag, enfeite_ms=20.0)
+    drag = next(r for r in RUDIMENTS if r.name == "Drag")
+    r = play(drag, grace_ms=20.0)
 
-    assert r.tentativa.enfeites_achados == r.tentativa.enfeites_pedidos
-    assert r.tentativa.extras == 0
-    assert r.notas[0].enfeite is not None and r.notas[0].enfeite.distancia_ms == 28.0
+    assert r.totals.graces_found == r.totals.graces_expected
+    assert r.totals.extras == 0
+    assert r.notes[0].grace is not None and r.notes[0].grace.distance_ms == 28.0
 
 
 def test_entrada_sem_forca_so_o_tempo_decide() -> None:
-    r = toca(forca=lambda e: None, entrada="microfone")
-    t = r.tentativa
+    r = play(force=lambda e: None, port="microphone")
+    t = r.totals
 
-    assert r.medido.forca is None and not r.medido.onde_bateu
-    assert t.acentos_fortes is None and t.fortes_fora is None and t.contraste is None
-    assert r.notas[0].forca is None and r.notas[0].forte is None
-    assert all(c.forca_ok is None for c in r.compassos)
-    assert r.fatos.dinamica.codigo == "not_measured"
-    assert t.limpa
+    assert r.measured.force is None and not r.measured.where_hit
+    assert t.accents_strong is None and t.strong_misplaced is None and t.contrast is None
+    assert r.notes[0].force is None and r.notes[0].strong is None
+    assert all(c.force_ok is None for c in r.bars)
+    assert r.facts.dynamics.code == "not_measured"
+    assert t.clean
 
 
 def test_microfone_com_volume_estima_a_forca() -> None:
-    r = toca(entrada="microfone", forca=lambda e: 0.4)
+    r = play(port="microphone", force=lambda e: 0.4)
 
-    assert r.medido.forca == "estimado"
-    assert r.tentativa.acentos_fortes == 0
-    assert not r.tentativa.limpa
+    assert r.measured.force == "estimated"
+    assert r.totals.accents_strong == 0
+    assert not r.totals.clean
 
 
 def test_nota_que_escapa_e_esquerda_contra_direita() -> None:
     # A 4ª nota do ciclo (o segundo R do RR) chega 15 ms atrasada em todas as repetições.
-    r = toca(desvio=lambda e: 15.0 if e.indice == 3 else 0.0)
+    r = play(deviation=lambda e: 15.0 if e.index == 3 else 0.0)
 
-    assert r.fatos.maos.escapa is not None
-    assert (r.fatos.maos.escapa.indice, r.fatos.maos.escapa.mao) == (3, "R")
-    assert r.fatos.maos.escapa.desvio_medio_ms == 15.0
-    assert r.tentativa.direita.media_ms is not None and r.tentativa.direita.media_ms > 0
-    assert r.tentativa.esquerda.media_ms == 0.0
-    assert r.posicoes[3].escaparam == 0  # 15 ms ainda está no tempo
+    assert r.facts.hands.escaping is not None
+    assert (r.facts.hands.escaping.index, r.facts.hands.escaping.hand) == (3, "R")
+    assert r.facts.hands.escaping.mean_deviation_ms == 15.0
+    assert r.totals.right.mean_ms is not None and r.totals.right.mean_ms > 0
+    assert r.totals.left.mean_ms == 0.0
+    assert r.positions[3].escaped == 0  # 15 ms ainda está no tempo
 
 
 def test_motivo_pela_nota_que_escapa() -> None:
     # Metade das notas da posição 6 (L) escapam 30 ms adiantadas: 7 de 64 fora, 89% no tempo.
-    def desvio(e: Esperada) -> float:
-        if e.indice == 6 and e.ciclo < 7:
+    def deviation(e: ExpectedNote) -> float:
+        if e.index == 6 and e.cycle < 7:
             return -30.0
         return 0.0
 
-    r = toca(desvio=desvio)
+    r = play(deviation=deviation)
 
-    assert r.tentativa.no_tempo == 57
-    [motivo] = r.fatos.motivo
-    assert motivo.porque == "note"
-    assert (motivo.indice, motivo.mao) == (6, "L")
-    assert motivo.ms is not None and motivo.ms < -9
-    assert motivo.faltou_pct == 1
+    assert r.totals.in_time == 57
+    [reason] = r.facts.reason
+    assert reason.cause == "note"
+    assert (reason.index, reason.hand) == (6, "L")
+    assert reason.ms is not None and reason.ms < -9
+    assert reason.missing_pct == 1
 
 
 def test_porcentagem_arredonda_como_o_prototipo() -> None:
     # 179 de 200 no tempo é 89,5%, que arredonda para 90%.
     single = SINGLE
-    esp = grade_esperada(single, BPM, 1, FULL)
-    assert len(esp) == 16
-    r = toca(single, bars=12, desvio=lambda e: 30.0 if e.k % 10 == 0 and e.k < 192 else 0.0)
-    assert r.tentativa.notas == 192
-    assert r.tentativa.pct_no_tempo == pytest.approx(89.6)
-    assert r.tentativa.limpa
+    expected = expected_notes(single, BPM, 1, FULL)
+    assert len(expected) == 16
+    r = play(single, bars=12, deviation=lambda e: 30.0 if e.k % 10 == 0 and e.k < 192 else 0.0)
+    assert r.totals.notes == 192
+    assert r.totals.pct_in_time == pytest.approx(89.6)
+    assert r.totals.clean
 
 
 def test_rudimento_sem_acento_tocado_forte_tem_fortes_fora() -> None:
-    r = toca(SINGLE, forca=lambda e: 0.9)
+    r = play(SINGLE, force=lambda e: 0.9)
 
-    assert r.tentativa.acentos == 0
-    assert r.tentativa.fortes_fora == 64
-    assert r.fatos.dinamica.codigo == "extra_strong"
-    assert not r.tentativa.limpa
+    assert r.totals.accents == 0
+    assert r.totals.strong_misplaced == 64
+    assert r.facts.dynamics.code == "extra_strong"
+    assert not r.totals.clean
 
 
 def test_rudimento_sem_acento_fica_sem_acentos() -> None:
-    r = toca(SINGLE)
+    r = play(SINGLE)
 
-    assert r.fatos.dinamica.codigo == "no_accents"
-    assert r.tentativa.limpa
+    assert r.facts.dynamics.code == "no_accents"
+    assert r.totals.clean
 
 
 def test_rebotes_do_rufo_nao_sao_batidas_a_mais() -> None:
-    rebotes = [
-        Batida(t=e.t + d, forca=0.3)
-        for e in grade_esperada(BOUNCE, BPM, BARS, FULL)
+    rebounds = [
+        Hit(t=e.t + d, force=0.3)
+        for e in expected_notes(BOUNCE, BPM, BARS, FULL)
         for d in (40.0, 70.0)
     ]
-    r = toca(BOUNCE, extras=rebotes)
+    r = play(BOUNCE, extras=rebounds)
 
-    assert r.tentativa.extras == 0
-    assert r.tentativa.pct_no_tempo == 100.0
+    assert r.totals.extras == 0
+    assert r.totals.pct_in_time == 100.0
 
 
 def test_parar_no_meio_mede_so_o_que_passou() -> None:
     # Parou no meio do 2º compasso: 24 semicolcheias (0 a 23) passaram.
-    r = toca(tocado_ms=187.5 * 23)
+    r = play(played_ms=187.5 * 23)
 
-    assert r.tentativa.notas == 24
-    assert [c.compasso for c in r.compassos] == [1, 2]
-    assert r.tentativa.limpa
+    assert r.totals.notes == 24
+    assert [c.bar for c in r.bars] == [1, 2]
+    assert r.totals.clean
 
 
 def test_rotulos_das_abas_do_resultado() -> None:
     # #296: a tela recebe o código do rótulo, sem repetir os limiares.
-    limpa = toca()
-    assert (limpa.fatos.tempo.lado, limpa.fatos.tempo.firmeza, limpa.fatos.tempo.fim) == (
+    clean = play()
+    assert (clean.facts.timing.side, clean.facts.timing.firmness, clean.facts.timing.ending) == (
         "on_click",
         "firm",
         "same",
     )
-    assert limpa.fatos.maos.lados == "same"
-    assert limpa.fatos.maos.niveis == ["ok"] * len(PARADIDDLE.notas)
-    assert limpa.fatos.dinamica.fracas == "even"
-    assert limpa.posicoes[0].fortes == 8 and limpa.posicoes[1].fortes == 0
-    assert limpa.posicoes[0].forca_dp == 0.0
+    assert clean.facts.hands.sides == "same"
+    assert clean.facts.hands.levels == ["ok"] * len(PARADIDDLE.notes)
+    assert clean.facts.dynamics.soft == "even"
+    assert clean.positions[0].strong == 8 and clean.positions[1].strong == 0
+    assert clean.positions[0].force_sd == 0.0
 
-    adiantada = toca(desvio=lambda e: -12.0 if e.mao == "L" else 0.0)
-    assert adiantada.fatos.tempo.lado == "ahead"
-    assert adiantada.fatos.maos.lados == "left_early"
-    assert adiantada.fatos.maos.niveis[1] == "loose"
+    early = play(deviation=lambda e: -12.0 if e.hand == "L" else 0.0)
+    assert early.facts.timing.side == "ahead"
+    assert early.facts.hands.sides == "left_early"
+    assert early.facts.hands.levels[1] == "loose"
 
-    escapa = toca(desvio=lambda e: 20.0 if e.indice == 3 else 0.0)
-    assert escapa.fatos.maos.niveis[3] == "escapes"
+    escaping = play(deviation=lambda e: 20.0 if e.index == 3 else 0.0)
+    assert escaping.facts.hands.levels[3] == "escapes"
 
-    acelerou = toca(desvio=lambda e: 15.0 - e.k * 45.0 / 63)
-    assert acelerou.fatos.tempo.fim == "rushed"
+    sped_up = play(deviation=lambda e: 15.0 - e.k * 45.0 / 63)
+    assert sped_up.facts.timing.ending == "rushed"
 
 
 def test_firmeza_e_notas_fracas_que_variam() -> None:
     # Desvios alternando ±12 ms: firmeza de 12 ms, "ainda solto".
-    solto = toca(desvio=lambda e: 12.0 if e.k % 2 else -12.0)
-    assert solto.fatos.tempo.firmeza == "loose"
-    espalhado = toca(desvio=lambda e: 20.0 if e.k % 2 else -20.0)
-    assert espalhado.fatos.tempo.firmeza == "spread"
+    loose = play(deviation=lambda e: 12.0 if e.k % 2 else -12.0)
+    assert loose.facts.timing.firmness == "loose"
+    spread = play(deviation=lambda e: 20.0 if e.k % 2 else -20.0)
+    assert spread.facts.timing.firmness == "spread"
 
-    variam = toca(forca=lambda e: 0.9 if e.acento else (0.25 if e.k % 2 else 0.55))
-    assert variam.fatos.dinamica.fracas == "uneven"
+    varying = play(force=lambda e: 0.9 if e.accent else (0.25 if e.k % 2 else 0.55))
+    assert varying.facts.dynamics.soft == "uneven"
 
 
 def test_sem_forca_os_rotulos_de_forca_ficam_vazios() -> None:
-    r = toca(forca=lambda e: None)
+    r = play(force=lambda e: None)
 
-    assert r.fatos.dinamica.fracas is None
-    assert all(p.fortes is None and p.forca_dp is None for p in r.posicoes)
+    assert r.facts.dynamics.soft is None
+    assert all(p.strong is None and p.force_sd is None for p in r.positions)

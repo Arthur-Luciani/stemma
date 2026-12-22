@@ -1,13 +1,13 @@
-import type { AgendaDeSom, Batida, TipoDeSom } from '../types';
-import type { Mede } from './mede';
+import type { SoundSchedule, Hit, SoundKind } from '../types';
+import type { Measures } from './measures';
 import {
-  analisarCalibracao,
-  DetectorMic,
-  ErroCalibracaoMic,
-  forcaEstimada,
-  type PerfilMic,
+  analyzeCalibration,
+  MicDetector,
+  MicCalibrationError,
+  estimatedForce,
+  type MicProfile,
 } from './micDetector';
-import type { Latencia, PassoDeCalibracao, PlanoDeCalibracao, PortaDeEntrada } from './types';
+import type { Latency, CalibrationStep, CalibrationPlan, InputPort } from './types';
 
 /**
  * A porta do microfone (#298, ADR 0039): o pad no quarto, ouvido pelo celular junto com o clique e
@@ -22,48 +22,48 @@ import type { Latencia, PassoDeCalibracao, PlanoDeCalibracao, PortaDeEntrada } f
  */
 
 /** O que o microfone mede (o comparativo dos Ajustes lê daqui). */
-export const MEDE_MICROFONE: Mede = {
-  tempo: 'medido',
-  acento: 'estimado',
-  ondeBateu: false,
-  mao: false,
+export const MIC_MEASURES: Measures = {
+  time: 'measured',
+  accent: 'estimated',
+  whereHit: false,
+  hand: false,
 };
 
-export type EstadoMic =
+export type MicState =
   /** O navegador não grava áudio (sem `getUserMedia` ou sem `AudioWorklet`). */
-  | { tipo: 'sem-suporte' }
+  | { kind: 'unsupported' }
   /** Ainda não pediu o microfone. */
-  | { tipo: 'fechado' }
+  | { kind: 'closed' }
   /** Esperando a pessoa liberar o microfone. */
-  | { tipo: 'pedindo' }
+  | { kind: 'requesting' }
   /** O navegador negou o microfone. */
-  | { tipo: 'negado' }
+  | { kind: 'denied' }
   /** Nenhum microfone no aparelho. */
-  | { tipo: 'sem-microfone' }
+  | { kind: 'no-microphone' }
   /** Outro erro ao ligar o microfone. */
-  | { tipo: 'erro' }
-  | { tipo: 'pronto' };
+  | { kind: 'error' }
+  | { kind: 'ready' };
 
 // Constantes: a tela lê o estado por `useSyncExternalStore`, que compara por identidade.
-const FECHADO: EstadoMic = { tipo: 'fechado' };
-const SEM_SUPORTE: EstadoMic = { tipo: 'sem-suporte' };
+const CLOSED: MicState = { kind: 'closed' };
+const UNSUPPORTED: MicState = { kind: 'unsupported' };
 
 /** O que a porta usa do navegador; os testes trocam por falsos. */
-export interface AmbienteMic {
+export interface MicEnvironment {
   getUserMedia?: (c: MediaStreamConstraints) => Promise<MediaStream>;
   /**
    * Liga o microfone ao contexto e entrega o áudio em pedaços, com o quadro do primeiro no relógio
    * do contexto. Devolve a função que desliga.
    */
-  gravar: (
+  record: (
     ctx: AudioContext,
     stream: MediaStream,
-    aoReceber: (frame0: number, dados: Float32Array) => void,
+    onData: (frame0: number, data: Float32Array) => void,
   ) => Promise<() => void>;
 }
 
 /** Grava 1024 amostras por mensagem, com o quadro do contexto da primeira (página de teste, #281). */
-const GRAVADOR = `class StemmaMic extends AudioWorkletProcessor {
+const RECORDER = `class StemmaMic extends AudioWorkletProcessor {
   constructor() { super(); this.buf = new Float32Array(1024); this.n = 0; this.f0 = 0; }
   process(inputs) {
     const ch = inputs[0] && inputs[0][0];
@@ -82,49 +82,49 @@ const GRAVADOR = `class StemmaMic extends AudioWorkletProcessor {
 }
 registerProcessor('stemma-mic', StemmaMic);`;
 
-async function gravarComWorklet(
+async function recordWithWorklet(
   ctx: AudioContext,
   stream: MediaStream,
-  aoReceber: (frame0: number, dados: Float32Array) => void,
+  onData: (frame0: number, data: Float32Array) => void,
 ): Promise<() => void> {
-  const url = URL.createObjectURL(new Blob([GRAVADOR], { type: 'application/javascript' }));
+  const url = URL.createObjectURL(new Blob([RECORDER], { type: 'application/javascript' }));
   try {
     await ctx.audioWorklet.addModule(url);
   } finally {
     URL.revokeObjectURL(url);
   }
-  const fonte = ctx.createMediaStreamSource(stream);
-  const no = new AudioWorkletNode(ctx, 'stemma-mic', { numberOfInputs: 1, numberOfOutputs: 1 });
+  const source = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, 'stemma-mic', { numberOfInputs: 1, numberOfOutputs: 1 });
   // O worklet só roda ligado à saída; o ganho zero não deixa o microfone sair no alto-falante.
-  const mudo = ctx.createGain();
-  mudo.gain.value = 0;
-  no.port.onmessage = (e: MessageEvent<{ f: number; d: Float32Array }>) => {
-    aoReceber(e.data.f, e.data.d);
+  const muted = ctx.createGain();
+  muted.gain.value = 0;
+  node.port.onmessage = (e: MessageEvent<{ f: number; d: Float32Array }>) => {
+    onData(e.data.f, e.data.d);
   };
-  fonte.connect(no);
-  no.connect(mudo).connect(ctx.destination);
+  source.connect(node);
+  node.connect(muted).connect(ctx.destination);
   return () => {
-    no.port.onmessage = null;
-    fonte.disconnect();
-    no.disconnect();
-    mudo.disconnect();
+    node.port.onmessage = null;
+    source.disconnect();
+    node.disconnect();
+    muted.disconnect();
   };
 }
 
-export function ambienteDoNavegador(): AmbienteMic {
+export function browserEnvironment(): MicEnvironment {
   const md = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
-  const temWorklet = typeof AudioWorkletNode !== 'undefined';
+  const hasWorklet = typeof AudioWorkletNode !== 'undefined';
   return {
     getUserMedia:
-      md && typeof md.getUserMedia === 'function' && temWorklet
+      md && typeof md.getUserMedia === 'function' && hasWorklet
         ? md.getUserMedia.bind(md)
         : undefined,
-    gravar: gravarComWorklet,
+    record: recordWithWorklet,
   };
 }
 
 /** Sem o processamento de voz do celular: o eco, o ganho e a redução de ruído mudam as batidas. */
-const RESTRICOES: MediaStreamConstraints = {
+const CONSTRAINTS: MediaStreamConstraints = {
   audio: {
     echoCancellation: false,
     noiseSuppression: false,
@@ -134,271 +134,273 @@ const RESTRICOES: MediaStreamConstraints = {
 };
 
 /** A calibração guarda até isto de áudio (s); ela dura uns 14 s. */
-const GRAVACAO_MAX_S = 20;
+const MAX_RECORDING_S = 20;
 /** Quanto a porta espera, no máximo, as últimas batidas depois do fim (ms). */
-const DRENAR_MAX_MS = 2500;
+const MAX_DRAIN_MS = 2500;
 /** O detector afirma uma batida uns milissegundos depois dela; folga além do atraso. */
-const DRENAR_FOLGA_MS = 120;
+const DRAIN_SLACK_MS = 120;
 
 /** A calibração do microfone a 80 BPM: 8 tempos em silêncio e 8 cliques para bater junto. */
 export const MIC_CALIB_BPM = 80;
-export const MIC_CALIB_SILENCIO = 8;
-export const MIC_CALIB_TOQUES = 8;
+export const MIC_CALIB_SILENT_BEATS = 8;
+export const MIC_CALIB_TAPS = 8;
 /** Os sons do rudimento no contratempo da parte em silêncio, um de cada, em rodízio. */
-const SONS_DO_SILENCIO: readonly TipoDeSom[] = ['acento', 'toque', 'enfeite'];
+const SILENT_PART_SOUNDS: readonly SoundKind[] = ['accent', 'tap', 'grace'];
 
-export function planoDoMicrofone(): PlanoDeCalibracao {
-  const passos: PassoDeCalibracao[] = [];
-  for (let b = 0; b < MIC_CALIB_SILENCIO + MIC_CALIB_TOQUES; b++) {
-    const fase = b < MIC_CALIB_SILENCIO ? 'listen' : 'tap';
-    passos.push({ batida: b, tipo: b % 4 === 0 ? 'cliqueForte' : 'clique', fase, medir: true });
-    if (fase === 'listen') {
-      passos.push({
-        batida: b + 0.5,
-        tipo: SONS_DO_SILENCIO[b % SONS_DO_SILENCIO.length] ?? 'toque',
-        fase,
-        medir: true,
+export function micPlan(): CalibrationPlan {
+  const steps: CalibrationStep[] = [];
+  for (let b = 0; b < MIC_CALIB_SILENT_BEATS + MIC_CALIB_TAPS; b++) {
+    const phase = b < MIC_CALIB_SILENT_BEATS ? 'listen' : 'tap';
+    steps.push({ beat: b, kind: b % 4 === 0 ? 'strongClick' : 'click', phase, measure: true });
+    if (phase === 'listen') {
+      steps.push({
+        beat: b + 0.5,
+        kind: SILENT_PART_SOUNDS[b % SILENT_PART_SOUNDS.length] ?? 'tap',
+        phase,
+        measure: true,
       });
     }
   }
   // O microfone leva uns 100 ms para começar a gravar; a última batida chega com o atraso.
-  return { bpm: MIC_CALIB_BPM, folgaS: 0.6, caudaS: 1.4, passos };
+  return { bpm: MIC_CALIB_BPM, leadS: 0.6, tailS: 1.4, steps };
 }
 
-export class PortaMicrofone implements PortaDeEntrada {
-  readonly id = 'microfone' as const;
-  readonly mede = MEDE_MICROFONE;
-  latencia: Latencia | null = null;
+export class MicPort implements InputPort {
+  readonly id = 'microphone' as const;
+  readonly measures = MIC_MEASURES;
+  latency: Latency | null = null;
 
-  private readonly ambiente: () => AmbienteMic;
-  private _estado: EstadoMic | null = null;
-  private readonly ouvintesEstado = new Set<() => void>();
-  private readonly ouvintes = new Set<(b: Batida) => void>();
+  private readonly environment: () => MicEnvironment;
+  private _state: MicState | null = null;
+  private readonly stateListeners = new Set<() => void>();
+  private readonly listeners = new Set<(b: Hit) => void>();
   private stream: MediaStream | null = null;
-  private pedido: Promise<MediaStream | null> | null = null;
-  private _perfil: PerfilMic | null = null;
-  /** Cada `iniciar` abre uma sessão; o áudio de uma sessão antiga é descartado. */
-  private sessao = 0;
-  private desligar: (() => void) | null = null;
-  private detector: DetectorMic | null = null;
-  private gravacao: Float32Array[] = [];
-  private gravadas = 0;
+  private request: Promise<MediaStream | null> | null = null;
+  private _profile: MicProfile | null = null;
+  /** Cada `start` abre uma sessão; o áudio de uma sessão antiga é descartado. */
+  private session = 0;
+  private disconnect: (() => void) | null = null;
+  private detector: MicDetector | null = null;
+  private recording: Float32Array[] = [];
+  private recorded = 0;
   private frame0: number | null = null;
-  private taxa = 48000;
-  private esperas: (() => void)[] = [];
-  /** Até onde (ms, já sem o atraso) as esperas de `drenar` querem o áudio examinado. */
-  private esperaAte: number | null = null;
+  private rate = 48000;
+  private waiters: (() => void)[] = [];
+  /** Até onde (ms, já sem o atraso) as esperas de `drain` querem o áudio examinado. */
+  private waitUntil: number | null = null;
 
-  constructor(ambiente: () => AmbienteMic = ambienteDoNavegador) {
-    this.ambiente = ambiente;
+  constructor(environment: () => MicEnvironment = browserEnvironment) {
+    this.environment = environment;
   }
 
   // ------------------------------------------------------------ estado
 
-  get estado(): EstadoMic {
-    if (this._estado) return this._estado;
-    return this.ambiente().getUserMedia ? FECHADO : SEM_SUPORTE;
+  get state(): MicState {
+    if (this._state) return this._state;
+    return this.environment().getUserMedia ? CLOSED : UNSUPPORTED;
   }
 
-  aoMudarEstado = (cb: () => void): (() => void) => {
-    this.ouvintesEstado.add(cb);
-    return () => this.ouvintesEstado.delete(cb);
+  onStateChange = (cb: () => void): (() => void) => {
+    this.stateListeners.add(cb);
+    return () => this.stateListeners.delete(cb);
   };
 
-  private setEstado(estado: EstadoMic): void {
-    if (this._estado?.tipo === estado.tipo) return;
-    this._estado = estado;
-    this.ouvintesEstado.forEach((cb) => {
+  private setState(state: MicState): void {
+    if (this._state?.kind === state.kind) return;
+    this._state = state;
+    this.stateListeners.forEach((cb) => {
       cb();
     });
   }
 
   /** O perfil da calibração guardado neste aparelho (ou `null`: a porta não mede). */
-  get perfil(): PerfilMic | null {
-    return this._perfil;
+  get profile(): MicProfile | null {
+    return this._profile;
   }
 
-  definirPerfil(perfil: PerfilMic | null): void {
-    this._perfil = perfil;
+  setProfile(profile: MicProfile | null): void {
+    this._profile = profile;
   }
 
   /**
-   * Pede o microfone (o navegador pergunta na primeira vez) e deixa ligado até `fechar`. Só é
+   * Pede o microfone (o navegador pergunta na primeira vez) e deixa ligado até `close`. Só é
    * chamado com a entrada no microfone.
    */
-  abrir(): Promise<MediaStream | null> {
+  open(): Promise<MediaStream | null> {
     if (this.stream) return Promise.resolve(this.stream);
-    if (this.pedido) return this.pedido;
-    const pedir = this.ambiente().getUserMedia;
-    if (!pedir) {
-      this.setEstado({ tipo: 'sem-suporte' });
+    if (this.request) return this.request;
+    const requestMedia = this.environment().getUserMedia;
+    if (!requestMedia) {
+      this.setState({ kind: 'unsupported' });
       return Promise.resolve(null);
     }
-    this.setEstado({ tipo: 'pedindo' });
-    const pedido = pedir(RESTRICOES).then(
+    this.setState({ kind: 'requesting' });
+    const request = requestMedia(CONSTRAINTS).then(
       (stream) => {
-        if (this.pedido !== pedido) {
+        if (this.request !== request) {
           // Fechou enquanto pedia.
           stream.getTracks().forEach((t) => {
             t.stop();
           });
           return null;
         }
-        this.pedido = null;
+        this.request = null;
         this.stream = stream;
-        this.setEstado({ tipo: 'pronto' });
+        this.setState({ kind: 'ready' });
         return stream;
       },
       (e: unknown) => {
-        if (this.pedido === pedido) this.pedido = null;
-        const nome = e instanceof Error ? e.name : '';
-        this.setEstado(
-          nome === 'NotAllowedError' || nome === 'SecurityError'
-            ? { tipo: 'negado' }
-            : nome === 'NotFoundError' || nome === 'OverconstrainedError'
-              ? { tipo: 'sem-microfone' }
-              : { tipo: 'erro' },
+        if (this.request === request) this.request = null;
+        const name = e instanceof Error ? e.name : '';
+        this.setState(
+          name === 'NotAllowedError' || name === 'SecurityError'
+            ? { kind: 'denied' }
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? { kind: 'no-microphone' }
+              : { kind: 'error' },
         );
         return null;
       },
     );
-    this.pedido = pedido;
-    return pedido;
+    this.request = request;
+    return request;
   }
 
   /** Desliga o microfone (ao sair da tela ou trocar de entrada): o aviso de gravação some. */
-  fechar(): void {
-    this.parar();
-    this.pedido = null;
+  close(): void {
+    this.stop();
+    this.request = null;
     this.stream?.getTracks().forEach((t) => {
       t.stop();
     });
     this.stream = null;
-    this._estado = null;
-    this.ouvintesEstado.forEach((cb) => {
+    this._state = null;
+    this.stateListeners.forEach((cb) => {
       cb();
     });
   }
 
   // ------------------------------------------------------------ contrato da porta
 
-  async iniciar(relogio: AudioContext, agenda: AgendaDeSom): Promise<void> {
-    this.parar();
-    const sessao = this.sessao;
-    this.gravacao = [];
-    this.gravadas = 0;
+  async start(clock: AudioContext, soundSchedule: SoundSchedule): Promise<void> {
+    this.stop();
+    const session = this.session;
+    this.recording = [];
+    this.recorded = 0;
     this.frame0 = null;
-    this.taxa = relogio.sampleRate || 48000;
-    const perfil = this._perfil;
-    this.latencia = perfil ? { ms: perfil.latencia, variacao: perfil.variacao } : null;
-    this.detector = perfil
-      ? new DetectorMic({ taxa: this.taxa, sons: () => agenda.sons, perfil })
+    this.rate = clock.sampleRate || 48000;
+    const profile = this._profile;
+    this.latency = profile ? { ms: profile.latency, spread: profile.spread } : null;
+    this.detector = profile
+      ? new MicDetector({ rate: this.rate, sounds: () => soundSchedule.sounds, profile })
       : null;
-    const stream = await this.abrir();
-    if (!stream || sessao !== this.sessao) return;
+    const stream = await this.open();
+    if (!stream || session !== this.session) return;
     try {
-      const desligar = await this.ambiente().gravar(relogio, stream, (f, d) => {
-        this.receber(sessao, f, d);
+      const disconnect = await this.environment().record(clock, stream, (f, d) => {
+        this.receive(session, f, d);
       });
-      if (sessao !== this.sessao) desligar();
-      else this.desligar = desligar;
+      if (session !== this.session) disconnect();
+      else this.disconnect = disconnect;
     } catch {
-      if (sessao === this.sessao) this.setEstado({ tipo: 'erro' });
+      if (session === this.session) this.setState({ kind: 'error' });
     }
   }
 
-  private receber(sessao: number, frame0: number, dados: Float32Array): void {
-    if (sessao !== this.sessao) return;
+  private receive(session: number, frame0: number, data: Float32Array): void {
+    if (session !== this.session) return;
     this.frame0 ??= frame0;
-    if (this.gravadas < GRAVACAO_MAX_S * this.taxa) {
-      this.gravacao.push(dados.slice());
-      this.gravadas += dados.length;
+    if (this.recorded < MAX_RECORDING_S * this.rate) {
+      this.recording.push(data.slice());
+      this.recorded += data.length;
     }
     const detector = this.detector;
     if (!detector) return;
-    const batidas = detector.alimentar(frame0, dados);
-    if (detector.latencia) this.latencia = detector.latencia;
-    const toque = this._perfil?.toque ?? null;
-    for (const b of batidas) {
-      const batida: Batida = { t: b.t, origem: 'microfone' };
-      if (toque !== null) batida.forca = forcaEstimada(b.db, toque);
-      this.ouvintes.forEach((cb) => {
-        cb(batida);
+    const hits = detector.feed(frame0, data);
+    if (detector.latency) this.latency = detector.latency;
+    const tap = this._profile?.tap ?? null;
+    for (const b of hits) {
+      const hit: Hit = { t: b.t, source: 'microphone' };
+      if (tap !== null) hit.force = estimatedForce(b.db, tap);
+      this.listeners.forEach((cb) => {
+        cb(hit);
       });
     }
-    this.soltarEsperas();
+    this.releaseWaiters();
   }
 
-  parar(): void {
-    this.sessao++;
-    this.desligar?.();
-    this.desligar = null;
+  stop(): void {
+    this.session++;
+    this.disconnect?.();
+    this.disconnect = null;
     this.detector = null;
-    const esperas = this.esperas;
-    this.esperas = [];
-    esperas.forEach((r) => {
+    const waiters = this.waiters;
+    this.waiters = [];
+    waiters.forEach((r) => {
       r();
     });
   }
 
-  private soltarEsperas(): void {
+  private releaseWaiters(): void {
     const d = this.detector;
-    if (!d || this.esperaAte === null || !d.latencia) return;
-    if (d.examinadoAteMs - d.latencia.ms < this.esperaAte) return;
-    const esperas = this.esperas;
-    this.esperas = [];
-    this.esperaAte = null;
-    esperas.forEach((r) => {
+    if (!d || this.waitUntil === null || !d.latency) return;
+    if (d.examinedUntilMs - d.latency.ms < this.waitUntil) return;
+    const waiters = this.waiters;
+    this.waiters = [];
+    this.waitUntil = null;
+    waiters.forEach((r) => {
       r();
     });
   }
 
-  drenar(fimMs: number): Promise<void> {
+  drain(endMs: number): Promise<void> {
     if (!this.detector) return Promise.resolve();
     return new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
-        this.esperas = this.esperas.filter((r) => r !== pronto);
+        this.waiters = this.waiters.filter((r) => r !== ready);
         resolve();
-      }, DRENAR_MAX_MS);
-      const pronto = () => {
+      }, MAX_DRAIN_MS);
+      const ready = () => {
         clearTimeout(timer);
         resolve();
       };
-      this.esperaAte = Math.max(this.esperaAte ?? -Infinity, fimMs + DRENAR_FOLGA_MS);
-      this.esperas.push(pronto);
-      this.soltarEsperas();
+      this.waitUntil = Math.max(this.waitUntil ?? -Infinity, endMs + DRAIN_SLACK_MS);
+      this.waiters.push(ready);
+      this.releaseWaiters();
     });
   }
 
-  aoBater(cb: (b: Batida) => void): () => void {
-    this.ouvintes.add(cb);
-    return () => this.ouvintes.delete(cb);
+  onHit(cb: (b: Hit) => void): () => void {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
   }
 
-  planoDeCalibracao(): PlanoDeCalibracao {
-    return planoDoMicrofone();
+  calibrationPlan(): CalibrationPlan {
+    return micPlan();
   }
 
   /**
-   * Calibra com o que gravou desde o `iniciar`: o atraso pelo próprio clique, quanto o som do app
+   * Calibra com o que gravou desde o `start`: o atraso pelo próprio clique, quanto o som do app
    * aparece na faixa das batidas e o volume de um toque. Guarda o perfil na porta.
    */
-  calibrar(agenda: AgendaDeSom): Promise<Latencia> {
-    const cliques = agenda.sons.filter((s) => s.tipo === 'clique' || s.tipo === 'cliqueForte');
-    if (this.frame0 === null || this.gravadas === 0) {
-      return Promise.reject(new ErroCalibracaoMic('clique', 0, cliques.length));
+  calibrate(soundSchedule: SoundSchedule): Promise<Latency> {
+    const clicks = soundSchedule.sounds.filter(
+      (s) => s.kind === 'click' || s.kind === 'strongClick',
+    );
+    if (this.frame0 === null || this.recorded === 0) {
+      return Promise.reject(new MicCalibrationError('click', 0, clicks.length));
     }
-    const x = new Float32Array(this.gravadas);
+    const x = new Float32Array(this.recorded);
     let i = 0;
-    for (const p of this.gravacao) {
+    for (const p of this.recording) {
       x.set(p, i);
       i += p.length;
     }
     try {
-      const r = analisarCalibracao(x, this.frame0, this.taxa, agenda.sons);
-      this._perfil = r.perfil;
-      this.latencia = r.latencia;
-      return Promise.resolve(r.latencia);
+      const r = analyzeCalibration(x, this.frame0, this.rate, soundSchedule.sounds);
+      this._profile = r.profile;
+      this.latency = r.latency;
+      return Promise.resolve(r.latency);
     } catch (e) {
       return Promise.reject(e instanceof Error ? e : new Error(String(e)));
     }
@@ -406,4 +408,4 @@ export class PortaMicrofone implements PortaDeEntrada {
 }
 
 /** A porta do microfone do app (uma só: o microfone é do aparelho). */
-export const portaMicrofone = new PortaMicrofone();
+export const micPort = new MicPort();

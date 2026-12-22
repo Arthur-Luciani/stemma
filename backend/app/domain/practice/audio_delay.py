@@ -13,7 +13,7 @@ import statistics
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.domain.practice.align import Batida
+from app.domain.practice.align import Hit
 from app.domain.practice.constants import (
     AUDIO_MIN_PAIRS,
     AUDIO_PASSES,
@@ -22,98 +22,100 @@ from app.domain.practice.constants import (
     BEATS_PER_BAR,
     GRACE_MAX_MS,
 )
-from app.domain.practice.grid import Esperada
+from app.domain.practice.grid import ExpectedNote
 
 
 @dataclass(frozen=True, slots=True)
-class AtrasoDoSom:
+class SoundDelay:
     """Quanto o atraso calculado andou na tentativa, em ms além da latência da calibração."""
 
-    mediana_ms: float
-    minimo_ms: float
-    maximo_ms: float
+    median_ms: float
+    min_ms: float
+    max_ms: float
 
 
-def _pares(esperadas: list[Esperada], ts: list[float], meio: float) -> list[tuple[float, float]]:
+def _pairs(
+    expected: list[ExpectedNote], ts: list[float], half_slot: float
+) -> list[tuple[float, float]]:
     """Cada nota esperada com a batida mais perto dentro de meio espaço: (instante, desvio).
 
     Numa nota com enfeite, a batida seguida de outra a até 60 ms é o enfeite, não a principal:
     com o som atrasado, o enfeite cai mais perto da grade e puxaria o atraso para baixo.
     """
     out: list[tuple[float, float]] = []
-    for e in esperadas:
-        a = bisect.bisect_left(ts, e.t - meio)
-        b = bisect.bisect_right(ts, e.t + meio)
-        melhor: float | None = None
+    for e in expected:
+        a = bisect.bisect_left(ts, e.t - half_slot)
+        b = bisect.bisect_right(ts, e.t + half_slot)
+        best: float | None = None
         for j in range(a, b):
-            if e.enfeite and j + 1 < len(ts) and ts[j + 1] - ts[j] <= GRACE_MAX_MS:
+            if e.grace and j + 1 < len(ts) and ts[j + 1] - ts[j] <= GRACE_MAX_MS:
                 continue
             d = ts[j] - e.t
-            if melhor is None or abs(d) < abs(melhor):
-                melhor = d
-        if melhor is not None:
-            out.append((e.t, melhor))
+            if best is None or abs(d) < abs(best):
+                best = d
+        if best is not None:
+            out.append((e.t, best))
     return out
 
 
-def _deslocamento(pares: list[tuple[float, float]], meia_janela: float) -> Callable[[float], float]:
-    """A função instante → mediana dos desvios num trecho de duas `meia_janela` em volta dele."""
-    instantes = [p[0] for p in pares]
-    geral = statistics.median(p[1] for p in pares)
+def _local_delay(pairs: list[tuple[float, float]], half_window: float) -> Callable[[float], float]:
+    """A função instante → mediana dos desvios num trecho de duas `half_window` em volta dele."""
+    instants = [p[0] for p in pairs]
+    overall = statistics.median(p[1] for p in pairs)
 
-    def em(t: float) -> float:
-        a = bisect.bisect_left(instantes, t - meia_janela)
-        b = bisect.bisect_right(instantes, t + meia_janela)
+    def delay_at(t: float) -> float:
+        a = bisect.bisect_left(instants, t - half_window)
+        b = bisect.bisect_right(instants, t + half_window)
         if b - a < AUDIO_WINDOW_MIN:
-            return geral
-        return statistics.median(p[1] for p in pares[a:b])
+            return overall
+        return statistics.median(p[1] for p in pairs[a:b])
 
-    return em
+    return delay_at
 
 
-def centrar_pelo_som(
-    esperadas: list[Esperada], batidas: list[Batida], meio: float, bpm: float
-) -> tuple[list[Batida], AtrasoDoSom | None]:
+def center_on_sound(
+    expected: list[ExpectedNote], hits: list[Hit], half_slot: float, bpm: float
+) -> tuple[list[Hit], SoundDelay | None]:
     """Tira de cada batida o atraso do som no trecho dela.
 
-    `batidas` em ms desde o primeiro tempo, já sem a latência da calibração e em ordem de tempo.
+    `hits` em ms desde o primeiro tempo, já sem a latência da calibração e em ordem de tempo.
     Duas passadas: a segunda acerta o que a primeira casou com a nota vizinha. Com poucas batidas
     casadas, devolve as batidas como vieram e `None`.
     """
-    meia_janela = AUDIO_WINDOW_BARS * BEATS_PER_BAR * 60000.0 / bpm / 2
-    total = [0.0] * len(batidas)
-    ts = [b.t for b in batidas]
-    pares: list[tuple[float, float]] = []
+    half_window = AUDIO_WINDOW_BARS * BEATS_PER_BAR * 60000.0 / bpm / 2
+    total = [0.0] * len(hits)
+    ts = [b.t for b in hits]
+    pairs: list[tuple[float, float]] = []
     for _ in range(AUDIO_PASSES):
-        pares = _pares(esperadas, ts, meio)
-        if len(pares) < AUDIO_MIN_PAIRS:
+        pairs = _pairs(expected, ts, half_slot)
+        if len(pairs) < AUDIO_MIN_PAIRS:
             break
-        em = _deslocamento(pares, meia_janela)
-        desl = [em(t) for t in ts]
-        total = [a + d for a, d in zip(total, desl, strict=True)]
-        ts = [t - d for t, d in zip(ts, desl, strict=True)]
-    if len(pares) < AUDIO_MIN_PAIRS or not any(total):
-        return batidas, None
+        delay_at = _local_delay(pairs, half_window)
+        shifts = [delay_at(t) for t in ts]
+        total = [a + d for a, d in zip(total, shifts, strict=True)]
+        ts = [t - d for t, d in zip(ts, shifts, strict=True)]
+    if len(pairs) < AUDIO_MIN_PAIRS or not any(total):
+        return hits, None
 
     # O atraso de cada nota esperada: o total tirado da batida mais perto dela.
-    corrigidas = sorted(
+    corrected = sorted(
         (
-            (t, Batida(t=t, forca=b.forca, peca=b.peca, zona=b.zona), d)
-            for t, b, d in zip(ts, batidas, total, strict=True)
+            (t, Hit(t=t, force=b.force, piece=b.piece, zone=b.zone), d)
+            for t, b, d in zip(ts, hits, total, strict=True)
         ),
         key=lambda x: x[0],
     )
-    tempos = [c[0] for c in corrigidas]
-    por_nota: list[float] = []
-    for e in esperadas:
-        i = bisect.bisect_left(tempos, e.t)
-        vizinhos = [j for j in (i - 1, i) if 0 <= j < len(tempos)]
-        if vizinhos:
-            j = min(vizinhos, key=lambda k: abs(tempos[k] - e.t))
-            por_nota.append(corrigidas[j][2])
-    atraso = AtrasoDoSom(
-        mediana_ms=round(statistics.median(por_nota), 1),
-        minimo_ms=round(min(por_nota), 1),
-        maximo_ms=round(max(por_nota), 1),
+    times = [c[0] for c in corrected]
+    per_note: list[float] = []
+    for e in expected:
+        i = bisect.bisect_left(times, e.t)
+        neighbors = [j for j in (i - 1, i) if 0 <= j < len(times)]
+        if neighbors:
+            j = min(neighbors, key=lambda k: abs(times[k] - e.t))
+            per_note.append(corrected[j][2])
+    delay = SoundDelay(
+        median_ms=round(statistics.median(per_note), 1),
+        min_ms=round(min(per_note), 1),
+        max_ms=round(max(per_note), 1),
     )
-    return [c[1] for c in corrigidas], atraso
+    return [c[1] for c in corrected], delay

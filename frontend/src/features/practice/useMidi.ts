@@ -7,38 +7,38 @@ import {
   type Calibration,
   type CalibrationProgress,
 } from '../../practice/Calibration';
-import { ErroCalibracao } from '../../practice/ports/calibracao';
-import { portaMidi, type EstadoMidi, type PortaMidi } from '../../practice/ports/midi';
-import type { Latencia } from '../../practice/ports/types';
+import { CalibrationError } from '../../practice/ports/calibration';
+import { midiPort, type MidiState, type MidiPort } from '../../practice/ports/midi';
+import type { Latency } from '../../practice/ports/types';
 import { savePracticeLatency, usePracticeSettings } from './settings';
 
 /**
  * A porta MIDI na tela (#294): o estado da conexão, pedido ao navegador quando a entrada é o MIDI,
  * e a latência guardada neste aparelho aplicada à porta.
  */
-export function useMidi(enabled: boolean, port: PortaMidi = portaMidi): EstadoMidi {
-  const estado = useSyncExternalStore(port.aoMudarEstado, () => port.estado);
+export function useMidi(enabled: boolean, port: MidiPort = midiPort): MidiState {
+  const portState = useSyncExternalStore(port.onStateChange, () => port.state);
   const saved = usePracticeSettings().latency.midi;
   useEffect(() => {
-    if (enabled) port.abrir();
+    if (enabled) port.open();
   }, [enabled, port]);
   useEffect(() => {
-    port.definirLatencia(saved ? { ms: saved.ms, variacao: saved.variacao } : null);
+    port.setLatency(saved ? { ms: saved.ms, spread: saved.spread } : null);
   }, [port, saved]);
-  return estado;
+  return portState;
 }
 
 export type CalibrationState =
   | { status: 'idle' }
   | { status: 'running'; progress: CalibrationProgress | null }
-  | { status: 'done'; latencia: Latencia }
-  | { status: 'failed'; encontradas: number; cliques: number };
+  | { status: 'done'; latency: Latency }
+  | { status: 'failed'; found: number; clicks: number };
 
 /**
  * A calibração da porta MIDI nos Ajustes: pausa a música, toca os cliques, mede e guarda a
  * latência neste aparelho. Sair da tela cancela.
  */
-export function useCalibration(port: PortaMidi = portaMidi, runner: Calibration = appCalibration) {
+export function useCalibration(port: MidiPort = midiPort, runner: Calibration = appCalibration) {
   const [state, setState] = useState<CalibrationState>({ status: 'idle' });
   const alive = useRef(true);
   useEffect(() => {
@@ -57,21 +57,21 @@ export function useCalibration(port: PortaMidi = portaMidi, runner: Calibration 
         if (alive.current) setState({ status: 'running', progress });
       })
       .then(
-        (latencia) => {
+        (latency) => {
           savePracticeLatency('midi', {
-            ms: latencia.ms,
-            variacao: latencia.variacao,
+            ms: latency.ms,
+            spread: latency.spread,
             at: new Date().toISOString(),
-            ...(latencia.saidaMs !== undefined ? { saidaMs: latencia.saidaMs } : {}),
+            ...(latency.outputMs !== undefined ? { outputMs: latency.outputMs } : {}),
           });
-          if (alive.current) setState({ status: 'done', latencia });
+          if (alive.current) setState({ status: 'done', latency });
         },
         (err: unknown) => {
           if (!alive.current) return;
           if (err instanceof CalibrationCancelled) setState({ status: 'idle' });
-          else if (err instanceof ErroCalibracao)
-            setState({ status: 'failed', encontradas: err.encontradas, cliques: err.cliques });
-          else setState({ status: 'failed', encontradas: 0, cliques: 0 });
+          else if (err instanceof CalibrationError)
+            setState({ status: 'failed', found: err.found, clicks: err.clicks });
+          else setState({ status: 'failed', found: 0, clicks: 0 });
         },
       );
   }, [port, runner]);

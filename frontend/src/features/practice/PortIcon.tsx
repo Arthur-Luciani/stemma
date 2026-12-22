@@ -1,7 +1,7 @@
-import type { PortaId } from '../../practice/ports/mede';
+import type { PortId } from '../../practice/ports/measures';
 
 /** O ícone de cada entrada: o Bluetooth do MIDI e o microfone, em traço como os do app. */
-export function PortIcon({ port, size = 22 }: { port: PortaId; size?: number }) {
+export function PortIcon({ port, size = 22 }: { port: PortId; size?: number }) {
   return (
     <svg
       width={size}

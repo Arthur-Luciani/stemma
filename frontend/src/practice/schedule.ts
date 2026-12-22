@@ -1,5 +1,5 @@
 import type { Rudiment } from '../api/types';
-import type { TipoDeSom } from './types';
+import type { SoundKind } from './types';
 
 /**
  * A agenda da tentativa (ADR 0039, "A tentativa"), em funções puras: quando sai cada clique e cada
@@ -22,21 +22,21 @@ export const MIN_NOTES = 8;
 export interface PlannedSound {
   /** s a partir do primeiro tempo (negativo na contagem e no enfeite da primeira nota). */
   t: number;
-  tipo: TipoDeSom;
+  kind: SoundKind;
 }
 
 export interface AttemptPlan {
   bpm: number;
   bars: number;
   /** Casas da grade por tempo (do rudimento). */
-  grade: number;
+  grid: number;
   /** s de um tempo. */
   beatS: number;
   /** s de uma casa da grade. */
   slotS: number;
   /** s de um compasso. */
   barS: number;
-  /** Casas da tentativa inteira: `bars × 4 × grade`. */
+  /** Casas da tentativa inteira: `bars × 4 × grid`. */
   totalSlots: number;
   /** s do primeiro tempo ao fim do último compasso. */
   durationS: number;
@@ -66,22 +66,22 @@ export function graceOffset(slotS: number): number {
  */
 export function planAttempt(rudiment: Rudiment, bpm: number, bars: number): AttemptPlan {
   const beatS = 60 / bpm;
-  const slotS = beatS / rudiment.grade;
+  const slotS = beatS / rudiment.grid;
   const barS = beatS * BEATS_PER_BAR;
-  const totalSlots = Math.max(1, bars) * BEATS_PER_BAR * rudiment.grade;
-  const cycle = rudiment.grade * rudiment.tempos;
-  const byPos = new Map(rudiment.notas.map((n) => [n.pos, n]));
+  const totalSlots = Math.max(1, bars) * BEATS_PER_BAR * rudiment.grid;
+  const cycle = rudiment.grid * rudiment.beats;
+  const byPos = new Map(rudiment.notes.map((n) => [n.pos, n]));
   const go = graceOffset(slotS);
 
   const countIn: PlannedSound[] = [];
   for (let i = 0; i < COUNT_IN_BEATS; i++) {
-    countIn.push({ t: (i - COUNT_IN_BEATS) * beatS, tipo: i === 0 ? 'cliqueForte' : 'clique' });
+    countIn.push({ t: (i - COUNT_IN_BEATS) * beatS, kind: i === 0 ? 'strongClick' : 'click' });
   }
 
   const clicks: PlannedSound[] = [];
   const beats = Math.max(1, bars) * BEATS_PER_BAR;
   for (let b = 0; b < beats; b++) {
-    clicks.push({ t: b * beatS, tipo: b % BEATS_PER_BAR === 0 ? 'cliqueForte' : 'clique' });
+    clicks.push({ t: b * beatS, kind: b % BEATS_PER_BAR === 0 ? 'strongClick' : 'click' });
   }
 
   /** A nota da casa `k` (negativa na contagem) e o enfeite antes dela; o instante da principal. */
@@ -89,14 +89,14 @@ export function planAttempt(rudiment: Rudiment, bpm: number, bars: number): Atte
     const note = byPos.get(((k % cycle) + cycle) % cycle);
     if (!note) return null;
     const t = k * slotS;
-    const n = note.enfeite?.n ?? 0;
-    for (let g = 0; g < n; g++) into.push({ t: t - go * (n - g), tipo: 'enfeite' });
-    into.push({ t, tipo: note.acento ? 'acento' : 'toque' });
+    const n = note.grace?.n ?? 0;
+    for (let g = 0; g < n; g++) into.push({ t: t - go * (n - g), kind: 'grace' });
+    into.push({ t, kind: note.accent ? 'accent' : 'tap' });
     return t;
   };
 
   const countInNotes: PlannedSound[] = [];
-  for (let k = -COUNT_IN_BEATS * rudiment.grade; k < 0; k++) noteAt(k, countInNotes);
+  for (let k = -COUNT_IN_BEATS * rudiment.grid; k < 0; k++) noteAt(k, countInNotes);
 
   const notes: PlannedSound[] = [];
   const mainTimes: number[] = [];
@@ -108,7 +108,7 @@ export function planAttempt(rudiment: Rudiment, bpm: number, bars: number): Atte
   return {
     bpm,
     bars: Math.max(1, bars),
-    grade: rudiment.grade,
+    grid: rudiment.grid,
     beatS,
     slotS,
     barS,
@@ -152,7 +152,7 @@ export function positionAt(plan: AttemptPlan, elapsedS: number): AttemptPosition
       slot: plan.totalSlots - 1,
     };
   }
-  const beatIndex = Math.floor(slot / plan.grade);
+  const beatIndex = Math.floor(slot / plan.grid);
   return {
     phase: 'play',
     countBeat: -1,

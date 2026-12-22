@@ -1,19 +1,19 @@
-import type { PortaId } from './ports/mede';
+import type { PortId } from './ports/measures';
 
 /**
  * Uma batida (ADR 0039, "Batida e portas de entrada"): o instante é obrigatório, o resto é o que a
  * porta mede. Campo que a porta não mede fica ausente, nunca zero.
  */
-export interface Batida {
+export interface Hit {
   /** ms, no relógio do `AudioContext` da tentativa, já sem a latência da calibração. */
   t: number;
   /** 0–1: velocity/127 no MIDI, volume relativo no microfone. */
-  forca?: number;
+  force?: number;
   /** 'caixa', 'tom1'… (só MIDI). */
-  peca?: string;
+  piece?: string;
   /** Só MIDI. */
-  zona?: 'pele' | 'aro';
-  origem: PortaId;
+  zone?: 'head' | 'rim';
+  source: PortId;
 }
 
 /**
@@ -23,14 +23,14 @@ export interface Batida {
 export type AudioOutput = 'speaker' | 'bluetooth';
 
 /** O que o app toca: o clique (com o tempo 1 forte) e o som do rudimento (toque, acento, enfeite). */
-export type TipoDeSom = 'clique' | 'cliqueForte' | 'toque' | 'acento' | 'enfeite';
+export type SoundKind = 'click' | 'strongClick' | 'tap' | 'accent' | 'grace';
 
-export interface SomAgendado {
+export interface ScheduledSound {
   /** ms, no relógio do `AudioContext` da tentativa. */
   t: number;
-  tipo: TipoDeSom;
+  kind: SoundKind;
   /** O som do rudimento no compasso da contagem (para entrar no ritmo): fora da tentativa. */
-  preparo?: true;
+  countIn?: true;
 }
 
 /**
@@ -39,32 +39,32 @@ export interface SomAgendado {
  * ser o próprio app. Só entra o que foi de fato agendado; um clique cancelado (Clique desligado no
  * meio) sai.
  */
-export interface AgendaDeSom {
-  readonly sons: readonly SomAgendado[];
+export interface SoundSchedule {
+  readonly sounds: readonly ScheduledSound[];
 }
 
 /**
  * A tentativa montada ao fim (ADR 0039, "O que vai para o PC ao fim"). O envio ao PC e a análise
  * entram com a #295.
  */
-export interface Tentativa {
+export interface Attempt {
   /** Número do rudimento na lista da PAS. */
-  rudimento: number;
+  rudiment: number;
   bpm: number;
-  entrada: PortaId;
+  input: PortId;
   /** A duração pedida, já em compassos (em minutos, fechada no compasso). */
-  compassosPedidos: number;
+  requestedBars: number;
   /** Os compassos começados até o fim (todos, se não parou antes). */
-  compassosTocados: number;
+  playedBars: number;
   /** ms tocados, do primeiro tempo até o fim (ou até o Parar e ver). */
-  tocadoMs: number;
+  playedMs: number;
   /** Instante do primeiro tempo depois da contagem, em ms no relógio do `AudioContext`. */
   t0: number;
   /** ms descontados das batidas, quando a porta mediu na calibração (#294, #298). */
-  latencia?: number;
+  latency?: number;
   /** Por onde o som saiu: com o Bluetooth, o PC mede o tempo em volta do atraso calculado. */
-  saida: AudioOutput;
+  output: AudioOutput;
   /** O maior atraso de saída que o navegador declarou na tentativa (ms), se declarou. */
-  saidaMs?: number;
-  batidas: Batida[];
+  outputMs?: number;
+  hits: Hit[];
 }

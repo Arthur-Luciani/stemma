@@ -24,7 +24,7 @@ export function stubMic(opts: { deny?: boolean } = {}): MicStub {
   const streams: FakeMediaStream[] = [];
   const getUserMedia = vi.fn(() => {
     if (opts.deny)
-      return Promise.reject(Object.assign(new Error('negado'), { name: 'NotAllowedError' }));
+      return Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
     const s = new FakeMediaStream();
     streams.push(s);
     return Promise.resolve(s as unknown as MediaStream);

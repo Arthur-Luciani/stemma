@@ -17,28 +17,28 @@ export const OTHER_OUTPUT: Readonly<Record<AudioOutput, AudioOutput>> = {
 };
 
 /**
- * A saída do som para o atraso de saída declarado agora (`saidaMs`, ms), sabendo o que cada saída
- * declarou na calibração (`perfis`). A escolhida (`atual`, a dos Ajustes ou a última detectada)
+ * A saída do som para o atraso de saída declarado agora (`outputMs`, ms), sabendo o que cada saída
+ * declarou na calibração (`profiles`). A escolhida (`current`, a dos Ajustes ou a última detectada)
  * fica enquanto o número estiver perto do dela; perto do da outra, troca; com as duas calibradas e
  * longe das duas, fica a mais perto. Longe da atual e sem a outra calibrada, é a outra saída (o
  * aviso pede para calibrar). Sem calibração da atual, só troca se estiver perto da outra; sem
  * número agora, não troca.
  */
 export function detectOutput(
-  saidaMs: number,
-  atual: AudioOutput,
-  perfis: Partial<Record<AudioOutput, number>>,
+  outputMs: number,
+  current: AudioOutput,
+  profiles: Partial<Record<AudioOutput, number>>,
 ): AudioOutput {
-  if (!(saidaMs > 0)) return atual;
-  const outra = OTHER_OUTPUT[atual];
-  const pa = perfis[atual];
-  const po = perfis[outra];
-  const dAtual = pa === undefined ? undefined : Math.abs(saidaMs - pa);
-  const dOutra = po === undefined ? undefined : Math.abs(saidaMs - po);
-  if (dAtual === undefined) {
-    return dOutra !== undefined && dOutra < OUTPUT_CHANGE_MS ? outra : atual;
+  if (!(outputMs > 0)) return current;
+  const other = OTHER_OUTPUT[current];
+  const pCurrent = profiles[current];
+  const pOther = profiles[other];
+  const dCurrent = pCurrent === undefined ? undefined : Math.abs(outputMs - pCurrent);
+  const dOther = pOther === undefined ? undefined : Math.abs(outputMs - pOther);
+  if (dCurrent === undefined) {
+    return dOther !== undefined && dOther < OUTPUT_CHANGE_MS ? other : current;
   }
-  if (dAtual < OUTPUT_CHANGE_MS) return atual;
-  if (dOutra === undefined) return outra;
-  return dOutra < dAtual ? outra : atual;
+  if (dCurrent < OUTPUT_CHANGE_MS) return current;
+  if (dOther === undefined) return other;
+  return dOther < dCurrent ? other : current;
 }

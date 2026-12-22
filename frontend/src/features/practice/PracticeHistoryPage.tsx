@@ -17,13 +17,13 @@ import styles from './PracticeHistoryPage.module.css';
 import type { ResultState } from './PracticeResultPage';
 import { RudimentHead } from './PracticeRudimentPage';
 import { progressOf, shortDate } from './progress';
-import { RESULT_TABS, type ResultTab } from './result';
+import { RESULT_TABS, tabFromSlug, tabSlug, type ResultTab } from './result';
 import { HistoryNotesPane, QHead } from './ResultPanes';
 import {
   decimalMinutes,
   trendDynamicsAnswer,
   trendHandsAnswer,
-  trendTempoAnswer,
+  trendTimingAnswer,
 } from './training';
 
 const h = strings.practice.history;
@@ -32,10 +32,10 @@ const h = strings.practice.history;
 export const HISTORY_TAB_PARAM = 'aba';
 
 const TAB_ICONS: Record<ResultTab, typeof ClockEmblem> = {
-  tempo: ClockEmblem,
-  maos: HandsEmblem,
-  dinamica: DynamicsEmblem,
-  notas: GridEmblem,
+  timing: ClockEmblem,
+  hands: HandsEmblem,
+  dynamics: DynamicsEmblem,
+  notes: GridEmblem,
 };
 
 function inApp(locationKey: string): boolean {
@@ -92,37 +92,37 @@ function TrendPane({
 }) {
   const [page, setPage] = useState(0);
   const tr = history.trends;
-  if (tab === 'tempo') {
-    const a = trendTempoAnswer(tr);
+  if (tab === 'timing') {
+    const a = trendTimingAnswer(tr);
     return (
       <>
-        {a && <QHead question={h.tempo.question} answer={a} />}
+        {a && <QHead question={h.timing.question} answer={a} />}
         <div className={styles.chart}>
           <HistoryChart items={chrono} mode="firm" />
         </div>
       </>
     );
   }
-  if (tab === 'maos') {
+  if (tab === 'hands') {
     const a = trendHandsAnswer(tr);
     return (
       <>
-        {a && <QHead question={h.maos.question} answer={a} />}
+        {a && <QHead question={h.hands.question} answer={a} />}
         <div className={styles.chart}>
           <HistoryChart items={chrono} mode="hands" />
         </div>
       </>
     );
   }
-  if (tab === 'dinamica') {
+  if (tab === 'dynamics') {
     const a = trendDynamicsAnswer(tr);
-    const code = tr.dinamica.codigo;
+    const code = tr.dynamics.code;
     return (
       <>
-        <QHead question={h.dinamica.question} answer={a} />
+        <QHead question={h.dynamics.question} answer={a} />
         {code === 'no_accents' || code === 'not_measured' ? (
           <p className={styles.paneText}>
-            {code === 'no_accents' ? h.dinamica.noAccentsText : h.dinamica.notMeasuredText}
+            {code === 'no_accents' ? h.dynamics.noAccentsText : h.dynamics.notMeasuredText}
           </p>
         ) : (
           <div className={styles.chart}>
@@ -148,11 +148,10 @@ function HistoryScreen({
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const from = (location.state as HistoryState | null)?.from;
-  const raw = params.get(HISTORY_TAB_PARAM);
-  const tab: ResultTab = RESULT_TABS.includes(raw as ResultTab) ? (raw as ResultTab) : 'tempo';
+  const tab = tabFromSlug(params.get(HISTORY_TAB_PARAM));
   const setTab = (next: ResultTab) => {
     const search = new URLSearchParams(params);
-    search.set(HISTORY_TAB_PARAM, next);
+    search.set(HISTORY_TAB_PARAM, tabSlug(next));
     setParams(search, { replace: true, state: location.state as unknown });
   };
   const goBack = () => {
@@ -161,7 +160,7 @@ function HistoryScreen({
   };
   const open = (it: PracticeAttemptItem) => {
     void navigate(`/pratica/${String(rudiment.n)}/tentativas/${it.id}`, {
-      state: { from: 'historico' } satisfies ResultState,
+      state: { from: 'history' } satisfies ResultState,
     });
   };
   const chrono = [...items].reverse();
@@ -174,7 +173,7 @@ function HistoryScreen({
           variant="ghost"
           icon="chevron_left"
           iconOnly
-          label={from === 'treino' ? h.backTraining : h.backPractice}
+          label={from === 'training' ? h.backTraining : h.backPractice}
           onClick={goBack}
         />
       </div>
@@ -196,9 +195,9 @@ function HistoryScreen({
                   key={k}
                   type="button"
                   role="tab"
-                  id={`tendencia-${k}`}
+                  id={`trend-tab-${k}`}
                   aria-selected={on}
-                  aria-controls="tendencia"
+                  aria-controls="trend"
                   aria-label={strings.practice.result.tabs[k]}
                   title={strings.practice.result.tabs[k]}
                   className={cx(styles.tab, on && styles.tabOn)}
@@ -212,9 +211,9 @@ function HistoryScreen({
             })}
           </div>
           <div
-            id="tendencia"
+            id="trend"
             role="tabpanel"
-            aria-labelledby={`tendencia-${tab}`}
+            aria-labelledby={`trend-tab-${tab}`}
             className={styles.pane}
             key={tab}
           >

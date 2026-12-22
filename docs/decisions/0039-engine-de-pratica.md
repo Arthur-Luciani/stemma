@@ -251,3 +251,31 @@ Descartado:
 - **O problema:** num Single Paradiddle a 60 BPM (semicolcheias a 250 ms), o resultado deu "16 de 16 acentos saíram fracos", com os acentos sempre na nota seguinte e a 1ª nota sem batida. Quando as batidas chegam mais de meia casa (125 ms) depois do que a calibração previa, cada uma casa com a nota vizinha: com o som pelo Bluetooth, a mediana móvel trava nesse encaixe e o tempo sai bom, mas a força fica toda na nota errada. Acontece quando o atraso do som anda mais que meia casa desde a calibração, ou quando a calibração foi feita com o som em outra saída (escolhido "Alto-falante" e o som indo para a TD-07, por exemplo).
 - **Encaixe pelos acentos** (`_encaixe` em `analysis.py`): com a força medida e um rudimento com acentos, se o contraste de força (média das notas acentuadas menos a das outras) sai ao contrário em 0,1 ou mais, a análise testa as batidas puxadas até 2 casas para cada lado e fica com o encaixe em que os toques fortes caem nas acentuadas, se o contraste subir 0,1 ou mais sem perder mais de 10% das notas casadas. Vale nas duas saídas; `result.som.casas` diz quantas casas (positivo = chegaram depois). Com o Bluetooth, o atraso mostrado inclui as casas. No alto-falante, a aba Tempo troca o valor do "Em média" por "1 nota depois · calibre de novo", porque um acento sempre na nota seguinte também cabe aqui. Sem acentos (Single Stroke Roll) ou sem força, não há como desempatar e o encaixe fica o de sempre.
 - **A folha também:** com o Bluetooth, o atraso calculado no celular para a folha passa pelo mesmo desempate nas batidas dos últimos 2 compassos.
+
+## Adendo (2026-12-22, #321): nomes em inglês
+
+O código da Prática misturava português e inglês, enquanto o resto do app já era todo em inglês. A #321 passou para inglês todos os nomes do código (back, API, front e testes), **sem mudar comportamento**. A regra ficou no `CLAUDE.md`: código em inglês; textos da tela, comentários e documentação em português.
+
+O texto acima, com os exemplos, e os adendos anteriores continuam com os nomes da época. Este glossário faz a ponte:
+
+| No texto (português) | No código (inglês) |
+|---|---|
+| rudimento: `nome`, `familia`, `grade`, `tempos` | `Rudiment`: `name`, `family` (`Rolls`, `Diddles`, `Flams`, `Drags`), `grid`, `beats` |
+| nota: `pos`, `mao`, `acento`, `enfeite`, `rufo` | `note`: `pos`, `hand`, `accent`, `grace`, `buzz` |
+| casa (da grade), tempo, compasso, ciclo | `slot`, `beat`, `bar`, `cycle` |
+| batida: `forca`, `peca`, `zona`, `origem` | `Hit`: `force`, `piece`, `zone` (`head`, `rim`), `source` |
+| tentativa, resultado, veredito limpa, motivo | `attempt`, `result`, `clean`, `reason` |
+| porta de entrada, o que ela mede (medido, estimado), onde bateu | `InputPort`, `measures` (`measured`, `estimated`), `where_hit` |
+| entrada `microfone` | `microphone` |
+| agenda de sons, preparo | `SoundSchedule`, `countIn` |
+| nota esperada, alinhamento, encaixe | `ExpectedNote`, `align_hits`, `fit` |
+| desvio, no tempo, falta | `deviation`, `in_time`, `missed` |
+| firmeza, aceleração | `firmness`, `drift` |
+| forte, fraca, fortes fora do lugar | `strong`, `soft`, `strong_misplaced` |
+| atraso (do som), latência (da calibração), saída do som | `delay`, `latency`, `output` |
+| abas Tempo, Mãos, Dinâmica, Notas | `timing`, `hands`, `dynamics`, `notes` |
+
+- **O histórico guardado:** a migration `0022` troca as chaves e os códigos do JSON das tentativas (batidas e resultado) e o nome da entrada, sem recalcular nada: os números e a `analysis_version` ficam iguais. O mapa de nomes fica congelado dentro dela, e o downgrade faz o caminho de volta (o rollback de versão usa isso).
+- **O aparelho:** as calibrações e os Ajustes da Prática no `localStorage` (`stemma.practice`) são lidos no formato antigo e regravados no novo (`features/practice/settingsLegacy.ts`). Não precisa calibrar de novo. Uma versão anterior do app não lê o formato novo: depois de um rollback, a calibração precisa ser refeita.
+- **O app aberto durante a atualização:** o front antigo não entende as respostas novas da Prática. As telas dela dão erro até tocar em "Recarregar" no aviso de versão nova, que fica fora das telas e continua à vista; uma tentativa enviada pelo front antigo é recusada (422) e não é guardada.
+- **Seguem em português:** as URLs (`/pratica/:n/historico`, `?aba=tempo`, `?f=Rulos`), os textos da tela, os comentários, os títulos dos testes e a documentação.

@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-Entrada = Literal["midi", "microfone"]
+PortId = Literal["midi", "microphone"]
 
 # Andamento da tela de praticar.
 MIN_BPM = 40

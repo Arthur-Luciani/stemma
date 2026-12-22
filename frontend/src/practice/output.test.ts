@@ -1,16 +1,16 @@
 import { detectOutput } from './output';
 
 describe('saída do som detectada pelo atraso declarado (adendo de 19/12)', () => {
-  const ambas = { speaker: 296, bluetooth: 400 };
+  const both = { speaker: 296, bluetooth: 400 };
 
   it('com as duas calibradas, fica a mais perto', () => {
-    expect(detectOutput(398, 'speaker', ambas)).toBe('bluetooth');
-    expect(detectOutput(301, 'bluetooth', ambas)).toBe('speaker');
-    expect(detectOutput(360, 'speaker', ambas)).toBe('bluetooth');
+    expect(detectOutput(398, 'speaker', both)).toBe('bluetooth');
+    expect(detectOutput(301, 'bluetooth', both)).toBe('speaker');
+    expect(detectOutput(360, 'speaker', both)).toBe('bluetooth');
   });
 
   it('perto da escolhida, não troca (a escolha manual vale no empate)', () => {
-    expect(detectOutput(320, 'speaker', ambas)).toBe('speaker');
+    expect(detectOutput(320, 'speaker', both)).toBe('speaker');
     expect(detectOutput(348, 'bluetooth', { speaker: 330, bluetooth: 360 })).toBe('bluetooth');
   });
 
@@ -22,6 +22,6 @@ describe('saída do som detectada pelo atraso declarado (adendo de 19/12)', () =
     expect(detectOutput(400, 'speaker', { bluetooth: 400 })).toBe('bluetooth');
     expect(detectOutput(296, 'speaker', { bluetooth: 400 })).toBe('speaker');
     expect(detectOutput(296, 'speaker', {})).toBe('speaker');
-    expect(detectOutput(0, 'speaker', ambas)).toBe('speaker');
+    expect(detectOutput(0, 'speaker', both)).toBe('speaker');
   });
 });

@@ -28,8 +28,9 @@ const FILTER_PARAM = 'f';
 /** O treino de cada rudimento, enquanto a lista não chegou. */
 const NO_PROGRESS: ReadonlyMap<number, RudimentProgress> = new Map();
 
+/** O filtro na URL é o nome dele na tela (`?f=Rulos`). */
 function parseFilter(value: string | null): ListFilter {
-  return LIST_FILTERS.find((f) => f === value) ?? 'Todos';
+  return LIST_FILTERS.find((f) => p.filterNames[f] === value) ?? 'all';
 }
 
 /** "+16 BPM desde 10/11" em verde, "limpo desde 10/11", "nunca tocado". */
@@ -81,12 +82,12 @@ export function RudimentRow({
   return (
     <Link to={to ?? `/pratica/${String(rudiment.n)}`} state={state} className={styles.row}>
       <FamilyEmblem
-        family={rudiment.familia}
+        family={rudiment.family}
         n={rudiment.n}
         played={(progress?.attempts ?? 0) > 0}
       />
       <span className={styles.rowText}>
-        <span className={styles.rowName}>{rudiment.nome}</span>
+        <span className={styles.rowName}>{rudiment.name}</span>
         <span className={styles.rowSub}>
           <EvolutionText progress={progress} />
         </span>
@@ -118,9 +119,9 @@ export function ContinueCard({
         )}
       </div>
       <div className={styles.continueMain}>
-        <FamilyEmblem family={rudiment.familia} n={rudiment.n} played />
+        <FamilyEmblem family={rudiment.family} n={rudiment.n} played />
         <span className={styles.rowText}>
-          <span className={styles.continueName}>{rudiment.nome}</span>
+          <span className={styles.continueName}>{rudiment.name}</span>
           <span className={styles.rowSub}>
             <EvolutionText progress={progress} />
           </span>
@@ -205,15 +206,15 @@ export function PracticeListPage() {
       />
     );
   } else if (groups.length === 0) {
-    body = <EmptyState title={filter === 'Já toquei' && !q ? p.noPlayed : p.noMatch} />;
+    body = <EmptyState title={filter === 'played' && !q ? p.noPlayed : p.noMatch} />;
   } else {
     body = groups.map(({ family, items }) => {
       const played = items.filter((r) => (progress.get(r.n)?.attempts ?? 0) > 0).length;
       return (
-        <section key={family} aria-labelledby={`familia-${family}`}>
+        <section key={family} aria-labelledby={`family-${family}`}>
           <div className={styles.family}>
-            <h2 id={`familia-${family}`} className={styles.familyName}>
-              {family}
+            <h2 id={`family-${family}`} className={styles.familyName}>
+              {p.filterNames[family]}
             </h2>
             <span className={styles.label}>{p.familyCount(played, items.length)}</span>
           </div>
@@ -263,10 +264,10 @@ export function PracticeListPage() {
             className={styles.chip}
             aria-pressed={filter === f}
             onClick={() => {
-              update(FILTER_PARAM, f, 'Todos');
+              update(FILTER_PARAM, p.filterNames[f], p.filterNames.all);
             }}
           >
-            {f}
+            {p.filterNames[f]}
           </button>
         ))}
       </div>

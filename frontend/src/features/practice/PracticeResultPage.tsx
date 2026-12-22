@@ -21,11 +21,13 @@ import {
   practiceBpm,
   reason,
   RESULT_TABS,
+  tabFromSlug,
+  tabSlug,
   verdict,
   type ResultTab,
 } from './result';
 import { historyUrl, type HistoryState } from './links';
-import { DynamicsPane, HandsPane, NotesPane, TempoPane } from './ResultPanes';
+import { DynamicsPane, HandsPane, NotesPane, TimingPane } from './ResultPanes';
 
 const t = strings.practice.result;
 
@@ -34,7 +36,7 @@ export const TAB_PARAM = 'aba';
 
 /** De onde a tela foi aberta (`location.state.from`): da tentativa que acabou ou do histórico. */
 export interface ResultState {
-  from?: 'praticar' | 'historico' | 'treino';
+  from?: 'practice' | 'history' | 'training';
 }
 
 /**
@@ -81,10 +83,10 @@ function useFitDensity(ref: RefObject<HTMLElement | null>, key: string): number 
 }
 
 const TAB_ICONS: Record<ResultTab, typeof ClockEmblem> = {
-  tempo: ClockEmblem,
-  maos: HandsEmblem,
-  dinamica: DynamicsEmblem,
-  notas: GridEmblem,
+  timing: ClockEmblem,
+  hands: HandsEmblem,
+  dynamics: DynamicsEmblem,
+  notes: GridEmblem,
 };
 
 function Verdict({ attempt }: { attempt: PracticeAttempt }) {
@@ -123,8 +125,7 @@ function ResultScreen({
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const from = (location.state as ResultState | null)?.from;
-  const raw = params.get(TAB_PARAM);
-  const tab: ResultTab = RESULT_TABS.includes(raw as ResultTab) ? (raw as ResultTab) : 'tempo';
+  const tab = tabFromSlug(params.get(TAB_PARAM));
   // Mãos e Dinâmica mostram a mesma página do ciclo; Notas, o compasso e a página dele.
   const [cyclePage, setCyclePage] = useState(0);
   const [bar, setBar] = useState(1);
@@ -143,7 +144,7 @@ function ResultScreen({
   const idx = (window.history.state as { idx?: number } | null)?.idx;
   const inApp = idx !== undefined ? idx > 0 : location.key !== 'default';
   const backToPractice = (bpm: number) => {
-    if (from === 'praticar' && inApp) {
+    if (from === 'practice' && inApp) {
       setPendingBpm(rudiment.n, bpm);
       void navigate(-1);
     } else {
@@ -156,17 +157,17 @@ function ResultScreen({
   };
   const setTab = (next: ResultTab) => {
     const search = new URLSearchParams(params);
-    search.set(TAB_PARAM, next);
+    search.set(TAB_PARAM, tabSlug(next));
     setParams(search, { replace: true, state: location.state as unknown });
   };
   // Aberta pelo histórico ou pelo Seu treino, o pé é "Praticar a N BPM" e o ‹ volta para lá.
-  const fromList = from === 'historico' || from === 'treino';
+  const fromList = from === 'history' || from === 'training';
   // "Histórico" no topo: depois da tentativa que acabou, o histórico toma o lugar do resultado,
   // e o ‹ dele volta para a tela de praticar (protótipo).
   const openHistory = () => {
     void navigate(historyUrl(rudiment.n), {
-      replace: from === 'praticar' && inApp,
-      state: { from: 'praticar' } satisfies HistoryState,
+      replace: from === 'practice' && inApp,
+      state: { from: 'practice' } satisfies HistoryState,
     });
   };
   const port = strings.practice.ports[attempt.input].name;
@@ -180,7 +181,7 @@ function ResultScreen({
           variant="ghost"
           icon="chevron_left"
           iconOnly
-          label={from === 'historico' ? t.backHistory : from === 'treino' ? t.backTraining : t.back}
+          label={from === 'history' ? t.backHistory : from === 'training' ? t.backTraining : t.back}
           onClick={goBack}
         />
         <span className={styles.when}>
@@ -196,9 +197,9 @@ function ResultScreen({
       </div>
       <Frame className={styles.card}>
         <div className={styles.head}>
-          <FamilyEmblem family={rudiment.familia} n={rudiment.n} played />
+          <FamilyEmblem family={rudiment.family} n={rudiment.n} played />
           <span className={styles.headText}>
-            <h1 className={styles.name}>{rudiment.nome}</h1>
+            <h1 className={styles.name}>{rudiment.name}</h1>
             <span className={styles.meta}>
               {t.sub(attempt.bpm, attempt.bars_played, attempt.bars_requested, port)}
             </span>
@@ -234,7 +235,7 @@ function ResultScreen({
               key={k}
               type="button"
               role="tab"
-              id={`aba-${k}`}
+              id={`result-tab-${k}`}
               aria-selected={on}
               aria-controls="analise"
               aria-label={t.tabs[k]}
@@ -254,12 +255,12 @@ function ResultScreen({
         id="analise"
         className={styles.panes}
         role="tabpanel"
-        aria-labelledby={`aba-${tab}`}
+        aria-labelledby={`result-tab-${tab}`}
         data-density={density}
         key={tab}
       >
-        {tab === 'tempo' && <TempoPane attempt={attempt} />}
-        {tab === 'maos' && (
+        {tab === 'timing' && <TimingPane attempt={attempt} />}
+        {tab === 'hands' && (
           <HandsPane
             rudiment={rudiment}
             result={r}
@@ -268,7 +269,7 @@ function ResultScreen({
             maxRows={maxRows}
           />
         )}
-        {tab === 'dinamica' && (
+        {tab === 'dynamics' && (
           <DynamicsPane
             rudiment={rudiment}
             attempt={attempt}
@@ -277,7 +278,7 @@ function ResultScreen({
             maxRows={maxRows}
           />
         )}
-        {tab === 'notas' && (
+        {tab === 'notes' && (
           <NotesPane
             rudiment={rudiment}
             result={r}

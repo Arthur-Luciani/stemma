@@ -1,5 +1,5 @@
-import { VARIACAO_ALTA } from '../../practice/ports/calibracao';
-import { portaMidi, type EstadoMidi, type PortaMidi } from '../../practice/ports/midi';
+import { HIGH_SPREAD } from '../../practice/ports/calibration';
+import { midiPort, type MidiState, type MidiPort } from '../../practice/ports/midi';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { canConnectBluetooth, midiNeedsAction, midiStatusText } from './midiText';
@@ -15,18 +15,18 @@ const m = strings.practice.midi;
  * calibração do atraso, guardada neste aparelho.
  */
 export function MidiSettings({
-  estado,
-  port = portaMidi,
+  portState,
+  port = midiPort,
 }: {
-  estado: EstadoMidi;
-  port?: PortaMidi;
+  portState: MidiState;
+  port?: MidiPort;
 }) {
   const settings = usePracticeSettings();
   const saved = settings.latency.midi;
   const output = settings.audioOutput;
   const changed = outputChanged(settings, 'midi');
   const { state, start, cancel } = useCalibration(port);
-  const connected = estado.tipo === 'conectado';
+  const connected = portState.kind === 'connected';
   const running = state.status === 'running';
 
   let progress: string | null = null;
@@ -40,19 +40,19 @@ export function MidiSettings({
   }
 
   return (
-    <section className={styles.section} aria-labelledby="pratica-bateria">
-      <span className={styles.label} id="pratica-bateria">
+    <section className={styles.section} aria-labelledby="practice-drums">
+      <span className={styles.label} id="practice-drums">
         {m.section}
       </span>
-      <p className={cx(styles.status, midiNeedsAction(estado) && styles.alert)} role="status">
-        {midiStatusText(estado)}
+      <p className={cx(styles.status, midiNeedsAction(portState) && styles.alert)} role="status">
+        {midiStatusText(portState)}
       </p>
-      {canConnectBluetooth(estado) && (
+      {canConnectBluetooth(portState) && (
         <button
           type="button"
           className={styles.key}
           onClick={() => {
-            void port.conectarBluetooth();
+            void port.connectBluetooth();
           }}
         >
           {m.connect}
@@ -60,10 +60,10 @@ export function MidiSettings({
       )}
 
       <div className={styles.latency}>
-        <span className={styles.latencyTitle} id="pratica-saida">
+        <span className={styles.latencyTitle} id="practice-output">
           {m.outputTitle}
         </span>
-        <span className={styles.segment} role="group" aria-labelledby="pratica-saida">
+        <span className={styles.segment} role="group" aria-labelledby="practice-output">
           {(['speaker', 'bluetooth'] as const).map((o) => (
             <button
               key={o}
@@ -89,7 +89,7 @@ export function MidiSettings({
           <span className={styles.latencyTitle}>{m.latencyTitle}</span>
           <span className={styles.latencyValue}>
             {saved
-              ? `${m.latencyValue(saved.ms, saved.variacao)} · ${m.latencyDate(shortDate(saved.at))}`
+              ? `${m.latencyValue(saved.ms, saved.spread)} · ${m.latencyDate(shortDate(saved.at))}`
               : m.latencyNone}
           </span>
         </span>
@@ -112,10 +112,10 @@ export function MidiSettings({
             <p className={styles.hint}>{connected ? m.latencyHint : m.calibrateNeedsDrum}</p>
             {state.status === 'failed' && (
               <p className={cx(styles.hint, styles.alert)} role="alert">
-                {m.failed(state.encontradas, state.cliques)}
+                {m.failed(state.found, state.clicks)}
               </p>
             )}
-            {state.status === 'done' && state.latencia.variacao > VARIACAO_ALTA && (
+            {state.status === 'done' && state.latency.spread > HIGH_SPREAD && (
               <p className={styles.hint} role="status">
                 {m.latencyHigh}
               </p>

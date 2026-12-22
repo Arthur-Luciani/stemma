@@ -436,7 +436,7 @@ class PracticeAttemptModel(Base):
     # Número do rudimento na lista dos 40 da PAS.
     rudiment: Mapped[int]
     bpm: Mapped[int]
-    # `midi` ou `microfone` (a porta de entrada).
+    # `midi` ou `microphone` (a porta de entrada).
     input: Mapped[str] = mapped_column(String(16))
     bars_requested: Mapped[int]
     bars_played: Mapped[int]

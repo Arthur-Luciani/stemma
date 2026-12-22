@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, status
 
 from app.api.deps import PracticeServiceDep
 from app.api.errors import ERROR_RESPONSES
-from app.domain.practice.history import ResumoDoTreino
+from app.domain.practice.history import PracticeSummary
 from app.domain.rudiments import RUDIMENTS
 from app.schemas.practice import (
     PracticeAttemptCreate,
@@ -40,7 +40,7 @@ def get_summary(
     service: PracticeServiceDep,
     # Minutos da hora local do aparelho menos o UTC (-180 em Brasília): os dias são os dele.
     tz_offset: Annotated[int, Query(ge=-840, le=840)] = 0,
-) -> ResumoDoTreino:
+) -> PracticeSummary:
     return service.summary(tz_offset)
 
 

@@ -38,7 +38,7 @@
       "id": "cabf98c0-8b1a-43b0-a7da-bea5675a5dd3",
       "rudiment": 16,
       "bpm": 78,
-      "input": "microfone",
+      "input": "microphone",
       "created_at": "2026-12-13T22:05:00Z",
       "clean": false,
       "new_clean_bpm": false,
@@ -140,7 +140,7 @@
       "id": "ba6e50af-5136-4fb4-b56a-deff6453970a",
       "rudiment": 16,
       "bpm": 66,
-      "input": "microfone",
+      "input": "microphone",
       "created_at": "2026-11-18T22:55:00Z",
       "clean": true,
       "new_clean_bpm": true,
@@ -211,80 +211,93 @@
     "played_ms": 163529.6,
     "first_at": "2026-11-10T22:40:00Z",
     "clean_bpm": 78,
-    "first_clean": { "bpm": 62, "at": "2026-11-10T22:40:00Z" },
+    "first_clean": {
+      "bpm": 62,
+      "at": "2026-11-10T22:40:00Z"
+    },
     "trends": {
-      "tempo": { "codigo": "firmer", "ms": 2.5 },
-      "maos": { "codigo": "same", "ms": 0.8 },
-      "dinamica": { "codigo": "ok", "faltou": 0, "de": 3 },
-      "notas": {
-        "tentativas": 5,
-        "posicoes": [
+      "timing": {
+        "code": "firmer",
+        "ms": 2.5
+      },
+      "hands": {
+        "code": "same",
+        "ms": 0.8
+      },
+      "dynamics": {
+        "code": "ok",
+        "missing": 0,
+        "total": 3
+      },
+      "notes": {
+        "attempts": 5,
+        "positions": [
           {
-            "indice": 0,
-            "mao": "R",
-            "acento": true,
-            "desvio_medio_ms": 1.7,
-            "nivel": "ok",
-            "fora": 1
+            "index": 0,
+            "hand": "R",
+            "accent": true,
+            "mean_deviation_ms": 1.7,
+            "level": "ok",
+            "out": 1
           },
           {
-            "indice": 1,
-            "mao": "L",
-            "acento": false,
-            "desvio_medio_ms": 0.5,
-            "nivel": "ok",
-            "fora": 1
+            "index": 1,
+            "hand": "L",
+            "accent": false,
+            "mean_deviation_ms": 0.5,
+            "level": "ok",
+            "out": 1
           },
           {
-            "indice": 2,
-            "mao": "R",
-            "acento": false,
-            "desvio_medio_ms": 2.1,
-            "nivel": "ok",
-            "fora": 0
+            "index": 2,
+            "hand": "R",
+            "accent": false,
+            "mean_deviation_ms": 2.1,
+            "level": "ok",
+            "out": 0
           },
           {
-            "indice": 3,
-            "mao": "R",
-            "acento": false,
-            "desvio_medio_ms": 12.7,
-            "nivel": "loose",
-            "fora": 4
+            "index": 3,
+            "hand": "R",
+            "accent": false,
+            "mean_deviation_ms": 12.7,
+            "level": "loose",
+            "out": 4
           },
           {
-            "indice": 4,
-            "mao": "L",
-            "acento": true,
-            "desvio_medio_ms": 2.1,
-            "nivel": "ok",
-            "fora": 1
+            "index": 4,
+            "hand": "L",
+            "accent": true,
+            "mean_deviation_ms": 2.1,
+            "level": "ok",
+            "out": 1
           },
           {
-            "indice": 5,
-            "mao": "R",
-            "acento": false,
-            "desvio_medio_ms": 2.8,
-            "nivel": "ok",
-            "fora": 1
+            "index": 5,
+            "hand": "R",
+            "accent": false,
+            "mean_deviation_ms": 2.8,
+            "level": "ok",
+            "out": 1
           },
           {
-            "indice": 6,
-            "mao": "L",
-            "acento": false,
-            "desvio_medio_ms": 0.8,
-            "nivel": "ok",
-            "fora": 1
+            "index": 6,
+            "hand": "L",
+            "accent": false,
+            "mean_deviation_ms": 0.8,
+            "level": "ok",
+            "out": 1
           },
           {
-            "indice": 7,
-            "mao": "L",
-            "acento": false,
-            "desvio_medio_ms": 11.9,
-            "nivel": "loose",
-            "fora": 3
+            "index": 7,
+            "hand": "L",
+            "accent": false,
+            "mean_deviation_ms": 11.9,
+            "level": "loose",
+            "out": 3
           }
         ],
-        "escapa": 3
+        "escaping": 3
       }
     }
   }

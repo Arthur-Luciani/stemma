@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { START_LEAD_S } from '../../practice/AttemptEngine';
-import { portaMidi } from '../../practice/ports/midi';
+import { midiPort } from '../../practice/ports/midi';
 import { http, HttpResponse } from 'msw';
 
 import { stubAudioGlobals } from '../../test/audio';
@@ -17,7 +17,7 @@ import {
   savePracticeMic,
   updatePracticeSettings,
 } from './settings';
-import { portaMicrofone } from '../../practice/ports/mic';
+import { micPort } from '../../practice/ports/mic';
 
 const visor = (name: RegExp) => screen.getByRole('button', { name });
 
@@ -97,9 +97,9 @@ describe('tela de praticar (#292)', () => {
       'aria-current',
       'true',
     );
-    const acento = within(table).getByRole('row', { name: /Acento/ });
-    expect(acento).toHaveTextContent('pela força da batida');
-    expect(acento).toHaveTextContent('estimado pelo volume');
+    const accent = within(table).getByRole('row', { name: /Acento/ });
+    expect(accent).toHaveTextContent('pela força da batida');
+    expect(accent).toHaveTextContent('estimado pelo volume');
     expect(within(table).getByRole('row', { name: /Onde bateu/ })).toHaveTextContent('não medido');
     expect(within(table).getByRole('row', { name: /Mão/ })).toHaveTextContent(
       'não medidonão medido',
@@ -114,7 +114,7 @@ describe('tela de praticar (#292)', () => {
       'aria-current',
       'true',
     );
-    expect(readPracticeSettings().input).toBe('microfone');
+    expect(readPracticeSettings().input).toBe('microphone');
 
     await router.navigate(-1);
     await waitFor(() => {
@@ -142,7 +142,7 @@ describe('tela de praticar (#292)', () => {
     server.use(
       http.post('*/api/practice/attempts', async ({ request }) => {
         posted.push(await request.json());
-        return HttpResponse.json(makeAttempt('escapa'), { status: 201 });
+        return HttpResponse.json(makeAttempt('escapes'), { status: 201 });
       }),
     );
     const { contexts } = stubAudioGlobals();
@@ -180,7 +180,7 @@ describe('tela de praticar (#292)', () => {
     // Guardada, abre o resultado (#296) com o que o PC devolveu.
     expect(await screen.findByText('Não limpa')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(
-      `/pratica/16/tentativas/${makeAttempt('escapa').id}`,
+      `/pratica/16/tentativas/${makeAttempt('escapes').id}`,
     );
     // A tentativa vai para o PC (#295) com as batidas.
     expect(posted).toHaveLength(1);
@@ -191,9 +191,9 @@ describe('tela de praticar (#292)', () => {
       bars_requested: 4,
       bars_played: 1,
     });
-    const body = posted[0] as { hits: { forca?: number; peca?: string }[] };
+    const body = posted[0] as { hits: { force?: number; piece?: string }[] };
     expect(body.hits).toHaveLength(2);
-    expect(body.hits[0]).toMatchObject({ forca: 110 / 127, peca: 'caixa' });
+    expect(body.hits[0]).toMatchObject({ force: 110 / 127, piece: 'snare' });
     expect(ctx.state).toBe('closed');
     // O back volta para a tela de praticar, no mesmo andamento.
     await userEvent.click(screen.getByRole('button', { name: 'Voltar a praticar' }));
@@ -313,7 +313,7 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
 
   it('com a bateria conectada, mostra o estado e a latência guardada, e aplica à porta', async () => {
     stubMidi();
-    savePracticeLatency('midi', { ms: 28, variacao: 4.5, at: '2026-12-19T15:00:00-03:00' });
+    savePracticeLatency('midi', { ms: 28, spread: 4.5, at: '2026-12-19T15:00:00-03:00' });
     renderApp('/pratica/16?ajustes=1');
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
     expect(
@@ -322,7 +322,7 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     expect(
       within(sheet).getByText('28 ms, variando ±4,5 ms · medido em 19/12'),
     ).toBeInTheDocument();
-    expect(portaMidi.latencia).toEqual({ ms: 28, variacao: 4.5 });
+    expect(midiPort.latency).toEqual({ ms: 28, spread: 4.5 });
     expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
   });
 
@@ -330,9 +330,9 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     stubMidi();
     savePracticeLatency('midi', {
       ms: 28,
-      variacao: 4.5,
+      spread: 4.5,
       at: '2026-12-19T15:00:00-03:00',
-      saidaMs: 296,
+      outputMs: 296,
     });
     // A última tentativa saiu com outro atraso declarado (o Bluetooth).
     updatePracticeSettings({ lastOutputMs: 400 });
@@ -368,11 +368,11 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     const { contexts } = stubAudioGlobals();
     renderApp('/pratica/16?ajustes=1');
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-    const calibrar = await within(sheet).findByRole('button', { name: 'Calibrar' });
+    const calibrate = await within(sheet).findByRole('button', { name: 'Calibrar' });
     await waitFor(() => {
-      expect(calibrar).toBeEnabled();
+      expect(calibrate).toBeEnabled();
     });
-    await userEvent.click(calibrar);
+    await userEvent.click(calibrate);
     expect(await within(sheet).findByText('Contagem: 1 de 4')).toBeInTheDocument();
     expect(contexts[0]?.state).toBe('running');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
@@ -382,17 +382,17 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
 });
 
 describe('o microfone na tela de praticar (#298)', () => {
-  const perfil = {
-    latencia: 548,
-    variacao: 0.4,
-    clique: -12,
-    toque: -20,
-    vazamento: {
-      clique: [-30],
-      cliqueForte: [-30],
-      toque: [-30],
-      acento: [-25],
-      enfeite: [-40],
+  const profile = {
+    latency: 548,
+    spread: 0.4,
+    click: -12,
+    tap: -20,
+    leak: {
+      click: [-30],
+      strongClick: [-30],
+      tap: [-30],
+      accent: [-25],
+      grace: [-40],
     },
   };
 
@@ -401,7 +401,7 @@ describe('o microfone na tela de praticar (#298)', () => {
     renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
     expect(mic.getUserMedia).not.toHaveBeenCalled();
-    updatePracticeSettings({ input: 'microfone' });
+    updatePracticeSettings({ input: 'microphone' });
     await waitFor(() => {
       expect(mic.getUserMedia).toHaveBeenCalledTimes(1);
     });
@@ -417,7 +417,7 @@ describe('o microfone na tela de praticar (#298)', () => {
 
   it('sem calibrar, a entrada pede a calibração e os Ajustes explicam', async () => {
     stubMic();
-    updatePracticeSettings({ input: 'microfone' });
+    updatePracticeSettings({ input: 'microphone' });
     renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
     await userEvent.click(
@@ -431,7 +431,7 @@ describe('o microfone na tela de praticar (#298)', () => {
 
   it('com o microfone negado, a entrada e os Ajustes dizem o que fazer', async () => {
     stubMic({ deny: true });
-    updatePracticeSettings({ input: 'microfone' });
+    updatePracticeSettings({ input: 'microphone' });
     renderApp('/pratica/16?ajustes=1');
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
     expect(await within(sheet).findByText(/O navegador bloqueou o microfone/)).toBeInTheDocument();
@@ -440,14 +440,14 @@ describe('o microfone na tela de praticar (#298)', () => {
 
   it('calibrado: mostra o atraso guardado, aplica à porta e mede tempo e força estimada', async () => {
     stubMic();
-    updatePracticeSettings({ input: 'microfone' });
-    savePracticeMic(perfil, '2026-12-19T15:00:00-03:00');
+    updatePracticeSettings({ input: 'microphone' });
+    savePracticeMic(profile, '2026-12-19T15:00:00-03:00');
     renderApp('/pratica/16');
     expect(
       await screen.findByRole('button', { name: /^Microfone\s?mede tempo e força estimada/ }),
     ).toBeInTheDocument();
-    expect(portaMicrofone.perfil?.latencia).toBe(548);
-    expect(readPracticeSettings().latency.microfone).toMatchObject({ ms: 548 });
+    expect(micPort.profile?.latency).toBe(548);
+    expect(readPracticeSettings().latency.microphone).toMatchObject({ ms: 548 });
     await userEvent.click(screen.getByRole('button', { name: /^Microfone/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
     expect(
@@ -459,14 +459,14 @@ describe('o microfone na tela de praticar (#298)', () => {
   it('Calibrar começa em silêncio, ouvindo o próprio app, e pode ser cancelado', async () => {
     stubMic();
     const { contexts } = stubAudioGlobals();
-    updatePracticeSettings({ input: 'microfone' });
+    updatePracticeSettings({ input: 'microphone' });
     renderApp('/pratica/16?ajustes=1');
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-    const calibrar = await within(sheet).findByRole('button', { name: 'Calibrar' });
+    const calibrate = await within(sheet).findByRole('button', { name: 'Calibrar' });
     await waitFor(() => {
-      expect(calibrar).toBeEnabled();
+      expect(calibrate).toBeEnabled();
     });
-    await userEvent.click(calibrar);
+    await userEvent.click(calibrate);
     expect(
       await within(sheet).findByText('Fique em silêncio, o app está se ouvindo: 1 de 8'),
     ).toBeInTheDocument();

@@ -44,7 +44,7 @@ export function SpreadLine({ from, to }: { from: number; to: number }) {
  */
 export function AnalysisSheet({
   items,
-  grade,
+  grid,
   rowBeats,
   cell,
   firstBeat,
@@ -55,7 +55,7 @@ export function AnalysisSheet({
   label,
 }: {
   items: SheetItem[];
-  grade: number;
+  grid: number;
   rowBeats: number;
   cell: number;
   /** O tempo da primeira casa (0 a 3), para numerar os tempos. */
@@ -68,7 +68,7 @@ export function AnalysisSheet({
   below?: boolean;
   label: string;
 }) {
-  const per = rowBeats * grade;
+  const per = rowBeats * grid;
   const rows: SheetItem[][] = [];
   for (let i = 0; i < items.length; i += per) rows.push(items.slice(i, i + per));
   return (
@@ -81,7 +81,7 @@ export function AnalysisSheet({
       {rows.map((row, ri) => {
         const groups: SheetItem[][] = [];
         row.forEach((it, k) => {
-          const b = Math.floor((ri * per + k) / grade);
+          const b = Math.floor((ri * per + k) / grid);
           (groups[b] ??= []).push(it);
         });
         return (

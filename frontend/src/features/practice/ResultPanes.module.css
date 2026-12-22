@@ -512,7 +512,7 @@
   display: none;
 }
 
-.casa {
+.barBox {
   position: relative;
   flex: 1 0 40px;
   height: 100%;
@@ -528,17 +528,17 @@
   cursor: pointer;
 }
 
-.casa + .casa {
+.barBox + .barBox {
   border-left: 1px solid var(--ink);
 }
 
-.casa[aria-current='true'] {
+.barBox[aria-current='true'] {
   background: var(--ink);
   color: var(--paper);
 }
 
-.casaTop,
-.casaBottom {
+.barBoxTop,
+.barBoxBottom {
   position: absolute;
   left: 0;
   right: 0;
@@ -546,11 +546,11 @@
   background: var(--bad);
 }
 
-.casaTop {
+.barBoxTop {
   top: 0;
 }
 
-.casaBottom {
+.barBoxBottom {
   bottom: 0;
 }
 
@@ -575,7 +575,7 @@
 
 .chip:focus-visible,
 .arrow:focus-visible,
-.casa:focus-visible {
+.barBox:focus-visible {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }

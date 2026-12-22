@@ -11,7 +11,7 @@ import {
   type AttemptRequest,
   type AttemptView,
 } from '../../practice/AttemptEngine';
-import type { PortaId } from '../../practice/ports/mede';
+import type { PortId } from '../../practice/ports/measures';
 import type { AudioOutput } from '../../practice/types';
 
 function usePhase(engine: AttemptEngine): AttemptPhase {
@@ -41,7 +41,7 @@ export interface StartAttempt {
   rudiment: Rudiment;
   bpm: number;
   bars: number;
-  input: PortaId;
+  input: PortId;
   click: boolean;
   /** Por onde sai o som (adendo de 19/12 da ADR 0039); sem isto, o alto-falante. */
   audioOutput?: AudioOutput;

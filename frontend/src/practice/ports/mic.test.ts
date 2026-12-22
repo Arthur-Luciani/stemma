@@ -1,17 +1,17 @@
 import { FakeMediaStream } from '../../test/mic';
-import type { AgendaDeSom, Batida, SomAgendado } from '../types';
-import { MEDE_MICROFONE, planoDoMicrofone, PortaMicrofone, type AmbienteMic } from './mic';
-import { ErroCalibracaoMic, type PerfilMic } from './micDetector';
-import { gravar } from '../../test/micSim';
+import type { SoundSchedule, Hit, ScheduledSound } from '../types';
+import { MIC_MEASURES, micPlan, MicPort, type MicEnvironment } from './mic';
+import { MicCalibrationError, type MicProfile } from './micDetector';
+import { record } from '../../test/micSim';
 
-const TAXA = 48000;
-const ATRASO = 550;
+const RATE = 48000;
+const DELAY = 550;
 
 /** Um ambiente falso: o teste entrega o áudio "gravado" em pedaços de 1024 amostras. */
-function ambiente(opts: { deny?: boolean } = {}) {
-  let entregar: ((frame0: number, d: Float32Array) => void) | null = null;
+function fakeEnvironment(opts: { deny?: boolean } = {}) {
+  let deliver: ((frame0: number, d: Float32Array) => void) | null = null;
   const streams: FakeMediaStream[] = [];
-  const amb: AmbienteMic = {
+  const env: MicEnvironment = {
     getUserMedia: () => {
       if (opts.deny) {
         return Promise.reject(Object.assign(new Error('não'), { name: 'NotAllowedError' }));
@@ -20,149 +20,150 @@ function ambiente(opts: { deny?: boolean } = {}) {
       streams.push(s);
       return Promise.resolve(s as unknown as MediaStream);
     },
-    gravar: (_ctx, _stream, aoReceber) => {
-      entregar = aoReceber;
+    record: (_ctx, _stream, onData) => {
+      deliver = onData;
       return Promise.resolve(() => {
-        entregar = null;
+        deliver = null;
       });
     },
   };
-  const tocar = (x: Float32Array) => {
-    for (let i = 0; i < x.length; i += 1024) entregar?.(i, x.subarray(i, i + 1024));
+  const playAudio = (x: Float32Array) => {
+    for (let i = 0; i < x.length; i += 1024) deliver?.(i, x.subarray(i, i + 1024));
   };
-  return { amb, tocar, streams, ligado: () => entregar !== null };
+  return { env, playAudio, streams, isOn: () => deliver !== null };
 }
 
-const ctx = { sampleRate: TAXA } as unknown as AudioContext;
+const ctx = { sampleRate: RATE } as unknown as AudioContext;
 
 /** Os sons da calibração como a `Calibration` os agenda (relógio em ms, a partir de `t0`). */
-function agendaDaCalibracao(t0: number): SomAgendado[] {
-  const plano = planoDoMicrofone();
-  const beat = 60000 / plano.bpm;
-  return plano.passos.map((p) => ({ t: t0 + p.batida * beat, tipo: p.tipo }));
+function calibrationSounds(t0: number): ScheduledSound[] {
+  const plan = micPlan();
+  const beat = 60000 / plan.bpm;
+  return plan.steps.map((p) => ({ t: t0 + p.beat * beat, kind: p.kind }));
 }
 
-async function calibrada(amb: AmbienteMic, tocar: (x: Float32Array) => void) {
-  const porta = new PortaMicrofone(() => amb);
-  const sons = agendaDaCalibracao(600);
-  const toques = sons.filter((s) => s.t >= 600 + 8 * 750).map((s) => ({ t: s.t + 5, amp: 0.3 }));
-  await porta.iniciar(ctx, { sons });
-  tocar(gravar({ taxa: TAXA, atraso: ATRASO, sons, batidas: toques, duracao: 14_000 }));
-  const lat = await porta.calibrar({ sons });
-  porta.parar();
-  return { porta, lat };
+async function calibratedPort(env: MicEnvironment, playAudio: (x: Float32Array) => void) {
+  const port = new MicPort(() => env);
+  const sounds = calibrationSounds(600);
+  const taps = sounds.filter((s) => s.t >= 600 + 8 * 750).map((s) => ({ t: s.t + 5, amp: 0.3 }));
+  await port.start(ctx, { sounds });
+  playAudio(record({ rate: RATE, delay: DELAY, sounds, hits: taps, duration: 14_000 }));
+  const lat = await port.calibrate({ sounds });
+  port.stop();
+  return { port, lat };
 }
 
 describe('porta do microfone (#298)', () => {
   it('declara que mede o tempo e estima o acento, sem onde bateu nem mão', () => {
-    expect(MEDE_MICROFONE).toEqual({
-      tempo: 'medido',
-      acento: 'estimado',
-      ondeBateu: false,
-      mao: false,
+    expect(MIC_MEASURES).toEqual({
+      time: 'measured',
+      accent: 'estimated',
+      whereHit: false,
+      hand: false,
     });
   });
 
   it('pede o microfone sem o processamento de voz, e fechar desliga', async () => {
-    const { amb, streams } = ambiente();
-    const porta = new PortaMicrofone(() => amb);
-    expect(porta.estado.tipo).toBe('fechado');
-    await porta.abrir();
-    expect(porta.estado.tipo).toBe('pronto');
-    porta.fechar();
+    const { env, streams } = fakeEnvironment();
+    const port = new MicPort(() => env);
+    expect(port.state.kind).toBe('closed');
+    await port.open();
+    expect(port.state.kind).toBe('ready');
+    port.close();
     expect(streams[0]?.tracks[0]?.stopped).toBe(true);
-    expect(porta.estado.tipo).toBe('fechado');
+    expect(port.state.kind).toBe('closed');
   });
 
   it('microfone negado vira estado, sem gravar', async () => {
-    const { amb, ligado } = ambiente({ deny: true });
-    const porta = new PortaMicrofone(() => amb);
-    await porta.iniciar(ctx, { sons: [] });
-    expect(porta.estado.tipo).toBe('negado');
-    expect(ligado()).toBe(false);
+    const { env, isOn } = fakeEnvironment({ deny: true });
+    const port = new MicPort(() => env);
+    await port.start(ctx, { sounds: [] });
+    expect(port.state.kind).toBe('denied');
+    expect(isOn()).toBe(false);
   });
 
   it('sem navegador com microfone, sem suporte', () => {
-    const porta = new PortaMicrofone(() => ({ gravar: () => Promise.resolve(() => undefined) }));
-    expect(porta.estado.tipo).toBe('sem-suporte');
+    const port = new MicPort(() => ({ record: () => Promise.resolve(() => undefined) }));
+    expect(port.state.kind).toBe('unsupported');
   });
 
   it('calibra pelo próprio clique e guarda o perfil na porta', async () => {
-    const { amb, tocar } = ambiente();
-    const { porta, lat } = await calibrada(amb, tocar);
-    expect(Math.abs(lat.ms - ATRASO)).toBeLessThanOrEqual(1);
-    expect(porta.perfil?.toque).not.toBeNull();
+    const { env, playAudio } = fakeEnvironment();
+    const { port, lat } = await calibratedPort(env, playAudio);
+    expect(Math.abs(lat.ms - DELAY)).toBeLessThanOrEqual(1);
+    expect(port.profile?.tap).not.toBeNull();
   });
 
   it('a calibração sem áudio falha dizendo que não ouviu o clique', async () => {
-    const { amb } = ambiente();
-    const porta = new PortaMicrofone(() => amb);
-    await porta.iniciar(ctx, { sons: agendaDaCalibracao(600) });
-    await expect(porta.calibrar({ sons: agendaDaCalibracao(600) })).rejects.toBeInstanceOf(
-      ErroCalibracaoMic,
+    const { env } = fakeEnvironment();
+    const port = new MicPort(() => env);
+    await port.start(ctx, { sounds: calibrationSounds(600) });
+    await expect(port.calibrate({ sounds: calibrationSounds(600) })).rejects.toBeInstanceOf(
+      MicCalibrationError,
     );
   });
 
   it('sem calibração não mede nada (ouviria o próprio app)', async () => {
-    const { amb, tocar } = ambiente();
-    const porta = new PortaMicrofone(() => amb);
-    const batidas: Batida[] = [];
-    porta.aoBater((b) => batidas.push(b));
-    const sons: SomAgendado[] = [{ t: 1000, tipo: 'acento' }];
-    await porta.iniciar(ctx, { sons });
-    tocar(
-      gravar({ taxa: TAXA, atraso: ATRASO, sons, batidas: [{ t: 1000, amp: 0.4 }], duracao: 3000 }),
+    const { env, playAudio } = fakeEnvironment();
+    const port = new MicPort(() => env);
+    const hits: Hit[] = [];
+    port.onHit((b) => hits.push(b));
+    const sounds: ScheduledSound[] = [{ t: 1000, kind: 'accent' }];
+    await port.start(ctx, { sounds });
+    playAudio(
+      record({ rate: RATE, delay: DELAY, sounds, hits: [{ t: 1000, amp: 0.4 }], duration: 3000 }),
     );
-    expect(batidas).toEqual([]);
-    expect(porta.latencia).toBeNull();
+    expect(hits).toEqual([]);
+    expect(port.latency).toBeNull();
   });
 
   it('calibrada: manda as batidas sem o atraso, com a força estimada, e drena as últimas', async () => {
-    const { amb, tocar } = ambiente();
-    const { porta } = await calibrada(amb, tocar);
-    const perfil = porta.perfil as PerfilMic;
+    const { env, playAudio } = fakeEnvironment();
+    const { port } = await calibratedPort(env, playAudio);
+    const profile = port.profile as MicProfile;
     const t0 = 600 + 4 * 750;
-    const sons: SomAgendado[] = [];
-    for (let k = 0; k < 4; k++) sons.push({ t: 600 + k * 750, tipo: k ? 'clique' : 'cliqueForte' });
-    const tocadas: number[] = [];
+    const sounds: ScheduledSound[] = [];
+    for (let k = 0; k < 4; k++)
+      sounds.push({ t: 600 + k * 750, kind: k ? 'click' : 'strongClick' });
+    const played: number[] = [];
     for (let k = 0; k < 8; k++) {
       const t = t0 + k * 375;
-      sons.push({ t, tipo: k % 4 === 0 ? 'acento' : 'toque' });
-      tocadas.push(t + 3);
+      sounds.push({ t, kind: k % 4 === 0 ? 'accent' : 'tap' });
+      played.push(t + 3);
     }
-    const agenda: AgendaDeSom = { sons };
-    const batidas: Batida[] = [];
-    const parar = porta.aoBater((b) => batidas.push(b));
-    await porta.iniciar(ctx, agenda);
-    const fim = t0 + 8 * 375;
-    const drenada = porta.drenar(fim);
-    tocar(
-      gravar({
-        taxa: TAXA,
-        atraso: ATRASO,
-        sons,
-        batidas: tocadas.map((t, k) => ({ t, amp: k % 4 === 0 ? 0.7 : 0.3 })),
-        duracao: fim + ATRASO + 800,
+    const soundSchedule: SoundSchedule = { sounds };
+    const hits: Hit[] = [];
+    const stop = port.onHit((b) => hits.push(b));
+    await port.start(ctx, soundSchedule);
+    const end = t0 + 8 * 375;
+    const drained = port.drain(end);
+    playAudio(
+      record({
+        rate: RATE,
+        delay: DELAY,
+        sounds,
+        hits: played.map((t, k) => ({ t, amp: k % 4 === 0 ? 0.7 : 0.3 })),
+        duration: end + DELAY + 800,
       }),
     );
-    await drenada;
-    parar();
-    expect(batidas).toHaveLength(8);
-    batidas.forEach((b, k) => {
-      expect(b.origem).toBe('microfone');
-      expect(Math.abs(b.t - (tocadas[k] ?? 0))).toBeLessThanOrEqual(3);
-      expect(b.forca).toBeDefined();
-      expect(b.peca).toBeUndefined();
-      expect(b.zona).toBeUndefined();
-      if (k % 4 === 0) expect(b.forca ?? 0).toBeGreaterThanOrEqual(0.66);
-      else expect(b.forca ?? 1).toBeLessThan(0.66);
+    await drained;
+    stop();
+    expect(hits).toHaveLength(8);
+    hits.forEach((b, k) => {
+      expect(b.source).toBe('microphone');
+      expect(Math.abs(b.t - (played[k] ?? 0))).toBeLessThanOrEqual(3);
+      expect(b.force).toBeDefined();
+      expect(b.piece).toBeUndefined();
+      expect(b.zone).toBeUndefined();
+      if (k % 4 === 0) expect(b.force ?? 0).toBeGreaterThanOrEqual(0.66);
+      else expect(b.force ?? 1).toBeLessThan(0.66);
     });
-    expect(porta.latencia?.ms).toBeCloseTo(perfil.latencia, -1);
+    expect(port.latency?.ms).toBeCloseTo(profile.latency, -1);
   });
 
   it('drenar sem detector resolve na hora', async () => {
-    const { amb } = ambiente();
-    const porta = new PortaMicrofone(() => amb);
-    await expect(porta.drenar(1000)).resolves.toBeUndefined();
+    const { env } = fakeEnvironment();
+    const port = new MicPort(() => env);
+    await expect(port.drain(1000)).resolves.toBeUndefined();
   });
 });

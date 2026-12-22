@@ -17,7 +17,7 @@ Nasceu como reescrita do `music-analyzer` (v1), aposentada no corte (F6). O insp
 | Decisões de arquitetura (e o porquê) | `docs/decisions/` (ADRs) |
 | Design: tokens, componentes, telas | `docs/design/README.md` |
 | **Projeto de design (fonte da verdade visual)** | Painel da direção **Impresso** (Design artifact): https://claude.ai/artifact/LepaQsZL2pTcuJckKy14u1 — páginas `Telas · Impresso` (celular, em pé e deitado), `PC · Impresso` e `Movimento`; decisões e porquês em `docs/design/exploracao-identidade.md` |
-| Prática de rudimentos: navegação em abas, engine e protótipo | [ADR 0038](docs/decisions/0038-abas-musicas-partituras-pratica.md) + [ADR 0039](docs/decisions/0039-engine-de-pratica.md); protótipo da Prática (fonte da verdade visual): https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL; épico #288 |
+| Prática de rudimentos: navegação em abas, engine, contratos e protótipo | [ADR 0038](docs/decisions/0038-abas-musicas-partituras-pratica.md) + [ADR 0039](docs/decisions/0039-engine-de-pratica.md); contratos e módulos (celular, PC e bateria): [ADR 0040](docs/decisions/0040-contratos-da-pratica.md); protótipo da Prática (fonte da verdade visual): https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL; épicos #288 e #335 |
 | Histórico: de onde veio cada lógica da v1 | `docs/reference-v1.md` (só consulta; a v1 foi aposentada) |
 | Prompt padrão das sessões | `docs/SESSION_PROMPT.md` |
 | Abrir e ler issues (tipos, labels, templates) | `docs/issues.md` + `.github/ISSUE_TEMPLATE/` |

@@ -187,6 +187,10 @@ _Instant = Annotated[float, Field(allow_inf_nan=False)]
 _Delay = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 
 
+# Uma mensagem MIDI inteira em hexadecimal ("99 26 69").
+_MidiHex = Annotated[str, Field(max_length=1024, pattern=r"^[0-9A-Fa-f]{2}( [0-9A-Fa-f]{2})*$")]
+
+
 class SentSoundIn(BaseModel):
     """Um som mandado para a bateria."""
 
@@ -206,8 +210,7 @@ class MidiHitIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     perf_ms: _Instant
-    # A mensagem inteira em hexadecimal ("99 26 69").
-    midi: Annotated[str, Field(max_length=1024, pattern=r"^[0-9A-Fa-f]{2}( [0-9A-Fa-f]{2})*$")]
+    midi: _MidiHex
     # O carimbo do pacote BLE, no relógio da bateria.
     packet_ms: Annotated[int, Field(ge=0)] | None = None
 
@@ -364,6 +367,40 @@ class CalibrationOut(BaseModel):
     constant_ms: float
     # Quanto o atraso variou de uma batida para outra (desvio padrão).
     spread_ms: float
+
+
+# ---------------------------------------------------------------- o preparo da bateria (#331)
+
+
+class DrumSetupIn(BaseModel):
+    """O pedido do próximo passo do preparo. Sem `session`, começa um preparo novo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # O nome do aparelho conectado: é por ele que o PC acha o perfil.
+    device_name: Annotated[str, Field(max_length=128)]
+    session: uuid.UUID | None = None
+    # As mensagens SysEx que chegaram desde o passo anterior, inteiras e em ordem. Vazia quando
+    # nenhuma chegou no prazo.
+    replies: Annotated[list[_MidiHex], Field(max_length=64)] = []
+
+
+class DrumSetupOut(BaseModel):
+    """Um passo do preparo. O celular manda `send` na ordem, espera `await_replies` respostas SysEx
+    por até `timeout_ms`, espera `wait_ms` e chama de novo com o que chegou, até `done`."""
+
+    # Ausentes quando o PC não conhece a bateria: a pessoa ajusta o kit na mão.
+    profile: str | None = None
+    session: uuid.UUID | None = None
+    # Mensagens MIDI prontas, em hexadecimal.
+    send: list[str] = []
+    await_replies: int = 0
+    timeout_ms: int = 0
+    wait_ms: int = 0
+    # O que mandar ao sair da Prática para a bateria voltar ao kit de antes; vazio enquanto não há
+    # o que desfazer. Vale sempre o do último passo recebido, com ou sem `done`.
+    restore: list[str] = []
+    done: bool
 
 
 class PracticeAttemptOut(BaseModel):

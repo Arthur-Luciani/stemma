@@ -525,6 +525,29 @@ class PracticeCalibrationModel(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class PracticeDrumSetupModel(Base):
+    """Uma conversa de preparo da bateria (ADR 0040, #331): o kit da Prática e os sons dela.
+
+    `originals` diz como a bateria estava antes de o app mexer e passa de um preparo para o outro.
+    Fica aqui, fora da bateria e do celular, porque ela continua no kit da Prática quando o
+    Bluetooth cai."""
+
+    __tablename__ = "practice_drum_setups"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # O `id` do perfil da bateria.
+    profile: Mapped[str] = mapped_column(String(32))
+    # O nome com que o aparelho se apresentou.
+    device_name: Mapped[str] = mapped_column(String(128))
+    # {nome: número}, que só o perfil entende: os do preparo anterior, e os deste até aqui.
+    known: Mapped[dict[str, int]] = mapped_column(JSON)
+    originals: Mapped[dict[str, int]] = mapped_column(JSON)
+    # As respostas da bateria a cada passo, em hexadecimal: a conversa se refaz delas.
+    replies: Mapped[list[list[str]]] = mapped_column(JSON)
+    done: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 def _session_storage_expression() -> Any:
     """`sessions.storage` (ADR 0030, seção 4), calculado no SELECT de cada sessão:
 

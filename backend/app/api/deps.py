@@ -25,6 +25,7 @@ from app.services.jobs import JobService
 from app.services.media import MediaService
 from app.services.mix import MixService
 from app.services.practice import PracticeService
+from app.services.practice_drums import DrumSetupService
 from app.services.presets import PresetService
 from app.services.previews import PreviewService
 from app.services.search import SearchService
@@ -96,6 +97,10 @@ def get_preset_service(db: DbSession) -> PresetService:
 
 def get_practice_service(db: DbSession) -> PracticeService:
     return PracticeService(db)
+
+
+def get_drum_setup_service(db: DbSession) -> DrumSetupService:
+    return DrumSetupService(db)
 
 
 def get_setlist_service(
@@ -238,6 +243,7 @@ IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 MixServiceDep = Annotated[MixService, Depends(get_mix_service)]
 PresetServiceDep = Annotated[PresetService, Depends(get_preset_service)]
 PracticeServiceDep = Annotated[PracticeService, Depends(get_practice_service)]
+DrumSetupServiceDep = Annotated[DrumSetupService, Depends(get_drum_setup_service)]
 SetlistServiceDep = Annotated[SetlistService, Depends(get_setlist_service)]
 SectionServiceDep = Annotated[SectionService, Depends(get_section_service)]
 JobServiceDep = Annotated[JobService, Depends(get_job_service)]

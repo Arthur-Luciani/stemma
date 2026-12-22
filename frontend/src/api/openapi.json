@@ -1500,6 +1500,113 @@
         "title": "DrumCalibrationCreate",
         "type": "object"
       },
+      "DrumSetupIn": {
+        "additionalProperties": false,
+        "description": "O pedido do próximo passo do preparo. Sem `session`, começa um preparo novo.",
+        "properties": {
+          "device_name": {
+            "maxLength": 128,
+            "title": "Device Name",
+            "type": "string"
+          },
+          "replies": {
+            "default": [],
+            "items": {
+              "maxLength": 1024,
+              "pattern": "^[0-9A-Fa-f]{2}( [0-9A-Fa-f]{2})*$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Replies",
+            "type": "array"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          }
+        },
+        "required": [
+          "device_name"
+        ],
+        "title": "DrumSetupIn",
+        "type": "object"
+      },
+      "DrumSetupOut": {
+        "description": "Um passo do preparo. O celular manda `send` na ordem, espera `await_replies` respostas SysEx\npor até `timeout_ms`, espera `wait_ms` e chama de novo com o que chegou, até `done`.",
+        "properties": {
+          "await_replies": {
+            "default": 0,
+            "title": "Await Replies",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "restore": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Restore",
+            "type": "array"
+          },
+          "send": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Send",
+            "type": "array"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "timeout_ms": {
+            "default": 0,
+            "title": "Timeout Ms",
+            "type": "integer"
+          },
+          "wait_ms": {
+            "default": 0,
+            "title": "Wait Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "title": "DrumSetupOut",
+        "type": "object"
+      },
       "DynamicsFact": {
         "properties": {
           "accents": {
@@ -7142,6 +7249,67 @@
           }
         },
         "summary": "Get Calibration Plan",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/drums/setup": {
+      "post": {
+        "operationId": "setup_drums_api_practice_drums_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrumSetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrumSetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Setup Drums",
         "tags": [
           "practice"
         ]

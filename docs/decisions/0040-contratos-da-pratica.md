@@ -1,0 +1,122 @@
+# 0040 — Contratos e módulos da Prática: a bateria toca por MIDI, o PC monta, corrige e avalia
+
+- **Status:** aceita (2026-12-22)
+- Issue [#325](https://github.com/Arthur-Luciani/stemma/issues/325), parte do épico [#335](https://github.com/Arthur-Luciani/stemma/issues/335). O código entra nas issues #326 a #334; até lá, a Prática funciona como a [0039](0039-engine-de-pratica.md) descreve.
+- Substitui partes da [0039](0039-engine-de-pratica.md): o som, o relógio, a calibração, as portas de entrada e o mapa de notas (a lista está no adendo de 22/12 de lá). O rudimento como dado, os quatro níveis da análise, os critérios e as telas continuam os da 0039.
+- Fontes: [Contratos da Prática](https://claude.ai/artifact/LcoaxdC2DLB5QCvjpDm1iz) (a especificação, com os exemplos de JSON e o destino de cada função de hoje) e o [protótipo da Prática](https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL) (fonte da verdade visual).
+- Provas, com o resultado no comentário de cada uma: [#322](https://github.com/Arthur-Luciani/stemma/issues/322) (a TD-07 toca por nota MIDI) e [#324](https://github.com/Arthur-Luciani/stemma/issues/324) (o celular troca o kit).
+
+## Contexto
+
+A 0039 chama de "engine" tudo, do som ao resultado, e deixa no celular o som, o relógio, a calibração e o mapa de notas da TD-07. Com a bateria, o som do celular vai por áudio Bluetooth até ela e chega com um atraso que muda durante a tentativa. As correções (detectar a saída, medir em volta do atraso, encaixar pelos acentos, atrasar a folha) ficaram espalhadas entre celular e PC e não resolveram até a v1.36.3. E como o celular manda as batidas já convertidas, não dá para refazer a conta de uma tentativa nem saber em que etapa ela errou.
+
+As duas provas mostraram outro caminho: a própria bateria toca o clique e o rudimento, por **nota MIDI** mandada pelo celular.
+
+| Medida | Resultado |
+|---|---|
+| Notas perdidas (#322) | 0, com até 800 notas em 2 min |
+| Variação do som que sai, p95 (#322) | 6 a 11 ms, sem deriva real |
+| Distância entre a batida e a guia, p95 do erro (#322) | 8,8 a 12,2 ms, fora uma constante de −40 a −44 ms, estável entre repetições |
+| Trocar de kit e voltar, por Program Change (#324) | 10 de 10 trocas válidas; o percurso inteiro, 5 de 5 |
+
+## Decisão
+
+### Quem faz o quê
+**O PC monta a sequência, corrige o horário e avalia. O celular toca, grava o bruto e só fala MIDI padrão.** Cada módulo tem um papel, e a palavra "engine" deixa de nomear o conjunto.
+
+| Módulo | Onde | O que faz | O que não faz |
+|---|---|---|---|
+| `SequenceBuilder` | PC | Monta os sons e as notas esperadas, em ms desde o 1º tempo | Tocar, medir, avaliar |
+| `DrumProfile` | PC | Tudo que é de uma bateria: peça de cada nota, bytes dos sons, preparo do kit | Tempo, relógio, avaliação |
+| `ClockSync` | PC | Põe as batidas em ms desde o 1º tempo e calcula a calibração | Saber o rudimento, julgar acerto |
+| `PerformanceEvaluator` | PC | Confere tempo, mãos e acentos das batidas corrigidas | Saber de saída, relógio, calibração ou bateria |
+| `MidiConnection` | celular | Conecta pelo Bluetooth, manda e recebe bytes MIDI com a hora da chegada | Saber que bateria é ou o que a nota significa |
+| `SoundScheduler` | celular | Toca a sequência na hora, por uma das duas saídas, e registra o que saiu | Montar a grade, corrigir atraso, ouvir batidas |
+| `HitRecorder` | celular | Guarda as batidas como chegaram | Converter horário, mapear peça, descontar calibração |
+
+O `SoundScheduler` tem duas saídas: `DrumMidiOutput` (bytes pelo `MidiConnection`, agendados num Web Worker) e `SpeakerOutput` (sons no `AudioContext`). A folha acende pela agenda dele, sem desvio ao vivo.
+
+### A sequência é montada no PC
+- O celular pede o plano (`POST /api/practice/plans`) e recebe `sounds` (o que tocar, com a contagem e o preparo) e `notes` (o que se espera), em ms desde o 1º tempo. É uma grade só: a mesma conta gera o plano e a avaliação.
+- A sequência vai **inteira, por HTTP, antes de tocar**. Durante a tentativa nada depende da rede.
+- **Sem o PC no ar a tentativa não começa**, e não há plano reserva no celular.
+
+### Só dois caminhos de som
+| Saída (`output`) | Clique e rudimento | Batidas |
+|---|---|---|
+| `drum_midi` | A bateria toca, por nota MIDI | MIDI da bateria |
+| `speaker` | O alto-falante do celular | Microfone, com o pad |
+
+- Sai o áudio do celular por Bluetooth, e com ele a detecção da saída. Sai também o MIDI com o som pelo alto-falante.
+- Com a bateria, envio e chegada ficam no mesmo relógio (`performance.now()`), então o tempo não passa pelo `AudioContext`. No alto-falante, o relógio continua sendo o do contexto.
+- As notas saem na hora, sem carimbo no futuro: adiantar o envio não ajudou, e a TD-07 parece ignorar o carimbo (#322).
+
+### MIDI padrão no celular, a bateria num perfil no PC
+O que é de uma bateria fica atrás de uma interface (strategy). Outra marca é uma implementação nova, sem mexer no resto. A **TD-07 é o primeiro perfil**, e não há camada "Roland" no meio até uma segunda bateria pedir.
+
+```python
+class DrumProfile(Protocol):
+    id: str        # "td07"
+    name: str      # "Roland TD-07"
+
+    def matches(self, device_name: str) -> bool: ...
+    def piece(self, midi: bytes) -> Piece | None: ...            # None = não é batida
+    def sound(self, kind: SoundKind, strong: bool) -> bytes: ...
+    def setup(self, step: int, replies: list[bytes]) -> SetupStep: ...
+```
+
+- O core só fala em clique, rudimento e peça. Canal, números de nota, endereços e timbres ficam dentro do perfil.
+- **Preparo** (`POST /api/practice/drums/setup`): o PC manda as mensagens prontas e o celular as repassa e devolve as respostas, sem entendê-las, até o PC dizer que acabou. Sem perfil para o aparelho, acaba no primeiro passo e a pessoa ajusta o kit na mão.
+- **Um kit só da Prática**, que o app ajusta sozinho. A troca é por **Program Change**, que é MIDI padrão; por SysEx também funcionou e fica como plano B (#324).
+
+### O bruto é guardado intacto
+- Toda tentativa guarda no PC o que saiu e o que chegou, como o celular registrou: horas de cada escrita e batidas em bytes crus (bateria), ou sons agendados, pares de relógio e batidas ouvidas (alto-falante).
+- **O resultado sempre pode ser recalculado do bruto.** A resposta traz também o que o `ClockSync` fez, para dar para ver cada etapa.
+- As tentativas de antes ficam como estão, sem bruto.
+
+### A calibração é uma constante de ida e volta
+- Com a bateria, um número basta: a ida do clique somada à volta da batida (`constant_ms`, −40 a −44 ms na #322). A batida corrigida é `perf_ms − t0_perf_ms + constant_ms`.
+- É medida numa **rodada curta**, em que a guia toca e a pessoa bate **entre** os cliques. O celular manda o bruto e o `ClockSync` faz a conta (`POST /api/practice/calibrations`).
+- É pedida só ao **trocar de celular ou de bateria**. O celular guarda o `calibration_id` de cada bateria, e a tentativa diz qual usou.
+
+### O que a #324 acrescenta
+- **Espera depois da troca de kit:** com 50 ms o timbre já é o do kit novo, mas até 200 ms o clique saiu cerca de 3 dB mais alto que com 500 ms, sem causa investigada.
+- **Preparar antes de trocar:** dá para escrever e conferir os timbres no kit da Prática com outro kit ativo, e só então mudar.
+- **Os valores originais ficam guardados fora da bateria.** Depois de uma queda do Bluetooth ela continua no kit da Prática com os timbres trocados, e só o que foi guardado desfaz isso.
+- **A resposta de SysEx pode chegar em dois pacotes BLE:** o `MidiConnection` remonta o fluxo. Uma leitura ficou sem resposta, então o preparo repete a leitura.
+- **A TD-07 não devolve as notas que o celular manda:** não há eco a descartar. As notas da guia (57 e 52) são do CRASH 2 e continuam valendo como peça no mapa.
+- **Ela manda Program Change quando a pessoa troca de kit no módulo.** Isso não é batida: `piece` devolve `None`.
+- **A página precisa ficar em primeiro plano:** em segundo plano os temporizadores pararam por uns 32 s e os comandos saíram juntos.
+
+Descartado:
+
+- **Continuar corrigindo o áudio por Bluetooth:** o atraso muda dentro da tentativa, e cada correção criou outro caso errado.
+- **Mandar pelo `/ws` ou um evento por nota:** o `/ws` só vai do PC para todos, sem pergunta e resposta. Um evento por nota poria a variação da rede dentro do ritmo.
+- **Plano reserva no celular:** seriam duas grades de novo, e sem o PC nem se chega à Prática.
+- **O mapa da bateria no celular:** cada marca nova mexeria no core dos dois lados.
+- **Uma camada "Roland" entre a interface e a TD-07:** com um aparelho só, seria adivinhar o que as outras têm em comum.
+- **Guardar só as batidas corrigidas:** é o que se faz hoje, e impede separar erro de relógio, de encaixe e de quem toca.
+
+## Em aberto
+
+São decisões do Arthur, perguntadas na issue que depende de cada uma:
+
+- **O limite do tempo** (#329): um erro de até 12 ms é aceitável e os 25 ms podem afrouxar, mas falta o número. Até lá, 25 ms.
+- **O kit da Prática e os timbres** do clique e do rudimento (#331). O kit 50 e os timbres das provas foram só exemplo.
+- **Voltar sozinho ao kit de antes** ao sair da Prática (#331). A #324 mostrou que dá.
+- **O som numa bateria sem perfil** (#326). Até a resposta, ela não toca som.
+
+## Consequências
+
+- A `AttemptEngine`, a `MidiPort` e a calibração de hoje se dividem nos módulos acima. O destino de cada função está na seção 5 da especificação.
+- Entram três rotas (`plans`, `calibrations`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e uma `analysis_version` nova quando a correção de atraso sair da análise (#329).
+- `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
+- **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
+  - **Enfeite** (#326, #327): hoje ele tem som próprio, mais fraco, e o filtro do microfone conta com isso. `click` e `rudiment` com `strong` não o distinguem do toque.
+  - **Clique desligado** (#327, #333): o ajuste existe e pode mudar no meio da tentativa; o plano não fala dele.
+  - **Parar antes do fim** (#328): os compassos e os ms tocados não estão no bruto proposto, e a análise precisa deles.
+  - **Preparo** (#326, #331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar.
+  - **Microfone** (#328, #330): o atraso dele é medido em cada tentativa, e a constante da calibração só vale quando não houve clique para medir; somar os dois corrigiria em dobro. O perfil do som do app e o volume do toque também vêm da calibração, e a rota nova só devolve a constante.
+  - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje.
+  - **Web MIDI** (#332): a porta de hoje também recebe a bateria pelo MIDI do sistema; a especificação só fala na conexão pelo Bluetooth.
+- **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria. O teste no celular é no fim do épico.

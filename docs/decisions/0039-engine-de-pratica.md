@@ -2,6 +2,7 @@
 
 - **Status:** aceita (2026-12-18)
 - Issue [#289](https://github.com/Arthur-Luciani/stemma/issues/289), parte do épico [#288](https://github.com/Arthur-Luciani/stemma/issues/288) (Prática de rudimentos). Navegação: [ADR 0038](0038-abas-musicas-partituras-pratica.md).
+- **Revista pela [0040](0040-contratos-da-pratica.md)** (2026-12-22): o som, o relógio, a calibração, as portas de entrada e o mapa de notas mudam de lugar ou saem. O que muda está no último adendo.
 - Muda uma regra da [0017](0017-player-global.md) ("nunca há mais de um `AudioContext` aberto"; ver "Relógio e player"). Reaproveita o agendamento do clique da [0034](0034-clique-e-batidas.md).
 - Fontes: [desenho da engine](https://claude.ai/artifact/YJ64gT8SJUhmMd6nhjajj7) (formato, contrato das portas, análise, o que cada tela lê) e [protótipo da Prática](https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL) (base aprovada em 18/12).
 
@@ -279,3 +280,21 @@ O texto acima, com os exemplos, e os adendos anteriores continuam com os nomes d
 - **O aparelho:** as calibrações e os Ajustes da Prática no `localStorage` (`stemma.practice`) são lidos no formato antigo e regravados no novo (`features/practice/settingsLegacy.ts`). Não precisa calibrar de novo. Uma versão anterior do app não lê o formato novo: depois de um rollback, a calibração precisa ser refeita.
 - **O app aberto durante a atualização:** o front antigo não entende as respostas novas da Prática. As telas dela dão erro até tocar em "Recarregar" no aviso de versão nova, que fica fora das telas e continua à vista; uma tentativa enviada pelo front antigo é recusada (422) e não é guardada.
 - **Seguem em português:** as URLs (`/pratica/:n/historico`, `?aba=tempo`, `?f=Rulos`), os textos da tela, os comentários, os títulos dos testes e a documentação.
+
+## Adendo (2026-12-22, #325): o que a ADR 0040 substitui
+
+A [0040](0040-contratos-da-pratica.md) divide a "engine" em módulos com um papel cada, com a bateria tocando o clique e o rudimento por nota MIDI. O código muda nas issues #326 a #334 (épico [#335](https://github.com/Arthur-Luciani/stemma/issues/335)); até cada uma entrar, vale o que está escrito acima.
+
+| Nesta ADR | Na 0040 |
+|---|---|
+| O som pelo Bluetooth e a saída detectada sozinha (adendo do teste com a TD-07, 19/12) | Saem. São duas saídas: a bateria por MIDI, ou o alto-falante com o pad e o microfone |
+| O tempo medido em volta do atraso calculado pelas batidas (`audio_delay.py`) | Sai. O horário é corrigido antes da análise, no `ClockSync` |
+| A folha com o atraso do Bluetooth e a mediana ao vivo | Sai. A folha acende pela agenda do som |
+| O encaixe pelos acentos (adendo de 20/12) | Sai, na análise e na folha |
+| O mapa de notas da TD-07 em `ports/td07.ts` (#294) | Vai para o perfil da bateria no PC (`DrumProfile`) |
+| O celular monta a agenda da tentativa (#293) | O PC monta (`SequenceBuilder`) e o celular toca |
+| "Um relógio só, o do `AudioContext`" | Só com o alto-falante. Com a bateria, `performance.now()` no envio e na chegada |
+| A porta converte o instante e desconta a latência; o celular manda a batida pronta | O celular manda o bruto, guardado intacto, e o PC corrige |
+| A calibração calculada no celular, batendo junto com o clique, uma por saída (#294 e adendo da TD-07) | Calculada no PC, batendo entre os cliques, só ao trocar de celular ou de bateria |
+
+Continuam valendo: o rudimento como dado, a tentativa (contagem, preparo, duração, resultado só no fim), o que cada entrada mede, o alinhamento e os quatro níveis da análise, os critérios, a detecção das batidas pelo microfone no celular, as telas, o histórico e o glossário.

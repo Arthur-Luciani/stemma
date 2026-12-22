@@ -12,6 +12,7 @@ from app.domain.practice.constants import (
     MIN_BPM,
     AudioOutput,
     PortId,
+    Zone,
 )
 from app.domain.practice.history import HistoryTrends
 from app.domain.rudiments import RUDIMENTS, RudimentFamily
@@ -81,7 +82,7 @@ class HitIn(BaseModel):
     t: Annotated[float, Field(allow_inf_nan=False)]
     force: Annotated[float, Field(ge=0, le=1)] | None = None
     piece: Annotated[str, Field(max_length=32)] | None = None
-    zone: Literal["head", "rim"] | None = None
+    zone: Zone | None = None
 
 
 class PracticeAttemptCreate(BaseModel):

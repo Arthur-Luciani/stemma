@@ -3,6 +3,8 @@
 from typing import Literal
 
 PortId = Literal["midi", "microphone"]
+# Onde a baqueta caiu na peça: pele ou aro.
+Zone = Literal["head", "rim"]
 
 # Andamento da tela de praticar.
 MIN_BPM = 40

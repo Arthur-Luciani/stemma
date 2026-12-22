@@ -61,11 +61,14 @@ class DrumProfile(Protocol):
 
     def matches(self, device_name: str) -> bool: ...
     def piece(self, midi: bytes) -> Piece | None: ...            # None = não é batida
-    def sound(self, kind: SoundKind, strong: bool) -> bytes: ...
-    def setup(self, step: int, replies: list[bytes]) -> SetupStep: ...
+    def sound(self, kind: SoundKind, strong: bool = False) -> bytes: ...
+    def setup(self, step: int, replies: Sequence[bytes]) -> SetupStep: ...
 ```
 
-- O core só fala em clique, rudimento e peça. Canal, números de nota, endereços e timbres ficam dentro do perfil.
+- O código fica em `backend/app/domain/practice/drums/` (#326): a interface em `profile.py`, uma bateria por arquivo e o registro em `registry.py`, que acha o perfil pelo nome do aparelho ou pelo `id`.
+- `SoundKind` tem três valores: `click`, `rudiment` e `grace`. O **enfeite** é um tipo à parte, sem acento, porque hoje ele já tem um som próprio, mais fraco que o toque. `strong` é o tempo 1 do clique ou o acento do rudimento.
+- `Piece` leva a peça, a zona e a força (0 a 1). Uma nota fora do mapa continua sendo batida, com a peça `None`, como na 0039.
+- O core só fala em clique, rudimento, enfeite e peça. Canal, números de nota, endereços e timbres ficam dentro do perfil.
 - **Preparo** (`POST /api/practice/drums/setup`): o PC manda as mensagens prontas e o celular as repassa e devolve as respostas, sem entendê-las, até o PC dizer que acabou. Sem perfil para o aparelho, acaba no primeiro passo e a pessoa ajusta o kit na mão.
 - **Um kit só da Prática**, que o app ajusta sozinho. A troca é por **Program Change**, que é MIDI padrão; por SysEx também funcionou e fica como plano B (#324).
 
@@ -104,7 +107,8 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 - **O limite do tempo** (#329): um erro de até 12 ms é aceitável e os 25 ms podem afrouxar, mas falta o número. Até lá, 25 ms.
 - **O kit da Prática e os timbres** do clique e do rudimento (#331). O kit 50 e os timbres das provas foram só exemplo.
 - **Voltar sozinho ao kit de antes** ao sair da Prática (#331). A #324 mostrou que dá.
-- **O som numa bateria sem perfil** (#326). Até a resposta, ela não toca som.
+- **O som numa bateria sem perfil** (perguntado na #326). Até a resposta, ela não toca som: `profile_for_device` devolve `None`.
+- **As forças do clique, do toque e do enfeite** na TD-07 (#331, com os timbres). As da #326 seguem a proporção de volume dos sons do celular e não foram ouvidas na bateria.
 
 ## Consequências
 
@@ -112,10 +116,10 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 - Entram três rotas (`plans`, `calibrations`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e uma `analysis_version` nova quando a correção de atraso sair da análise (#329).
 - `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
-  - **Enfeite** (#326, #327): hoje ele tem som próprio, mais fraco, e o filtro do microfone conta com isso. `click` e `rudiment` com `strong` não o distinguem do toque.
+  - **Enfeite** (#327): resolvido no perfil pela #326, com o tipo `grace`. O plano precisa mandar esse mesmo tipo também no alto-falante, porque o filtro do microfone conta com o som dele.
   - **Clique desligado** (#327, #333): o ajuste existe e pode mudar no meio da tentativa; o plano não fala dele.
   - **Parar antes do fim** (#328): os compassos e os ms tocados não estão no bruto proposto, e a análise precisa deles.
-  - **Preparo** (#326, #331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar.
+  - **Preparo** (#331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar. Os três campos dele têm valor padrão, então entram campos novos sem mudar o que existe.
   - **Microfone** (#328, #330): o atraso dele é medido em cada tentativa, e a constante da calibração só vale quando não houve clique para medir; somar os dois corrigiria em dobro. O perfil do som do app e o volume do toque também vêm da calibração, e a rota nova só devolve a constante.
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje.
   - **Web MIDI** (#332): a porta de hoje também recebe a bateria pelo MIDI do sistema; a especificação só fala na conexão pelo Bluetooth.

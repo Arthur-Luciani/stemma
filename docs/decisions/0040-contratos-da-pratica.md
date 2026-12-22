@@ -40,6 +40,20 @@ O `SoundScheduler` tem duas saídas: `DrumMidiOutput` (bytes pelo `MidiConnectio
 - O celular pede o plano (`POST /api/practice/plans`) e recebe `sounds` (o que tocar, com a contagem e o preparo) e `notes` (o que se espera), em ms desde o 1º tempo. É uma grade só: a mesma conta gera o plano e a avaliação.
 - A sequência vai **inteira, por HTTP, antes de tocar**. Durante a tentativa nada depende da rede.
 - **Sem o PC no ar a tentativa não começa**, e não há plano reserva no celular.
+- O código fica em `backend/app/domain/practice/sequence.py` (#327). A conta é a de `grid_notes` (`grid.py`), de onde saem também as `expected_notes` da análise. O plano toca o mesmo que o `planAttempt` do celular tocava: a contagem de 4 cliques, com o rudimento já no compasso de preparo, e o ciclo repetido até o fim do último compasso.
+- **Duração em compassos.** O modo em minutos já é convertido pelo celular (`barsFor`) antes de pedir.
+- **O clique está sempre no plano**, ligado ou não. Com ele desligado, o celular pula os sons `click` na hora de tocar, e pode voltar a tocá-los no meio da tentativa sem pedir outro plano. A posição de cada som na lista não muda, então o que foi tocado se cita por ela (`sent[].i`, `played[].i`), e um clique pulado não aparece no bruto.
+- **O plano fica guardado como foi** (`practice_plans`): o pedido, os sons e as notas. Se o rudimento, as forças ou os timbres do perfil mudarem depois, continua dando para saber o que a pessoa ouviu. Um plano sem tentativa (cancelada na contagem, por exemplo) também fica; nada os apaga por ora. São cerca de 11 KB para 4 compassos de paradiddle e 950 KB para 5 minutos de fusas a 160 BPM.
+- O `profile` vai só com `drum_midi`. Um perfil que o PC não conhece dá erro (`drum_profile_unknown`), porque a bateria sem perfil não toca som.
+
+O que o contrato tem de diferente da especificação (seção 3):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| `kind`: `click` ou `rudiment` | também `grace`, nas duas saídas | o enfeite tem som próprio, e o filtro do microfone conta com ele |
+| `strong` no clique e `accent` no rudimento | `strong` nos dois | é o mesmo `strong` de `DrumProfile.sound`; nas `notes` continua `accent` |
+| sem marca da contagem | `count_in` em cada som | o enfeite da primeira nota também tem `t_ms` negativo, e é da tentativa; o detector do microfone separa os dois |
+| `false` omitido nos exemplos | sempre presente | os tipos gerados do OpenAPI ficam certos; só `midi` some, no alto-falante |
 
 ### Só dois caminhos de som
 | Saída (`output`) | Clique e rudimento | Batidas |
@@ -116,9 +130,9 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 - Entram três rotas (`plans`, `calibrations`, `drums/setup`), as tabelas dos planos, do bruto e das calibrações, e uma `analysis_version` nova quando a correção de atraso sair da análise (#329).
 - `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
-  - **Enfeite** (#327): resolvido no perfil pela #326, com o tipo `grace`. O plano precisa mandar esse mesmo tipo também no alto-falante, porque o filtro do microfone conta com o som dele.
-  - **Clique desligado** (#327, #333): o ajuste existe e pode mudar no meio da tentativa; o plano não fala dele.
-  - **Parar antes do fim** (#328): os compassos e os ms tocados não estão no bruto proposto, e a análise precisa deles.
+  - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.
+  - **Clique desligado:** resolvido no plano (#327): os cliques vêm sempre, e o celular pula. Na #333, falta o celular fazer isso, e só o rudimento da contagem leva o `countIn` da agenda de hoje: o `count_in` do plano marca também os cliques, que o detector do microfone precisa continuar vendo.
+  - **Parar antes do fim** (#328): `expected_notes` aceita o `played_ms`, mas os compassos e os ms tocados não estão no bruto proposto, e a análise precisa deles.
   - **Preparo** (#331): `SetupStep` não tem a espera depois da troca nem os valores originais a guardar. Os três campos dele têm valor padrão, então entram campos novos sem mudar o que existe.
   - **Microfone** (#328, #330): o atraso dele é medido em cada tentativa, e a constante da calibração só vale quando não houve clique para medir; somar os dois corrigiria em dobro. O perfil do som do app e o volume do toque também vêm da calibração, e a rota nova só devolve a constante.
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje.

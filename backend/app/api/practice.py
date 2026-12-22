@@ -11,6 +11,8 @@ from app.schemas.practice import (
     PracticeAttemptCreate,
     PracticeAttemptListOut,
     PracticeAttemptOut,
+    PracticePlanCreate,
+    PracticePlanOut,
     RudimentListOut,
 )
 
@@ -20,6 +22,11 @@ router = APIRouter(prefix="/api/practice", tags=["practice"], responses=ERROR_RE
 @router.get("/rudiments")
 def list_rudiments(service: PracticeServiceDep) -> RudimentListOut:
     return RudimentListOut(items=service.rudiments())
+
+
+@router.post("/plans", status_code=status.HTTP_201_CREATED, response_model_exclude_none=True)
+def create_plan(data: PracticePlanCreate, service: PracticeServiceDep) -> PracticePlanOut:
+    return service.plan(data)
 
 
 @router.post("/attempts", status_code=status.HTTP_201_CREATED)

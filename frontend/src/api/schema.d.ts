@@ -305,6 +305,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_api_practice_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/rudiments": {
         parameters: {
             query?: never;
@@ -1942,6 +1959,38 @@ export interface components {
             positions: components["schemas"]["PositionTrend"][];
         };
         /**
+         * PlannedNoteOut
+         * @description Uma nota principal esperada.
+         */
+        PlannedNoteOut: {
+            /** Accent */
+            accent: boolean;
+            /**
+             * Hand
+             * @enum {string}
+             */
+            hand: "R" | "L";
+            /** K */
+            k: number;
+            /** T Ms */
+            t_ms: number;
+        };
+        /**
+         * PlannedSoundOut
+         * @description Um som da sequência. A tentativa cita cada um pela posição na lista.
+         */
+        PlannedSoundOut: {
+            /** Count In */
+            count_in: boolean;
+            kind: components["schemas"]["SoundKind"];
+            /** Midi */
+            midi?: string | null;
+            /** Strong */
+            strong: boolean;
+            /** T Ms */
+            t_ms: number;
+        };
+        /**
          * PositionResult
          * @description Uma nota da sequência ("a 4ª, o L"), somada em todos os ciclos.
          */
@@ -2133,6 +2182,44 @@ export interface components {
             result: components["schemas"]["AttemptResult"];
             /** Rudiment */
             rudiment: number;
+        };
+        /**
+         * PracticePlanCreate
+         * @description O pedido da sequência de uma tentativa (ADR 0040, "A sequência é montada no PC").
+         */
+        PracticePlanCreate: {
+            /** Bars */
+            bars: number;
+            /** Bpm */
+            bpm: number;
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "drum_midi" | "speaker";
+            /** Profile */
+            profile?: string | null;
+            /** Rudiment */
+            rudiment: number;
+        };
+        /**
+         * PracticePlanOut
+         * @description A sequência inteira da tentativa, para tocar sem depender da rede.
+         */
+        PracticePlanOut: {
+            /** Bpm */
+            bpm: number;
+            /** Notes */
+            notes: components["schemas"]["PlannedNoteOut"][];
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Slot Ms */
+            slot_ms: number;
+            /** Sounds */
+            sounds: components["schemas"]["PlannedSoundOut"][];
         };
         /** PracticeSummary */
         PracticeSummary: {
@@ -2734,6 +2821,12 @@ export interface components {
              */
             session_ids: string[];
         };
+        /**
+         * SoundKind
+         * @description O que a Prática pede para tocar. O enfeite é um som à parte, mais fraco que o toque.
+         * @enum {string}
+         */
+        SoundKind: "click" | "rudiment" | "grace";
         /**
          * SoundResult
          * @description Por onde o som saiu (adendo de 19/12 da ADR 0039).
@@ -3783,6 +3876,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeAttemptOut"];
+                };
+            };
+            /** @description Não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflito com o estado atual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_plan_api_practice_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticePlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticePlanOut"];
                 };
             };
             /** @description Não encontrado */

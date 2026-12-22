@@ -2572,6 +2572,78 @@
         "title": "NotesTrend",
         "type": "object"
       },
+      "PlannedNoteOut": {
+        "description": "Uma nota principal esperada.",
+        "properties": {
+          "accent": {
+            "title": "Accent",
+            "type": "boolean"
+          },
+          "hand": {
+            "enum": [
+              "R",
+              "L"
+            ],
+            "title": "Hand",
+            "type": "string"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "t_ms": {
+            "title": "T Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "k",
+          "t_ms",
+          "hand",
+          "accent"
+        ],
+        "title": "PlannedNoteOut",
+        "type": "object"
+      },
+      "PlannedSoundOut": {
+        "description": "Um som da sequência. A tentativa cita cada um pela posição na lista.",
+        "properties": {
+          "count_in": {
+            "title": "Count In",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SoundKind"
+          },
+          "midi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Midi"
+          },
+          "strong": {
+            "title": "Strong",
+            "type": "boolean"
+          },
+          "t_ms": {
+            "title": "T Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t_ms",
+          "kind",
+          "strong",
+          "count_in"
+        ],
+        "title": "PlannedSoundOut",
+        "type": "object"
+      },
       "PositionResult": {
         "description": "Uma nota da sequência (\"a 4ª, o L\"), somada em todos os ciclos.",
         "properties": {
@@ -3071,6 +3143,99 @@
           "result"
         ],
         "title": "PracticeAttemptOut",
+        "type": "object"
+      },
+      "PracticePlanCreate": {
+        "additionalProperties": false,
+        "description": "O pedido da sequência de uma tentativa (ADR 0040, \"A sequência é montada no PC\").",
+        "properties": {
+          "bars": {
+            "maximum": 400.0,
+            "minimum": 1.0,
+            "title": "Bars",
+            "type": "integer"
+          },
+          "bpm": {
+            "maximum": 160.0,
+            "minimum": 40.0,
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "output": {
+            "enum": [
+              "drum_midi",
+              "speaker"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "rudiment": {
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Rudiment",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rudiment",
+          "bpm",
+          "bars",
+          "output"
+        ],
+        "title": "PracticePlanCreate",
+        "type": "object"
+      },
+      "PracticePlanOut": {
+        "description": "A sequência inteira da tentativa, para tocar sem depender da rede.",
+        "properties": {
+          "bpm": {
+            "title": "Bpm",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedNoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "slot_ms": {
+            "title": "Slot Ms",
+            "type": "number"
+          },
+          "sounds": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSoundOut"
+            },
+            "title": "Sounds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plan_id",
+          "bpm",
+          "slot_ms",
+          "sounds",
+          "notes"
+        ],
+        "title": "PracticePlanOut",
         "type": "object"
       },
       "PracticeSummary": {
@@ -4767,6 +4932,16 @@
         "title": "SetlistSave",
         "type": "object"
       },
+      "SoundKind": {
+        "description": "O que a Prática pede para tocar. O enfeite é um som à parte, mais fraco que o toque.",
+        "enum": [
+          "click",
+          "rudiment",
+          "grace"
+        ],
+        "title": "SoundKind",
+        "type": "string"
+      },
       "SoundResult": {
         "description": "Por onde o som saiu (adendo de 19/12 da ADR 0039).\n\nCom `bluetooth`, o tempo foi medido em volta do atraso calculado pelas batidas (regularidade):\no \"adiantado ou atrasado no geral\" não é medido. `atraso_*` é o atraso das batidas em relação\nao som agendado, latência da calibração incluída: a mediana e quanto andou na tentativa.",
         "properties": {
@@ -6312,6 +6487,67 @@
           }
         },
         "summary": "Get Attempt",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/plans": {
+      "post": {
+        "operationId": "create_plan_api_practice_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticePlanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticePlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Não encontrado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Entrada inválida"
+          }
+        },
+        "summary": "Create Plan",
         "tags": [
           "practice"
         ]

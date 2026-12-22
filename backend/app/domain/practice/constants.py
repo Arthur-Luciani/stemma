@@ -3,6 +3,8 @@
 from typing import Literal
 
 PortId = Literal["midi", "microphone"]
+# Por onde a tentativa toca (ADR 0040): a bateria, por nota MIDI, ou o alto-falante do celular.
+SoundOutput = Literal["drum_midi", "speaker"]
 # Onde a baqueta caiu na peça: pele ou aro.
 Zone = Literal["head", "rim"]
 
@@ -11,6 +13,8 @@ MIN_BPM = 40
 MAX_BPM = 160
 # A duração conta em compassos de 4/4.
 BEATS_PER_BAR = 4
+# A contagem: um compasso de clique, com o rudimento tocando junto para entrar no ritmo.
+COUNT_IN_BEATS = BEATS_PER_BAR
 # Com menos notas principais, a tentativa não tem resultado e nada é guardado.
 MIN_NOTES = 8
 
@@ -26,6 +30,11 @@ STRONG = 0.66
 # (flam chapado).
 GRACE_MAX_MS = 60.0
 GRACE_FLAT_MS = 5.0
+
+# O enfeite que o app toca sai 30 ms antes da principal, ou 22% da casa da grade se der menos (num
+# andamento alto ele não encosta na nota anterior).
+GRACE_LEAD_MS = 30.0
+GRACE_LEAD_SLOT = 0.22
 
 # Limiares dos selos e do motivo, os do protótipo aprovado.
 CENTER_MS = 5.0  # Tempo: até 5 ms de média é "no clique".

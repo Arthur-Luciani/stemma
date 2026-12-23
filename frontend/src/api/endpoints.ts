@@ -14,6 +14,8 @@ import type {
   MixState,
   Preview,
   MixStateIn,
+  DrumSetupRequest,
+  DrumSetupStep,
   PracticeAttempt,
   PracticeAttemptCreate,
   PracticeAttemptList,
@@ -403,6 +405,14 @@ export async function listRudiments(signal?: AbortSignal): Promise<Rudiment[]> {
 /** Guarda a tentativa no PC e devolve o resultado da análise (ADR 0039, #295). */
 export function createPracticeAttempt(body: PracticeAttemptCreate): Promise<PracticeAttempt> {
   return call(() => apiClient.POST('/api/practice/attempts', { body }));
+}
+
+/** O próximo passo do preparo da bateria, dadas as respostas dela ao anterior (ADR 0040, #331). */
+export function advanceDrumSetup(
+  body: DrumSetupRequest,
+  signal?: AbortSignal,
+): Promise<DrumSetupStep> {
+  return call(() => apiClient.POST('/api/practice/drums/setup', { body, signal }));
 }
 
 export function getPracticeAttempt(id: string, signal?: AbortSignal): Promise<PracticeAttempt> {

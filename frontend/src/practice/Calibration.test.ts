@@ -5,7 +5,8 @@ import { MIC_MEASURES, micPlan } from './ports/mic';
 import { MidiPort } from './ports/midi';
 import type { InputPort } from './ports/types';
 import type { SoundSchedule } from './types';
-import { FakeMidiAccess, FakeMidiInput } from '../test/midi';
+import { FakeDrum } from '../test/midi';
+import { MidiConnection } from './MidiConnection';
 
 /** O contexto falso com o som do instante c saindo em c·1000 + 500 ms de performance.now(). */
 function setup() {
@@ -17,12 +18,10 @@ function setup() {
       };
     },
   });
-  const input = new FakeMidiInput();
-  const access = new FakeMidiAccess([input]);
-  const port = new MidiPort(() => ({
-    requestMIDIAccess: () => Promise.resolve(access as unknown as MIDIAccess),
-    now: () => ctx.currentTime * 1000 + 500,
-  }));
+  const now = () => ctx.currentTime * 1000 + 500;
+  const drum = new FakeDrum();
+  const connection = new MidiConnection(() => ({ bluetooth: drum.bluetooth, now }));
+  const port = new MidiPort(connection, now);
   const calibration = new Calibration({
     createContext: () => ctx as unknown as AudioContext,
     now: () => ctx.currentTime * 1000 + 500,
@@ -35,7 +34,7 @@ function setup() {
       vi.advanceTimersByTime(step * 1000);
     }
   };
-  return { ctx, input, port, calibration, progress, run };
+  return { ctx, drum, connection, port, calibration, progress, run };
 }
 
 const beatS = 60 / CALIB_BPM;
@@ -50,10 +49,8 @@ describe('calibração da entrada (#294)', () => {
   });
 
   it('toca a contagem e os cliques, mede o atraso das batidas e fecha o contexto', async () => {
-    const { ctx, input, port, calibration, progress, run } = setup();
-    // A bateria já conectada (o MIDI liberado antes de calibrar).
-    port.open();
-    await vi.advanceTimersByTimeAsync(0);
+    const { ctx, drum, connection, port, calibration, progress, run } = setup();
+    await connection.connect();
     const done = calibration.start(port, (p) => progress.push(p));
     expect(ctx.state).toBe('running');
     const starts = ctx.bursts.map((b) => b.startedAt ?? NaN);
@@ -65,7 +62,7 @@ describe('calibração da entrada (#294)', () => {
     const hits = starts.slice(CALIB_COUNT_IN).map((s) => s * 1000 + 500 + 25);
     run((total + 1) * beatS, 0.02, (now) => {
       while (hits.length && (hits[0] ?? 0) <= now * 1000 + 500) {
-        input.hit(38, 100, hits.shift() ?? 0);
+        drum.hit(38, 100, hits.shift() ?? 0);
       }
     });
     const lat = await done;

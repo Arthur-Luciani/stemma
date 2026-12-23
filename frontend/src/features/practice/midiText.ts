@@ -1,4 +1,4 @@
-import type { MidiState } from '../../practice/ports/midi';
+import type { MidiState } from '../../practice/MidiConnection';
 import { strings } from '../../strings';
 
 const m = strings.practice.midi;
@@ -10,11 +10,6 @@ export function midiShortStatus(portState: MidiState): string | null {
       return null;
     case 'unsupported':
       return m.short.noSupport;
-    case 'closed':
-    case 'searching':
-      return m.short.searching;
-    case 'denied':
-      return m.short.denied;
     case 'disconnected':
       return m.short.disconnected;
     case 'connecting':
@@ -26,14 +21,9 @@ export function midiShortStatus(portState: MidiState): string | null {
 export function midiStatusText(portState: MidiState): string {
   switch (portState.kind) {
     case 'connected':
-      return m.status.connected(portState.name, portState.via);
+      return m.status.connected(portState.name);
     case 'unsupported':
       return m.status.noSupport;
-    case 'closed':
-    case 'searching':
-      return m.status.searching;
-    case 'denied':
-      return m.status.denied;
     case 'disconnected':
       return portState.failed ? m.status.failed : m.status.disconnected;
     case 'connecting':
@@ -43,14 +33,5 @@ export function midiStatusText(portState: MidiState): string {
 
 /** A bateria não está pronta por um motivo que pede ação (não só esperando). */
 export function midiNeedsAction(portState: MidiState): boolean {
-  return (
-    portState.kind === 'unsupported' ||
-    portState.kind === 'denied' ||
-    portState.kind === 'disconnected'
-  );
-}
-
-/** Dá para conectar pelo Bluetooth agora. */
-export function canConnectBluetooth(portState: MidiState): boolean {
-  return (portState.kind === 'disconnected' || portState.kind === 'denied') && portState.bluetooth;
+  return portState.kind === 'unsupported' || portState.kind === 'disconnected';
 }

@@ -1,8 +1,8 @@
 import { HIGH_SPREAD } from '../../practice/ports/calibration';
-import { midiPort, type MidiState, type MidiPort } from '../../practice/ports/midi';
+import { midiConnection, type MidiConnection, type MidiState } from '../../practice/MidiConnection';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { canConnectBluetooth, midiNeedsAction, midiStatusText } from './midiText';
+import { midiNeedsAction, midiStatusText } from './midiText';
 import styles from './MidiSettings.module.css';
 import { shortDate } from './progress';
 import { outputChanged, setAudioOutput, usePracticeSettings } from './settings';
@@ -16,16 +16,16 @@ const m = strings.practice.midi;
  */
 export function MidiSettings({
   portState,
-  port = midiPort,
+  connection = midiConnection,
 }: {
   portState: MidiState;
-  port?: MidiPort;
+  connection?: MidiConnection;
 }) {
   const settings = usePracticeSettings();
   const saved = settings.latency.midi;
   const output = settings.audioOutput;
   const changed = outputChanged(settings, 'midi');
-  const { state, start, cancel } = useCalibration(port);
+  const { state, start, cancel } = useCalibration();
   const connected = portState.kind === 'connected';
   const running = state.status === 'running';
 
@@ -47,12 +47,12 @@ export function MidiSettings({
       <p className={cx(styles.status, midiNeedsAction(portState) && styles.alert)} role="status">
         {midiStatusText(portState)}
       </p>
-      {canConnectBluetooth(portState) && (
+      {portState.kind === 'disconnected' && (
         <button
           type="button"
           className={styles.key}
           onClick={() => {
-            void port.connectBluetooth();
+            void connection.connect();
           }}
         >
           {m.connect}

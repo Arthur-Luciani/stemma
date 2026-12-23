@@ -32,6 +32,17 @@ export const server = setupServer(
   // Nenhuma tentativa guardada: o histórico e o Seu treino vazios (#297).
   http.get('*/api/practice/attempts', () => HttpResponse.json({ items: [], history: null })),
   http.get('*/api/practice/summary', () => HttpResponse.json(makeSummary())),
+  // Uma bateria sem perfil: nada a preparar (#332).
+  http.post('*/api/practice/drums/setup', () =>
+    HttpResponse.json({
+      send: [],
+      await_replies: 0,
+      timeout_ms: 0,
+      wait_ms: 0,
+      restore: [],
+      done: true,
+    }),
+  ),
   // As tentativas de exemplo (#296), pelo id.
   http.get('*/api/practice/attempts/:id', ({ params }) => {
     const found = ATTEMPT_EXAMPLES.map((k) => makeAttempt(k)).find((a) => a.id === params.id);

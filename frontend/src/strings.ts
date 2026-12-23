@@ -677,9 +677,7 @@ export const strings = {
       nameWith: (device: string) => `MIDI · ${device}`,
       /** A linha curta da entrada na tela de praticar, quando a bateria não está pronta. */
       short: {
-        noSupport: 'este navegador não tem MIDI',
-        searching: 'procurando a bateria…',
-        denied: 'MIDI bloqueado pelo navegador',
+        noSupport: 'este navegador não conecta a bateria',
         disconnected: 'nenhuma bateria conectada',
         connecting: 'conectando pelo Bluetooth…',
       },
@@ -688,17 +686,13 @@ export const strings = {
       connectedDesc: (device: string) => `Conectada: ${device}`,
       section: 'Bateria',
       status: {
-        noSupport: 'Este navegador não tem MIDI nem Bluetooth. Abra o Stemma no Chrome do celular.',
-        searching: 'Procurando a bateria…',
-        denied:
-          'O navegador bloqueou o MIDI. Dá para liberar nas configurações do site, no cadeado da barra de endereço.',
+        noSupport: 'Este navegador não conecta pelo Bluetooth. Abra o Stemma no Chrome do celular.',
         disconnected:
           'Nenhuma bateria conectada. Na TD-07: botão Bluetooth, BT MIDI, ON. Não pareie nas configurações do Android: conecte por aqui.',
         failed:
           'Não deu para conectar pelo Bluetooth. Confira se o BT MIDI da bateria está ligado.',
         connecting: 'Conectando pelo Bluetooth…',
-        connected: (device: string, via: 'midi' | 'bluetooth') =>
-          `Conectada: ${device}, ${via === 'bluetooth' ? 'pelo Bluetooth' : 'pelo MIDI do celular'}.`,
+        connected: (device: string) => `Conectada: ${device}, pelo Bluetooth.`,
       },
       connect: 'Conectar pelo Bluetooth',
       latencyTitle: 'Atraso da bateria',

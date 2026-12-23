@@ -167,7 +167,7 @@ function PracticeScreen({
     if (pending !== null) setBpmRef.current(clampBpm(pending));
   }, [rudiment.n]);
   const port = settings.input;
-  const midi = useMidi(port === 'midi');
+  const midi = useMidi();
   const mic = useMic(port === 'microphone');
   const micCalibrated = settings.mic !== undefined;
   // Por que a entrada não mede agora (sem bateria, sem microfone, sem calibrar), ou `null`.

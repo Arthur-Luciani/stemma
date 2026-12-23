@@ -1,6 +1,6 @@
 import { MEASURES, PORTS, type Measures, type PortId } from '../../practice/ports/measures';
 import type { MicState } from '../../practice/ports/mic';
-import type { MidiState } from '../../practice/ports/midi';
+import type { MidiState } from '../../practice/MidiConnection';
 import { strings } from '../../strings';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { cx } from '../../ui/cx';

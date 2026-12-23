@@ -96,7 +96,7 @@ class DrumProfile(Protocol):
 - **O PC guarda como a bateria estava antes de responder com a mensagem que a muda.** Se o Bluetooth cai, ela fica no kit 50; no preparo seguinte, o PC a encontra lá e devolve o kit que já conhecia. O preço: quem escolher o kit 50 no módulo e abrir a Prática volta ao último kit anterior a ele.
 - **A volta só muda o kit.** Os sons ficam no 50, que é o kit da Prática: assim o preparo seguinte só confere, e sair é uma mensagem só. Os timbres de antes de o app mexer pela primeira vez ficam guardados (`originals`), mas nada no app os devolve ainda.
 - **O app só escreve por SysEx em três endereços**, os conferidos nas provas: o kit em uso e os dois do CRASH 2 do kit 50. Outro número de kit pede outros endereços, conferidos antes por leitura na bateria.
-- **Até a #332 nada no app chama a rota.**
+- **Quem chama a rota é o celular, desde a #332** (abaixo, "A conexão e o preparo no celular").
 
 O que o preparo tem de diferente da especificação (seções 3 e 4):
 
@@ -108,6 +108,25 @@ O que o preparo tem de diferente da especificação (seções 3 e 4):
 | sem a volta | `restore` em cada passo | a decisão de voltar sozinho |
 | `setup(step, replies)` | `setup(originals)`, um gerador: cada `yield` é um passo e recebe as respostas dele | o passo depende de tudo o que já foi lido, não só da última resposta; o PC refaz a conversa das respostas guardadas |
 | sem dizer o que acontece quando falha | erro, com o motivo | o celular mostra a mensagem e a pessoa conecta de novo |
+
+### A conexão e o preparo no celular
+- O código entrou na #332, em `frontend/src/practice/`: `MidiConnection` (a conexão), `ports/bleMidi.ts` (ler e montar os pacotes), `HitRecorder` (as batidas cruas) e `DrumSetup` (o preparo). Nada ali sabe que a bateria é uma TD-07: `ports/td07.ts` saiu.
+- **Só o Bluetooth da página.** A porta de antes também recebia a bateria pelo MIDI do sistema (Web MIDI); isso saiu. A bateria agora também recebe, e pelo Web MIDI o preparo pediria outra permissão do navegador, a de SysEx. A calibração é uma por bateria, e cada caminho tem o seu atraso. E as batidas não teriam o carimbo do pacote. O caminho que o Arthur usa e que as provas mediram é o Bluetooth. **O preço:** uma bateria ligada por cabo USB, ou pareada por outro app, não aparece mais sozinha na Prática.
+- **Uma escrita por vez, em fila:** o Bluetooth não aceita duas juntas, e um SysEx dividido não pode ter outra mensagem no meio. `send` devolve quando a escrita começou e acabou, que é o que o `sent` do bruto guarda (#333).
+- **Pacotes de até 21 bytes.** O navegador não diz quanto cabe. As mensagens do preparo têm 18 bytes e, com o cabeçalho e os carimbos, dão os 21 que as provas mandaram de uma vez; o que passar disso é dividido. Dividir na ida só foi testado com a bateria simulada.
+- **O `HitRecorder` grava só as notas tocadas** (note on com força), em qualquer canal. Que peça é, e se conta (o pedal do chimbal não conta), quem diz é o perfil. Gravar também as notas soltas dobraria o bruto e passaria do limite numa tentativa longa.
+- **O preparo segue as telas da Prática:** roda ao conectar e ao entrar com a bateria já conectada, e a volta sai ao ir para outra parte do app ou fechá-lo. Trocar de tela dentro da Prática não mexe no kit. Ao fechar o app o navegador não garante a escrita; se ela não sair, vale o que o PC guardou.
+- **Entrar de novo logo depois de sair espera 800 ms**, a pausa das trocas de kit da #324: antes disso a bateria ainda pode dizer que está no kit 50, e o preparo acharia que não há o que trocar.
+- **O estado do preparo ainda não aparece** em tela nenhuma: é da #334 (`drumSetup.state`, com o motivo que o PC deu quando falha).
+
+O que a conexão tem de diferente da especificação (seções 3 a 5):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| `perf_ms` é a hora da chegada | nas notas de um mesmo pacote, a hora volta o quanto o carimbo de cada uma diz | as duas de um flam podem vir juntas, e sem isso viram uma batida só; a chegada é a hora da última, e o `packet_ms` deixa refazer a conta |
+| `MidiPort` se divide e some | continua como ponte: recebe do `HitRecorder` e converte para o relógio do áudio | o `AttemptEngine` e a calibração de hoje dependem dela até as #333 e #334 |
+
+**Até a #333, a branch do épico tem outro degrau conhecido:** a tentativa ainda vai no formato de antes, que não leva os bytes. Sem o mapa no celular, as batidas vão sem a peça, e o pedal do chimbal conta como batida.
 
 ### O bruto é guardado intacto
 - Toda tentativa guarda no PC o que saiu e o que chegou, como o celular registrou: horas de cada escrita e batidas em bytes crus (bateria), ou sons agendados, pares de relógio e batidas ouvidas (alto-falante).
@@ -210,9 +229,10 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
   - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.
   - **Clique desligado:** resolvido no plano (#327): os cliques vêm sempre, e o celular pula. Na #333, falta o celular fazer isso, e só o rudimento da contagem leva o `countIn` da agenda de hoje: o `count_in` do plano marca também os cliques, que o detector do microfone precisa continuar vendo.
-  - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328). Falta o celular (#332, #333) continuar gravando um pouco depois do fim: com a bateria, a batida da última nota chega uns 40 ms depois dela.
-  - **Preparo:** resolvido (#331), com a espera, a volta e os valores de antes em `SetupStep`. No celular (#332), só contam como resposta as mensagens SysEx: uma batida que chega no meio não conta para `await_replies`.
+  - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328). Falta o celular (#333) continuar gravando um pouco depois do fim: com a bateria, a batida da última nota chega uns 40 ms depois dela.
+  - **Preparo:** resolvido (#331 e #332), com a espera, a volta e os valores de antes em `SetupStep`. No celular, só contam como resposta as mensagens SysEx: uma batida que chega no meio não conta para `await_replies`.
   - **Microfone:** resolvido no `ClockSync` (#328), que não soma o atraso medido com a constante. O perfil do som do app e o volume do toque continuam guardados no celular, que precisa deles para achar as batidas, e o volume do toque vai em cada tentativa (`tap_db`). A rota da #330 só devolve a constante, então a calibração do microfone segue medindo os dois no celular. Na #334, a parte em silêncio de hoje vem antes da rodada nova: sem o perfil, o detector ouviria a guia como batida.
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje. No microfone isso faz diferença: o atraso medido nos cliques da tentativa não tem esse costume, então ligar ou desligar o clique pode mudar um pouco o "Em média". O `mic_delay_ms` da rodada fica guardado, para comparar os dois números.
-  - **Web MIDI** (#332): a porta de hoje também recebe a bateria pelo MIDI do sistema; a especificação só fala na conexão pelo Bluetooth.
+  - **Web MIDI:** resolvido (#332): saiu, e a bateria conecta só pelo Bluetooth da página.
+  - **A ponte do celular** (#333 e #334): na #333, o `HitRecorder` passa a alimentar o bruto direto. O `MidiPort` sai com o `setLatency` e a leitura do relógio (`sample`) quando a calibração de hoje sair também.
 - **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). O teste no celular é no fim do épico.

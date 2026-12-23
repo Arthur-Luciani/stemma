@@ -1,8 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { START_LEAD_S } from '../../practice/AttemptEngine';
-import { midiPort } from '../../practice/ports/midi';
 import { http, HttpResponse } from 'msw';
 
 import { stubAudioGlobals } from '../../test/audio';
@@ -17,6 +15,7 @@ import {
   savePracticeMic,
   updatePracticeSettings,
 } from './settings';
+import { drumSetup } from '../../practice/DrumSetup';
 import { micPort } from '../../practice/ports/mic';
 
 const visor = (name: RegExp) => screen.getByRole('button', { name });
@@ -129,120 +128,161 @@ describe('tela de praticar (#292)', () => {
   it('o Clique liga e desliga, e fica guardado', async () => {
     renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
-    const click = screen.getByRole('button', { name: 'Clique no alto-falante' });
+    const click = screen.getByRole('button', { name: 'Clique' });
     expect(click).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(click);
     expect(click).toHaveAttribute('aria-pressed', 'false');
     expect(readPracticeSettings().click).toBe(false);
   });
 
-  it('Tocar: contagem, tocando com a folha acesa e Parar e ver (#293)', async () => {
-    const drum = await connectDrum();
-    const posted: unknown[] = [];
-    server.use(
-      http.post('*/api/practice/attempts', async ({ request }) => {
-        posted.push(await request.json());
-        return HttpResponse.json(makeAttempt('escapes'), { status: 201 });
-      }),
-    );
-    const { contexts } = stubAudioGlobals();
-    const { router } = renderApp('/pratica/16?bpm=60');
-    await screen.findByRole('heading', { name: 'Single Paradiddle' });
-    await screen.findByText('MIDI · TD-07');
-    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
-    const [ctx] = contexts;
-    if (!ctx) throw new Error('sem AudioContext');
-    expect(ctx.state).toBe('running');
-    // Contagem: sem o ‹, a faixa conta 1 2 3 4 e diz com que mão começa.
-    expect(screen.getByText('Contagem')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Voltar aos rudimentos' })).not.toBeInTheDocument();
-    expect(screen.getByText('contando')).toBeInTheDocument();
-    expect(screen.getByText('Começa com a direita, acentuada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
-    expect(screen.getByText('ouvindo')).toBeInTheDocument();
+  describe('tocando', () => {
+    // Relógio falso que também anda sozinho: a bateria toca pelo `performance.now()`.
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-    // 3 s depois do primeiro tempo (60 BPM, semicolcheias): compasso 1, tempo 4, nota 13.
-    ctx.currentTime = START_LEAD_S + 4 + 3.1;
-    expect(await screen.findByText('Tocando')).toBeInTheDocument();
-    expect(screen.getByText('Compasso 1 de 4')).toBeInTheDocument();
+    /** O PC guarda a tentativa; devolve os corpos que recebeu. */
+    function acceptAttempts() {
+      const posted: { sent: unknown[]; hits: { midi?: string }[] }[] = [];
+      server.use(
+        http.post('*/api/practice/attempts', async ({ request }) => {
+          posted.push((await request.json()) as (typeof posted)[number]);
+          return HttpResponse.json(makeAttempt('escapes'), { status: 201 });
+        }),
+      );
+      return posted;
+    }
+
+    /** A tela aberta a 60 BPM, com a bateria conectada e preparada. */
+    async function openWithDrum() {
+      const drum = await connectDrum();
+      const app = renderApp('/pratica/16?bpm=60');
+      await screen.findByText('MIDI · TD-07');
+      await waitFor(() => {
+        expect(drumSetup.state.kind).toBe('ready');
+      });
+      return { drum, ...app };
+    }
+
+    it('Tocar: contagem, tocando com a folha acesa e Parar e ver (#293)', async () => {
+      const posted = acceptAttempts();
+      const { contexts } = stubAudioGlobals();
+      const { drum, router } = await openWithDrum();
+      await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+      // Contagem: sem o ‹, a faixa conta 1 2 3 4 e diz com que mão começa.
+      expect(screen.getByText('Contagem')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Voltar aos rudimentos' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('contando')).toBeInTheDocument();
+      expect(screen.getByText('Começa com a direita, acentuada')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+      expect(screen.getByText('ouvindo')).toBeInTheDocument();
+      // Quem toca é a bateria: o celular não abre o áudio.
+      await waitFor(() => {
+        expect(drum.received.length).toBeGreaterThan(0);
+      });
+      expect(contexts).toHaveLength(0);
+
+      // 3 s depois do primeiro tempo (60 BPM, semicolcheias): compasso 1, tempo 4, nota 13.
+      await advance(4000 + 3000);
+      expect(screen.getByText('Tocando')).toBeInTheDocument();
+      expect(screen.getByText('Compasso 1 de 4')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(document.querySelector('[data-k="12"]')).toHaveAttribute('data-state', 'now');
+      });
+      expect(document.querySelector('[data-k="11"]')).toHaveAttribute('data-state', 'past');
+      expect(document.querySelector('[data-b="3"]')).toHaveAttribute('data-state', 'now');
+
+      // Duas batidas na bateria.
+      drum.hit(38, 110, performance.now());
+      drum.hit(38, 60, performance.now());
+
+      await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+      // Guardada, abre o resultado (#296) com o que o PC devolveu.
+      expect(await screen.findByText('Não limpa')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(
+        `/pratica/16/tentativas/${makeAttempt('escapes').id}`,
+      );
+      // O bruto vai para o PC (#333): o que a bateria tocou e as batidas em bytes.
+      expect(posted).toHaveLength(1);
+      expect(posted[0]).toMatchObject({
+        plan_id: expect.any(String) as string,
+        input: 'midi',
+        output: 'drum_midi',
+        profile: 'td07',
+      });
+      expect(posted[0]?.sent.length).toBe(drum.received.length);
+      expect(posted[0]?.hits.map((h) => h.midi)).toEqual(['99 26 6E', '99 26 3C']);
+      // O back volta para a tela de praticar, no mesmo andamento.
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar a praticar' }));
+      expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+      expect(router.state.location.search).toBe('?bpm=60');
+    });
+
+    it('sem batida nenhuma, nada vai para o PC', async () => {
+      const posted = acceptAttempts();
+      await openWithDrum();
+      await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+      await advance(4000 + 3000);
+      await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+      expect(
+        await screen.findByText('Nenhuma batida chegou. Nada foi guardado.'),
+      ).toBeInTheDocument();
+      expect(posted).toHaveLength(0);
+    });
+
+    it('o erro do PC aparece no lugar da linha do fim', async () => {
+      server.use(
+        http.post('*/api/practice/attempts', () =>
+          apiError(422, 'practice_attempt_too_short', 'Tentativa curta demais para medir.'),
+        ),
+      );
+      const { drum } = await openWithDrum();
+      await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+      await advance(4000 + 3000);
+      drum.hit(38, 100, performance.now());
+      await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+      expect(await screen.findByText('Tentativa curta demais para medir.')).toBeInTheDocument();
+    });
+
+    it('sem o PC no ar a tentativa não começa, e a tela diz por quê', async () => {
+      server.use(http.post('*/api/practice/plans', () => HttpResponse.error()));
+      const { drum } = await openWithDrum();
+      await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+      expect(await screen.findByText(/^Sem conexão com o PC/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Tocar' })).toBeEnabled();
+      expect(drum.received).toEqual([]);
+    });
+  });
+
+  it('com o microfone, o som sai pelo alto-falante do celular', async () => {
+    stubMic();
+    updatePracticeSettings({ input: 'microphone' });
+    const asked: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/api/practice/plans'))
+        void request
+          .clone()
+          .json()
+          .then((b) => asked.push(b));
+    });
+    const { contexts } = stubAudioGlobals();
+    renderApp('/pratica/16');
+    await screen.findByRole('heading', { name: 'Single Paradiddle' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    // O áudio abre no toque: depois dele, o navegador não deixaria soar.
+    expect(contexts[0]?.state).toBe('running');
     await waitFor(() => {
-      expect(document.querySelector('[data-k="12"]')).toHaveAttribute('data-state', 'now');
+      expect(contexts[0]?.bursts.length).toBeGreaterThan(0);
     });
-    expect(document.querySelector('[data-k="11"]')).toHaveAttribute('data-state', 'past');
-    expect(document.querySelector('[data-b="3"]')).toHaveAttribute('data-state', 'now');
-
-    // Duas batidas na bateria.
-    drum.hit(38, 110, performance.now());
-    drum.hit(38, 60, performance.now());
-
-    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
-    // Guardada, abre o resultado (#296) com o que o PC devolveu.
-    expect(await screen.findByText('Não limpa')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(
-      `/pratica/16/tentativas/${makeAttempt('escapes').id}`,
-    );
-    // A tentativa vai para o PC (#295) com as batidas.
-    expect(posted).toHaveLength(1);
-    expect(posted[0]).toMatchObject({
-      rudiment: 16,
-      bpm: 60,
-      input: 'midi',
-      bars_requested: 4,
-      bars_played: 1,
-    });
-    const body = posted[0] as { hits: { force?: number; piece?: string }[] };
-    expect(body.hits).toHaveLength(2);
-    // Sem a peça: o mapa das notas é do PC, e o formato de hoje não leva os bytes (#333).
-    expect(body.hits[0]?.force).toBe(110 / 127);
-    expect(body.hits[0]?.piece).toBeUndefined();
-    expect(ctx.state).toBe('closed');
-    // O back volta para a tela de praticar, no mesmo andamento.
-    await userEvent.click(screen.getByRole('button', { name: 'Voltar a praticar' }));
-    expect(await screen.findByRole('button', { name: 'Tocar' })).toBeInTheDocument();
-    expect(router.state.location.search).toBe('?bpm=60');
-  });
-
-  it('sem batida nenhuma, nada vai para o PC', async () => {
-    const posted: unknown[] = [];
-    server.use(
-      http.post('*/api/practice/attempts', async ({ request }) => {
-        posted.push(await request.json());
-        return HttpResponse.json({ id: 'x' }, { status: 201 });
-      }),
-    );
-    const { contexts } = stubAudioGlobals();
-    renderApp('/pratica/16?bpm=60');
-    await screen.findByRole('heading', { name: 'Single Paradiddle' });
-    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
-    const [ctx] = contexts;
-    if (!ctx) throw new Error('sem AudioContext');
-    ctx.currentTime = START_LEAD_S + 4 + 3.1;
-    expect(await screen.findByText('Tocando')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
-    expect(
-      await screen.findByText('Nenhuma batida chegou. Nada foi guardado.'),
-    ).toBeInTheDocument();
-    expect(posted).toHaveLength(0);
-  });
-
-  it('o erro do PC aparece no lugar da linha do fim', async () => {
-    const drum = await connectDrum();
-    server.use(
-      http.post('*/api/practice/attempts', () =>
-        apiError(422, 'practice_attempt_too_short', 'Tentativa curta demais para medir.'),
-      ),
-    );
-    const { contexts } = stubAudioGlobals();
-    renderApp('/pratica/16?bpm=60');
-    await screen.findByText('MIDI · TD-07');
-    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
-    const [ctx] = contexts;
-    if (!ctx) throw new Error('sem AudioContext');
-    ctx.currentTime = START_LEAD_S + 4 + 3.1;
-    expect(await screen.findByText('Tocando')).toBeInTheDocument();
-    drum.hit(38, 100, performance.now());
-    await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
-    expect(await screen.findByText('Tentativa curta demais para medir.')).toBeInTheDocument();
+    expect(asked).toEqual([{ rudiment: 16, bpm: 60, bars: 4, output: 'speaker' }]);
+    expect(screen.getByText('sem o microfone calibrado, nada é medido')).toBeInTheDocument();
+    server.events.removeAllListeners();
   });
 
   it('o cabeçalho e o andamento partem do BPM limpo guardado (#295)', async () => {
@@ -268,6 +308,8 @@ describe('tela de praticar (#292)', () => {
   });
 
   it('Cancelar na contagem volta sem tentativa', async () => {
+    stubMic();
+    updatePracticeSettings({ input: 'microphone' });
     const { contexts } = stubAudioGlobals();
     renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
@@ -322,15 +364,56 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     expect(within(sheet).getByText(/^Nenhuma bateria conectada/)).toBeInTheDocument();
   });
 
-  it('tocando sem bateria, a entrada avisa que nada é medido', async () => {
-    stubAudioGlobals();
+  it('sem bateria não toca, e a tela diz o que fazer', async () => {
+    const { contexts } = stubAudioGlobals();
     renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
     await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
-    expect(screen.getByText('sem bateria, nada é medido')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Conecte a bateria nos Ajustes para tocar. Com o pad, escolha o microfone na entrada.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Contagem')).not.toBeInTheDocument();
+    expect(contexts).toHaveLength(0);
   });
 
-  it('com a bateria conectada, mostra o estado e a latência guardada, e aplica à porta', async () => {
+  it.each([
+    ['desconhecida', { status: 200, body: {} }, /^O app ainda não conhece esta bateria/],
+    [
+      'que não ficou pronta',
+      { status: 409, body: { error: { code: 'x', message: 'A bateria não respondeu.' } } },
+      'A bateria não respondeu.',
+    ],
+  ])('com uma bateria %s, não toca e diz por quê', async (_, { status, body }, text) => {
+    server.use(
+      http.post('*/api/practice/drums/setup', () =>
+        HttpResponse.json(
+          {
+            send: [],
+            await_replies: 0,
+            timeout_ms: 0,
+            wait_ms: 0,
+            restore: [],
+            done: true,
+            ...body,
+          },
+          { status },
+        ),
+      ),
+    );
+    const drum = await connectDrum();
+    renderApp('/pratica/16');
+    await screen.findByText('MIDI · TD-07');
+    await waitFor(() => {
+      expect(['ready', 'failed']).toContain(drumSetup.state.kind);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(drum.received).toEqual([]);
+  });
+
+  it('com a bateria conectada, mostra o estado e a latência guardada', async () => {
     await connectDrum();
     savePracticeLatency('midi', { ms: 28, spread: 4.5, at: '2026-12-19T15:00:00-03:00' });
     renderApp('/pratica/16?ajustes=1');
@@ -339,45 +422,15 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     expect(
       within(sheet).getByText('28 ms, variando ±4,5 ms · medido em 19/12'),
     ).toBeInTheDocument();
-    expect(midiPort.latency).toEqual({ ms: 28, spread: 4.5 });
     expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
   });
 
-  it('saída do som: o Bluetooth fica guardado e a troca desde a calibração é avisada', async () => {
+  it('não há mais saída do som a escolher (#333)', async () => {
     await connectDrum();
-    savePracticeLatency('midi', {
-      ms: 28,
-      spread: 4.5,
-      at: '2026-12-19T15:00:00-03:00',
-      outputMs: 296,
-    });
-    // A última tentativa saiu com outro atraso declarado (o Bluetooth).
-    updatePracticeSettings({ lastOutputMs: 400 });
-    renderApp('/pratica/16');
-    expect(
-      await screen.findByRole('button', { name: /a saída do som mudou: calibre de novo/ }),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: /a saída do som mudou: calibre de novo/ }),
-    );
+    renderApp('/pratica/16?ajustes=1');
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-    expect(
-      within(sheet).getByText('A saída do som mudou desde a calibração. Calibre de novo.'),
-    ).toBeInTheDocument();
-    const bt = within(sheet).getByRole('button', { name: 'Bluetooth' });
-    expect(bt).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(bt);
-    expect(bt).toHaveAttribute('aria-pressed', 'true');
-    expect(readPracticeSettings().audioOutput).toBe('bluetooth');
-  });
-
-  it('a linha da entrada mostra a saída do som de agora', async () => {
-    await connectDrum();
-    updatePracticeSettings({ audioOutput: 'bluetooth' });
-    renderApp('/pratica/16');
-    expect(
-      await screen.findByText(/mede tempo, força e pad · contagem · som pelo Bluetooth/),
-    ).toBeInTheDocument();
+    expect(within(sheet).queryByText('Saída do som')).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Bluetooth' })).not.toBeInTheDocument();
   });
 
   it('Calibrar toca a contagem e pode ser cancelado', async () => {

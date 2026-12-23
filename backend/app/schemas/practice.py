@@ -1,13 +1,11 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
-    Discriminator,
     Field,
-    Tag,
     TypeAdapter,
     model_validator,
 )
@@ -21,10 +19,8 @@ from app.domain.practice.constants import (
     MAX_HITS,
     MAX_SOUNDS,
     MIN_BPM,
-    AudioOutput,
     PortId,
     SoundOutput,
-    Zone,
 )
 from app.domain.practice.drums.profile import SoundKind
 from app.domain.practice.history import HistoryTrends
@@ -139,44 +135,6 @@ class PracticePlanOut(BaseModel):
     slot_ms: float
     sounds: list[PlannedSoundOut]
     notes: list[PlannedNoteOut]
-
-
-class HitIn(BaseModel):
-    """Uma batida bruta (ADR 0039): o instante e o que a porta mede. Sem medida, fica ausente."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    # ms no relógio do `AudioContext` da tentativa, já sem a latência da calibração.
-    t: Annotated[float, Field(allow_inf_nan=False)]
-    force: Annotated[float, Field(ge=0, le=1)] | None = None
-    piece: Annotated[str, Field(max_length=32)] | None = None
-    zone: Zone | None = None
-
-
-class PracticeAttemptCreate(BaseModel):
-    """A tentativa com as batidas já convertidas no celular (ADR 0039, "O que vai para o PC ao
-    fim"). É o formato que o app manda até o som e as batidas mudarem (#332, #333)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    rudiment: Annotated[int, Field(ge=1, le=len(RUDIMENTS))]
-    bpm: Annotated[int, Field(ge=MIN_BPM, le=MAX_BPM)]
-    input: PortId
-    bars_requested: Annotated[int, Field(ge=1, le=MAX_BARS)]
-    bars_played: Annotated[int, Field(ge=1, le=MAX_BARS)]
-    played_ms: Annotated[float, Field(ge=0, allow_inf_nan=False)]
-    # Instante do primeiro tempo depois da contagem, no mesmo relógio das batidas.
-    t0_ms: Annotated[float, Field(allow_inf_nan=False)]
-    latency_ms: Annotated[float, Field(allow_inf_nan=False)] | None = None
-    # Por onde o som saiu. Só é guardado: não muda o resultado.
-    audio_output: AudioOutput = "speaker"
-    hits: Annotated[list[HitIn], Field(max_length=MAX_HITS)]
-
-    @model_validator(mode="after")
-    def _played_within_requested(self) -> "PracticeAttemptCreate":
-        if self.bars_played > self.bars_requested:
-            raise ValueError("bars_played maior que bars_requested")
-        return self
 
 
 # ---------------------------------------------------------------- o bruto (ADR 0040, #328)
@@ -298,25 +256,11 @@ class SpeakerAttemptCreate(_RawAttempt):
 
 RawAttemptCreate = DrumAttemptCreate | SpeakerAttemptCreate
 
+# O corpo do `POST /api/practice/attempts`: um dos dois brutos.
+AttemptBody = Annotated[RawAttemptCreate, Field(discriminator="output")]
+
 # Para reler o bruto guardado.
-RAW_ATTEMPT: TypeAdapter[RawAttemptCreate] = TypeAdapter(
-    Annotated[RawAttemptCreate, Field(discriminator="output")]
-)
-
-
-def _attempt_format(body: Any) -> str | None:
-    """Só o bruto tem `output`; o formato de antes não tem."""
-    output = body.get("output", "converted") if isinstance(body, dict) else None
-    return output if isinstance(output, str) else None
-
-
-# O corpo do `POST /api/practice/attempts`: o formato de antes ou um dos dois brutos.
-AttemptBody = Annotated[
-    Annotated[PracticeAttemptCreate, Tag("converted")]
-    | Annotated[DrumAttemptCreate, Tag("drum_midi")]
-    | Annotated[SpeakerAttemptCreate, Tag("speaker")],
-    Discriminator(_attempt_format),
-]
+RAW_ATTEMPT: TypeAdapter[RawAttemptCreate] = TypeAdapter(AttemptBody)
 
 
 # ---------------------------------------------------------------- a calibração (ADR 0040, #330)

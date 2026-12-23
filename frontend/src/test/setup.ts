@@ -55,7 +55,6 @@ afterEach(() => {
   // A conexão com a bateria também é do app: cada teste começa sem bateria e sem Bluetooth.
   midiConnection.close();
   midiPort.stop();
-  midiPort.setLatency(null);
   unstubBluetooth();
   // E a do microfone: sem microfone no navegador e sem calibração.
   micPort.close();

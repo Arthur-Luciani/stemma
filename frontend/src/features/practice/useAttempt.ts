@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import type { Rudiment } from '../../api/types';
+import { isApiError } from '../../api/client';
 import { player } from '../../audio/player';
 import { keepScreenOnWhilePlaying } from '../../audio/wakeLock';
 import {
-  attemptEngine,
+  attemptRunner,
   type AttemptEnd,
-  type AttemptEngine,
   type AttemptPhase,
   type AttemptRequest,
-  type AttemptView,
-} from '../../practice/AttemptEngine';
-import type { PortId } from '../../practice/ports/measures';
-import type { AudioOutput } from '../../practice/types';
+  type AttemptRunner,
+} from '../../practice/AttemptRunner';
+import type { AttemptPosition } from '../../practice/schedule';
+import { strings } from '../../strings';
 
-function usePhase(engine: AttemptEngine): AttemptPhase {
+function usePhase(runner: AttemptRunner): AttemptPhase {
   return useSyncExternalStore(
-    (onChange) => engine.on('phase', onChange),
-    () => engine.phase,
+    (onChange) => runner.on('phase', onChange),
+    () => runner.phase,
   );
 }
 
@@ -27,82 +26,81 @@ function usePhase(engine: AttemptEngine): AttemptPhase {
  * cada casa (a nota da vez) a folha acende direto no DOM.
  */
 export function useAttemptView<T extends string | number>(
-  engine: AttemptEngine | undefined,
-  select: (view: AttemptView) => T,
+  runner: AttemptRunner | undefined,
+  select: (view: AttemptPosition) => T,
   idle: T,
 ): T {
   return useSyncExternalStore(
-    (onChange) => (engine ? engine.on('view', onChange) : () => undefined),
-    () => (engine ? select(engine.view) : idle),
+    (onChange) => (runner ? runner.on('view', onChange) : () => undefined),
+    () => (runner ? select(runner.view) : idle),
   );
-}
-
-export interface StartAttempt {
-  rudiment: Rudiment;
-  bpm: number;
-  bars: number;
-  input: PortId;
-  click: boolean;
-  /** Por onde sai o som (adendo de 19/12 da ADR 0039); sem isto, o alto-falante. */
-  audioOutput?: AudioOutput;
-  /** A calibração de cada saída, para detectar a saída na contagem. */
-  outputProfiles?: AttemptRequest['outputProfiles'];
 }
 
 /**
  * A tentativa na tela de praticar (#293): começar, parar, o Clique e o fim. A música do player
  * pausa ao começar (ADR 0017: nunca dois áudios tocando ao mesmo tempo), a tela fica acesa da
  * contagem ao fim e sair da tela cancela a tentativa. `onEnd` é chamado uma vez por tentativa
- * terminada (é onde ela vai para o PC).
+ * terminada (é onde ela vai para o PC). Sem a sequência do PC ela não começa, e `error` diz por quê.
  */
 export function useAttempt(
-  engine: AttemptEngine = attemptEngine,
+  runner: AttemptRunner = attemptRunner,
   onEnd?: (end: AttemptEnd) => void,
 ) {
-  const phase = usePhase(engine);
+  const phase = usePhase(runner);
   const [end, setEnd] = useState<AttemptEnd | null>(null);
+  /** Por que a tentativa não começou. */
+  const [error, setError] = useState<string | null>(null);
   const onEndRef = useRef(onEnd);
   useEffect(() => {
     onEndRef.current = onEnd;
   });
 
-  useEffect(() => keepScreenOnWhilePlaying(engine), [engine]);
+  useEffect(() => keepScreenOnWhilePlaying(runner), [runner]);
   useEffect(
     () =>
-      engine.on('end', (e) => {
+      runner.on('end', (e) => {
         setEnd(e);
         onEndRef.current?.(e);
       }),
-    [engine],
+    [runner],
   );
   useEffect(
     () => () => {
-      engine.cancel();
+      runner.cancel();
     },
-    [engine],
+    [runner],
   );
 
   const start = useCallback(
-    (req: StartAttempt) => {
+    (req: AttemptRequest) => {
       player.getSnapshot().engine?.pause();
       setEnd(null);
-      engine.start(req);
+      setError(null);
+      runner.start(req).catch((e: unknown) => {
+        setError(isApiError(e) ? e.message : strings.practice.playing.startFailed);
+      });
     },
-    [engine],
+    [runner],
   );
   const stop = useCallback(() => {
-    engine.stop();
-  }, [engine]);
+    runner.stop();
+  }, [runner]);
   const setClick = useCallback(
     (on: boolean) => {
-      engine.setClick(on);
+      runner.setClick(on);
     },
-    [engine],
+    [runner],
   );
 
+  /** Não começa, e diz por quê. */
+  const refuse = useCallback((reason: string) => {
+    setEnd(null);
+    setError(reason);
+  }, []);
   const clearEnd = useCallback(() => {
     setEnd(null);
+    setError(null);
   }, []);
 
-  return { engine, phase, end, start, stop, setClick, clearEnd };
+  return { runner, phase, end, error, start, refuse, stop, setClick, clearEnd };
 }

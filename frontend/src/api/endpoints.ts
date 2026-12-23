@@ -17,9 +17,11 @@ import type {
   DrumSetupRequest,
   DrumSetupStep,
   PracticeAttempt,
-  PracticeAttemptCreate,
   PracticeAttemptList,
+  PracticePlan,
+  PracticePlanRequest,
   PracticeSummary,
+  RawAttempt,
   PresetCreate,
   PresetUpdate,
   Rudiment,
@@ -402,8 +404,16 @@ export async function listRudiments(signal?: AbortSignal): Promise<Rudiment[]> {
   return data.items;
 }
 
-/** Guarda a tentativa no PC e devolve o resultado da análise (ADR 0039, #295). */
-export function createPracticeAttempt(body: PracticeAttemptCreate): Promise<PracticeAttempt> {
+/** A sequência inteira de uma tentativa, montada no PC (ADR 0040, #327): vem antes de tocar. */
+export function createPracticePlan(
+  body: PracticePlanRequest,
+  signal?: AbortSignal,
+): Promise<PracticePlan> {
+  return call(() => apiClient.POST('/api/practice/plans', { body, signal }));
+}
+
+/** Guarda o bruto da tentativa no PC e devolve o resultado da análise (ADR 0040, #328). */
+export function createPracticeAttempt(body: RawAttempt): Promise<PracticeAttempt> {
   return call(() => apiClient.POST('/api/practice/attempts', { body }));
 }
 

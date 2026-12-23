@@ -1,9 +1,9 @@
-import type { SoundSchedule, Hit, SoundKind } from '../types';
+import type { PlayedSounds, SoundKind } from '../types';
 import type { Measures, PortId } from './measures';
 
 /**
  * O que a calibração mede (ADR 0039): quanto as batidas chegam depois do clique que se ouve, e
- * quanto isso varia. A porta desconta `ms` de cada batida.
+ * quanto isso varia.
  */
 export interface Latency {
   /** Atraso típico (mediana), em ms. */
@@ -14,11 +14,6 @@ export interface Latency {
   hits?: number;
   /** Cliques da calibração. */
   clicks?: number;
-  /**
-   * O atraso de saída que o navegador declarava na calibração (`outputLatency`, ms): muda quando
-   * o som troca de saída (alto-falante ↔ Bluetooth), e aí a medida não vale mais.
-   */
-  outputMs?: number;
 }
 
 /** As partes de uma calibração: contagem e medida (MIDI), silêncio e bater junto (microfone). */
@@ -29,7 +24,7 @@ export interface CalibrationStep {
   beat: number;
   kind: SoundKind;
   phase: CalibrationPhase;
-  /** Entra na agenda que a porta recebe para medir. */
+  /** Entra na lista que a porta recebe para medir. */
   measure: boolean;
 }
 
@@ -44,31 +39,20 @@ export interface CalibrationPlan {
 }
 
 /**
- * Uma porta de entrada (ADR 0039, "Batida e portas de entrada"): cada uma declara o que mede,
- * converte o instante das batidas para o relógio do `AudioContext` da tentativa e desconta a
- * latência medida na calibração.
+ * Uma entrada na calibração de hoje, com a conta no celular. As batidas da tentativa vão por outro
+ * caminho, cruas (#333); com a rodada do PC (#334), isto sai.
  */
 export interface InputPort {
   readonly id: PortId;
   readonly measures: Measures;
-  /** A latência descontada das batidas (`null` enquanto não foi medida). */
-  latency: Latency | null;
   /**
-   * Mede a latência com as batidas que chegaram desde o `start`, comparadas com os cliques da
-   * agenda. Guarda a medida na porta e devolve; rejeita com `CalibrationError` se poucas batidas
-   * casaram com os cliques.
+   * Mede a latência com as batidas que chegaram desde o `start`, comparadas com os cliques tocados.
+   * Rejeita com `CalibrationError` se poucas batidas casaram com eles.
    */
-  calibrate(soundSchedule: SoundSchedule): Promise<Latency>;
-  /** Começa a mandar batidas no relógio do contexto. */
-  start(clock: AudioContext, soundSchedule: SoundSchedule): Promise<void>;
+  calibrate(played: PlayedSounds): Promise<Latency>;
+  /** Começa a ouvir. */
+  start(clock: AudioContext, played: PlayedSounds): Promise<void>;
   stop(): void;
-  /** Escuta as batidas; devolve a função que para de escutar. */
-  onHit(cb: (b: Hit) => void): () => void;
   /** O que tocar na calibração; sem isto, a contagem e os cliques do padrão. */
   calibrationPlan?(): CalibrationPlan;
-  /**
-   * Espera as batidas que ainda estão a caminho até `endMs` (relógio do contexto): o microfone
-   * ouve o som com atraso e precisa de um pouco depois do fim para afirmar as últimas.
-   */
-  drain?(endMs: number): Promise<void>;
 }

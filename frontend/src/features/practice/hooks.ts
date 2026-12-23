@@ -9,8 +9,6 @@ import {
   listRudiments,
 } from '../../api/endpoints';
 import { queryKeys } from '../../app/queryKeys';
-import { attemptBody } from '../../practice/attempt';
-import type { Attempt } from '../../practice/types';
 
 /**
  * Os 40 rudimentos com o treino de cada um (BPM limpo, primeira limpa, última tentativa). O dado
@@ -24,11 +22,11 @@ export function useRudiments() {
   });
 }
 
-/** Manda a tentativa ao PC ao fim (#295): o PC analisa, guarda e devolve o resultado. */
+/** Manda o bruto da tentativa ao PC (#333): ele guarda, corrige o horário, analisa e devolve. */
 export function useSaveAttempt() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (attempt: Attempt) => createPracticeAttempt(attemptBody(attempt)),
+    mutationFn: createPracticeAttempt,
     onSuccess: (attempt) => {
       // A tela de resultado abre com o que o POST devolveu, sem ir ao PC de novo.
       queryClient.setQueryData(queryKeys.practiceAttempt(attempt.id), attempt);

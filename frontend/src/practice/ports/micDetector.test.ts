@@ -1,11 +1,10 @@
-import { makeRudiments } from '../../test/fixtures';
-import { planAttempt } from '../schedule';
+import { makePlan, rudimentByNumber } from '../../test/practicePlan';
+import { soundKind } from '../SpeakerOutput';
 import type { ScheduledSound, SoundKind } from '../types';
 import {
   analyzeCalibration,
   MicDetector,
   MicCalibrationError,
-  estimatedForce,
   type MicHit,
   type MicProfile,
 } from './micDetector';
@@ -13,12 +12,6 @@ import { record, type Scene } from '../../test/micSim';
 
 const RATE = 48000;
 const DELAY = 550;
-
-const rud = (n: number) => {
-  const r = makeRudiments().find((x) => x.n === n);
-  if (!r) throw new Error(`rudimento ${String(n)}`);
-  return r;
-};
 
 /** A calibração: 8 tempos em silêncio (clique e os sons do rudimento) e 8 cliques para bater junto. */
 function calibrationSounds(t0: number, beat = 750): ScheduledSound[] {
@@ -40,18 +33,17 @@ function calibrationSounds(t0: number, beat = 750): ScheduledSound[] {
   return sounds;
 }
 
-/** A agenda de uma tentativa, em ms, com o primeiro tempo em `t0` ms. */
+/** O que o app toca numa tentativa, em ms, com o primeiro tempo em `t0` ms. */
 function attemptSounds(n: number, bpm: number, bars: number, t0: number, click = true) {
-  const plan = planAttempt(rud(n), bpm, bars);
-  const sounds: ScheduledSound[] = [];
-  if (click)
-    for (const s of [...plan.countIn, ...plan.clicks])
-      sounds.push({ t: t0 + s.t * 1000, kind: s.kind });
-  // O som do rudimento no compasso da contagem (preparo), como o motor toca.
-  for (const s of plan.countInNotes)
-    sounds.push({ t: t0 + s.t * 1000, kind: s.kind, countIn: true as const });
-  for (const s of plan.notes) sounds.push({ t: t0 + s.t * 1000, kind: s.kind });
-  return { plan, sounds };
+  const plan = makePlan(rudimentByNumber(n), bpm, bars);
+  const sounds = plan.sounds
+    .filter((s) => click || s.kind !== 'click')
+    .map((s): ScheduledSound => ({
+      t: t0 + s.t_ms,
+      kind: soundKind(s),
+      ...(s.count_in && s.kind !== 'click' ? { countIn: true } : {}),
+    }));
+  return { plan, sounds, durationMs: (bars * 4 * 60000) / bpm };
 }
 
 function detectAll(
@@ -198,22 +190,16 @@ describe('detecção das batidas no pad (#298)', () => {
   ])('acha cada batida tocada junto com o clique e o som do rudimento (%i BPM)', (bpm, n) => {
     const profile = calibrate();
     const t0 = 300 + 4 * (60000 / bpm);
-    const { plan, sounds } = attemptSounds(n, bpm, 4, t0);
+    const { plan, sounds, durationMs } = attemptSounds(n, bpm, 4, t0);
     // A pessoa toca cada nota principal com um desvio de até ±12 ms.
-    const played = plan.mainTimes.map((s, i) => t0 + s * 1000 + ((i * 7) % 25) - 12);
-    const accents = new Set(
-      plan.notes.filter((s) => s.kind === 'accent').map((s) => Math.round(s.t * 1000)),
-    );
-    const hits = plan.mainTimes.map((s, i) => ({
-      t: played[i] ?? 0,
-      amp: accents.has(Math.round(s * 1000)) ? 0.6 : 0.3,
-    }));
+    const played = plan.notes.map((n, i) => t0 + n.t_ms + ((i * 7) % 25) - 12);
+    const hits = plan.notes.map((n, i) => ({ t: played[i] ?? 0, amp: n.accent ? 0.6 : 0.3 }));
     const x = record({
       rate: RATE,
       delay: DELAY,
       sounds,
       hits,
-      duration: t0 + plan.durationS * 1000 + 1500,
+      duration: t0 + durationMs + 1500,
     });
     const r = matchHits(detectAll(x, sounds, profile).hits, played);
     expect(r.found).toBe(played.length);
@@ -243,15 +229,16 @@ describe('detecção das batidas no pad (#298)', () => {
     const profile = calibrate({ delay });
     const bpm = 80;
     const t0 = 400 + 4 * (60000 / bpm);
-    const { plan, sounds } = attemptSounds(20, bpm, 2, t0); // Flam: o enfeite antes do clique
-    const notes = [...plan.countInNotes, ...plan.notes].filter((s) => s.kind !== 'grace');
-    const played = notes.map((s, i) => t0 + s.t * 1000 + ((i * 5) % 13) - 6);
+    // Flam: o enfeite antes do clique.
+    const { plan, sounds, durationMs } = attemptSounds(20, bpm, 2, t0);
+    const notes = plan.sounds.filter((s) => s.kind === 'rudiment');
+    const played = notes.map((s, i) => t0 + s.t_ms + ((i * 5) % 13) - 6);
     const x = record({
       rate: RATE,
       delay,
       sounds,
       hits: played.map((t) => ({ t, amp: 0.35 })),
-      duration: t0 + plan.durationS * 1000 + 1500,
+      duration: t0 + durationMs + 1500,
     });
     const { hits, detector } = detectAll(x, sounds, profile);
     expect(Math.abs((detector.latency?.ms ?? 0) - delay)).toBeLessThanOrEqual(1);
@@ -270,7 +257,7 @@ describe('detecção das batidas no pad (#298)', () => {
     const profile = calibrate();
     const t0 = 300 + 4 * 750;
     const { plan, sounds } = attemptSounds(PARADIDDLE, 80, 2, t0, false);
-    const played = plan.mainTimes.map((s) => t0 + s * 1000);
+    const played = plan.notes.map((n) => t0 + n.t_ms);
     const x = record({
       rate: RATE,
       delay: DELAY,
@@ -289,7 +276,7 @@ describe('detecção das batidas no pad (#298)', () => {
     const profile = calibrate();
     const t0 = 300 + 4 * 750;
     const { plan, sounds } = attemptSounds(20, 60, 2, t0); // Flam
-    const mains = plan.mainTimes.map((s) => t0 + s * 1000);
+    const mains = plan.notes.map((n) => t0 + n.t_ms);
     const hits = mains.flatMap((t) => [
       { t: t - dist, amp: 0.12 },
       { t, amp: 0.4 },
@@ -307,7 +294,7 @@ describe('detecção das batidas no pad (#298)', () => {
     const profile = calibrate();
     const t0 = 300 + 4 * 750;
     const { plan, sounds } = attemptSounds(31, 60, 2, t0); // Drag
-    const mains = plan.mainTimes.map((s) => t0 + s * 1000);
+    const mains = plan.notes.map((n) => t0 + n.t_ms);
     const hits = mains.flatMap((t, i) =>
       i % 2 === 0
         ? [
@@ -326,26 +313,19 @@ describe('detecção das batidas no pad (#298)', () => {
     expect(r.extras).toEqual([]);
   });
 
-  it('a força estimada separa o acento do toque', () => {
+  it('o volume separa o acento do toque', () => {
     const profile = calibrate();
-    expect(profile.tap).not.toBeNull();
-    const tap = profile.tap ?? 0;
+    const tap = profile.tap ?? NaN;
     const t0 = 300 + 4 * 750;
     const { plan, sounds } = attemptSounds(PARADIDDLE, 80, 2, t0);
-    const accents = new Set(
-      plan.notes.filter((s) => s.kind === 'accent').map((s) => Math.round(s.t * 1000)),
-    );
-    const hits = plan.mainTimes.map((s) => ({
-      t: t0 + s * 1000,
-      amp: accents.has(Math.round(s * 1000)) ? 0.75 : 0.3,
-    }));
+    const hits = plan.notes.map((n) => ({ t: t0 + n.t_ms, amp: n.accent ? 0.75 : 0.3 }));
     const x = record({ rate: RATE, delay: DELAY, sounds, hits, duration: t0 + 6000 + 1500 });
     const found = detectAll(x, sounds, profile).hits;
     expect(found).toHaveLength(hits.length);
+    // O PC conta como forte a partir de 4,75 dB acima do toque (`mic_force.py`).
     found.forEach((b, i) => {
-      const f = estimatedForce(b.db, tap);
-      if ((hits[i]?.amp ?? 0) > 0.5) expect(f).toBeGreaterThanOrEqual(0.66);
-      else expect(f).toBeLessThan(0.66);
+      if (plan.notes[i]?.accent) expect(b.db - tap).toBeGreaterThanOrEqual(4.75);
+      else expect(b.db - tap).toBeLessThan(4.75);
     });
   });
 });

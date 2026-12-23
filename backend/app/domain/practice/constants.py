@@ -5,9 +5,6 @@ from typing import Literal
 PortId = Literal["midi", "microphone"]
 # Por onde a tentativa toca (ADR 0040): a bateria, por nota MIDI, ou o alto-falante do celular.
 SoundOutput = Literal["drum_midi", "speaker"]
-# Por onde o som saiu, no formato de antes da tentativa. Só fica guardado: a análise não olha. Sai
-# com o formato (#333).
-AudioOutput = Literal["speaker", "bluetooth"]
 # Onde a baqueta caiu na peça: pele ou aro.
 Zone = Literal["head", "rim"]
 

@@ -1,12 +1,9 @@
 import {
   barsFor,
   durationText,
-  outputChanged,
-  outputProfiles,
   PRACTICE_STORAGE_KEY,
   readPracticeSettings,
   savePracticeLatency,
-  setAudioOutput,
   stepDuration,
   switchMode,
   updatePracticeSettings,
@@ -50,8 +47,6 @@ describe('preferências da Prática', () => {
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
       latency: {},
-      audioOutput: 'speaker',
-      midiOutputs: {},
     });
   });
 
@@ -65,8 +60,6 @@ describe('preferências da Prática', () => {
         click: 'sim',
         duration: { mode: 'x', bars: -2 },
         latency: { midi: { ms: 'muito' }, microphone: 3 },
-        audioOutput: 'fone',
-        lastOutputMs: -4,
       }),
     );
     expect(readPracticeSettings()).toEqual({
@@ -74,82 +67,15 @@ describe('preferências da Prática', () => {
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
       latency: {},
-      audioOutput: 'speaker',
-      midiOutputs: {},
     });
   });
 
   it('guarda a latência medida de cada entrada (#294)', () => {
     const midi = { ms: 28, spread: 4.5, at: '2026-12-19T10:00:00.000Z' };
-    updatePracticeSettings({ latency: { midi } });
-    expect(readPracticeSettings().latency).toEqual({ midi });
-  });
-
-  it('saída do som e o aviso de troca desde a calibração (adendo de 19/12)', () => {
-    updatePracticeSettings({ audioOutput: 'bluetooth' });
-    expect(readPracticeSettings().audioOutput).toBe('bluetooth');
-    // Calibrada no alto-falante (296 ms declarados): a calibração vale para a saída de agora.
-    savePracticeLatency('midi', {
-      ms: 30,
-      spread: 6,
-      at: '2026-12-19T10:00:00.000Z',
-      outputMs: 296,
-    });
-    let s = readPracticeSettings();
-    expect(s.latency.midi?.outputMs).toBe(296);
-    expect(s.lastOutputMs).toBe(296);
-    expect(outputChanged(s, 'midi')).toBe(false);
-    // A tentativa seguinte saiu pelo Bluetooth (400 ms declarados): avisa.
-    updatePracticeSettings({ lastOutputMs: 400 });
-    s = readPracticeSettings();
-    expect(outputChanged(s, 'midi')).toBe(true);
-    // Uma oscilação pequena não é troca.
-    updatePracticeSettings({ lastOutputMs: 310 });
-    expect(outputChanged(readPracticeSettings(), 'midi')).toBe(false);
-    // Calibração de antes desta versão (sem a saída guardada): não avisa.
-    expect(outputChanged({ ...readPracticeSettings(), latency: {} }, 'midi')).toBe(false);
-  });
-
-  it('a calibração da bateria fica com a saída de agora; trocar a saída usa a dela', () => {
-    savePracticeLatency('midi', {
-      ms: 30,
-      spread: 6,
-      at: '2026-12-19T10:00:00.000Z',
-      outputMs: 296,
-    });
-    setAudioOutput('bluetooth');
-    // Sem calibrar no Bluetooth, a latência do alto-falante continua valendo (e o aviso pede).
-    expect(readPracticeSettings().latency.midi?.ms).toBe(30);
-    savePracticeLatency('midi', {
-      ms: 95,
-      spread: 9,
-      at: '2026-12-19T11:00:00.000Z',
-      outputMs: 400,
-    });
-    let s = readPracticeSettings();
-    expect(s.midiOutputs.speaker?.outputMs).toBe(296);
-    expect(s.midiOutputs.bluetooth?.outputMs).toBe(400);
-    expect(outputProfiles(s)).toEqual({
-      speaker: { outputMs: 296, latency: { ms: 30, spread: 6 } },
-      bluetooth: { outputMs: 400, latency: { ms: 95, spread: 9 } },
-    });
-    setAudioOutput('speaker');
-    s = readPracticeSettings();
-    expect(s.audioOutput).toBe('speaker');
-    expect(s.latency.midi?.ms).toBe(30);
-  });
-
-  it('a calibração de antes da detecção vale para a saída guardada', () => {
-    window.localStorage.setItem(
-      PRACTICE_STORAGE_KEY,
-      JSON.stringify({
-        audioOutput: 'bluetooth',
-        latency: { midi: { ms: 90, spread: 8, at: '2026-12-19T10:00:00.000Z', outputMs: 400 } },
-      }),
-    );
-    expect(readPracticeSettings().midiOutputs).toEqual({
-      bluetooth: { ms: 90, spread: 8, at: '2026-12-19T10:00:00.000Z', outputMs: 400 },
-    });
+    const microphone = { ms: 548, spread: 0.6, at: '2026-12-20T10:00:00.000Z' };
+    savePracticeLatency('midi', midi);
+    savePracticeLatency('microphone', microphone);
+    expect(readPracticeSettings().latency).toEqual({ midi, microphone });
   });
 
   // Como a v1.36.3 gravou no aparelho, com nomes em português (#321).
@@ -187,7 +113,7 @@ describe('preferências da Prática', () => {
     click: false,
     duration: { mode: 'bars', bars: 8, minutes: 2 },
     latency: {
-      midi: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z', outputMs: 400 },
+      midi: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z' },
       microphone: { ms: 548, spread: 0.6, at: '2026-12-20T10:00:00.000Z' },
     },
     mic: {
@@ -204,20 +130,34 @@ describe('preferências da Prática', () => {
       },
       at: '2026-12-20T10:00:00.000Z',
     },
-    audioOutput: 'bluetooth',
-    midiOutputs: {
-      speaker: { ms: 30, spread: 6, at: '2026-12-19T10:00:00.000Z', outputMs: 296 },
-      bluetooth: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z', outputMs: 400 },
+  };
+
+  // Como a branch da #321 à #332 gravou: os nomes de hoje, ainda com a saída do som.
+  const WITH_OUTPUTS = {
+    ...CURRENT,
+    latency: {
+      ...CURRENT.latency,
+      midi: { ...CURRENT.latency.midi, outputMs: 400 },
     },
+    audioOutput: 'bluetooth',
+    midiOutputs: { bluetooth: { ...CURRENT.latency.midi, outputMs: 400 } },
     lastOutputMs: 398,
   };
+
+  it('o que era da saída do som (#333) é ignorado, e some na próxima gravação', () => {
+    window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(WITH_OUTPUTS));
+    expect(readPracticeSettings()).toEqual(CURRENT);
+    updatePracticeSettings({ click: true });
+    const saved: unknown = JSON.parse(window.localStorage.getItem(PRACTICE_STORAGE_KEY) ?? '');
+    expect(saved).toEqual({ ...CURRENT, click: true });
+  });
 
   it('lê o que foi gravado com os nomes antigos: a entrada e as calibrações ficam', () => {
     window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(LEGACY));
     expect(readPracticeSettings()).toEqual(CURRENT);
   });
 
-  it('a próxima gravação sai no formato novo, sem perder nada', () => {
+  it('a próxima gravação sai no formato novo, sem perder a entrada nem o microfone', () => {
     window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(LEGACY));
     updatePracticeSettings({ click: true });
     const saved: unknown = JSON.parse(window.localStorage.getItem(PRACTICE_STORAGE_KEY) ?? '');

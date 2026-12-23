@@ -85,34 +85,3 @@
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }
-
-/* Saída do som (adendo de 19/12 da ADR 0039): duas teclas coladas, como a duração dos Ajustes. */
-.segment {
-  display: flex;
-}
-
-.segmentKey {
-  flex: 1;
-  height: var(--touch-min);
-  border: var(--stroke) solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: var(--text-strong-weight);
-  cursor: pointer;
-}
-
-.segmentKey + .segmentKey {
-  margin-left: calc(-1 * var(--stroke));
-}
-
-.segmentKey[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-.segmentKey:focus-visible {
-  outline: var(--stroke) solid var(--offset);
-  outline-offset: 2px;
-}

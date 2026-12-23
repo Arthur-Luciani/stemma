@@ -183,5 +183,5 @@ def test_bater_junto_com_o_clique_nao_vira_um_atraso_enorme(delay: float) -> Non
     ("level_db", "force"), [(-20.0, 0.47), (-15.0, 0.67), (-60.0, 0.01), (0.0, 1.0)]
 )
 def test_forca_pelo_volume(level_db: float, force: float) -> None:
-    """Os valores do `estimatedForce` do celular, com o toque em -20 dB."""
+    """Os mesmos valores que o celular calculava antes da #333, com o toque em -20 dB."""
     assert estimated_force(level_db, -20.0) == force

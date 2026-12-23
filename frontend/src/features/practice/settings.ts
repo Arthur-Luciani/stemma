@@ -2,9 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { PortId } from '../../practice/ports/measures';
 import type { MicProfile } from '../../practice/ports/micDetector';
-import { OUTPUT_CHANGE_MS } from '../../practice/output';
-import type { Latency } from '../../practice/ports/types';
-import type { AudioOutput, SoundKind } from '../../practice/types';
+import type { SoundKind } from '../../practice/types';
 import { strings } from '../../strings';
 import { BEATS_PER_BAR } from './rudiment';
 import { fromLegacy } from './settingsLegacy';
@@ -84,8 +82,6 @@ export interface SavedLatency {
   spread: number;
   /** Quando foi medida (ISO 8601, com fuso). */
   at: string;
-  /** O atraso de saída que o navegador declarava na calibração (ms), para notar a troca. */
-  outputMs?: number;
 }
 
 /** A calibração do microfone (#298): como este celular ouve o próprio app e um toque no pad. */
@@ -104,15 +100,6 @@ export interface PracticeSettings {
   duration: Duration;
   latency: Partial<Record<PortId, SavedLatency>>;
   mic?: SavedMicProfile;
-  /** A saída do som de agora: a escolhida nos Ajustes ou a detectada na última tentativa. */
-  audioOutput: AudioOutput;
-  /**
-   * A calibração da bateria feita em cada saída do som, com o atraso de saída declarado: a
-   * tentativa detecta a saída pelo número mais perto e usa a latência dela.
-   */
-  midiOutputs: Partial<Record<AudioOutput, SavedLatency>>;
-  /** O atraso de saída declarado na última tentativa (ms), comparado com o da calibração. */
-  lastOutputMs?: number;
 }
 
 export const PRACTICE_STORAGE_KEY = 'stemma.practice';
@@ -122,8 +109,6 @@ const DEFAULTS: PracticeSettings = {
   click: true,
   duration: DEFAULT_DURATION,
   latency: {},
-  audioOutput: 'speaker',
-  midiOutputs: {},
 };
 
 function isPortId(v: unknown): v is PortId {
@@ -145,10 +130,6 @@ function readDuration(v: unknown): Duration {
   return { mode, bars, minutes };
 }
 
-function isValidOutputMs(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 5000;
-}
-
 function readSaved(o: unknown): SavedLatency | undefined {
   if (typeof o !== 'object' || o === null) return undefined;
   const l = o as Partial<Record<keyof SavedLatency, unknown>>;
@@ -160,12 +141,7 @@ function readSaved(o: unknown): SavedLatency | undefined {
     l.spread >= 0 &&
     typeof l.at === 'string'
   ) {
-    return {
-      ms: l.ms,
-      spread: l.spread,
-      at: l.at,
-      ...(isValidOutputMs(l.outputMs) ? { outputMs: l.outputMs } : {}),
-    };
+    return { ms: l.ms, spread: l.spread, at: l.at };
   }
   return undefined;
 }
@@ -176,16 +152,6 @@ function readLatency(v: unknown): PracticeSettings['latency'] {
   for (const port of ['midi', 'microphone'] as const) {
     const l = readSaved((v as Record<string, unknown>)[port]);
     if (l) out[port] = l;
-  }
-  return out;
-}
-
-function readOutputs(v: unknown): PracticeSettings['midiOutputs'] {
-  if (typeof v !== 'object' || v === null) return {};
-  const out: PracticeSettings['midiOutputs'] = {};
-  for (const o of ['speaker', 'bluetooth'] as const) {
-    const l = readSaved((v as Record<string, unknown>)[o]);
-    if (l?.outputMs !== undefined) out[o] = l;
   }
   return out;
 }
@@ -223,26 +189,21 @@ function readMic(v: unknown): SavedMicProfile | undefined {
   };
 }
 
+/**
+ * O que está guardado neste aparelho. A saída do som e as calibrações por saída, de antes da #333,
+ * são ignoradas, e somem na próxima gravação.
+ */
 export function readPracticeSettings(): PracticeSettings {
   try {
     const raw = window.localStorage.getItem(PRACTICE_STORAGE_KEY);
     if (!raw) return DEFAULTS;
     const o = fromLegacy(JSON.parse(raw)) as Partial<Record<keyof PracticeSettings, unknown>>;
-    const latency = readLatency(o.latency);
-    const audioOutput: AudioOutput = o.audioOutput === 'bluetooth' ? 'bluetooth' : 'speaker';
-    const midiOutputs = readOutputs(o.midiOutputs);
-    // Calibração de antes da detecção, já com o atraso de saída: vale para a saída de agora.
-    const midi = latency.midi;
-    if (midi?.outputMs !== undefined && !midiOutputs[audioOutput]) midiOutputs[audioOutput] = midi;
     return {
       input: isPortId(o.input) ? o.input : DEFAULTS.input,
       click: typeof o.click === 'boolean' ? o.click : DEFAULTS.click,
       duration: readDuration(o.duration),
-      latency,
+      latency: readLatency(o.latency),
       ...(readMic(o.mic) ? { mic: readMic(o.mic) } : {}),
-      audioOutput,
-      midiOutputs,
-      ...(isValidOutputMs(o.lastOutputMs) ? { lastOutputMs: o.lastOutputMs } : {}),
     };
   } catch {
     return DEFAULTS;
@@ -271,53 +232,7 @@ export function updatePracticeSettings(patch: Partial<PracticeSettings>): void {
 
 /** Guarda a latência medida de uma entrada, mantendo a das outras. */
 export function savePracticeLatency(port: PortId, latency: SavedLatency): void {
-  const s = snapshot();
-  const forOutput = port === 'midi' && latency.outputMs !== undefined;
-  updatePracticeSettings({
-    latency: { ...s.latency, [port]: latency },
-    // A calibração da bateria vale para a saída do som de agora.
-    ...(forOutput ? { midiOutputs: { ...s.midiOutputs, [s.audioOutput]: latency } } : {}),
-    // A calibração ouviu a saída de agora: o aviso de troca some até a próxima tentativa.
-    ...(latency.outputMs !== undefined ? { lastOutputMs: latency.outputMs } : {}),
-  });
-}
-
-/**
- * Passa a saída do som para `output` (a escolha nos Ajustes, ou a detectada numa tentativa), com
- * a latência da bateria calibrada nela, se houver.
- */
-export function setAudioOutput(output: AudioOutput): void {
-  const s = snapshot();
-  const calib = s.midiOutputs[output];
-  updatePracticeSettings({
-    audioOutput: output,
-    ...(calib ? { latency: { ...s.latency, midi: calib } } : {}),
-  });
-}
-
-/** A calibração da bateria de cada saída, como a tentativa usa para detectar a saída. */
-export function outputProfiles(
-  settings: PracticeSettings,
-): Partial<Record<AudioOutput, { outputMs: number; latency: Latency }>> {
-  const out: Partial<Record<AudioOutput, { outputMs: number; latency: Latency }>> = {};
-  for (const o of ['speaker', 'bluetooth'] as const) {
-    const l = settings.midiOutputs[o];
-    if (l?.outputMs !== undefined) {
-      out[o] = { outputMs: l.outputMs, latency: { ms: l.ms, spread: l.spread } };
-    }
-  }
-  return out;
-}
-
-/**
- * O som trocou de saída desde a calibração da entrada: o atraso de saída que o navegador declarou
- * na última tentativa difere do da calibração em `OUTPUT_CHANGE_MS` ou mais. Sem as duas medidas
- * (calibração de antes desta versão, nenhuma tentativa depois), não avisa.
- */
-export function outputChanged(settings: PracticeSettings, port: PortId): boolean {
-  const calib = settings.latency[port]?.outputMs;
-  const last = settings.lastOutputMs;
-  return calib !== undefined && last !== undefined && Math.abs(last - calib) >= OUTPUT_CHANGE_MS;
+  updatePracticeSettings({ latency: { ...snapshot().latency, [port]: latency } });
 }
 
 /** Guarda a calibração do microfone e o atraso dele, como o de cada entrada. */

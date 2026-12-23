@@ -11,22 +11,11 @@ import { CalibrationError } from '../../practice/ports/calibration';
 import { midiConnection, type MidiConnection, type MidiState } from '../../practice/MidiConnection';
 import { midiPort, type MidiPort } from '../../practice/ports/midi';
 import type { Latency } from '../../practice/ports/types';
-import { savePracticeLatency, usePracticeSettings } from './settings';
+import { savePracticeLatency } from './settings';
 
-/**
- * A bateria na tela (#294, #332): o estado da conexão, e a latência guardada neste aparelho aplicada
- * à porta.
- */
-export function useMidi(
-  connection: MidiConnection = midiConnection,
-  port: MidiPort = midiPort,
-): MidiState {
-  const state = useSyncExternalStore(connection.onStateChange, () => connection.state);
-  const saved = usePracticeSettings().latency.midi;
-  useEffect(() => {
-    port.setLatency(saved ? { ms: saved.ms, spread: saved.spread } : null);
-  }, [port, saved]);
-  return state;
+/** O estado da conexão com a bateria, na tela (#294, #332). */
+export function useMidi(connection: MidiConnection = midiConnection): MidiState {
+  return useSyncExternalStore(connection.onStateChange, () => connection.state);
 }
 
 export type CalibrationState =
@@ -63,7 +52,6 @@ export function useCalibration(port: MidiPort = midiPort, runner: Calibration = 
             ms: latency.ms,
             spread: latency.spread,
             at: new Date().toISOString(),
-            ...(latency.outputMs !== undefined ? { outputMs: latency.outputMs } : {}),
           });
           if (alive.current) setState({ status: 'done', latency });
         },

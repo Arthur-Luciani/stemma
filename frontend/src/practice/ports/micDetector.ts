@@ -71,7 +71,7 @@ const TAIL_SLACK_DB = 3;
  */
 const MIN_GAP_MS = 6;
 /**
- * Filtro do que o app toca: o que os sons da agenda deixariam na faixa das batidas (pelo perfil
+ * Filtro do que o app toca: o que os sons do app deixariam na faixa das batidas (pelo perfil
  * medido na calibração, somado em potência) sai da energia ouvida antes de procurar as batidas,
  * com `MARGIN_DB` a mais para sobrar nada do próprio app. Uma batida em cima do clique fica com o
  * que ela tem a mais que o clique.
@@ -362,7 +362,7 @@ export function delayConsensus(
 
 export interface DetectorOptions {
   rate: number;
-  /** A agenda viva do que o app toca (cresce durante a tentativa). */
+  /** A lista viva do que o app toca (cresce durante a tentativa). */
   sounds: () => readonly ScheduledSound[];
   profile: MicProfile;
   /**
@@ -501,7 +501,7 @@ export class MicDetector {
 
   // ------------------------------------------------------------------ batidas
 
-  /** A agenda em ordem de tempo; a agenda só cresce, salvo um clique cortado (Clique desligado). */
+  /** Os sons em ordem de tempo; a lista só cresce, salvo um som cortado antes de soar. */
   private sortedSounds(): ScheduledSound[] {
     const sounds = this.opts.sounds();
     if (sounds.length < this.seen) {
@@ -525,7 +525,7 @@ export class MicDetector {
   }
 
   /**
-   * A potência que os sons da agenda deixariam no instante gravado `tm` na faixa das batidas
+   * A potência que os sons do app deixariam no instante gravado `tm` na faixa das batidas
    * (somados), já com a margem.
    */
   private leakAt(tm: number, sounds: readonly ScheduledSound[], delay: number): number {
@@ -806,17 +806,4 @@ export function analyzeCalibration(
     },
     taps: levels.length,
   };
-}
-
-// ---------------------------------------------------------------------- força
-
-/** A força de um toque normal na escala de 0 a 1 (60 de 127, o toque do protótipo). */
-export const TAP_FORCE = 0.47;
-/** Quanto a força sobe por dB acima do toque: 5 dB a mais passam do limiar do forte (0,66). */
-export const FORCE_PER_DB = 0.04;
-
-/** A força estimada pelo volume, normalizada pelo toque da calibração. */
-export function estimatedForce(hitDb: number, tap: number): number {
-  const f = TAP_FORCE + (hitDb - tap) * FORCE_PER_DB;
-  return Math.round(Math.max(0.01, Math.min(1, f)) * 100) / 100;
 }

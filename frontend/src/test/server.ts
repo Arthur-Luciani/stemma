@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
+import type { PracticePlanRequest } from '../api/types';
 import {
   makeCloudRestore,
   makeCloudStatus,
@@ -15,6 +16,7 @@ import {
   makeYtDlpStatus,
   sessionList,
 } from './fixtures';
+import { makePlan, rudimentByNumber } from './practicePlan';
 
 /** Respostas padrão "vazias"; cada teste sobrescreve com `server.use(...)`. */
 export const server = setupServer(
@@ -32,9 +34,16 @@ export const server = setupServer(
   // Nenhuma tentativa guardada: o histórico e o Seu treino vazios (#297).
   http.get('*/api/practice/attempts', () => HttpResponse.json({ items: [], history: null })),
   http.get('*/api/practice/summary', () => HttpResponse.json(makeSummary())),
-  // Uma bateria sem perfil: nada a preparar (#332).
+  // A sequência da tentativa (#327).
+  http.post('*/api/practice/plans', async ({ request }) => {
+    const { rudiment, bpm, bars, output } = (await request.json()) as PracticePlanRequest;
+    const plan = makePlan(rudimentByNumber(rudiment), bpm, bars, { drum: output === 'drum_midi' });
+    return HttpResponse.json(plan, { status: 201 });
+  }),
+  // Uma TD-07 já com o kit da Prática: nada a preparar (#332).
   http.post('*/api/practice/drums/setup', () =>
     HttpResponse.json({
+      profile: 'td07',
       send: [],
       await_replies: 0,
       timeout_ms: 0,

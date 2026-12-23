@@ -54,7 +54,6 @@ from app.schemas.practice import (
     LastAttempt,
     PlannedNoteOut,
     PlannedSoundOut,
-    PracticeAttemptCreate,
     PracticeAttemptItemOut,
     PracticeAttemptListOut,
     PracticeAttemptOut,
@@ -239,20 +238,17 @@ class PracticeService:
         )
         return CalibrationOut(id=row.id, constant_ms=row.constant_ms, spread_ms=row.spread_ms)
 
-    def record(self, data: PracticeAttemptCreate | RawAttemptCreate) -> PracticeAttemptOut:
-        """Analisa a tentativa e guarda; devolve o resultado. Com o bruto, ele fica intacto."""
+    def record(self, data: RawAttemptCreate) -> PracticeAttemptOut:
+        """Analisa a tentativa e guarda, com o bruto intacto; devolve o resultado."""
         row = PracticeAttemptModel(id=uuid.uuid4(), created_at=utcnow())
-        if isinstance(data, PracticeAttemptCreate):
-            self._fill_converted(row, data)
-        else:
-            self._fill_from_raw(row, data)
-            self.db.add(
-                PracticeAttemptRawModel(
-                    attempt_id=row.id,
-                    plan_id=data.plan_id,
-                    data=data.model_dump(mode="json", exclude_unset=True),
-                )
+        self._fill_from_raw(row, data)
+        self.db.add(
+            PracticeAttemptRawModel(
+                attempt_id=row.id,
+                plan_id=data.plan_id,
+                data=data.model_dump(mode="json", exclude_unset=True),
             )
+        )
         self.db.add(row)
         self.db.commit()
         logger.info(
@@ -278,23 +274,6 @@ class PracticeService:
         self._fill_from_raw(row, RAW_ATTEMPT.validate_python(raw.data))
         self.db.commit()
         return self._out(row)
-
-    def _fill_converted(self, row: PracticeAttemptModel, data: PracticeAttemptCreate) -> None:
-        """O formato de antes: as batidas já vêm no relógio do áudio e sem a latência."""
-        row.input = data.input
-        row.bars_played = data.bars_played
-        row.t0_ms = data.t0_ms
-        row.latency_ms = data.latency_ms
-        row.audio_output = data.audio_output
-        row.hits = [h.model_dump(exclude_none=True) for h in data.hits]
-        self._analyze(
-            row,
-            _rudiment(data.rudiment),
-            data.bpm,
-            data.bars_requested,
-            data.played_ms,
-            [Hit(t=h.t - data.t0_ms, force=h.force, piece=h.piece, zone=h.zone) for h in data.hits],
-        )
 
     def _fill_from_raw(self, row: PracticeAttemptModel, raw: RawAttemptCreate) -> None:
         """Tudo o que sai do bruto: as batidas corrigidas, a conta do ClockSync e o resultado."""

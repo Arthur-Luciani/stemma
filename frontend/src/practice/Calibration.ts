@@ -1,5 +1,5 @@
 import { defaultPlan } from './ports/calibration';
-import { outputDelayMs, heardTime } from './ports/clock';
+import { heardTime } from './ports/clock';
 import type { CalibrationPhase, Latency, InputPort } from './ports/types';
 import { renderSounds } from './sounds';
 import type { ScheduledSound } from './types';
@@ -88,10 +88,8 @@ export class Calibration {
     }
     const lastBeat = Math.max(...plan.steps.map((p) => p.beat));
     const firstPhase = plan.steps[0]?.phase ?? 'count';
-    const soundSchedule = { sounds };
-    void port.start(ctx, soundSchedule);
-    // O maior atraso de saída declarado enquanto mede (começa em 0 antes de o som sair).
-    let outputMs = 0;
+    const played = { sounds };
+    void port.start(ctx, played);
 
     return new Promise<Latency>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -123,14 +121,13 @@ export class Calibration {
         // O tempo da vez é o que se ouve agora, não o que foi agendado (sai do alto-falante
         // depois): quem bate junto com o número na tela bate junto com o som.
         const heard = heardTime(ctx, this.now());
-        outputMs = Math.max(outputMs, outputDelayMs(ctx));
         const k = Math.floor((heard - t0) / beatS);
         if (heard >= t0 + lastBeat * beatS + plan.tailS) {
-          port.calibrate(soundSchedule).then(
+          port.calibrate(played).then(
             (lat) => {
               if (closed) return;
               close();
-              resolve(outputMs > 0 ? { ...lat, outputMs } : lat);
+              resolve(lat);
             },
             (err: unknown) => {
               if (closed) return;

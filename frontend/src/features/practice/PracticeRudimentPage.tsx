@@ -18,7 +18,7 @@ import { useFitRows, useRudiments, useSaveAttempt } from './hooks';
 import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
 import { micNeedsAction, micShortStatus } from './micText';
-import { midiNeedsAction, midiShortStatus } from './midiText';
+import { drumToPlay, midiNeedsAction, midiShortStatus } from './midiText';
 import { takePendingBpm } from './pendingBpm';
 import { PortIcon } from './PortIcon';
 import { historyUrl, type HistoryState } from './links';
@@ -30,11 +30,7 @@ import { SEQUENCE_GAP, SEQUENCE_ROW, SequenceSheet } from './SequenceSheet';
 import {
   barsFor,
   durationText,
-  outputChanged,
-  outputProfiles,
-  readPracticeSettings,
   sameDuration,
-  setAudioOutput,
   updatePracticeSettings,
   usePracticeSettings,
   type Duration,
@@ -42,7 +38,8 @@ import {
 import { SettingsSheet } from './SettingsSheet';
 import { TempoControl, type VisorFocus } from './TempoControl';
 import { useAttempt } from './useAttempt';
-import type { AttemptEnd } from '../../practice/AttemptEngine';
+import type { AttemptEnd } from '../../practice/AttemptRunner';
+import { drumSetup } from '../../practice/DrumSetup';
 import { useMic } from './useMic';
 import { useMidi } from './useMidi';
 
@@ -62,8 +59,8 @@ const MAX_ROWS = 3;
  * sem batida, erro ao guardar). Guardada, a tela de resultado abre (#296).
  */
 function endText(end: AttemptEnd, save: ReturnType<typeof useSaveAttempt>): string | null {
-  if (!end.attempt) return tp.tooShort;
-  if (end.attempt.hits.length === 0) return tp.nothingMeasured;
+  if (!end.raw) return tp.tooShort;
+  if (end.raw.hits.length === 0) return tp.nothingMeasured;
   if (save.isError) return isApiError(save.error) ? save.error.message : tp.saveFailed;
   if (save.isSuccess) return null;
   return tp.saving;
@@ -128,20 +125,9 @@ function PracticeScreen({
   const navigate = useNavigate();
   const save = useSaveAttempt();
   const attempt = useAttempt(undefined, (end) => {
-    // O atraso de saída desta tentativa: se mudou desde a calibração, a entrada avisa.
-    if (end.attempt?.outputMs !== undefined) {
-      updatePracticeSettings({ lastOutputMs: end.attempt.outputMs });
-    }
-    // A saída do som detectada na contagem passa a ser a de agora (com a calibração dela).
-    if (
-      end.attempt?.input === 'midi' &&
-      end.attempt.output !== readPracticeSettings().audioOutput
-    ) {
-      setAudioOutput(end.attempt.output);
-    }
-    // Sem batida nenhuma (a bateria não estava conectada), nada é medido nem guardado.
-    if (end.attempt && end.attempt.hits.length > 0) {
-      save.mutate(end.attempt, {
+    // Sem batida nenhuma, nada é medido nem guardado.
+    if (end.raw && end.raw.hits.length > 0) {
+      save.mutate(end.raw, {
         // Guardada, abre o resultado por cima da tela de praticar: o back volta para cá.
         onSuccess: (a) => {
           void navigate(`/pratica/${String(rudiment.n)}/tentativas/${a.id}`, {
@@ -173,34 +159,30 @@ function PracticeScreen({
   // Por que a entrada não mede agora (sem bateria, sem microfone, sem calibrar), ou `null`.
   const inputOff = port === 'midi' ? midiShortStatus(midi) : micShortStatus(mic, micCalibrated);
   const inputAlert = port === 'midi' ? midiNeedsAction(midi) : micNeedsAction(mic, micCalibrated);
-  // O som trocou de saída desde a calibração (alto-falante ↔ Bluetooth): o atraso não vale mais.
-  const outputMoved = port === 'midi' && inputOff === null && outputChanged(settings, 'midi');
-  const liveOff = port === 'midi' ? strings.practice.midi.liveOff : strings.practice.mic.liveOff;
   const portName =
     port === 'midi' && midi.kind === 'connected'
       ? strings.practice.midi.nameWith(midi.name)
       : strings.practice.ports[port].name;
   const live = attempt.phase !== 'idle';
-  const counting = attempt.phase === 'counting';
+  // Esperando a sequência do PC, a tela já é a da contagem, com o Cancelar.
+  const counting = attempt.phase === 'preparing' || attempt.phase === 'counting';
   const play = () => {
-    attempt.start({
-      rudiment,
-      bpm,
-      bars,
-      input: port,
-      click: settings.click,
-      // A saída do som fica nos Ajustes da bateria: vale para a entrada MIDI, que detecta a
-      // saída na contagem pelo atraso declarado em cada calibração.
-      audioOutput: port === 'midi' ? settings.audioOutput : 'speaker',
-      ...(port === 'midi' ? { outputProfiles: outputProfiles(settings) } : {}),
-    });
+    const request = { rudiment, bpm, bars, click: settings.click };
+    // Com a bateria, quem toca é ela; com o pad, o alto-falante do celular.
+    if (port === 'microphone') {
+      attempt.start({ ...request, output: 'speaker' });
+      return;
+    }
+    const drum = drumToPlay(midi, drumSetup.state);
+    if ('reason' in drum) attempt.refuse(drum.reason);
+    else attempt.start({ ...request, output: 'drum_midi', profile: drum.profile });
   };
   const toggleClick = () => {
     updatePracticeSettings({ click: !settings.click });
     attempt.setClick(!settings.click);
   };
   const ended = attempt.end;
-  const endNote = ended ? endText(ended, save) : null;
+  const endNote = attempt.error ?? (ended ? endText(ended, save) : null);
   const saveDefault = () => {
     updatePracticeSettings({ duration });
     setOnce(null);
@@ -240,9 +222,9 @@ function PracticeScreen({
           defaultDuration={settings.duration}
           live={
             !live ? undefined : counting ? (
-              <CountStrip engine={attempt.engine} />
+              <CountStrip runner={attempt.runner} />
             ) : (
-              <PlayStrip engine={attempt.engine} bars={bars} />
+              <PlayStrip runner={attempt.runner} bars={bars} />
             )
           }
         />
@@ -250,7 +232,7 @@ function PracticeScreen({
           rudiment={rudiment}
           bars={bars}
           rows={rows}
-          engine={live ? attempt.engine : undefined}
+          runner={live ? attempt.runner : undefined}
         />
       </Frame>
       {counting && <p className={styles.note}>{startText(rudiment)}</p>}
@@ -286,7 +268,9 @@ function PracticeScreen({
             <span className={styles.inputName}>{portName}</span>
             <span className={cx(styles.inputSub, inputOff !== null && styles.inputAlert)}>
               {inputOff !== null
-                ? liveOff
+                ? port === 'midi'
+                  ? inputOff
+                  : strings.practice.mic.liveOff
                 : attempt.phase === 'finishing'
                   ? tp.finishing
                   : tp.listening}
@@ -305,14 +289,9 @@ function PracticeScreen({
           <PortIcon port={port} />
           <span className={styles.inputText}>
             <span className={styles.inputName}>{portName}</span>
-            {outputMoved ? (
-              <span className={cx(styles.inputSub, styles.inputAlert)}>
-                {strings.practice.midi.outputChangedShort}
-              </span>
-            ) : inputOff === null ? (
+            {inputOff === null ? (
               <span className={styles.inputSub}>
                 {measuresSummary(MEASURES[port])} · {t.countIn}
-                {port === 'midi' && ` · ${strings.practice.midi.outputLine[settings.audioOutput]}`}
               </span>
             ) : (
               <span className={cx(styles.inputSub, inputAlert && styles.inputAlert)}>
@@ -328,7 +307,6 @@ function PracticeScreen({
           type="button"
           className={styles.click}
           aria-pressed={settings.click}
-          aria-label={t.clickLabel}
           onClick={toggleClick}
         >
           <MetronomeIcon size={26} />

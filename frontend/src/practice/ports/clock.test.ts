@@ -4,6 +4,7 @@ import {
   MAX_OUTPUT_DELAY_S,
   pushPair,
   heardTime,
+  readClock,
   MAX_PAIRS,
   toContextTime,
   type ClockPair,
@@ -83,5 +84,25 @@ describe('relógio das batidas para o do áudio (#294)', () => {
     expect(heardTime(ctx as unknown as AudioContext, 1_000)).toBeCloseTo(4.85);
     ctx.outputLatency = 3;
     expect(heardTime(ctx as unknown as AudioContext, 1_000)).toBeCloseTo(5 - MAX_OUTPUT_DELAY_S);
+  });
+
+  it('lê os dois relógios como estão, sem conta; sem o par, ele fica ausente', () => {
+    const ctx = Object.assign(new FakeAudioContext(), {
+      outputLatency: 0.14,
+      getOutputTimestamp: () => ({ contextTime: 4.8, performanceTime: 9_000 }),
+    });
+    ctx.currentTime = 5;
+    expect(readClock(ctx as unknown as AudioContext, 9_050)).toEqual({
+      perf_ms: 9_050,
+      ctx_s: 5,
+      out_ctx_s: 4.8,
+      out_perf_ms: 9_000,
+      output_latency_s: 0.14,
+      base_latency_s: 0.01,
+    });
+    ctx.getOutputTimestamp = () => ({ contextTime: 0, performanceTime: 0 });
+    const early = readClock(ctx as unknown as AudioContext, 9_050);
+    expect(early).not.toHaveProperty('out_ctx_s');
+    expect(early).not.toHaveProperty('out_perf_ms');
   });
 });

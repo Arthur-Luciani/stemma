@@ -10,53 +10,10 @@ from sqlalchemy.orm import Session
 from app.db.models import PracticeAttemptModel, PracticeAttemptRawModel
 from app.domain.errors import ConflictError
 from app.services.practice import PracticeService
-from tests.test_practice_api import attempt_body
+from tests.practice_attempts import T0_PERF, URL, drum_raw, make_plan
 
-URL = "/api/practice/attempts"
-T0_PERF = 10420.0
 T0_CTX = 4.12
 TAP_DB = -20.0
-
-
-def make_plan(client: TestClient, output: str = "drum_midi", **extra: Any) -> dict[str, Any]:
-    body = {"rudiment": 16, "bpm": 80, "bars": 4, "output": output, **extra}
-    if output == "drum_midi":
-        body["profile"] = "td07"
-    res = client.post("/api/practice/plans", json=body)
-    assert res.status_code == 201
-    plan: dict[str, Any] = res.json()
-    return plan
-
-
-def drum_raw(plan: dict[str, Any], late: float = 5.0, **extra: Any) -> dict[str, Any]:
-    """O que o celular registra: cada som escrito 1 ms depois da hora e cada batida `late` ms
-    depois da nota, na caixa, forte nos acentos."""
-    return {
-        "plan_id": plan["plan_id"],
-        "input": "midi",
-        "output": "drum_midi",
-        "profile": "td07",
-        "played_ms": 12000.0,
-        "t0_perf_ms": T0_PERF,
-        "sent": [
-            {
-                "i": i,
-                "planned_ms": T0_PERF + s["t_ms"],
-                "called_ms": T0_PERF + s["t_ms"] + 1,
-                "done_ms": T0_PERF + s["t_ms"] + 13,
-            }
-            for i, s in enumerate(plan["sounds"])
-        ],
-        "hits": [
-            {
-                "perf_ms": T0_PERF + n["t_ms"] + late,
-                "midi": f"99 26 {'72' if n['accent'] else '32'}",
-                "packet_ms": 7120,
-            }
-            for n in plan["notes"]
-        ],
-        **extra,
-    }
 
 
 def speaker_raw(plan: dict[str, Any], late: float = 5.0, **extra: Any) -> dict[str, Any]:
@@ -211,10 +168,11 @@ def test_recalcular_do_bruto_da_o_mesmo_resultado(
 
 
 def test_tentativa_sem_bruto_nao_se_recalcula(client: TestClient, db: Session) -> None:
-    body = client.post(URL, json=attempt_body()).json()
+    """Como as de antes da #328."""
+    body = client.post(URL, json=raw_of(client, "drum_midi")).json()
+    db.delete(stored(db, body["id"]))
+    db.commit()
 
-    assert body["clock_sync"] is None
-    assert db.query(PracticeAttemptRawModel).count() == 0
     with pytest.raises(ConflictError) as err:
         PracticeService(db).recalculate(uuid.UUID(body["id"]))
     assert err.value.code == "practice_attempt_without_raw"
@@ -270,7 +228,9 @@ def refused(client: TestClient, db: Session, raw: dict[str, Any]) -> str:
         ({"output": "speaker"}, "validation_error"),
         ({"output": "bluetooth"}, "validation_error"),
         ({"output": 3}, "validation_error"),
+        ({"output": None}, "validation_error"),
         ({"input": "microphone"}, "validation_error"),
+        ({"played_ms": -1}, "validation_error"),
         ({"hits": [{"perf_ms": 0, "midi": "99 2"}]}, "validation_error"),
         ({"hits": [{"perf_ms": 0, "midi": "99 26 69", "piece": "snare"}]}, "validation_error"),
     ],

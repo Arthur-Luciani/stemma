@@ -5,10 +5,9 @@
  */
 
 const KEYS: Readonly<Record<string, string>> = {
-  // `latency`, uma por entrada, e `midiOutputs`, uma por saída do som.
+  // `latency`, uma por entrada.
   microfone: 'microphone',
   variacao: 'spread',
-  saidaMs: 'outputMs',
   // `mic`: o perfil do microfone.
   latencia: 'latency',
   clique: 'click',

@@ -16,9 +16,11 @@ import {
   makeYtDlpStatus,
   sessionList,
 } from './fixtures';
-import { makePlan, rudimentByNumber } from './practicePlan';
+import { makeCalibrationPlan, makePlan, rudimentByNumber } from './practicePlan';
 
 /** Respostas padrão "vazias"; cada teste sobrescreve com `server.use(...)`. */
+export const CALIBRATION_ID = '7a5f3c1e-0000-4000-8000-000000000334';
+
 export const server = setupServer(
   http.get('*/api/jobs', () => HttpResponse.json({ items: [] })),
   http.get('*/api/sessions', () => HttpResponse.json(sessionList([]))),
@@ -40,6 +42,15 @@ export const server = setupServer(
     const plan = makePlan(rudimentByNumber(rudiment), bpm, bars, { drum: output === 'drum_midi' });
     return HttpResponse.json(plan, { status: 201 });
   }),
+  // A rodada da calibração (#330) e a conta do PC: 42 ms de atraso.
+  http.get('*/api/practice/calibrations/plan', ({ request }) =>
+    HttpResponse.json(
+      makeCalibrationPlan({ drum: new URL(request.url).searchParams.has('profile') }),
+    ),
+  ),
+  http.post('*/api/practice/calibrations', () =>
+    HttpResponse.json({ id: CALIBRATION_ID, constant_ms: -42, spread_ms: 5.5 }, { status: 201 }),
+  ),
   // Uma TD-07 já com o kit da Prática: nada a preparar (#332).
   http.post('*/api/practice/drums/setup', () =>
     HttpResponse.json({

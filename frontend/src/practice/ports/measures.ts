@@ -2,10 +2,9 @@
  * O que cada porta de entrada mede (ADR 0039, "Batida e portas de entrada"). Cada porta declara a
  * própria `measures`, e o comparativo dos Ajustes lê esta declaração em vez de ter texto fixo.
  *
- * Cada porta exporta a dela: `MIDI_MEASURES` (#294) e `MIC_MEASURES` (#298).
+ * A do MIDI está aqui (#294); a do microfone, com a porta dele (#298).
  */
 import { MIC_MEASURES } from './mic';
-import { MIDI_MEASURES } from './midi';
 
 export type PortId = 'midi' | 'microphone';
 
@@ -18,6 +17,14 @@ export interface Measures {
   /** Nenhuma das duas sabe qual mão bateu. */
   hand: false;
 }
+
+/** O que o MIDI mede: qualquer bateria manda a hora, a força e a peça de cada toque. */
+const MIDI_MEASURES: Measures = {
+  time: 'measured',
+  accent: 'measured',
+  whereHit: true,
+  hand: false,
+};
 
 /** A ordem em que as portas aparecem nos Ajustes. */
 export const PORTS: readonly PortId[] = ['midi', 'microphone'];

@@ -11,7 +11,6 @@ import {
   peakAt,
   type SampleReader,
 } from './micDsp';
-import type { Latency } from './types';
 
 /**
  * O ouvido da porta do microfone (#298): acha as batidas no pad no áudio do microfone, descarta o
@@ -24,6 +23,16 @@ import type { Latency } from './types';
  * batida no tempo, tocada quando o clique é ouvido, chega no mesmo `t + delay`. Por isso a batida
  * vale o instante gravado menos o atraso.
  */
+
+/** O atraso do alto-falante ao microfone, medido nos cliques. */
+interface Latency {
+  /** ms. */
+  ms: number;
+  /** Desvio padrão (ms). */
+  spread: number;
+  /** Em quantos cliques foi medido; ausente quando vale o da calibração. */
+  clicks?: number;
+}
 
 /** O que a calibração do microfone guarda neste aparelho. */
 export interface MicProfile {
@@ -478,22 +487,21 @@ export class MicDetector {
     const c = delayConsensus(countInClicks, attacks, this.filterDelayMs);
     const all = c !== null && c.matched === countInClicks.length;
     if (c && all && now >= last + c.delay + 40) {
-      this.acceptConsensus(c, countInClicks.length);
+      this.acceptConsensus(c);
       return;
     }
     if (now >= last + MAX_DELAY_MS) {
       if (c && c.matched >= Math.max(2, Math.ceil(0.6 * countInClicks.length))) {
-        this.acceptConsensus(c, countInClicks.length);
+        this.acceptConsensus(c);
       } else this.fixDelay();
     }
   }
 
-  private acceptConsensus(c: DelayConsensus, clicks: number): void {
+  private acceptConsensus(c: DelayConsensus): void {
     this.latency = {
       ms: Math.round(c.delay),
       spread: c.spread,
-      hits: c.matched,
-      clicks,
+      clicks: c.matched,
     };
     this.clickLevel = c.level;
     this.click = null;
@@ -667,56 +675,32 @@ export class MicDetector {
 
 // ---------------------------------------------------------------------- calibração
 
+/** O microfone não ouviu o próprio clique. */
 export class MicCalibrationError extends Error {
   constructor(
-    /** `click`: não ouviu o próprio clique; `hits`: não ouviu as batidas no pad. */
-    readonly reason: 'click' | 'hits',
     readonly found: number,
     readonly total: number,
   ) {
-    super(
-      reason === 'click'
-        ? `O microfone ouviu ${String(found)} de ${String(total)} cliques.`
-        : `O microfone ouviu ${String(found)} de ${String(total)} batidas.`,
-    );
+    super(`O microfone ouviu ${String(found)} de ${String(total)} cliques.`);
     this.name = 'MicCalibrationError';
   }
 }
 
-export interface MicCalibrationResult {
-  profile: MicProfile;
-  latency: Latency;
-  /** Batidas ouvidas junto com os cliques do fim. */
-  taps: number;
-}
-
-/** Batidas que a calibração precisa ouvir na parte de bater junto (de 8). */
-export const MIN_TAPS = 5;
-
 /**
- * A calibração do microfone, sobre a gravação inteira: primeiro o app toca o clique e o som do
- * rudimento com a pessoa em silêncio (o atraso e quanto cada som aparece na faixa das batidas),
- * depois só o clique, com a pessoa batendo junto como uma nota normal (o volume de um toque, que é
- * a régua da força). Os cliques depois do último som do rudimento são os de bater junto.
+ * Como este celular ouve o próprio app: a parte em silêncio da calibração, com o clique e os sons do
+ * rudimento tocando e ninguém batendo. Mede o atraso do som e quanto cada um aparece na faixa das
+ * batidas. O volume de um toque (`tap`) sai depois, das batidas da rodada.
  *
  * @param x a gravação, a partir do quadro `frame0` do contexto
- * @param sounds tudo o que foi tocado, em ms no relógio do contexto
+ * @param sounds tudo o que foi tocado nela, em ms no relógio do contexto
  */
-export function analyzeCalibration(
+export function learnAppSound(
   x: Float32Array,
   frame0: number,
   rate: number,
   sounds: readonly ScheduledSound[],
-): MicCalibrationResult {
-  const sorted = [...sounds].sort((a, b) => a.t - b.t);
-  let lastOther = -1;
-  sorted.forEach((s, i) => {
-    if (!isClick(s.kind)) lastOther = i;
-  });
-  const listening = sorted.slice(0, lastOther + 1);
-  const taps = sorted.slice(lastOther + 1).filter((s) => isClick(s.kind));
-  const clicks = listening.filter((s) => isClick(s.kind));
-
+): MicProfile {
+  const clicks = sounds.filter((s) => isClick(s.kind));
   const H = samplesPerMs(rate);
   const ms = (n: number) => ((frame0 + n) / rate) * 1000;
   const seconds = x.length / rate + 1;
@@ -730,7 +714,7 @@ export function analyzeCalibration(
   const attacks = clickAttacks(clickBand, rate).map((a) => ({ ms: ms(a.n), db: a.db }));
   const c = delayConsensus(clicks, attacks, filterMs);
   if (!c || c.matched < Math.max(3, Math.ceil(0.6 * clicks.length))) {
-    throw new MicCalibrationError('click', c?.matched ?? 0, clicks.length);
+    throw new MicCalibrationError(c?.matched ?? 0, clicks.length);
   }
 
   // Quanto cada som aparece na faixa das batidas, quadro a quadro em volta do eco (mediana das
@@ -745,7 +729,7 @@ export function analyzeCalibration(
     accent: [],
     grace: [],
   };
-  for (const s of listening) {
+  for (const s of sounds) {
     const e = s.t + c.delay;
     const row: number[] = [];
     for (let d = 0; d < width; d++) {
@@ -762,48 +746,11 @@ export function analyzeCalibration(
       return Number.isFinite(v) ? Math.round(v * 10) / 10 : -120;
     });
   }
-  const profile: MicProfile = {
+  return {
     latency: Math.round(c.delay),
     spread: c.spread,
     click: Math.round(c.level * 10) / 10,
     leak,
     tap: null,
-  };
-
-  // As batidas junto com os cliques do fim, com o filtro do que o app toca já calibrado.
-  const detector = new MicDetector({ rate, sounds: () => sorted, profile, fixedDelay: true });
-  const hits: MicHit[] = [];
-  const CHUNK = 1024;
-  for (let i = 0; i < x.length; i += CHUNK) {
-    hits.push(...detector.feed(frame0 + i, x.subarray(i, Math.min(x.length, i + CHUNK))));
-  }
-  const interval =
-    taps.length > 1 ? ((taps.at(-1)?.t ?? 0) - (taps[0]?.t ?? 0)) / (taps.length - 1) : 600;
-  const used = new Set<MicHit>();
-  const levels: number[] = [];
-  for (const k of taps) {
-    let found: MicHit | null = null;
-    for (const b of hits) {
-      if (used.has(b) || Math.abs(b.t - k.t) > interval * 0.4) continue;
-      if (!found || Math.abs(b.t - k.t) < Math.abs(found.t - k.t)) found = b;
-    }
-    if (found) {
-      used.add(found);
-      levels.push(found.db);
-    }
-  }
-  if (levels.length < Math.min(MIN_TAPS, taps.length)) {
-    throw new MicCalibrationError('hits', levels.length, taps.length);
-  }
-  profile.tap = Math.round(median(levels) * 10) / 10;
-  return {
-    profile,
-    latency: {
-      ms: profile.latency,
-      spread: profile.spread,
-      hits: c.matched,
-      clicks: clicks.length,
-    },
-    taps: levels.length,
   };
 }

@@ -5,7 +5,6 @@ import type { MicProfile } from '../../practice/ports/micDetector';
 import type { SoundKind } from '../../practice/types';
 import { strings } from '../../strings';
 import { BEATS_PER_BAR } from './rudiment';
-import { fromLegacy } from './settingsLegacy';
 
 /**
  * Duração da tentativa (ADR 0039): em compassos ou em minutos, sempre fechando no compasso.
@@ -76,29 +75,33 @@ export const DURATION_PRESETS: Record<Duration['mode'], readonly number[]> = {
   bars: [4, 8, 16],
 };
 
-/** A latência medida na calibração (#294): a bateria e o celular são deste aparelho. */
-export interface SavedLatency {
-  ms: number;
+/** Uma calibração feita neste aparelho (ADR 0040): a conta está no PC, e a tentativa cita o `id`. */
+export interface SavedCalibration {
+  id: string;
+  /** Quanto as batidas chegam depois (ms), e quanto isso variou. */
+  delay: number;
   spread: number;
   /** Quando foi medida (ISO 8601, com fuso). */
   at: string;
 }
 
-/** A calibração do microfone (#298): como este celular ouve o próprio app e um toque no pad. */
-export interface SavedMicProfile extends MicProfile {
-  /** Quando foi medida (ISO 8601, com fuso). */
-  at: string;
+export interface SavedDrumCalibration extends SavedCalibration {
+  /** O perfil com que foi feita: o PC só a aceita com ele. */
+  profile: string;
 }
 
-/**
- * Preferências da Prática neste aparelho: a entrada, o clique, a duração padrão, a latência
- * medida de cada entrada e a calibração do microfone.
- */
+/** A calibração do microfone (#298, #334), com o que ele aprendeu a descartar do próprio app. */
+export interface SavedMicProfile extends MicProfile {
+  calibration: SavedCalibration;
+}
+
+/** Preferências da Prática neste aparelho: a entrada, o clique, a duração padrão e as calibrações. */
 export interface PracticeSettings {
   input: PortId;
   click: boolean;
   duration: Duration;
-  latency: Partial<Record<PortId, SavedLatency>>;
+  /** Uma calibração por bateria, pelo nome do aparelho. */
+  drums: Readonly<Record<string, SavedDrumCalibration>>;
   mic?: SavedMicProfile;
 }
 
@@ -108,11 +111,13 @@ const DEFAULTS: PracticeSettings = {
   input: 'midi',
   click: true,
   duration: DEFAULT_DURATION,
-  latency: {},
+  drums: {},
 };
 
-function isPortId(v: unknown): v is PortId {
-  return v === 'midi' || v === 'microphone';
+function readInput(v: unknown): PortId {
+  // `microfone`: como a entrada era gravada até a v1.36.
+  if (v === 'microphone' || v === 'microfone') return 'microphone';
+  return DEFAULTS.input;
 }
 
 function readDuration(v: unknown): Duration {
@@ -130,47 +135,41 @@ function readDuration(v: unknown): Duration {
   return { mode, bars, minutes };
 }
 
-function readSaved(o: unknown): SavedLatency | undefined {
-  if (typeof o !== 'object' || o === null) return undefined;
-  const l = o as Partial<Record<keyof SavedLatency, unknown>>;
-  if (
-    typeof l.ms === 'number' &&
-    Number.isFinite(l.ms) &&
-    Math.abs(l.ms) <= 1000 &&
-    typeof l.spread === 'number' &&
-    l.spread >= 0 &&
-    typeof l.at === 'string'
-  ) {
-    return { ms: l.ms, spread: l.spread, at: l.at };
-  }
-  return undefined;
-}
-
-function readLatency(v: unknown): PracticeSettings['latency'] {
-  if (typeof v !== 'object' || v === null) return {};
-  const out: PracticeSettings['latency'] = {};
-  for (const port of ['midi', 'microphone'] as const) {
-    const l = readSaved((v as Record<string, unknown>)[port]);
-    if (l) out[port] = l;
-  }
-  return out;
-}
-
 const SOUND_KINDS: readonly SoundKind[] = ['click', 'strongClick', 'tap', 'accent', 'grace'];
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+function readCalibration(v: unknown): SavedCalibration | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const { id, delay, spread, at } = v as Partial<Record<keyof SavedCalibration, unknown>>;
+  if (typeof id !== 'string' || typeof at !== 'string') return undefined;
+  if (!isFiniteNumber(delay) || !isFiniteNumber(spread)) return undefined;
+  return { id, delay, spread, at };
+}
+
+function readDrums(v: unknown): PracticeSettings['drums'] {
+  if (typeof v !== 'object' || v === null) return {};
+  const drums: Record<string, SavedDrumCalibration> = {};
+  for (const [name, saved] of Object.entries(v)) {
+    const calibration = readCalibration(saved);
+    const profile = (saved as { profile?: unknown } | null)?.profile;
+    if (calibration && typeof profile === 'string') drums[name] = { ...calibration, profile };
+  }
+  return drums;
+}
 
 function readMic(v: unknown): SavedMicProfile | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const o = v as Partial<Record<keyof SavedMicProfile, unknown>>;
+  const calibration = readCalibration(o.calibration);
   const leaked = o.leak as Partial<Record<SoundKind, unknown>> | undefined;
   if (
+    !calibration ||
     !isFiniteNumber(o.latency) ||
     o.latency < 0 ||
     o.latency > 2000 ||
     !isFiniteNumber(o.spread) ||
     !isFiniteNumber(o.click) ||
     !(o.tap === null || isFiniteNumber(o.tap)) ||
-    typeof o.at !== 'string' ||
     typeof leaked !== 'object' ||
     !SOUND_KINDS.every((t) => {
       const p = leaked[t];
@@ -185,25 +184,26 @@ function readMic(v: unknown): SavedMicProfile | undefined {
     click: o.click,
     tap: o.tap,
     leak: leaked as Record<SoundKind, number[]>,
-    at: o.at,
+    calibration,
   };
 }
 
 /**
- * O que está guardado neste aparelho. A saída do som e as calibrações por saída, de antes da #333,
- * são ignoradas, e somem na próxima gravação.
+ * O que está guardado neste aparelho. As calibrações de antes da #334, feitas no celular, são
+ * ignoradas e somem na próxima gravação: o PC não as conhece, então cada entrada calibra de novo.
  */
 export function readPracticeSettings(): PracticeSettings {
   try {
     const raw = window.localStorage.getItem(PRACTICE_STORAGE_KEY);
     if (!raw) return DEFAULTS;
-    const o = fromLegacy(JSON.parse(raw)) as Partial<Record<keyof PracticeSettings, unknown>>;
+    const o = JSON.parse(raw) as Partial<Record<keyof PracticeSettings, unknown>>;
+    const mic = readMic(o.mic);
     return {
-      input: isPortId(o.input) ? o.input : DEFAULTS.input,
+      input: readInput(o.input),
       click: typeof o.click === 'boolean' ? o.click : DEFAULTS.click,
       duration: readDuration(o.duration),
-      latency: readLatency(o.latency),
-      ...(readMic(o.mic) ? { mic: readMic(o.mic) } : {}),
+      drums: readDrums(o.drums),
+      ...(mic ? { mic } : {}),
     };
   } catch {
     return DEFAULTS;
@@ -230,19 +230,17 @@ export function updatePracticeSettings(patch: Partial<PracticeSettings>): void {
   });
 }
 
-/** Guarda a latência medida de uma entrada, mantendo a das outras. */
-export function savePracticeLatency(port: PortId, latency: SavedLatency): void {
-  updatePracticeSettings({ latency: { ...snapshot().latency, [port]: latency } });
+/** Guarda a calibração de uma bateria, mantendo a das outras. */
+export function saveDrumCalibration(device: string, calibration: SavedDrumCalibration): void {
+  updatePracticeSettings({ drums: { ...snapshot().drums, [device]: calibration } });
 }
 
-/** Guarda a calibração do microfone e o atraso dele, como o de cada entrada. */
-export function savePracticeMic(profile: MicProfile, at: string): void {
+/** O PC não aceita mais esta calibração (outro PC, banco restaurado): é preciso calibrar de novo. */
+export function forgetCalibration(id: string): void {
+  const { drums, mic } = snapshot();
   updatePracticeSettings({
-    mic: { ...profile, at },
-    latency: {
-      ...snapshot().latency,
-      microphone: { ms: profile.latency, spread: profile.spread, at },
-    },
+    drums: Object.fromEntries(Object.entries(drums).filter(([, c]) => c.id !== id)),
+    ...(mic?.calibration.id === id ? { mic: undefined } : {}),
   });
 }
 

@@ -1,5 +1,5 @@
 /**
- * A bateria ponta a ponta (#332, #333): o app e o PC de verdade, com uma TD-07 simulada no Web
+ * A bateria ponta a ponta (#332 a #334): o app e o PC de verdade, com uma TD-07 simulada no Web
  * Bluetooth do navegador.
  */
 import type { Page } from '@playwright/test';
@@ -14,9 +14,12 @@ async function connect(page: Page, path: string) {
   await page.goto(path);
   const sheet = page.getByRole('dialog', { name: 'Ajustes' });
   await sheet.getByRole('button', { name: 'Conectar pelo Bluetooth' }).click();
-  await expect(sheet.getByText('Conectada: TD-07, pelo Bluetooth.')).toBeVisible();
-  // Os sons primeiro, o kit por último: chegou ao 50, está tudo certo.
-  await expect.poll(() => page.evaluate(() => window.td07.kit)).toBe(50);
+  // O preparo corre sozinho: os sons primeiro, o kit por último.
+  await expect(sheet.getByText('TD-07 conectada. Preparando o kit da Prática…')).toBeVisible();
+  await expect(sheet.getByText(/^TD-07 conectada, no kit da Prática/)).toBeVisible({
+    timeout: 20_000,
+  });
+  expect(await page.evaluate(() => window.td07.kit)).toBe(50);
   return sheet;
 }
 
@@ -34,22 +37,34 @@ test('conectar a bateria prepara o kit da Prática, e sair volta ao de antes', a
   await expect.poll(() => page.evaluate(() => window.td07.kit)).toBe(12);
 });
 
-test('a tentativa toca pela bateria a sequência do PC e abre o resultado', async ({
+test('calibra uma vez, e a tentativa toca pela bateria a sequência do PC', async ({
   page,
   request,
 }) => {
   test.skip(isDesktop(page), 'a bateria conecta no celular');
+  // A rodada da calibração leva uns 25 s de relógio.
+  test.setTimeout(120_000);
   const sheet = await connect(page, '/pratica/16?bpm=160&ajustes=1');
-  await sheet.getByRole('button', { name: 'Fechar' }).click();
   await page.evaluate(() => {
-    window.td07.playAlong = true;
+    window.td07.playAlong = 'calibration';
   });
-  // Depois do kit, o preparo ainda confere tudo por uns 2 s; até lá, o Tocar diz para esperar.
-  const cancel = page.getByRole('button', { name: 'Cancelar' });
-  await expect(async () => {
-    await page.getByRole('button', { name: 'Tocar', exact: true }).click({ timeout: 1000 });
-    await expect(cancel).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 20_000 });
+  // O Calibrar e a rodada aparecem inteiros, sem rolar a gaveta.
+  const calibrate = sheet.getByRole('button', { name: 'Calibrar', exact: true });
+  await expect(calibrate).toBeInViewport({ ratio: 1 });
+  await calibrate.click();
+  await expect(sheet.getByRole('img', { name: /de 12 batidas ouvidas/ })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(sheet.getByRole('button', { name: 'Cancelar' })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByText(/^Atraso de \d+ ms, variando/)).toBeVisible({ timeout: 45_000 });
+  await sheet.getByRole('button', { name: 'Fechar' }).click();
+
+  await page.evaluate(() => {
+    window.td07.notes = [];
+    window.td07.playAlong = 'rudiment';
+  });
+  await page.getByRole('button', { name: 'Tocar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Cancelar' })).toBeVisible();
   await expect(page).toHaveURL(/\/pratica\/16\/tentativas\/[0-9a-f-]{36}/, { timeout: 30_000 });
   await expect(page.getByRole('tablist', { name: 'Análises' })).toBeVisible();
 

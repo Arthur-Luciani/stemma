@@ -18,7 +18,7 @@ import { useFitRows, useRudiments, useSaveAttempt } from './hooks';
 import { CountStrip, PlayStrip } from './LiveStrip';
 import { measuresSummary } from './measures';
 import { micNeedsAction, micShortStatus } from './micText';
-import { drumToPlay, midiNeedsAction, midiShortStatus } from './midiText';
+import { drumStatus } from './midiText';
 import { takePendingBpm } from './pendingBpm';
 import { PortIcon } from './PortIcon';
 import { historyUrl, type HistoryState } from './links';
@@ -30,6 +30,7 @@ import { SEQUENCE_GAP, SEQUENCE_ROW, SequenceSheet } from './SequenceSheet';
 import {
   barsFor,
   durationText,
+  forgetCalibration,
   sameDuration,
   updatePracticeSettings,
   usePracticeSettings,
@@ -39,9 +40,8 @@ import { SettingsSheet } from './SettingsSheet';
 import { TempoControl, type VisorFocus } from './TempoControl';
 import { useAttempt } from './useAttempt';
 import type { AttemptEnd } from '../../practice/AttemptRunner';
-import { drumSetup } from '../../practice/DrumSetup';
 import { useMic } from './useMic';
-import { useMidi } from './useMidi';
+import { useDrumSetup, useMidi } from './useMidi';
 
 const t = strings.practice.rudiment;
 const tp = strings.practice.playing;
@@ -126,8 +126,16 @@ function PracticeScreen({
   const save = useSaveAttempt();
   const attempt = useAttempt(undefined, (end) => {
     // Sem batida nenhuma, nada é medido nem guardado.
-    if (end.raw && end.raw.hits.length > 0) {
-      save.mutate(end.raw, {
+    const { raw } = end;
+    if (raw && raw.hits.length > 0) {
+      save.mutate(raw, {
+        // O PC não aceita mais a calibração citada: a tela passa a pedir outra.
+        onError: (error) => {
+          const refused =
+            isApiError(error, 'practice_calibration_unknown') ||
+            isApiError(error, 'practice_calibration_mismatch');
+          if (refused && raw.calibration_id) forgetCalibration(raw.calibration_id);
+        },
         // Guardada, abre o resultado por cima da tela de praticar: o back volta para cá.
         onSuccess: (a) => {
           void navigate(`/pratica/${String(rudiment.n)}/tentativas/${a.id}`, {
@@ -154,11 +162,22 @@ function PracticeScreen({
   }, [rudiment.n]);
   const port = settings.input;
   const midi = useMidi();
+  const setup = useDrumSetup();
+  const drum = drumStatus(midi, setup, settings.drums);
   const mic = useMic(port === 'microphone');
   const micCalibrated = settings.mic !== undefined;
   // Por que a entrada não mede agora (sem bateria, sem microfone, sem calibrar), ou `null`.
-  const inputOff = port === 'midi' ? midiShortStatus(midi) : micShortStatus(mic, micCalibrated);
-  const inputAlert = port === 'midi' ? midiNeedsAction(midi) : micNeedsAction(mic, micCalibrated);
+  const inputOff =
+    port === 'midi'
+      ? drum.kind === 'ready'
+        ? null
+        : drum.short
+      : micShortStatus(mic, micCalibrated);
+  // Esperar a conexão ou o preparo não pede nada da pessoa.
+  const inputAlert =
+    port === 'midi'
+      ? drum.kind !== 'connecting' && drum.kind !== 'preparing'
+      : micNeedsAction(mic, micCalibrated);
   const portName =
     port === 'midi' && midi.kind === 'connected'
       ? strings.practice.midi.nameWith(midi.name)
@@ -170,12 +189,22 @@ function PracticeScreen({
     const request = { rudiment, bpm, bars, click: settings.click };
     // Com a bateria, quem toca é ela; com o pad, o alto-falante do celular.
     if (port === 'microphone') {
-      attempt.start({ ...request, output: 'speaker' });
+      attempt.start({
+        ...request,
+        output: 'speaker',
+        calibrationId: settings.mic?.calibration.id,
+      });
       return;
     }
-    const drum = drumToPlay(midi, drumSetup.state);
-    if ('reason' in drum) attempt.refuse(drum.reason);
-    else attempt.start({ ...request, output: 'drum_midi', profile: drum.profile });
+    if (drum.kind !== 'ready') attempt.refuse(drum.reason);
+    else {
+      attempt.start({
+        ...request,
+        output: 'drum_midi',
+        profile: drum.profile,
+        calibrationId: drum.calibration.id,
+      });
+    }
   };
   const toggleClick = () => {
     updatePracticeSettings({ click: !settings.click });
@@ -345,15 +374,8 @@ function PracticeScreen({
           updatePracticeSettings({ input });
         }}
         midi={midi}
+        setup={setup}
         mic={mic}
-        bpm={bpm}
-        duration={duration}
-        defaultDuration={settings.duration}
-        onDuration={setOnce}
-        onResetDuration={() => {
-          setOnce(null);
-        }}
-        onSaveDuration={saveDefault}
       />
     </div>
   );

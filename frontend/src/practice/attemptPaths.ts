@@ -12,6 +12,7 @@ export type AttemptOutput = { output: 'drum_midi'; profile: string } | { output:
 /** O que o bruto conta da tentativa inteira. */
 export interface AttemptSpan {
   planId: string;
+  calibrationId?: string;
   /** O primeiro tempo, no relógio da saída (ms). */
   t0: number;
   playedMs: number;
@@ -70,9 +71,10 @@ export class DrumPath implements AttemptPath {
     });
   }
 
-  raw({ planId, t0, playedMs }: AttemptSpan): RawAttempt {
+  raw({ planId, calibrationId, t0, playedMs }: AttemptSpan): RawAttempt {
     return {
       plan_id: planId,
+      ...(calibrationId ? { calibration_id: calibrationId } : {}),
       input: 'midi',
       output: 'drum_midi',
       profile: this.profile,
@@ -112,10 +114,11 @@ export class SpeakerPath implements AttemptPath {
     return this.mic.drain(endMs);
   }
 
-  raw({ planId, t0, playedMs }: AttemptSpan): RawAttempt {
+  raw({ planId, calibrationId, t0, playedMs }: AttemptSpan): RawAttempt {
     const tap = this.mic.profile?.tap;
     return {
       plan_id: planId,
+      ...(calibrationId ? { calibration_id: calibrationId } : {}),
       input: 'microphone',
       output: 'speaker',
       played_ms: playedMs,

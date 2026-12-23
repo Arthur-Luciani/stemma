@@ -53,6 +53,10 @@ export type SentSound = Schemas['SentSoundIn'];
 export type RawMidiHit = Schemas['MidiHitIn'];
 export type RawPlayedSound = Schemas['PlayedSoundIn'];
 export type RawMicHit = Schemas['MicHitIn'];
+/** A rodada da calibração e o que sai dela (ADR 0040, #330). */
+export type CalibrationPlan = Schemas['CalibrationPlanOut'];
+export type RawCalibration = Schemas['DrumCalibrationCreate'] | Schemas['SpeakerCalibrationCreate'];
+export type Calibration = Schemas['CalibrationOut'];
 export type ClockReading = Schemas['ClockReadingIn'];
 export type DrumSetupRequest = Schemas['DrumSetupIn'];
 export type DrumSetupStep = Schemas['DrumSetupOut'];

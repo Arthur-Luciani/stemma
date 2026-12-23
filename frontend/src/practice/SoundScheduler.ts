@@ -1,14 +1,14 @@
-import type { PracticePlan, PlannedSound } from '../api/types';
-import { COUNT_IN_BEATS, positionAt, type AttemptGrid, type AttemptPosition } from './schedule';
+import type { PlannedSound } from '../api/types';
 import type { WakeTimer } from './wakeTimer';
 
 /**
- * Toca a sequência do PC na hora, por uma saída, e diz onde ela está (#333, ADR 0040). A folha
- * acende pelo que ele diz. Não monta a grade, não corrige atraso e não ouve as batidas. Fica fora do
- * React e nunca usa `requestAnimationFrame`, que para com a tela apagada.
+ * Toca a sequência do PC na hora, por uma saída, e diz onde ela está (#333, ADR 0040): a da
+ * tentativa e a da calibração (#334). A tela acende pelo que ele diz. Não monta a sequência, não
+ * corrige atraso e não ouve as batidas. Fica fora do React e nunca usa `requestAnimationFrame`, que
+ * para com a tela apagada.
  */
 
-/** Folga entre começar e o primeiro clique da contagem (ms). */
+/** Folga entre começar e o primeiro som (ms). */
 export const START_LEAD_MS = 120;
 /** Intervalo máximo entre duas olhadas no relógio (ms). */
 const MAX_WAIT_MS = 25;
@@ -44,20 +44,25 @@ export interface SoundOutput {
 }
 
 export interface SoundSchedulerOptions {
-  plan: PracticePlan;
-  grid: AttemptGrid;
+  /** Em ordem de tempo, em ms desde o instante zero (os de antes dele são negativos). */
+  sounds: readonly PlannedSound[];
+  /** Do começo ao instante zero (ms): a contagem da tentativa, por exemplo. */
+  leadMs: number;
+  /** Do instante zero ao fim (ms). */
+  durationMs: number;
   output: SoundOutput;
   timer: WakeTimer;
   /** O relógio de `performance.now()` (ms). */
   now: () => number;
   click: boolean;
-  onPosition: (position: AttemptPosition) => void;
-  /** Acabou, com os ms tocados desde o primeiro tempo. `whole`: chegou ao fim do último compasso. */
+  /** Os ms do que se ouve agora, desde o instante zero; devolve quando a tela muda de novo. */
+  onTime: (elapsedMs: number) => number;
+  /** Acabou, com os ms tocados desde o instante zero. `whole`: chegou ao fim. */
   onEnd: (playedMs: number, whole: boolean) => void;
 }
 
 export class SoundScheduler {
-  /** O primeiro tempo depois da contagem, no relógio da saída (ms). */
+  /** O instante zero (na tentativa, o primeiro tempo), no relógio da saída (ms). */
   readonly t0: number;
   private readonly options: SoundSchedulerOptions;
   private click: boolean;
@@ -65,18 +70,18 @@ export class SoundScheduler {
   /** A saída ainda está com o que recebeu por último. */
   private busy = false;
   private stopped = false;
-  /** ms desde o primeiro tempo do que se ouve: nunca volta (a leitura do relógio oscila). */
+  /** ms desde o instante zero do que se ouve: nunca volta (a leitura do relógio oscila). */
   private position = -Infinity;
   private lastTick: number;
 
   constructor(options: SoundSchedulerOptions) {
     this.options = options;
     this.click = options.click;
-    this.t0 = options.output.now() + START_LEAD_MS + COUNT_IN_BEATS * options.grid.beatMs;
+    this.t0 = options.output.now() + START_LEAD_MS + options.leadMs;
     this.lastTick = options.now();
   }
 
-  /** ms desde o primeiro tempo, pelo que se ouve agora (negativo na contagem). */
+  /** ms desde o instante zero, pelo que se ouve agora (negativo na contagem). */
   get elapsedMs(): number {
     this.position = Math.max(this.position, this.options.output.heard() - this.t0);
     return this.position;
@@ -99,7 +104,7 @@ export class SoundScheduler {
 
   private tick = (): void => {
     if (this.stopped) return;
-    const { grid, timer, now, onPosition, onEnd } = this.options;
+    const { durationMs, timer, now, onTime, onEnd } = this.options;
     const since = now() - this.lastTick;
     this.lastTick += since;
     if (since > FROZEN_MS) {
@@ -109,16 +114,15 @@ export class SoundScheduler {
     }
     this.playDue();
     const elapsed = this.elapsedMs;
-    const position = positionAt(grid, elapsed);
-    if (position.phase === 'end') {
+    if (elapsed >= durationMs - 1e-6) {
       this.stop();
-      onEnd(grid.durationMs, true);
+      onEnd(durationMs, true);
       return;
     }
-    onPosition(position);
-    // Quem escuta pode ter parado a tentativa. O TypeScript não vê que `stopped` muda ali.
+    const nextChange = onTime(elapsed);
+    // Quem escuta pode ter parado tudo. O TypeScript não vê que `stopped` muda ali.
     if (this.isStopped()) return;
-    timer.wake(this.waitMs(position, elapsed), this.tick);
+    timer.wake(this.waitMs(nextChange - elapsed), this.tick);
   };
 
   private isStopped(): boolean {
@@ -127,12 +131,12 @@ export class SoundScheduler {
 
   private playDue(): void {
     if (this.busy) return;
-    const { plan, output } = this.options;
+    const { sounds, output } = this.options;
     const now = output.now();
     const due: DueSound[] = [];
-    for (; this.next < plan.sounds.length; this.next++) {
+    for (; this.next < sounds.length; this.next++) {
       const i = this.next;
-      const sound = plan.sounds[i];
+      const sound = sounds[i];
       if (!sound) break;
       const at = this.t0 + sound.t_ms;
       if (at > now + output.lookaheadMs) break;
@@ -151,15 +155,11 @@ export class SoundScheduler {
     });
   }
 
-  /** Até o próximo som ou a próxima casa da folha, o que vier antes. */
-  private waitMs(position: AttemptPosition, elapsed: number): number {
-    const { plan, grid, output } = this.options;
-    const nextCell =
-      position.phase === 'count'
-        ? (position.countBeat + 1 - COUNT_IN_BEATS) * grid.beatMs
-        : (position.slot + 1) * grid.slotMs;
-    let wait = nextCell - elapsed;
-    const next = this.busy ? undefined : plan.sounds[this.next];
+  /** Até o próximo som ou a próxima mudança da tela, o que vier antes. */
+  private waitMs(untilChange: number): number {
+    const { sounds, output } = this.options;
+    let wait = untilChange;
+    const next = this.busy ? undefined : sounds[this.next];
     if (next) wait = Math.min(wait, this.t0 + next.t_ms - output.lookaheadMs - output.now());
     // Para cima: os temporizadores contam em ms inteiros, e acordar antes da hora não adianta.
     return Math.min(MAX_WAIT_MS, Math.max(1, Math.ceil(wait)));

@@ -7,18 +7,30 @@ import { stubAudioGlobals } from '../../test/audio';
 import { makeAttempt, makeRudiments } from '../../test/fixtures';
 import { stubMic } from '../../test/mic';
 import { connectDrum, FakeDrum, stubBluetooth } from '../../test/midi';
+import { CALIBRATION_GAP_MS } from '../../test/practicePlan';
 import { renderApp } from '../../test/render';
-import { apiError, server } from '../../test/server';
+import { apiError, CALIBRATION_ID, server } from '../../test/server';
 import {
   readPracticeSettings,
-  savePracticeLatency,
-  savePracticeMic,
+  saveDrumCalibration,
   updatePracticeSettings,
+  type SavedMicProfile,
 } from './settings';
 import { drumSetup } from '../../practice/DrumSetup';
 import { micPort } from '../../practice/ports/mic';
 
 const visor = (name: RegExp) => screen.getByRole('button', { name });
+
+/** Uma TD-07 calibrada neste celular em 19/12. */
+const calibrateDrum = () => {
+  saveDrumCalibration('TD-07', {
+    id: CALIBRATION_ID,
+    delay: 42,
+    spread: 5.5,
+    at: '2026-12-19T15:00:00-03:00',
+    profile: 'td07',
+  });
+};
 
 describe('tela de praticar (#292)', () => {
   it('abre pela lista, com o rudimento, o andamento e a sequência em letras grandes', async () => {
@@ -83,6 +95,7 @@ describe('tela de praticar (#292)', () => {
 
   it('os Ajustes: a entrada, com o que cada uma mede; o back fecha', async () => {
     await connectDrum();
+    calibrateDrum();
     const { router } = renderApp('/pratica/16');
     await screen.findByRole('heading', { name: 'Single Paradiddle' });
     await userEvent.click(
@@ -157,9 +170,10 @@ describe('tela de praticar (#292)', () => {
       return posted;
     }
 
-    /** A tela aberta a 60 BPM, com a bateria conectada e preparada. */
+    /** A tela aberta a 60 BPM, com a bateria conectada, preparada e calibrada. */
     async function openWithDrum() {
       const drum = await connectDrum();
+      calibrateDrum();
       const app = renderApp('/pratica/16?bpm=60');
       await screen.findByText('MIDI · TD-07');
       await waitFor(() => {
@@ -215,6 +229,7 @@ describe('tela de praticar (#292)', () => {
         input: 'midi',
         output: 'drum_midi',
         profile: 'td07',
+        calibration_id: CALIBRATION_ID,
       });
       expect(posted[0]?.sent.length).toBe(drum.received.length);
       expect(posted[0]?.hits.map((h) => h.midi)).toEqual(['99 26 6E', '99 26 3C']);
@@ -248,6 +263,22 @@ describe('tela de praticar (#292)', () => {
       drum.hit(38, 100, performance.now());
       await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
       expect(await screen.findByText('Tentativa curta demais para medir.')).toBeInTheDocument();
+    });
+
+    it('se o PC não aceita mais a calibração, a tela pede outra (#334)', async () => {
+      server.use(
+        http.post('*/api/practice/attempts', () =>
+          apiError(422, 'practice_calibration_unknown', 'Calibração não encontrada.'),
+        ),
+      );
+      const { drum } = await openWithDrum();
+      await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+      await advance(4000 + 3000);
+      drum.hit(38, 100, performance.now());
+      await userEvent.click(screen.getByRole('button', { name: 'Parar e ver' }));
+      expect(await screen.findByText('Calibração não encontrada.')).toBeInTheDocument();
+      expect(await screen.findByText('calibre a bateria nos Ajustes')).toBeInTheDocument();
+      expect(readPracticeSettings().drums).toEqual({});
     });
 
     it('sem o PC no ar a tentativa não começa, e a tela diz por quê', async () => {
@@ -326,6 +357,17 @@ describe('tela de praticar (#292)', () => {
   });
 });
 
+/** O último passo de um preparo sem nada a mandar. */
+const setupStep = (extra: { profile?: string } = {}) => ({
+  send: [],
+  await_replies: 0,
+  timeout_ms: 0,
+  wait_ms: 0,
+  restore: [],
+  done: true,
+  ...extra,
+});
+
 describe('a bateria MIDI na tela de praticar (#294)', () => {
   it('sem Bluetooth no navegador, a entrada e os Ajustes dizem o que fazer', async () => {
     renderApp('/pratica/16');
@@ -353,7 +395,7 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Conectar pelo Bluetooth' }));
     expect(
-      await within(sheet).findByText('Conectada: TD-07 MIDI, pelo Bluetooth.'),
+      await within(sheet).findByText(/^TD-07 MIDI conectada, no kit da Prática/),
     ).toBeInTheDocument();
     expect(
       within(sheet).queryByRole('button', { name: 'Conectar pelo Bluetooth' }),
@@ -378,81 +420,200 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     expect(contexts).toHaveLength(0);
   });
 
-  it.each([
-    ['desconhecida', { status: 200, body: {} }, /^O app ainda não conhece esta bateria/],
-    [
-      'que não ficou pronta',
-      { status: 409, body: { error: { code: 'x', message: 'A bateria não respondeu.' } } },
-      'A bateria não respondeu.',
-    ],
-  ])('com uma bateria %s, não toca e diz por quê', async (_, { status, body }, text) => {
+  it('conectar prepara a bateria sozinho, e a tela mostra o preparo (#334)', async () => {
+    let finish: () => void = () => undefined;
+    const preparing = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     server.use(
-      http.post('*/api/practice/drums/setup', () =>
-        HttpResponse.json(
-          {
-            send: [],
-            await_replies: 0,
-            timeout_ms: 0,
-            wait_ms: 0,
-            restore: [],
-            done: true,
-            ...body,
-          },
-          { status },
-        ),
-      ),
+      http.post('*/api/practice/drums/setup', async () => {
+        await preparing;
+        return HttpResponse.json(setupStep({ profile: 'td07' }));
+      }),
+    );
+    await connectDrum();
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      await within(sheet).findByText('TD-07 conectada. Preparando o kit da Prática…'),
+    ).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeDisabled();
+    expect(screen.getByText('preparando o kit da Prática…')).toBeInTheDocument();
+    finish();
+    expect(
+      await within(sheet).findByText(/^TD-07 conectada, no kit da Prática/),
+    ).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeEnabled();
+  });
+
+  it('se o preparo falha, os Ajustes dizem o motivo e preparam de novo', async () => {
+    let tries = 0;
+    server.use(
+      http.post('*/api/practice/drums/setup', () => {
+        tries += 1;
+        return tries === 1
+          ? apiError(409, 'drum_setup_no_reply', 'A bateria parou de responder.')
+          : HttpResponse.json(setupStep({ profile: 'td07' }));
+      }),
     );
     const drum = await connectDrum();
-    renderApp('/pratica/16');
-    await screen.findByText('MIDI · TD-07');
+    calibrateDrum();
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(await within(sheet).findByText('A bateria parou de responder.')).toBeInTheDocument();
+    expect(screen.getByText('a bateria não ficou pronta')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Fechar' }));
     await waitFor(() => {
-      expect(['ready', 'failed']).toContain(drumSetup.state.kind);
+      expect(screen.queryByRole('dialog', { name: 'Ajustes' })).not.toBeInTheDocument();
     });
     await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByText('A bateria parou de responder.')).toBeInTheDocument();
+    expect(drum.received).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: /^MIDI · TD-07/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Preparar de novo' }));
+    expect(await screen.findByText(/^TD-07 conectada, no kit da Prática/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Preparar de novo' })).not.toBeInTheDocument();
+  });
+
+  it('com uma bateria que o PC não conhece, não toca nem calibra', async () => {
+    server.use(http.post('*/api/practice/drums/setup', () => HttpResponse.json(setupStep())));
+    const drum = await connectDrum();
+    renderApp('/pratica/16');
+    expect(await screen.findByText('o app ainda não toca por esta bateria')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    expect(screen.getByText(/^O app ainda não conhece esta bateria/)).toBeInTheDocument();
     expect(drum.received).toEqual([]);
   });
 
-  it('com a bateria conectada, mostra o estado e a latência guardada', async () => {
-    await connectDrum();
-    savePracticeLatency('midi', { ms: 28, spread: 4.5, at: '2026-12-19T15:00:00-03:00' });
-    renderApp('/pratica/16?ajustes=1');
-    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-    expect(await within(sheet).findByText('Conectada: TD-07, pelo Bluetooth.')).toBeInTheDocument();
-    expect(
-      within(sheet).getByText('28 ms, variando ±4,5 ms · medido em 19/12'),
-    ).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
-  });
-
-  it('não há mais saída do som a escolher (#333)', async () => {
-    await connectDrum();
-    renderApp('/pratica/16?ajustes=1');
-    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-    expect(within(sheet).queryByText('Saída do som')).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole('button', { name: 'Bluetooth' })).not.toBeInTheDocument();
-  });
-
-  it('Calibrar toca a contagem e pode ser cancelado', async () => {
-    await connectDrum();
-    const { contexts } = stubAudioGlobals();
-    renderApp('/pratica/16?ajustes=1');
-    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-    const calibrate = await within(sheet).findByRole('button', { name: 'Calibrar' });
-    await waitFor(() => {
-      expect(calibrate).toBeEnabled();
+  it('sem calibrar a bateria não toca, e a tela diz o que falta (#334)', async () => {
+    const drum = await connectDrum();
+    // A calibração de outra bateria não serve para esta.
+    saveDrumCalibration('Outra', {
+      id: 'c9',
+      delay: 30,
+      spread: 2,
+      at: '2026-12-19T15:00:00-03:00',
+      profile: 'td07',
     });
-    await userEvent.click(calibrate);
-    expect(await within(sheet).findByText('Contagem: 1 de 4')).toBeInTheDocument();
-    expect(contexts[0]?.state).toBe('running');
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
-    expect(await within(sheet).findByRole('button', { name: 'Calibrar' })).toBeEnabled();
-    expect(contexts[0]?.state).toBe('closed');
+    renderApp('/pratica/16');
+    expect(await screen.findByText('calibre a bateria nos Ajustes')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    expect(screen.getByText(/^Falta calibrar a bateria/)).toBeInTheDocument();
+    expect(drum.received).toEqual([]);
+  });
+
+  it('calibrada, os Ajustes mostram o valor guardado', async () => {
+    await connectDrum();
+    calibrateDrum();
+    renderApp('/pratica/16?ajustes=1');
+    const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+    expect(
+      within(sheet).getByText('Atraso de 42 ms, variando ±5,5 ms · medido em 19/12'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
+    });
+    // Os Ajustes têm só o que é da entrada, como no protótipo.
+    expect(within(sheet).queryByText('Duração')).not.toBeInTheDocument();
+  });
+
+  describe('a rodada da calibração (#334)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** Os Ajustes abertos com a bateria pronta, depois do toque em Calibrar. */
+    async function startRound() {
+      const { contexts } = stubAudioGlobals();
+      const drum = await connectDrum();
+      renderApp('/pratica/16?ajustes=1');
+      const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
+      const calibrate = within(sheet).getByRole('button', { name: 'Calibrar' });
+      await waitFor(() => {
+        expect(calibrate).toBeEnabled();
+      });
+      await userEvent.click(calibrate);
+      expect(
+        await within(sheet).findByText('Pegue as baquetas, já vai começar.'),
+      ).toBeInTheDocument();
+      return { drum, sheet, contexts };
+    }
+
+    /** Bate entre os cliques, `n` vezes, a partir do primeiro clique. */
+    async function tap(drum: FakeDrum, n: number) {
+      await waitFor(() => {
+        expect(drum.received).toHaveLength(1);
+      });
+      for (let i = 0; i < n; i++) {
+        await advance(CALIBRATION_GAP_MS / 2);
+        act(() => {
+          drum.hit(38, 90, performance.now());
+        });
+        await advance(CALIBRATION_GAP_MS / 2);
+      }
+    }
+
+    it('toca pela bateria, marca cada batida e guarda para esta bateria', async () => {
+      const { drum, sheet, contexts } = await startRound();
+      await advance(2600);
+      await tap(drum, 3);
+      expect(
+        within(sheet).getByText('Bata uma vez entre um clique e o outro.'),
+      ).toBeInTheDocument();
+      expect(
+        within(sheet).getByRole('img', { name: '3 de 12 batidas ouvidas' }),
+      ).toBeInTheDocument();
+      await advance(9 * CALIBRATION_GAP_MS + 500);
+      expect(
+        await within(sheet).findByText(/^Atraso de 42 ms, variando ±5,5 ms/),
+      ).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
+      expect(readPracticeSettings().drums['TD-07']).toMatchObject({
+        id: CALIBRATION_ID,
+        delay: 42,
+        spread: 5.5,
+        profile: 'td07',
+      });
+      // Quem toca a guia é a bateria.
+      expect(contexts).toHaveLength(0);
+    });
+
+    it('a recusa do PC aparece, e dá para tentar de novo', async () => {
+      server.use(
+        http.post('*/api/practice/calibrations', () =>
+          apiError(422, 'practice_calibration_few_taps', 'Batidas de menos para calibrar.'),
+        ),
+      );
+      const { sheet } = await startRound();
+      await advance(2600 + 12 * CALIBRATION_GAP_MS + 500);
+      expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+        'Batidas de menos para calibrar.',
+      );
+      expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeEnabled();
+      expect(readPracticeSettings().drums).toEqual({});
+    });
+
+    it('cancelar para a guia', async () => {
+      const { drum, sheet } = await startRound();
+      await advance(3000);
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
+      expect(await within(sheet).findByRole('button', { name: 'Calibrar' })).toBeEnabled();
+      const sent = drum.received.length;
+      await advance(5000);
+      expect(drum.received).toHaveLength(sent);
+      expect(within(sheet).queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });
 
 describe('o microfone na tela de praticar (#298)', () => {
-  const profile = {
+  const profile: SavedMicProfile = {
+    calibration: { id: 'c2', delay: 552, spread: 3.1, at: '2026-12-19T15:00:00-03:00' },
     latency: 548,
     spread: 0.4,
     click: -12,
@@ -510,18 +671,16 @@ describe('o microfone na tela de praticar (#298)', () => {
 
   it('calibrado: mostra o atraso guardado, aplica à porta e mede tempo e força estimada', async () => {
     stubMic();
-    updatePracticeSettings({ input: 'microphone' });
-    savePracticeMic(profile, '2026-12-19T15:00:00-03:00');
+    updatePracticeSettings({ input: 'microphone', mic: profile });
     renderApp('/pratica/16');
     expect(
       await screen.findByRole('button', { name: /^Microfone\s?mede tempo e força estimada/ }),
     ).toBeInTheDocument();
     expect(micPort.profile?.latency).toBe(548);
-    expect(readPracticeSettings().latency.microphone).toMatchObject({ ms: 548 });
     await userEvent.click(screen.getByRole('button', { name: /^Microfone/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
     expect(
-      within(sheet).getByText('Atraso do som: 548 ms · calibrado em 19/12'),
+      within(sheet).getByText('Atraso de 552 ms, variando ±3,1 ms · medido em 19/12'),
     ).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
   });

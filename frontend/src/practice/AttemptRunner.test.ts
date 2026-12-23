@@ -2,20 +2,19 @@ import { ApiError } from '../api/client';
 import type { PracticePlan, PracticePlanRequest, RawAttempt } from '../api/types';
 import { FakeAudioContext } from '../test/audio';
 import { FakeMediaStream } from '../test/mic';
-import { record } from '../test/micSim';
+import { calibratedProfile, record } from '../test/micSim';
 import { FakeDrum } from '../test/midi';
 import { makePlan, rudimentByNumber } from '../test/practicePlan';
 import { DRUM_TAIL_MS, DrumPath, SpeakerPath } from './attemptPaths';
 import {
   AttemptRunner,
-  PLAN_TIMEOUT_MS,
   type AttemptEnd,
   type AttemptPhase,
   type AttemptRequest,
 } from './AttemptRunner';
 import { MidiConnection } from './MidiConnection';
-import { micPlan, MicPort } from './ports/mic';
-import { analyzeCalibration } from './ports/micDetector';
+import { PC_TIMEOUT_MS } from './pcTimeout';
+import { MicPort } from './ports/mic';
 import { START_LEAD_MS } from './SoundScheduler';
 import { soundKind } from './SpeakerOutput';
 import { PageTimer } from './wakeTimer';
@@ -117,6 +116,13 @@ describe('tentativa pela bateria (#333)', () => {
     expect((raw.hits[0]?.perf_ms ?? 0) - raw.t0_perf_ms).toBeCloseTo(99.5, 0);
     expect(raw).not.toHaveProperty('calibration_id');
     expect(s.createContext).not.toHaveBeenCalled();
+  });
+
+  it('cita a calibração com que foi tocada (#334)', async () => {
+    const s = await setup();
+    await s.runner.start({ ...DRUM, calibrationId: 'c1' });
+    await vi.advanceTimersByTimeAsync(LEAD_IN + 8000 + DRUM_TAIL_MS + 100);
+    expect(drumRaw(s.ends[0]).calibration_id).toBe('c1');
   });
 
   it('grava um pouco além do fim, para a última batida chegar', async () => {
@@ -226,7 +232,7 @@ describe('tentativa pela bateria (#333)', () => {
   it('desiste do PC que não responde', async () => {
     const s = await setup(silentPc());
     const started = s.runner.start(DRUM).catch((e: unknown) => e);
-    await vi.advanceTimersByTimeAsync(PLAN_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(PC_TIMEOUT_MS);
     expect(await started).toMatchObject({ name: 'TimeoutError' });
     expect(s.runner.phase).toBe('idle');
   });
@@ -244,14 +250,7 @@ describe('tentativa pelo alto-falante, com o pad (#333)', () => {
   const RATE = 48000;
   const DELAY = 300;
   /** A calibração do microfone neste "celular", feita uma vez, com áudio sintético. */
-  const PROFILE = (() => {
-    const calibration = micPlan();
-    const beat = 60000 / calibration.bpm;
-    const sounds = calibration.steps.map((p) => ({ t: 600 + p.beat * beat, kind: p.kind }));
-    const hits = sounds.filter((x) => x.t >= 600 + 8 * beat).map((x) => ({ t: x.t, amp: 0.3 }));
-    const x = record({ rate: RATE, delay: DELAY, sounds, hits, duration: 14_000 });
-    return analyzeCalibration(x, 0, RATE, sounds).profile;
-  })();
+  const PROFILE = calibratedProfile({ rate: RATE, delay: DELAY });
 
   function setup() {
     const ctx = new FakeAudioContext();
@@ -290,7 +289,7 @@ describe('tentativa pelo alto-falante, com o pad (#333)', () => {
 
   it('toca pelo alto-falante e entrega as batidas do microfone com os relógios', async () => {
     const s = setup();
-    await s.runner.start({ ...SPEAKER, bars: 1 });
+    await s.runner.start({ ...SPEAKER, bars: 1, calibrationId: 'c2' });
     await s.run(LEAD_IN + 4000 + 50);
     expect(s.runner.phase).toBe('finishing');
     // O áudio fica aberto enquanto o som das últimas batidas ainda chega.
@@ -307,6 +306,7 @@ describe('tentativa pelo alto-falante, com o pad (#333)', () => {
       plan_id: plan.plan_id,
       input: 'microphone',
       output: 'speaker',
+      calibration_id: 'c2',
       played_ms: 4000,
       tap_db: PROFILE.tap,
     });

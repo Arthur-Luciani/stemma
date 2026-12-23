@@ -41,6 +41,7 @@
 
 - 🎤 **Sing over it**: the **No vocals** preset turns any song into karaoke.
 - 🥁 **Take the band's place**: drop the drums, the bass or the guitar and play that part yourself.
+- 🪘 **Practice drum rudiments**: play them on your electronic kit or a practice pad and see how tight your timing is.
 - 🎧 **Learn by ear and practice**: **solo** the part you want, save named sections in an **A–B loop**, slow the song down in **BPM** without changing pitch, and turn on a beat-synced **click track**.
 
 ## How it works
@@ -81,6 +82,8 @@ All four stem waveforms side by side, plus presets, named sections, the click la
 | ⚡ **Editable presets** | Built-in presets (Original, No vocals, No drums, No bass, Vocals only) plus your own custom mixes. |
 | 🔁 **Named sections & A–B loop** | Save passages (like Intro, Chorus or Solo) per song and loop them with one tap. |
 | 🥁 **Practice drawer** | Change speed (50–150%) in BPM without shifting pitch, speed up a little on each loop repetition, and turn on a click that follows the song's beats, with an adjustable downbeat. |
+| 🪘 **Rudiment practice** | The 40 PAS rudiments, each with its sticking, a metronome and a guide sound. Every attempt shows your timing, hands and accents, and your clean BPM grows over time. |
+| 🔌 **Electronic drums over Bluetooth** | With a Roland TD-07, your phone connects over Bluetooth MIDI: the app sets up a practice kit, the drums play the click and the guide, and your own kit comes back when you leave. No e-kit? Your phone's microphone listens to a practice pad. |
 | 📚 **Library with LED covers** | Search, filters, light and dark themes, 30-second previews, album art found automatically and drawn on an LED panel, and every song's mix saved. |
 | 📋 **Setlists** | Group songs in show order, filter the library by setlist and rehearse the set from top to bottom. |
 | ▶️ **Keeps playing** | The song keeps going while you browse the app, with the LED cover and play controls on the lock screen and in notifications. |

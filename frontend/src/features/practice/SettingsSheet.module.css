@@ -1,4 +1,4 @@
-/* Ajustes da tela de praticar (#292): entrada, o comparativo do que cada uma mede e a duração. */
+/* Ajustes da tela de praticar (#292): a entrada e o comparativo do que cada uma mede. */
 .head {
   display: flex;
   align-items: center;
@@ -41,11 +41,6 @@
   gap: var(--space-2);
   padding-top: var(--space-2);
   border-top: var(--divider) solid var(--ink);
-}
-
-.plain {
-  border-top: 0;
-  padding-top: 0;
 }
 
 .label {
@@ -167,114 +162,8 @@
   color: var(--muted);
 }
 
-.durationHead {
-  display: flex;
-  flex-direction: column;
-}
-
-.durationTitle {
-  font-size: 16px;
-  font-weight: var(--text-strong-weight);
-}
-
-.durationDesc {
-  font-size: var(--text-label-size);
-  color: var(--muted);
-}
-
-.segment {
-  display: flex;
-}
-
-.segmentKey {
-  flex: 1;
-  height: var(--touch-min);
-  border: var(--stroke) solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: var(--text-strong-weight);
-  cursor: pointer;
-}
-
-.segmentKey + .segmentKey {
-  margin-left: calc(-1 * var(--stroke));
-}
-
-.segmentKey[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-.stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.step {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: var(--stroke) solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 32px;
-  font-weight: 900;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.value {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.valueNum {
-  font-size: 34px;
-  line-height: 1;
-  font-weight: 900;
-  font-style: italic;
-  font-stretch: var(--wide);
-  font-variant-numeric: tabular-nums;
-}
-
-.valueSub {
-  font-size: var(--text-label-size);
-  font-weight: var(--text-label-weight);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.once {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-label-size);
-  font-weight: var(--text-label-weight);
-}
-
-.onceText {
-  color: var(--muted);
-}
-
-.onceActions {
-  display: flex;
-  gap: var(--space-1);
-}
-
 .option:focus-visible,
-.link:focus-visible,
-.segmentKey:focus-visible,
-.step:focus-visible {
+.link:focus-visible {
   outline: var(--stroke) solid var(--offset);
   outline-offset: 2px;
 }

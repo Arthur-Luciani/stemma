@@ -1,8 +1,8 @@
 import { FakeMediaStream } from '../../test/mic';
 import type { ScheduledSound } from '../types';
-import { MIC_MEASURES, micPlan, MicPort, type MicEnvironment } from './mic';
+import { MIC_MEASURES, MicPort, type MicEnvironment } from './mic';
 import { MicCalibrationError, type MicProfile } from './micDetector';
-import { record } from '../../test/micSim';
+import { calibratedProfile, record, SILENCE_MS, silenceSounds } from '../../test/micSim';
 
 const RATE = 48000;
 const DELAY = 550;
@@ -27,30 +27,19 @@ function fakeEnvironment(opts: { deny?: boolean } = {}) {
       });
     },
   };
-  const playAudio = (x: Float32Array) => {
-    for (let i = 0; i < x.length; i += 1024) deliver?.(i, x.subarray(i, i + 1024));
+  const playAudio = (x: Float32Array, frame0 = 0) => {
+    for (let i = 0; i < x.length; i += 1024) deliver?.(frame0 + i, x.subarray(i, i + 1024));
   };
   return { env, playAudio, streams, isOn: () => deliver !== null };
 }
 
 const ctx = { sampleRate: RATE } as unknown as AudioContext;
 
-/** Os sons da calibração como a `Calibration` os agenda (relógio em ms, a partir de `t0`). */
-function calibrationSounds(t0: number): ScheduledSound[] {
-  const plan = micPlan();
-  const beat = 60000 / plan.bpm;
-  return plan.steps.map((p) => ({ t: t0 + p.beat * beat, kind: p.kind }));
-}
-
-async function calibratedPort(env: MicEnvironment, playAudio: (x: Float32Array) => void) {
+/** Uma porta com o perfil que a calibração deixaria neste "celular". */
+function calibratedPort(env: MicEnvironment) {
   const port = new MicPort(() => env);
-  const sounds = calibrationSounds(600);
-  const taps = sounds.filter((s) => s.t >= 600 + 8 * 750).map((s) => ({ t: s.t + 5, amp: 0.3 }));
-  await port.start(ctx, { sounds });
-  playAudio(record({ rate: RATE, delay: DELAY, sounds, hits: taps, duration: 14_000 }));
-  const lat = await port.calibrate({ sounds });
-  port.stop();
-  return { port, lat };
+  port.setProfile(calibratedProfile({ rate: RATE, delay: DELAY }));
+  return port;
 }
 
 describe('porta do microfone (#298)', () => {
@@ -87,18 +76,33 @@ describe('porta do microfone (#298)', () => {
     expect(port.state.kind).toBe('unsupported');
   });
 
-  it('calibra pelo próprio clique e guarda o perfil na porta', async () => {
+  it('na calibração, aprende com o próprio clique e depois ouve as batidas (#334)', async () => {
     const { env, playAudio } = fakeEnvironment();
-    const { port, lat } = await calibratedPort(env, playAudio);
-    expect(Math.abs(lat.ms - DELAY)).toBeLessThanOrEqual(1);
-    expect(port.profile?.tap).not.toBeNull();
+    const port = new MicPort(() => env);
+    const t0 = SILENCE_MS + 600;
+    const sounds = silenceSounds(t0);
+    const taps = [1000, 2000, 3000].map((ms) => ({ t: t0 + ms, amp: 0.3 }));
+    const x = record({ rate: RATE, delay: DELAY, sounds, hits: taps, duration: t0 + 4000 });
+    await port.listen(ctx);
+    const learnAt = Math.round(((t0 - 1000) / 1000) * RATE);
+    playAudio(x.subarray(0, learnAt));
+    expect(port.hits).toEqual([]);
+    const onHit = vi.fn();
+    const profile = port.learn({ sounds }, onHit);
+    expect(Math.abs(profile.latency - DELAY)).toBeLessThanOrEqual(1);
+    playAudio(x.subarray(learnAt), learnAt);
+    expect(port.hits).toHaveLength(3);
+    expect(onHit).toHaveBeenCalledTimes(3);
+    port.hits.forEach((h, k) => {
+      expect(Math.abs(h.ctx_s * 1000 - DELAY - (taps[k]?.t ?? 0))).toBeLessThanOrEqual(4);
+    });
   });
 
-  it('a calibração sem áudio falha dizendo que não ouviu o clique', async () => {
+  it('sem áudio, a calibração falha dizendo que não ouviu o clique', async () => {
     const { env } = fakeEnvironment();
     const port = new MicPort(() => env);
-    await port.start(ctx, { sounds: calibrationSounds(600) });
-    await expect(port.calibrate({ sounds: calibrationSounds(600) })).rejects.toBeInstanceOf(
+    await port.listen(ctx);
+    expect(() => port.learn({ sounds: silenceSounds(SILENCE_MS) }, vi.fn())).toThrow(
       MicCalibrationError,
     );
   });
@@ -117,7 +121,7 @@ describe('porta do microfone (#298)', () => {
   /** Oito batidas a 80 BPM, em colcheias, 3 ms depois de cada nota; `click` toca a contagem. */
   async function playEight(click: boolean) {
     const { env, playAudio } = fakeEnvironment();
-    const { port } = await calibratedPort(env, playAudio);
+    const port = calibratedPort(env);
     const profile = port.profile as MicProfile;
     const t0 = 600 + 4 * 750;
     const sounds: ScheduledSound[] = [];

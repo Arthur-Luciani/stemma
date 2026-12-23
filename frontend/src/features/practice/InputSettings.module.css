@@ -1,0 +1,153 @@
+/* A entrada nos Ajustes: a bateria (#294) ou o microfone (#298), com o estado e a calibração. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.label {
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--muted);
+}
+
+.status {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* A calibração: o valor guardado e a rodada, na linguagem da faixa da contagem. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--divider) solid var(--faint-line);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+}
+
+.value {
+  font-size: var(--text-label-size);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint,
+.step {
+  margin: 0;
+  font-size: var(--text-label-size);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.step {
+  font-size: 16px;
+  font-weight: var(--text-strong-weight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.alert {
+  color: var(--bad-text);
+  font-weight: var(--text-label-weight);
+}
+
+/* O 1 do clique e o 2 da batida: apagados até a vez, com o traço laranja embaixo. */
+.beats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--divider) solid var(--faint-line);
+}
+
+.beat {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border-bottom: 4px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: var(--text-strong-weight);
+}
+
+.beat + .beat {
+  border-left: var(--divider) solid var(--faint-line);
+}
+
+.num {
+  font-size: 34px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: var(--wide);
+  line-height: 1;
+  color: var(--faint-line);
+}
+
+.now {
+  color: var(--ink);
+  border-bottom-color: var(--offset);
+}
+
+.now .num {
+  color: inherit;
+}
+
+.taps {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tap {
+  flex: 1;
+  height: 20px;
+  border: var(--divider) solid var(--faint-line);
+}
+
+.missed {
+  border-style: dashed;
+}
+
+.current {
+  border-color: var(--offset);
+}
+
+.ok {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+/* A tecla da gaveta: borda de tinta, sem sombra, alvo de 44 px. */
+.key {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: var(--stroke) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--text-strong-weight);
+  cursor: pointer;
+}
+
+.key:disabled {
+  border-style: dashed;
+  border-color: var(--faint-line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.key:focus-visible {
+  outline: var(--stroke) solid var(--offset);
+  outline-offset: 2px;
+}

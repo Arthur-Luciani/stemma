@@ -2,8 +2,18 @@ import { createPracticePlan } from '../api/endpoints';
 import type { PracticePlan, PracticePlanRequest, RawAttempt, Rudiment } from '../api/types';
 import type { PlaybackState } from '../audio/AudioEngine';
 import { DrumPath, SpeakerPath, type AttemptOutput, type AttemptPath } from './attemptPaths';
-import { attemptGrid, MIN_NOTES, notesPlayed, type AttemptPosition } from './schedule';
+import { askPc } from './pcTimeout';
+import {
+  attemptGrid,
+  COUNT_IN_BEATS,
+  MIN_NOTES,
+  nextChangeMs,
+  notesPlayed,
+  positionAt,
+  type AttemptPosition,
+} from './schedule';
 import { SoundScheduler } from './SoundScheduler';
+import { openContext } from './SpeakerOutput';
 import { appTimer, type WakeTimer } from './wakeTimer';
 
 /**
@@ -12,8 +22,6 @@ import { appTimer, type WakeTimer } from './wakeTimer';
  * a tela só escuta. A tela do celular fica acesa pelo wake lock, que segue o `state`.
  */
 
-/** Quanto esperar a sequência (ms): com o PC fora do ar, a conexão pode ficar minutos pendurada. */
-export const PLAN_TIMEOUT_MS = 8000;
 /** O áudio fecha um pouco depois do fim, para o último som não ser cortado. */
 const CLOSE_DELAY_MS = 250;
 
@@ -31,6 +39,8 @@ export type AttemptRequest = {
   bpm: number;
   bars: number;
   click: boolean;
+  /** A calibração que o PC desconta das batidas; sem ela, nada é descontado. */
+  calibrationId?: string;
 } & AttemptOutput;
 
 /** O fim de uma tentativa: o bruto, ou `null` com menos de 8 notas. */
@@ -62,6 +72,7 @@ interface Run {
   path: AttemptPath;
   /** Desiste da sequência que ainda não chegou. */
   abort: AbortController;
+  calibrationId?: string;
   plan?: PracticePlan;
   scheduler?: SoundScheduler;
 }
@@ -125,45 +136,47 @@ export class AttemptRunner {
         if (this.run === run) this.stop();
       }),
       abort: new AbortController(),
+      calibrationId: request.calibrationId,
     };
     this.run = run;
     this.click = request.click;
     this.setPhase('preparing');
     let plan: PracticePlan;
-    const timeout = setTimeout(() => {
-      run.abort.abort(new DOMException('O PC não respondeu.', 'TimeoutError'));
-    }, PLAN_TIMEOUT_MS);
     try {
-      plan = await this.requestPlan(
-        {
-          rudiment: rudiment.n,
-          bpm,
-          bars,
-          output: request.output,
-          ...(request.output === 'drum_midi' ? { profile: request.profile } : {}),
-        },
-        run.abort.signal,
+      plan = await askPc(run.abort, (signal) =>
+        this.requestPlan(
+          {
+            rudiment: rudiment.n,
+            bpm,
+            bars,
+            output: request.output,
+            ...(request.output === 'drum_midi' ? { profile: request.profile } : {}),
+          },
+          signal,
+        ),
       );
     } catch (e) {
       // Cancelada enquanto esperava: não é erro.
       if (this.run !== run) return;
       this.cancel();
       throw e;
-    } finally {
-      clearTimeout(timeout);
     }
     if (this.run !== run) return;
     run.plan = plan;
+    const grid = attemptGrid(plan.slot_ms, rudiment.grid, bars);
     run.scheduler = new SoundScheduler({
-      plan,
-      grid: attemptGrid(plan.slot_ms, rudiment.grid, bars),
+      sounds: plan.sounds,
+      leadMs: COUNT_IN_BEATS * grid.beatMs,
+      durationMs: grid.durationMs,
       output: run.path.output,
       timer: this.timer(),
       now: this.now,
       click: this.click,
-      onPosition: (position) => {
+      onTime: (elapsedMs) => {
+        const position = positionAt(grid, elapsedMs);
         if (position.phase === 'play') this.setPhase('playing');
         this.setView(position);
+        return nextChangeMs(grid, position);
       },
       onEnd: (playedMs, whole) => {
         void this.finish(run, playedMs, whole);
@@ -217,7 +230,14 @@ export class AttemptRunner {
       // Saiu da tela, ou tocou de novo, enquanto as últimas batidas chegavam.
       if (this.isOver(run)) return;
     }
-    const raw = enough ? path.raw({ planId: plan.plan_id, t0: scheduler.t0, playedMs }) : null;
+    const raw = enough
+      ? path.raw({
+          planId: plan.plan_id,
+          calibrationId: run.calibrationId,
+          t0: scheduler.t0,
+          playedMs,
+        })
+      : null;
     path.close(whole ? CLOSE_DELAY_MS : 0);
     this.run = null;
     this.setPhase('idle');
@@ -247,12 +267,6 @@ export class AttemptRunner {
     const set: Set<Listener<AttemptEvents[K]>> = this.listeners[event];
     for (const listener of set) listener(payload);
   }
-}
-
-function openContext(): AudioContext {
-  const ctx = new AudioContext();
-  void ctx.resume();
-  return ctx;
 }
 
 /** A tentativa do app: uma de cada vez, como o `player`. */

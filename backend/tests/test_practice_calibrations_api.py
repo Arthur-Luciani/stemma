@@ -48,7 +48,9 @@ def drum_round(client: TestClient, delay: float = 42.0, **extra: Any) -> dict[st
     }
 
 
-def speaker_round(client: TestClient, delay: float = 61.0) -> dict[str, Any]:
+def speaker_round(
+    client: TestClient, delay: float = 61.0, mic_delay: float = 58.0
+) -> dict[str, Any]:
     plan = round_of(client, None)
     return {
         "output": "speaker",
@@ -57,7 +59,7 @@ def speaker_round(client: TestClient, delay: float = 61.0) -> dict[str, Any]:
             for i, s in enumerate(plan["sounds"])
         ],
         "hits": [
-            {"ctx_s": START_CTX + (t + delay) / 1000, "level_db": -20.0, "mic_delay_ms": 58.0}
+            {"ctx_s": START_CTX + (t + delay) / 1000, "level_db": -20.0, "mic_delay_ms": mic_delay}
             for t in plan["taps"]
         ],
     }
@@ -128,6 +130,19 @@ def test_calibrar_pelo_alto_falante(client: TestClient, db: Session) -> None:
     row = db.get(PracticeCalibrationModel, uuid.UUID(out["id"]))
     assert row is not None
     assert (row.output, row.profile, row.data) == ("speaker", None, raw)
+
+
+def test_o_atraso_do_microfone_nao_come_a_folga_de_quem_bate_atrasado(
+    client: TestClient, db: Session
+) -> None:
+    """No celular o som leva mais de meio segundo até o microfone (550 ms). Uma batida 150 ms
+    depois do meio chega 700 ms depois dele: sem descontar, cairia fora da faixa aceita."""
+    raw = speaker_round(client, delay=700, mic_delay=550)
+    without = {**raw, "hits": [{**h, "mic_delay_ms": None} for h in raw["hits"]]}
+    assert refused(client, db, without)["code"] == "practice_calibration_off_beat"
+
+    out = calibrate(client, raw)
+    assert (out["constant_ms"], out["spread_ms"]) == (-700, 0)
 
 
 def refused(client: TestClient, db: Session, body: dict[str, Any]) -> dict[str, str]:

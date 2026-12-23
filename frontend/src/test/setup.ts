@@ -6,7 +6,6 @@ import { resetPracticeSettingsCache } from '../features/practice/settings';
 import { resetThemeForTests } from '../lib/theme';
 import { midiConnection } from '../practice/MidiConnection';
 import { micPort } from '../practice/ports/mic';
-import { midiPort } from '../practice/ports/midi';
 import { resetViewport, installMatchMedia } from './media';
 import { unstubMic } from './mic';
 import { unstubBluetooth } from './midi';
@@ -54,7 +53,6 @@ afterEach(() => {
   player.close();
   // A conexão com a bateria também é do app: cada teste começa sem bateria e sem Bluetooth.
   midiConnection.close();
-  midiPort.stop();
   unstubBluetooth();
   // E a do microfone: sem microfone no navegador e sem calibração.
   micPort.close();

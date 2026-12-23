@@ -294,7 +294,7 @@ class SpeakerCalibrationCreate(BaseModel):
 
     output: Literal["speaker"]
     played: Annotated[list[PlayedSoundIn], Field(min_length=2, max_length=MAX_SOUNDS)]
-    # O `mic_delay_ms` só fica guardado: a constante sai das batidas, nas duas saídas.
+    # A constante sai das batidas, nas duas saídas; o `mic_delay_ms` só centra a faixa aceita.
     hits: Annotated[list[MicHitIn], Field(max_length=MAX_HITS)]
 
 

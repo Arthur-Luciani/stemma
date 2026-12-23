@@ -1,9 +1,11 @@
 import {
   barsFor,
   durationText,
+  forgetCalibration,
   PRACTICE_STORAGE_KEY,
   readPracticeSettings,
-  savePracticeLatency,
+  resetPracticeSettingsCache,
+  saveDrumCalibration,
   stepDuration,
   switchMode,
   updatePracticeSettings,
@@ -46,7 +48,7 @@ describe('preferências da Prática', () => {
       input: 'midi',
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
-      latency: {},
+      drums: {},
     });
   });
 
@@ -59,109 +61,112 @@ describe('preferências da Prática', () => {
         input: 'teclado',
         click: 'sim',
         duration: { mode: 'x', bars: -2 },
-        latency: { midi: { ms: 'muito' }, microphone: 3 },
+        drums: { 'TD-07': { delay: 'muito' }, Outra: 3 },
+        mic: 3,
       }),
     );
     expect(readPracticeSettings()).toEqual({
       input: 'midi',
       click: true,
       duration: { mode: 'bars', bars: 4, minutes: 2 },
-      latency: {},
+      drums: {},
     });
   });
 
-  it('guarda a latência medida de cada entrada (#294)', () => {
-    const midi = { ms: 28, spread: 4.5, at: '2026-12-19T10:00:00.000Z' };
-    const microphone = { ms: 548, spread: 0.6, at: '2026-12-20T10:00:00.000Z' };
-    savePracticeLatency('midi', midi);
-    savePracticeLatency('microphone', microphone);
-    expect(readPracticeSettings().latency).toEqual({ midi, microphone });
+  const TD07 = {
+    id: 'c1',
+    delay: 42,
+    spread: 5.5,
+    at: '2026-12-22T21:00:00.000Z',
+    profile: 'td07',
+  };
+  const MIC = {
+    latency: 548,
+    spread: 0.6,
+    click: -31.5,
+    tap: -22.4,
+    leak: {
+      click: [-40, -41],
+      strongClick: [-38, -39],
+      tap: [-30, -31],
+      accent: [-28, -29],
+      grace: [-35, -36],
+    },
+    calibration: { id: 'c2', delay: 548, spread: 3, at: '2026-12-22T21:10:00.000Z' },
+  };
+
+  /** Lê de novo do aparelho, como ao abrir o app. */
+  const reopen = () => {
+    resetPracticeSettingsCache();
+    return readPracticeSettings();
+  };
+
+  it('guarda uma calibração por bateria e a do microfone (#334)', () => {
+    const other = { ...TD07, id: 'c3', delay: 30 };
+    saveDrumCalibration('TD-07', TD07);
+    saveDrumCalibration('TD-07 da escola', other);
+    updatePracticeSettings({ mic: MIC });
+    expect(reopen()).toMatchObject({
+      drums: { 'TD-07': TD07, 'TD-07 da escola': other },
+      mic: MIC,
+    });
   });
 
-  // Como a v1.36.3 gravou no aparelho, com nomes em português (#321).
-  const LEGACY = {
-    input: 'microfone',
-    click: false,
-    duration: { mode: 'bars', bars: 8, minutes: 2 },
-    latency: {
-      midi: { ms: 95, variacao: 9, at: '2026-12-19T11:00:00.000Z', saidaMs: 400 },
-      microfone: { ms: 548, variacao: 0.6, at: '2026-12-20T10:00:00.000Z' },
-    },
-    mic: {
-      latencia: 548,
-      variacao: 0.6,
-      clique: -31.5,
-      toque: -22.4,
-      vazamento: {
-        clique: [-40, -41],
-        cliqueForte: [-38, -39],
-        toque: [-30, -31],
-        acento: [-28, -29],
-        enfeite: [-35, -36],
-      },
-      at: '2026-12-20T10:00:00.000Z',
-    },
-    audioOutput: 'bluetooth',
-    midiOutputs: {
-      speaker: { ms: 30, variacao: 6, at: '2026-12-19T10:00:00.000Z', saidaMs: 296 },
-      bluetooth: { ms: 95, variacao: 9, at: '2026-12-19T11:00:00.000Z', saidaMs: 400 },
-    },
-    lastOutputMs: 398,
-  };
-  const CURRENT = {
-    input: 'microphone',
-    click: false,
-    duration: { mode: 'bars', bars: 8, minutes: 2 },
-    latency: {
-      midi: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z' },
-      microphone: { ms: 548, spread: 0.6, at: '2026-12-20T10:00:00.000Z' },
-    },
-    mic: {
-      latency: 548,
-      spread: 0.6,
-      click: -31.5,
-      tap: -22.4,
-      leak: {
-        click: [-40, -41],
-        strongClick: [-38, -39],
-        tap: [-30, -31],
-        accent: [-28, -29],
-        grace: [-35, -36],
-      },
-      at: '2026-12-20T10:00:00.000Z',
-    },
-  };
+  it('esquece a calibração que o PC não aceita mais, e só ela', () => {
+    saveDrumCalibration('TD-07', TD07);
+    saveDrumCalibration('Outra', { ...TD07, id: 'c3' });
+    updatePracticeSettings({ mic: MIC });
+    forgetCalibration('c1');
+    expect(Object.keys(reopen().drums)).toEqual(['Outra']);
+    expect(readPracticeSettings().mic).toEqual(MIC);
+    forgetCalibration('c2');
+    expect(reopen().mic).toBeUndefined();
+  });
 
-  // Como a branch da #321 à #332 gravou: os nomes de hoje, ainda com a saída do som.
-  const WITH_OUTPUTS = {
-    ...CURRENT,
-    latency: {
-      ...CURRENT.latency,
-      midi: { ...CURRENT.latency.midi, outputMs: 400 },
-    },
-    audioOutput: 'bluetooth',
-    midiOutputs: { bluetooth: { ...CURRENT.latency.midi, outputMs: 400 } },
-    lastOutputMs: 398,
-  };
+  it('uma calibração incompleta não vale', () => {
+    window.localStorage.setItem(
+      PRACTICE_STORAGE_KEY,
+      JSON.stringify({
+        drums: { 'TD-07': { ...TD07, id: undefined }, Outra: { ...TD07, profile: 3 } },
+        mic: { ...MIC, leak: { click: [] } },
+      }),
+    );
+    const { drums, mic } = readPracticeSettings();
+    expect(drums).toEqual({});
+    expect(mic).toBeUndefined();
+  });
 
-  it('o que era da saída do som (#333) é ignorado, e some na próxima gravação', () => {
-    window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(WITH_OUTPUTS));
-    expect(readPracticeSettings()).toEqual(CURRENT);
+  it.each([
+    // Como a v1.36.3 gravou, com nomes em português (#321).
+    [
+      'v1.36',
+      {
+        input: 'microfone',
+        latency: { midi: { ms: 95, variacao: 9, at: '2026-12-19T11:00:00.000Z', saidaMs: 400 } },
+        mic: { latencia: 548, variacao: 0.6, clique: -31.5, toque: -22.4, vazamento: {} },
+        audioOutput: 'bluetooth',
+        lastOutputMs: 398,
+      },
+    ],
+    // Como a branch do épico gravou até a #333.
+    [
+      '#333',
+      {
+        input: 'microphone',
+        latency: { midi: { ms: 95, spread: 9, at: '2026-12-19T11:00:00.000Z' } },
+        mic: { ...MIC, calibration: undefined, at: '2026-12-20T10:00:00.000Z' },
+      },
+    ],
+  ])('o que a %s guardou: as escolhas ficam, e as calibrações do celular somem', (_, old) => {
+    const duration = { mode: 'bars', bars: 8, minutes: 2 };
+    window.localStorage.setItem(
+      PRACTICE_STORAGE_KEY,
+      JSON.stringify({ click: false, duration, ...old }),
+    );
+    const current = { input: 'microphone', click: false, duration, drums: {} };
+    expect(readPracticeSettings()).toEqual(current);
     updatePracticeSettings({ click: true });
     const saved: unknown = JSON.parse(window.localStorage.getItem(PRACTICE_STORAGE_KEY) ?? '');
-    expect(saved).toEqual({ ...CURRENT, click: true });
-  });
-
-  it('lê o que foi gravado com os nomes antigos: a entrada e as calibrações ficam', () => {
-    window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(LEGACY));
-    expect(readPracticeSettings()).toEqual(CURRENT);
-  });
-
-  it('a próxima gravação sai no formato novo, sem perder a entrada nem o microfone', () => {
-    window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(LEGACY));
-    updatePracticeSettings({ click: true });
-    const saved: unknown = JSON.parse(window.localStorage.getItem(PRACTICE_STORAGE_KEY) ?? '');
-    expect(saved).toEqual({ ...CURRENT, click: true });
-    expect(readPracticeSettings()).toEqual({ ...CURRENT, click: true });
+    expect(saved).toEqual({ ...current, click: true });
   });
 });

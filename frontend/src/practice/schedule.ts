@@ -79,6 +79,11 @@ export function positionAt(g: AttemptGrid, elapsedMs: number): AttemptPosition {
   };
 }
 
+/** O próximo instante em que a posição muda: um tempo da contagem ou uma casa da grade (ms). */
+export function nextChangeMs(g: AttemptGrid, { phase, countBeat, slot }: AttemptPosition): number {
+  return phase === 'count' ? (countBeat + 1 - COUNT_IN_BEATS) * g.beatMs : (slot + 1) * g.slotMs;
+}
+
 /** Notas principais que já saíram até o instante (a da casa da vez conta). */
 export function notesPlayed(notes: readonly PlannedNote[], elapsedMs: number): number {
   let n = 0;

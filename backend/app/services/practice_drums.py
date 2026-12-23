@@ -24,12 +24,11 @@ _ERRORS = {
     "no_reply": (
         "drum_setup_no_reply",
         "A bateria parou de responder. Confira se ela está ligada e com o Bluetooth MIDI ativo, e"
-        " conecte de novo.",
+        " prepare de novo nos Ajustes.",
     ),
     "rejected": (
         "drum_setup_rejected",
-        "A bateria não ficou no kit da Prática com os sons certos. Conecte de novo para tentar"
-        " outra vez.",
+        "A bateria não ficou no kit da Prática com os sons certos. Prepare de novo nos Ajustes.",
     ),
 }
 
@@ -108,7 +107,7 @@ class DrumSetupService:
         if row is None or profile is None:
             raise NotFoundError(
                 "drum_setup_not_found",
-                "O PC não tem este preparo da bateria. Conecte de novo.",
+                "O PC não tem este preparo da bateria. Prepare de novo nos Ajustes.",
             )
         return row, profile
 

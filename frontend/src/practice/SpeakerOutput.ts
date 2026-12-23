@@ -133,6 +133,13 @@ export class SpeakerOutput implements SoundOutput {
   }
 }
 
+/** Tem de ser chamado no toque da pessoa: sem o gesto, o navegador não deixa o áudio soar. */
+export function openContext(): AudioContext {
+  const ctx = new AudioContext();
+  void ctx.resume();
+  return ctx;
+}
+
 function remove<T>(list: T[], item: T): void {
   const i = list.lastIndexOf(item);
   if (i >= 0) list.splice(i, 1);

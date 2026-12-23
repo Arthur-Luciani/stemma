@@ -1,6 +1,12 @@
 import type { PlannedSound, PracticePlan } from '../api/types';
 import { makePlan, rudimentByNumber } from '../test/practicePlan';
-import { attemptGrid, type AttemptPosition } from './schedule';
+import {
+  attemptGrid,
+  COUNT_IN_BEATS,
+  nextChangeMs,
+  positionAt,
+  type AttemptPosition,
+} from './schedule';
 import { SoundScheduler, START_LEAD_MS, type DueSound, type SoundOutput } from './SoundScheduler';
 import type { WakeTimer } from './wakeTimer';
 
@@ -49,14 +55,20 @@ function setup(opts: { plan?: PracticePlan; click?: boolean; output?: Partial<So
   };
   const positions: AttemptPosition[] = [];
   const ends: [number, boolean][] = [];
+  const grid = attemptGrid(plan.slot_ms, 4, 1);
   const scheduler = new SoundScheduler({
-    plan,
-    grid: attemptGrid(plan.slot_ms, 4, 1),
+    sounds: plan.sounds,
+    leadMs: COUNT_IN_BEATS * grid.beatMs,
+    durationMs: grid.durationMs,
     output,
     timer: clock,
     now: () => clock.now,
     click: opts.click ?? true,
-    onPosition: (p) => positions.push(p),
+    onTime: (ms) => {
+      const position = positionAt(grid, ms);
+      positions.push(position);
+      return nextChangeMs(grid, position);
+    },
     onEnd: (ms, whole) => ends.push([ms, whole]),
   });
   return { clock, plan, played, output, cutClicks, positions, ends, scheduler };

@@ -459,7 +459,6 @@ export const strings = {
       relNone: 'sem limpa ainda',
       atBpm: (what: string, bpm: number) => `${what} a ${String(bpm)} BPM`,
       barsCount: (n: number) => `${String(n)} ${n === 1 ? 'compasso' : 'compassos'}`,
-      barsWord: (n: number) => (n === 1 ? 'compasso' : 'compassos'),
       minutesValue: (clock: string) => `${clock} min`,
       visorLabel: (current: string, next: string) =>
         `${current} em destaque. Tocar para destacar ${next.toLowerCase()}`,
@@ -680,15 +679,21 @@ export const strings = {
         noSupport: 'este navegador não conecta a bateria',
         disconnected: 'nenhuma bateria conectada',
         connecting: 'conectando pelo Bluetooth…',
+        preparing: 'preparando o kit da Prática…',
+        failed: 'a bateria não ficou pronta',
+        unknown: 'o app ainda não toca por esta bateria',
+        uncalibrated: 'calibre a bateria nos Ajustes',
       },
       /** Por que Tocar não começa: com a bateria, é ela que faz o som. */
       cannotPlay: {
         disconnected:
           'Conecte a bateria nos Ajustes para tocar. Com o pad, escolha o microfone na entrada.',
         preparing: 'A bateria ainda está se preparando. Tente de novo em alguns segundos.',
-        failed: 'Não deu para preparar a bateria. Saia da Prática e entre de novo.',
-        unknown: 'O app ainda não conhece esta bateria e não consegue tocar por ela.',
+        uncalibrated:
+          'Falta calibrar a bateria, nos Ajustes. Leva menos de meio minuto e só se repete se você trocar de celular ou de bateria.',
       },
+      setupFailed: 'Não deu para preparar a bateria. Prepare de novo nos Ajustes.',
+      unknown: 'O app ainda não conhece esta bateria e não consegue tocar por ela.',
       connectedDesc: (device: string) => `Conectada: ${device}`,
       section: 'Bateria',
       status: {
@@ -698,28 +703,41 @@ export const strings = {
         failed:
           'Não deu para conectar pelo Bluetooth. Confira se o BT MIDI da bateria está ligado.',
         connecting: 'Conectando pelo Bluetooth…',
-        connected: (device: string) => `Conectada: ${device}, pelo Bluetooth.`,
+        preparing: (device: string) => `${device} conectada. Preparando o kit da Prática…`,
+        ready: (device: string) =>
+          `${device} conectada, no kit da Prática. Quando você sair, ela volta ao kit em que estava.`,
       },
       connect: 'Conectar pelo Bluetooth',
-      latencyTitle: 'Atraso da bateria',
-      latencyNone: 'Ainda não medido. Sem calibrar, nenhum atraso é descontado.',
-      latencyValue: (ms: number, sd: number) =>
-        `${String(ms)} ms, variando ±${String(sd).replace('.', ',')} ms`,
-      latencyDate: (date: string) => `medido em ${date}`,
-      latencyHint: 'Bata numa peça junto com cada clique: 4 de contagem e 12 para medir.',
-      latencyHigh: 'O atraso variou bastante. Vale medir de novo, tocando junto com o clique.',
+      prepareAgain: 'Preparar de novo',
+      calibrationNone: 'Ainda não calibrada neste celular.',
+      calibrationHint:
+        'O clique toca no 1 e você bate no 2, doze vezes, em qualquer peça. Só se repete se você trocar de celular ou de bateria.',
+      calibrateNeedsDrum: 'Conecte a bateria para calibrar.',
+      calibrateNeedsSetup: 'Dá para calibrar assim que a bateria estiver pronta.',
+    },
+    /** A rodada da calibração (#334), igual na bateria e no microfone. */
+    calibration: {
+      title: 'Calibração',
+      value: (ms: number, spread: number, date: string) =>
+        `Atraso de ${String(Math.round(ms))} ms, variando ±${String(spread).replace('.', ',')} ms · medido em ${date}`,
       calibrate: 'Calibrar',
       calibrateAgain: 'Calibrar de novo',
-      calibrateNeedsDrum: 'Conecte a bateria para calibrar.',
-      counting: (n: number, total: number) => `Contagem: ${String(n)} de ${String(total)}`,
-      measuring: (n: number, total: number) =>
-        `Bata junto com o clique: ${String(n)} de ${String(total)}`,
-      starting: 'Preparando o clique…',
       cancel: 'Cancelar',
-      failed: (found: number, total: number) =>
-        total > 0
-          ? `Só ${String(found)} de ${String(total)} batidas chegaram junto com o clique. Bata uma vez a cada clique e tente de novo.`
-          : 'Não deu para medir. Tente de novo.',
+      preparing: 'Pedindo a rodada ao PC…',
+      silence: (n: number, total: number) =>
+        `Fique em silêncio, o app está se ouvindo: ${String(n)} de ${String(total)}`,
+      getReady: 'Pegue as baquetas, já vai começar.',
+      tap: 'Bata uma vez entre um clique e o outro.',
+      clickBeat: 'clique',
+      tapBeat: 'você bate',
+      heard: (n: number, total: number) => `${String(n)} de ${String(total)} batidas ouvidas`,
+      measuring: 'Medindo no PC…',
+      high: 'O atraso variou bastante. Vale calibrar de novo, batendo bem no meio dos cliques.',
+      failedClick: (found: number, total: number) =>
+        `O microfone ouviu só ${String(found)} de ${String(total)} cliques. Aumente o volume de mídia, confira se o som sai pelo alto-falante do celular e tente de novo.`,
+      drumLost: 'A bateria desconectou no meio da calibração. Conecte de novo e recomece.',
+      pageFrozen: 'A calibração parou porque o app saiu da tela. Deixe ele aberto e recomece.',
+      failed: 'Não deu para calibrar. Tente de novo.',
     },
     mic: {
       /** A linha curta da entrada na tela de praticar, quando o microfone não está pronto. */
@@ -744,27 +762,11 @@ export const strings = {
           'Não deu para ligar o microfone. Feche outros apps que estejam usando o som e tente de novo.',
         ready: 'Microfone ligado. Deixe o celular perto do pad, com o alto-falante livre.',
       },
-      calibrationTitle: 'Calibração',
       calibrationNone:
         'Ainda não calibrado. Sem calibrar, nada é medido: o microfone ouviria o próprio clique.',
-      calibrationValue: (ms: number) => `Atraso do som: ${String(ms)} ms`,
-      calibrationDate: (date: string) => `calibrado em ${date}`,
       calibrationHint:
-        'Deixe o celular onde vai ficar no treino, com o volume que vai usar. Primeiro fique em silêncio enquanto o app toca o clique e o som do rudimento; depois bata junto com cada clique, como uma nota normal.',
-      calibrate: 'Calibrar',
-      calibrateAgain: 'Calibrar de novo',
+        'Deixe o celular onde vai ficar no treino, com o volume que vai usar. Primeiro fique em silêncio enquanto o app se ouve. Depois, o clique toca no 1 e você bate no 2, doze vezes, como uma nota normal.',
       calibrateNeedsMic: 'Ligue o microfone para calibrar.',
-      listening: (n: number, total: number) =>
-        `Fique em silêncio, o app está se ouvindo: ${String(n)} de ${String(total)}`,
-      tapping: (n: number, total: number) =>
-        `Bata junto com o clique, como uma nota normal: ${String(n)} de ${String(total)}`,
-      starting: 'Ligando o microfone…',
-      cancel: 'Cancelar',
-      failedClick: (found: number, total: number) =>
-        `O microfone ouviu só ${String(found)} de ${String(total)} cliques. Aumente o volume de mídia, confira se o som sai pelo alto-falante do celular e tente de novo.`,
-      failedTaps: (found: number, total: number) =>
-        `Ouvi só ${String(found)} de ${String(total)} batidas. Deixe o celular mais perto do pad, bata uma vez a cada clique e tente de novo.`,
-      failed: 'Não deu para calibrar. Tente de novo.',
     },
     ports: {
       midi: { name: 'MIDI', desc: 'Bateria eletrônica por Bluetooth' },
@@ -792,15 +794,6 @@ export const strings = {
       wherePad: 'pelo pad (caixa, aro, tons)',
       notMeasured: 'não medido',
       note: 'Não precisa dizer onde vai tocar: o Stemma identifica pelas batidas. O que a entrada não mede fica "não medido".',
-      duration: 'Duração',
-      durationDefault: (def: string) => `Padrão: ${def}. Fecha sempre no fim de um compasso.`,
-      byTime: 'Por tempo',
-      byBars: 'Por compassos',
-      durationDown: 'Menos',
-      durationUp: 'Mais',
-      onceOnly: 'Só nesta tentativa',
-      backToDefault: 'Voltar ao padrão',
-      saveDefault: 'Guardar como padrão',
     },
   },
   phone: {

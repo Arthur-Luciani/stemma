@@ -1,5 +1,5 @@
 import { makePlan, rudimentByNumber } from '../test/practicePlan';
-import { attemptGrid, notesPlayed, positionAt } from './schedule';
+import { attemptGrid, nextChangeMs, notesPlayed, positionAt } from './schedule';
 
 const PARADIDDLE = 16;
 
@@ -26,6 +26,12 @@ describe('onde a tentativa está (#293)', () => {
     expect(positionAt(g, 5300)).toMatchObject({ phase: 'play', bar: 1, beat: 1, slot: 21 });
     expect(positionAt(g, 15_990)).toMatchObject({ bar: 3, beat: 3, slot: 63 });
     expect(positionAt(g, 16_000).phase).toBe('end');
+  });
+
+  it('a próxima mudança é o tempo seguinte da contagem, ou a casa seguinte', () => {
+    expect(nextChangeMs(g, positionAt(g, -4500))).toBe(-4000);
+    expect(nextChangeMs(g, positionAt(g, -1200))).toBe(-1000);
+    expect(nextChangeMs(g, positionAt(g, 5300))).toBe(5500);
   });
 
   it('a casa quebrada pelo andamento não escapa no arredondamento', () => {

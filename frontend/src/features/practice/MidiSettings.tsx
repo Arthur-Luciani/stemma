@@ -1,48 +1,44 @@
-import { HIGH_SPREAD } from '../../practice/ports/calibration';
+import { drumSetup, type DrumSetup, type DrumSetupState } from '../../practice/DrumSetup';
 import { midiConnection, type MidiConnection, type MidiState } from '../../practice/MidiConnection';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
-import { midiNeedsAction, midiStatusText } from './midiText';
-import styles from './MidiSettings.module.css';
-import { shortDate } from './progress';
-import { usePracticeSettings } from './settings';
-import { useCalibration } from './useMidi';
+import { CalibrationPanel } from './CalibrationPanel';
+import styles from './InputSettings.module.css';
+import { drumStatus, midiStatusText } from './midiText';
+import { saveDrumCalibration, usePracticeSettings } from './settings';
+import { toSaved } from './useCalibration';
 
 const m = strings.practice.midi;
 
 /**
- * A bateria nos Ajustes (#294): o estado da conexão, o botão de conectar pelo Bluetooth e a
- * calibração do atraso, guardada neste aparelho.
+ * A bateria nos Ajustes (#294, #334): a conexão pelo Bluetooth, o preparo do kit da Prática e a
+ * calibração, uma por bateria, guardada neste aparelho.
  */
 export function MidiSettings({
   portState,
+  setupState,
   connection = midiConnection,
+  setup = drumSetup,
 }: {
   portState: MidiState;
+  setupState: DrumSetupState;
   connection?: MidiConnection;
+  setup?: DrumSetup;
 }) {
-  const saved = usePracticeSettings().latency.midi;
-  const { state, start, cancel } = useCalibration();
-  const connected = portState.kind === 'connected';
-  const running = state.status === 'running';
-
-  let progress: string | null = null;
-  if (state.status === 'running') {
-    const p = state.progress;
-    progress = !p
-      ? m.starting
-      : p.phase === 'count'
-        ? m.counting(p.n, p.total)
-        : m.measuring(p.n, p.total);
-  }
+  const { drums } = usePracticeSettings();
+  const { kind, calibration } = drumStatus(portState, setupState, drums);
+  // Sem calibração a bateria já está pronta para calibrar: aqui, isso não é problema.
+  const alert = kind === 'disconnected' || kind === 'failed' || kind === 'unknown';
+  const device = portState.kind === 'connected' ? portState.name : null;
+  const profile = setupState.kind === 'ready' && device !== null ? setupState.profile : null;
 
   return (
     <section className={styles.section} aria-labelledby="practice-drums">
       <span className={styles.label} id="practice-drums">
         {m.section}
       </span>
-      <p className={cx(styles.status, midiNeedsAction(portState) && styles.alert)} role="status">
-        {midiStatusText(portState)}
+      <p className={cx(styles.status, alert && styles.alert)} role="status">
+        {midiStatusText(portState, setupState)}
       </p>
       {portState.kind === 'disconnected' && (
         <button
@@ -55,44 +51,35 @@ export function MidiSettings({
           {m.connect}
         </button>
       )}
-
-      <div className={styles.latency}>
-        <span className={styles.latencyHead}>
-          <span className={styles.latencyTitle}>{m.latencyTitle}</span>
-          <span className={styles.latencyValue}>
-            {saved
-              ? `${m.latencyValue(saved.ms, saved.spread)} · ${m.latencyDate(shortDate(saved.at))}`
-              : m.latencyNone}
-          </span>
-        </span>
-        {running ? (
-          <>
-            <p className={styles.progress} aria-live="polite">
-              {progress}
-            </p>
-            <button type="button" className={styles.key} onClick={cancel}>
-              {m.cancel}
-            </button>
-          </>
-        ) : (
-          <>
-            <p className={styles.hint}>{connected ? m.latencyHint : m.calibrateNeedsDrum}</p>
-            {state.status === 'failed' && (
-              <p className={cx(styles.hint, styles.alert)} role="alert">
-                {m.failed(state.found, state.clicks)}
-              </p>
-            )}
-            {state.status === 'done' && state.latency.spread > HIGH_SPREAD && (
-              <p className={styles.hint} role="status">
-                {m.latencyHigh}
-              </p>
-            )}
-            <button type="button" className={styles.key} disabled={!connected} onClick={start}>
-              {saved ? m.calibrateAgain : m.calibrate}
-            </button>
-          </>
-        )}
-      </div>
+      {kind === 'failed' && (
+        <button
+          type="button"
+          className={styles.key}
+          onClick={() => {
+            setup.retry();
+          }}
+        >
+          {m.prepareAgain}
+        </button>
+      )}
+      <CalibrationPanel
+        // Outra bateria é outra calibração: nada da anterior fica na tela.
+        key={device}
+        saved={calibration}
+        none={m.calibrationNone}
+        hint={
+          profile !== null
+            ? m.calibrationHint
+            : device === null
+              ? m.calibrateNeedsDrum
+              : m.calibrateNeedsSetup
+        }
+        target={profile === null ? null : { output: 'drum_midi', profile }}
+        onDone={(result) => {
+          if (device !== null && profile !== null)
+            saveDrumCalibration(device, { ...toSaved(result), profile });
+        }}
+      />
     </section>
   );
 }

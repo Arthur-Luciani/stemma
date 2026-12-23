@@ -1,7 +1,19 @@
+import {
+  ROUND_GAP_MS,
+  SILENCE_BEAT_MS,
+  SILENCE_BEATS,
+  silencePart,
+} from '../practice/calibrationPaths';
+import {
+  learnAppSound,
+  MicDetector,
+  syntheticHit,
+  type MicProfile,
+} from '../practice/ports/micDetector';
+import { biquad, Cascade, median } from '../practice/ports/micDsp';
 import { soundSamples } from '../practice/sounds';
+import { soundKind } from '../practice/SpeakerOutput';
 import type { ScheduledSound } from '../practice/types';
-import { syntheticHit } from '../practice/ports/micDetector';
-import { biquad, Cascade } from '../practice/ports/micDsp';
 
 /**
  * Áudio sintético para os testes do microfone (#298): o que o microfone de um celular ouviria com
@@ -66,4 +78,38 @@ export function record(c: Scene): Float32Array {
     x[i] = (x[i] ?? 0) + (a / 2 ** 31 - 1) * noise;
   }
   return x;
+}
+
+/** Do começo da parte em silêncio da calibração ao primeiro clique da rodada (ms). */
+export const SILENCE_MS = SILENCE_BEATS * SILENCE_BEAT_MS + ROUND_GAP_MS;
+
+/** A parte em silêncio (#334) como sai no alto-falante, com o primeiro clique da rodada em `t0`. */
+export function silenceSounds(t0: number): ScheduledSound[] {
+  return silencePart().map((s) => ({
+    t: t0 + s.t_ms,
+    kind: soundKind(s),
+    ...(s.kind === 'click' ? {} : { countIn: true as const }),
+  }));
+}
+
+/** O perfil que a calibração deixaria nesta cena, com o volume de um toque de amplitude 0,3. */
+export function calibratedProfile(scene: Pick<Scene, 'rate' | 'delay'> & Partial<Scene>) {
+  const { rate, delay } = scene;
+  const t0 = SILENCE_MS + 300;
+  const sounds = silenceSounds(t0);
+  const silence = record({ ...scene, sounds, hits: [], duration: t0 });
+  const learned = learnAppSound(silence, 0, rate, sounds);
+  const taps = Array.from({ length: 8 }, (_, k) => ({ t: 600 + k * 500, amp: 0.3 }));
+  const x = record({ ...scene, sounds: [], hits: taps, duration: 4600 + delay });
+  const detector = new MicDetector({
+    rate,
+    sounds: () => [],
+    profile: learned,
+    fixedDelay: true,
+  });
+  const levels: number[] = [];
+  for (let i = 0; i < x.length; i += 1024) {
+    levels.push(...detector.feed(i, x.subarray(i, i + 1024)).map((h) => h.db));
+  }
+  return { ...learned, tap: median(levels) } satisfies MicProfile;
 }

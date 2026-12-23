@@ -41,6 +41,7 @@
 
 - 🎤 **Cantar por cima**: o preset **Sem voz** transforma qualquer música em karaokê.
 - 🥁 **Tocar no lugar da banda**: tire a bateria, o baixo ou a guitarra e assuma a parte.
+- 🪘 **Praticar rudimentos**: toque na bateria eletrônica ou no pad e veja o quanto você está no tempo.
 - 🎧 **Tirar de ouvido e treinar**: isole o instrumento em **solo**, salve trechos em **loop A–B**, reduza a velocidade em **BPM** sem mudar o tom e ative um **clique** sincronizado com a música.
 
 ## Como funciona
@@ -81,6 +82,8 @@ As quatro faixas com forma de onda colorida lado a lado, presets, trechos salvos
 | ⚡ **Presets editáveis** | Presets prontos (Original, Sem voz, Sem bateria, Sem baixo, Só voz) e mixagens personalizadas. |
 | 🔁 **Trechos e loop A–B** | Salve partes da música (como Intro, Refrão ou Solo) e repita em loop com um toque. |
 | 🥁 **Gaveta do Treino** | Mude a velocidade (50–150%) em BPM sem mudar o tom, acelere um pouco a cada repetição do loop e ligue um clique que segue as batidas da música, com o Tempo 1 ajustável. |
+| 🪘 **Prática de rudimentos** | Os 40 rudimentos da PAS, cada um com as mãos escritas, o clique e um som guia. Cada tentativa mostra o seu tempo, as mãos e os acentos, e o seu BPM limpo vai subindo. |
+| 🔌 **Bateria eletrônica por Bluetooth** | Com uma Roland TD-07, o celular conecta por Bluetooth MIDI: o app prepara um kit só da Prática, a própria bateria toca o clique e a guia, e o seu kit volta quando você sai. Sem bateria eletrônica, o microfone do celular ouve o pad. |
 | 📚 **Biblioteca com capas em LED** | Busca, filtros, tema claro e escuro, prévia de 30 segundos, capas encontradas sozinhas e desenhadas em painel de LED, e o mix de cada música salvo. |
 | 📋 **Repertórios** | Junte músicas na ordem do show, filtre a biblioteca pelo repertório e ensaie o set de cima a baixo. |
 | ▶️ **Continua tocando** | A música segue enquanto você navega pelo app, com a capa em LED e os controles na tela de bloqueio e nas notificações. |

@@ -1,13 +1,7 @@
 import type { RawMicHit } from '../../api/types';
-import type { PlayedSounds, SoundKind } from '../types';
+import type { PlayedSounds } from '../types';
 import type { Measures } from './measures';
-import {
-  analyzeCalibration,
-  MicDetector,
-  MicCalibrationError,
-  type MicProfile,
-} from './micDetector';
-import type { Latency, CalibrationStep, CalibrationPlan, InputPort } from './types';
+import { learnAppSound, MicCalibrationError, MicDetector, type MicProfile } from './micDetector';
 
 /**
  * A porta do microfone (#298, ADR 0039): o pad no quarto, ouvido pelo celular junto com o clique e
@@ -134,42 +128,14 @@ const CONSTRAINTS: MediaStreamConstraints = {
   },
 };
 
-/** A calibração guarda até isto de áudio (s); ela dura uns 14 s. */
+/** A calibração guarda até isto de áudio (s); a parte em silêncio dura uns 8 s. */
 const MAX_RECORDING_S = 20;
 /** Quanto a porta espera, no máximo, as últimas batidas depois do fim (ms). */
 const MAX_DRAIN_MS = 2500;
 /** O detector afirma uma batida uns milissegundos depois dela; folga além do atraso. */
 const DRAIN_SLACK_MS = 120;
 
-/** A calibração do microfone a 80 BPM: 8 tempos em silêncio e 8 cliques para bater junto. */
-export const MIC_CALIB_BPM = 80;
-export const MIC_CALIB_SILENT_BEATS = 8;
-export const MIC_CALIB_TAPS = 8;
-/** Os sons do rudimento no contratempo da parte em silêncio, um de cada, em rodízio. */
-const SILENT_PART_SOUNDS: readonly SoundKind[] = ['accent', 'tap', 'grace'];
-
-export function micPlan(): CalibrationPlan {
-  const steps: CalibrationStep[] = [];
-  for (let b = 0; b < MIC_CALIB_SILENT_BEATS + MIC_CALIB_TAPS; b++) {
-    const phase = b < MIC_CALIB_SILENT_BEATS ? 'listen' : 'tap';
-    steps.push({ beat: b, kind: b % 4 === 0 ? 'strongClick' : 'click', phase, measure: true });
-    if (phase === 'listen') {
-      steps.push({
-        beat: b + 0.5,
-        kind: SILENT_PART_SOUNDS[b % SILENT_PART_SOUNDS.length] ?? 'tap',
-        phase,
-        measure: true,
-      });
-    }
-  }
-  // O microfone leva uns 100 ms para começar a gravar; a última batida chega com o atraso.
-  return { bpm: MIC_CALIB_BPM, leadS: 0.6, tailS: 1.4, steps };
-}
-
-export class MicPort implements InputPort {
-  readonly id = 'microphone' as const;
-  readonly measures = MIC_MEASURES;
-
+export class MicPort {
   private readonly environment: () => MicEnvironment;
   private _state: MicState | null = null;
   private readonly stateListeners = new Set<() => void>();
@@ -181,7 +147,9 @@ export class MicPort implements InputPort {
   private disconnect: (() => void) | null = null;
   private detector: MicDetector | null = null;
   private heardHits: RawMicHit[] = [];
-  private recording: Float32Array[] = [];
+  private onHit: ((hit: RawMicHit) => void) | undefined;
+  /** O áudio da parte em silêncio da calibração; `null` fora dela. */
+  private recording: Float32Array[] | null = null;
   private recorded = 0;
   private frame0: number | null = null;
   private rate = 48000;
@@ -280,25 +248,70 @@ export class MicPort implements InputPort {
     });
   }
 
-  // ------------------------------------------------------------ contrato da porta
+  // ------------------------------------------------------------ gravação
 
   /** As batidas ouvidas desde o `start`, como o bruto leva. */
   get hits(): readonly RawMicHit[] {
     return this.heardHits;
   }
 
+  /** Procura as batidas da tentativa. Sem o perfil da calibração, nada é ouvido. */
   async start(clock: AudioContext, played: PlayedSounds): Promise<void> {
-    this.stop();
-    const session = this.session;
-    this.heardHits = [];
+    this.begin(clock);
+    const profile = this._profile;
+    if (profile) {
+      this.detector = new MicDetector({ rate: this.rate, sounds: () => played.sounds, profile });
+    }
+    await this.connect(clock);
+  }
+
+  /**
+   * A parte em silêncio da calibração (#334): só grava o que o próprio app toca, até o `learn`.
+   */
+  async listen(clock: AudioContext): Promise<void> {
+    this.begin(clock);
     this.recording = [];
+    await this.connect(clock);
+  }
+
+  /**
+   * Aprende com o que gravou desde o `listen` como este celular ouve o app, e passa a procurar as
+   * batidas da rodada, com o atraso que acabou de medir. O perfil sai sem o volume de um toque.
+   */
+  learn({ sounds }: PlayedSounds, onHit: (hit: RawMicHit) => void): MicProfile {
+    const recording = this.recording ?? [];
+    this.recording = null;
+    const clicks = sounds.filter((s) => s.kind === 'click' || s.kind === 'strongClick');
+    if (this.frame0 === null) throw new MicCalibrationError(0, clicks.length);
+    const x = new Float32Array(this.recorded);
+    let i = 0;
+    for (const p of recording) {
+      x.set(p, i);
+      i += p.length;
+    }
+    const profile = learnAppSound(x, this.frame0, this.rate, sounds);
+    this.onHit = onHit;
+    // `sounds` é a lista viva: os cliques da rodada entram nela conforme são agendados.
+    this.detector = new MicDetector({
+      rate: this.rate,
+      sounds: () => sounds,
+      profile,
+      fixedDelay: true,
+    });
+    return profile;
+  }
+
+  private begin(clock: AudioContext): void {
+    this.stop();
+    this.heardHits = [];
     this.recorded = 0;
     this.frame0 = null;
     this.rate = clock.sampleRate || 48000;
-    const profile = this._profile;
-    this.detector = profile
-      ? new MicDetector({ rate: this.rate, sounds: () => played.sounds, profile })
-      : null;
+  }
+
+  /** Liga o microfone ao contexto; o que chegar depois de um `stop` é descartado. */
+  private async connect(clock: AudioContext): Promise<void> {
+    const { session } = this;
     const stream = await this.open();
     if (!stream || session !== this.session) return;
     try {
@@ -315,7 +328,7 @@ export class MicPort implements InputPort {
   private receive(session: number, frame0: number, data: Float32Array): void {
     if (session !== this.session) return;
     this.frame0 ??= frame0;
-    if (this.recorded < MAX_RECORDING_S * this.rate) {
+    if (this.recording && this.recorded < MAX_RECORDING_S * this.rate) {
       this.recording.push(data.slice());
       this.recorded += data.length;
     }
@@ -323,13 +336,15 @@ export class MicPort implements InputPort {
     if (!detector) return;
     for (const b of detector.feed(frame0, data)) {
       const delay = detector.latency?.ms ?? 0;
-      this.heardHits.push({
+      const hit: RawMicHit = {
         // O detector já tirou o atraso; o bruto leva o instante gravado.
         ctx_s: (b.t + delay) / 1000,
         level_db: b.db,
         // Só o atraso medido nesta tentativa: sem clique para medir, vale a calibração, no PC.
         ...(detector.clickLevel !== null ? { mic_delay_ms: delay } : {}),
-      });
+      };
+      this.heardHits.push(hit);
+      this.onHit?.(hit);
     }
     this.releaseWaiters();
   }
@@ -339,6 +354,8 @@ export class MicPort implements InputPort {
     this.disconnect?.();
     this.disconnect = null;
     this.detector = null;
+    this.recording = null;
+    this.onHit = undefined;
     const waiters = this.waiters;
     this.waiters = [];
     waiters.forEach((r) => {
@@ -377,34 +394,6 @@ export class MicPort implements InputPort {
       this.waiters.push(ready);
       this.releaseWaiters();
     });
-  }
-
-  calibrationPlan(): CalibrationPlan {
-    return micPlan();
-  }
-
-  /**
-   * Calibra com o que gravou desde o `start`: o atraso pelo próprio clique, quanto o som do app
-   * aparece na faixa das batidas e o volume de um toque. Guarda o perfil na porta.
-   */
-  calibrate(played: PlayedSounds): Promise<Latency> {
-    const clicks = played.sounds.filter((s) => s.kind === 'click' || s.kind === 'strongClick');
-    if (this.frame0 === null || this.recorded === 0) {
-      return Promise.reject(new MicCalibrationError('click', 0, clicks.length));
-    }
-    const x = new Float32Array(this.recorded);
-    let i = 0;
-    for (const p of this.recording) {
-      x.set(p, i);
-      i += p.length;
-    }
-    try {
-      const r = analyzeCalibration(x, this.frame0, this.rate, played.sounds);
-      this._profile = r.profile;
-      return Promise.resolve(r.latency);
-    } catch (e) {
-      return Promise.reject(e instanceof Error ? e : new Error(String(e)));
-    }
   }
 }
 

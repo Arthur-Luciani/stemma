@@ -1,4 +1,4 @@
-import type { PlannedSound, PracticePlan, Rudiment } from '../api/types';
+import type { CalibrationPlan, PlannedSound, PracticePlan, Rudiment } from '../api/types';
 import { makeRudiments } from './fixtures';
 
 export const rudimentByNumber = (n: number): Rudiment => {
@@ -44,5 +44,25 @@ export function makePlan(
     slot_ms: slot,
     sounds,
     notes,
+  };
+}
+
+/** Do clique ao clique da rodada da calibração: 2 tempos a 70 BPM (ms). */
+export const CALIBRATION_GAP_MS = (2 * 60000) / 70;
+
+/**
+ * A rodada da calibração como o `GET /api/practice/calibrations/plan` devolve: 13 cliques, e as 12
+ * batidas no meio deles.
+ */
+export function makeCalibrationPlan({ drum = false }: { drum?: boolean } = {}): CalibrationPlan {
+  return {
+    sounds: Array.from({ length: 13 }, (_, i) => ({
+      t_ms: i * CALIBRATION_GAP_MS,
+      kind: 'click',
+      strong: i % 2 === 0,
+      count_in: false,
+      ...(drum ? { midi: `99 39 ${i % 2 === 0 ? '7F' : '46'}` } : {}),
+    })),
+    taps: Array.from({ length: 12 }, (_, i) => (i + 0.5) * CALIBRATION_GAP_MS),
   };
 }

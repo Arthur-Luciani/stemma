@@ -2,6 +2,8 @@ import { apiClient, call, isApiError, toApiError } from './client';
 import type {
   Beats,
   Artist,
+  Calibration,
+  CalibrationPlan,
   CloudRestore,
   CloudStatus,
   CoverChoice,
@@ -22,6 +24,7 @@ import type {
   PracticePlanRequest,
   PracticeSummary,
   RawAttempt,
+  RawCalibration,
   PresetCreate,
   PresetUpdate,
   Rudiment,
@@ -415,6 +418,27 @@ export function createPracticePlan(
 /** Guarda o bruto da tentativa no PC e devolve o resultado da análise (ADR 0040, #328). */
 export function createPracticeAttempt(body: RawAttempt): Promise<PracticeAttempt> {
   return call(() => apiClient.POST('/api/practice/attempts', { body }));
+}
+
+/** A rodada da calibração (ADR 0040, #330): pela bateria do perfil, ou sem ele pelo alto-falante. */
+export function getCalibrationPlan(
+  profile: string | null,
+  signal?: AbortSignal,
+): Promise<CalibrationPlan> {
+  return call(() =>
+    apiClient.GET('/api/practice/calibrations/plan', {
+      params: { query: profile === null ? {} : { profile } },
+      signal,
+    }),
+  );
+}
+
+/** Manda o bruto da rodada: o PC mede o atraso e guarda, ou recusa dizendo por quê. */
+export function createCalibration(
+  body: RawCalibration,
+  signal?: AbortSignal,
+): Promise<Calibration> {
+  return call(() => apiClient.POST('/api/practice/calibrations', { body, signal }));
 }
 
 /** O próximo passo do preparo da bateria, dadas as respostas dela ao anterior (ADR 0040, #331). */

@@ -219,6 +219,25 @@ describe('preparo da bateria (#332)', () => {
     });
   });
 
+  it('preparar de novo depois da falha recomeça na mesma conexão (#334)', async () => {
+    const { connection, drumSetup, asked } = setup([
+      new ApiError(409, 'drum_setup_no_reply', 'A bateria parou de responder.'),
+      ...SCRIPT,
+    ]);
+    await connection.connect();
+    drumSetup.enter();
+    await tick();
+    drumSetup.retry();
+    expect(drumSetup.state).toEqual({ kind: 'preparing' });
+    await tick(800);
+    expect(asked[1]).toEqual({ device_name: 'TD-07', replies: [] });
+    expect(drumSetup.state).toEqual({ kind: 'ready', profile: 'td07' });
+    // Pronta, não há o que tentar de novo.
+    drumSetup.retry();
+    expect(drumSetup.state.kind).toBe('ready');
+    drumSetup.leave();
+  });
+
   it('a escrita falhou: não há motivo do PC para mostrar', async () => {
     const { drum, connection, drumSetup } = setup();
     drum.onWrite = () => Promise.reject(new Error('GATT'));

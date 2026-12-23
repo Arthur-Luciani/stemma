@@ -1,37 +1,23 @@
 import { makePlan, rudimentByNumber } from '../../test/practicePlan';
 import { soundKind } from '../SpeakerOutput';
-import type { ScheduledSound, SoundKind } from '../types';
+import type { ScheduledSound } from '../types';
 import {
-  analyzeCalibration,
-  MicDetector,
+  learnAppSound,
   MicCalibrationError,
+  MicDetector,
   type MicHit,
   type MicProfile,
 } from './micDetector';
-import { record, type Scene } from '../../test/micSim';
+import {
+  calibratedProfile,
+  record,
+  SILENCE_MS,
+  silenceSounds,
+  type Scene,
+} from '../../test/micSim';
 
 const RATE = 48000;
 const DELAY = 550;
-
-/** A calibração: 8 tempos em silêncio (clique e os sons do rudimento) e 8 cliques para bater junto. */
-function calibrationSounds(t0: number, beat = 750): ScheduledSound[] {
-  const sounds: ScheduledSound[] = [];
-  const offbeat: SoundKind[] = [
-    'accent',
-    'tap',
-    'grace',
-    'accent',
-    'tap',
-    'grace',
-    'accent',
-    'tap',
-  ];
-  for (let b = 0; b < 16; b++) {
-    sounds.push({ t: t0 + b * beat, kind: b % 4 === 0 ? 'strongClick' : 'click' });
-    if (b < 8) sounds.push({ t: t0 + (b + 0.5) * beat, kind: offbeat[b] ?? 'tap' });
-  }
-  return sounds;
-}
 
 /** O que o app toca numa tentativa, em ms, com o primeiro tempo em `t0` ms. */
 function attemptSounds(n: number, bpm: number, bars: number, t0: number, click = true) {
@@ -61,14 +47,8 @@ function detectAll(
 }
 
 /** Calibra numa cena com as mesmas condições da tentativa. */
-function calibrate(base: Partial<Scene> = {}): MicProfile {
-  const sounds = calibrationSounds(300);
-  const taps = sounds
-    .filter((s, i) => i >= 0 && s.t >= 300 + 8 * 750)
-    .map((s) => ({ t: s.t + 8, amp: 0.3 }));
-  const x = record({ rate: RATE, delay: DELAY, sounds, hits: taps, duration: 13_500, ...base });
-  return analyzeCalibration(x, 0, RATE, sounds).profile;
-}
+const calibrate = (base: Partial<Scene> = {}): MicProfile =>
+  calibratedProfile({ rate: RATE, delay: DELAY, ...base });
 
 /** As batidas casadas com os instantes tocados (a até 10 ms), as que sobraram e os erros. */
 function matchHits(hits: readonly MicHit[], played: readonly number[]) {
@@ -86,58 +66,29 @@ function matchHits(hits: readonly MicHit[], played: readonly number[]) {
   return { found: errors.length, extras: [...free], errors };
 }
 
-describe('calibração do microfone (#298)', () => {
-  it('mede o atraso pelo próprio clique, quanto cada som vaza e o volume de um toque', () => {
-    const sounds = calibrationSounds(300);
-    const taps = sounds.filter((s) => s.t >= 300 + 8 * 750).map((s) => ({ t: s.t + 8, amp: 0.3 }));
-    const x = record({ rate: RATE, delay: DELAY, sounds, hits: taps, duration: 13_500 });
-    const r = analyzeCalibration(x, 0, RATE, sounds);
-    expect(Math.abs(r.profile.latency - DELAY)).toBeLessThanOrEqual(1);
-    expect(r.latency.hits).toBe(8);
-    expect(r.taps).toBe(8);
-    expect(r.profile.tap).not.toBeNull();
+describe('o que o microfone aprende em silêncio (#298, #334)', () => {
+  const T0 = SILENCE_MS + 300;
+  const sounds = silenceSounds(T0);
+  const scene = { rate: RATE, delay: DELAY, sounds, hits: [], duration: T0 };
+
+  it('mede o atraso pelo próprio clique e quanto cada som vaza', () => {
+    const profile = learnAppSound(record(scene), 0, RATE, sounds);
+    expect(Math.abs(profile.latency - DELAY)).toBeLessThanOrEqual(1);
+    // O volume de um toque sai da rodada, depois.
+    expect(profile.tap).toBeNull();
     // O acento vaza mais que o toque e o enfeite, que é o mais fraco.
-    expect(Math.max(...r.profile.leak.accent)).toBeGreaterThan(Math.max(...r.profile.leak.grace));
+    expect(Math.max(...profile.leak.accent)).toBeGreaterThan(Math.max(...profile.leak.grace));
   });
 
   it('com o relógio da gravação começando depois do zero', () => {
-    const sounds = calibrationSounds(300).map((s) => ({ ...s, t: s.t + 10_000 }));
-    const taps = sounds.filter((s) => s.t >= 10_300 + 8 * 750).map((s) => ({ t: s.t, amp: 0.3 }));
-    const scene = record({
-      rate: RATE,
-      delay: DELAY,
-      sounds: sounds.map((s) => ({ ...s, t: s.t - 10_000 })),
-      hits: taps.map((b) => ({ ...b, t: b.t - 10_000 })),
-      duration: 13_500,
-    });
-    const r = analyzeCalibration(scene, 10 * RATE, RATE, sounds);
-    expect(Math.abs(r.profile.latency - DELAY)).toBeLessThanOrEqual(1);
+    const later = silenceSounds(T0 + 10_000);
+    const profile = learnAppSound(record(scene), 10 * RATE, RATE, later);
+    expect(Math.abs(profile.latency - DELAY)).toBeLessThanOrEqual(1);
   });
 
   it('falha quando não ouve o clique', () => {
-    const sounds = calibrationSounds(300);
-    const x = record({
-      rate: RATE,
-      delay: DELAY,
-      sounds,
-      hits: [],
-      appGain: 0,
-      duration: 13_500,
-    });
-    expect(() => analyzeCalibration(x, 0, RATE, sounds)).toThrow(MicCalibrationError);
-  });
-
-  it('falha quando a pessoa não bate junto', () => {
-    const sounds = calibrationSounds(300);
-    const x = record({ rate: RATE, delay: DELAY, sounds, hits: [], duration: 13_500 });
-    try {
-      analyzeCalibration(x, 0, RATE, sounds);
-      throw new Error('devia falhar');
-    } catch (e) {
-      expect(e).toBeInstanceOf(MicCalibrationError);
-      expect((e as MicCalibrationError).reason).toBe('hits');
-      expect((e as MicCalibrationError).found).toBe(0);
-    }
+    const x = record({ ...scene, appGain: 0 });
+    expect(() => learnAppSound(x, 0, RATE, sounds)).toThrow(MicCalibrationError);
   });
 });
 
@@ -163,7 +114,7 @@ describe('detecção das batidas no pad (#298)', () => {
     expect(hits).toEqual([]);
     // O atraso foi medido de novo na contagem.
     expect(Math.abs((detector.latency?.ms ?? 0) - DELAY)).toBeLessThanOrEqual(1);
-    expect(detector.latency?.hits).toBe(4);
+    expect(detector.latency?.clicks).toBe(4);
   });
 
   it('com o volume de mídia mais alto que na calibração, ainda não ouve o próprio app', () => {
@@ -242,7 +193,7 @@ describe('detecção das batidas no pad (#298)', () => {
     });
     const { hits, detector } = detectAll(x, sounds, profile);
     expect(Math.abs((detector.latency?.ms ?? 0) - delay)).toBeLessThanOrEqual(1);
-    expect(detector.latency?.hits).toBe(4);
+    expect(detector.latency?.clicks).toBe(4);
     // As batidas da tentativa saem todas (as do preparo a análise descarta).
     const inAttempt = played.filter((t) => t >= t0 - 50);
     const r = matchHits(

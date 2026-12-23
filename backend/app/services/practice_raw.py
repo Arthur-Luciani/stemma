@@ -5,8 +5,9 @@ Funções puras: o ClockSync acerta o horário, o perfil da bateria diz a peça 
 microfone). O mesmo bruto dá sempre as mesmas batidas.
 """
 
+import statistics
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.domain.practice.align import Hit
 from app.domain.practice.clock_sync import (
@@ -81,9 +82,17 @@ def drum_calibration(raw: DrumCalibrationCreate, profile: DrumProfile) -> Calibr
 
 
 def speaker_calibration(raw: SpeakerCalibrationCreate) -> CalibrationMeasure:
-    return measure_calibration(
-        [s.scheduled_ctx_s * 1000 for s in raw.played], [h.ctx_s * 1000 for h in raw.hits]
+    """O atraso que o microfone mediu nos cliques sai antes da conta e volta na constante: num
+    celular ele passa de meio segundo, e sozinho tiraria as batidas atrasadas da faixa aceita."""
+    measured = [h.mic_delay_ms for h in raw.hits if h.mic_delay_ms is not None]
+    known = statistics.median(measured) if measured else 0.0
+    measure = measure_calibration(
+        [s.scheduled_ctx_s * 1000 for s in raw.played],
+        [h.ctx_s * 1000 - known for h in raw.hits],
     )
+    if measure.constant_ms is None:
+        return measure
+    return replace(measure, constant_ms=round(measure.constant_ms - known, 1))
 
 
 def _reading(r: ClockReadingIn) -> ClockReading:

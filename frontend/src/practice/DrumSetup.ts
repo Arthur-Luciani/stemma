@@ -7,7 +7,7 @@ import { fromHex, isSysex, toHex } from './ports/midiBytes';
 /**
  * O preparo da bateria (#332, ADR 0040): ao conectar, e ao entrar na Prática com ela conectada, o
  * PC diz o que mandar e o celular repassa, devolvendo as respostas sem entendê-las. Ao sair, manda
- * a volta que o PC já deixou pronta. Fica fora do React; a tela disso é da #334.
+ * a volta que o PC já deixou pronta. Fica fora do React: a tela só escuta o estado (#334).
  */
 
 /**
@@ -79,6 +79,13 @@ export class DrumSetup {
     this.unlisten?.();
     this.unlisten = null;
     this.undo();
+  }
+
+  /** Prepara de novo, depois de uma falha. */
+  retry(): void {
+    if (this._state.kind !== 'failed') return;
+    this.run = null;
+    this.follow();
   }
 
   /** Acompanha a conexão: cada uma pede um preparo novo. */

@@ -470,7 +470,7 @@ class PracticeAttemptModel(Base):
     t0_ms: Mapped[float]
     # Latência da calibração, já descontada das batidas.
     latency_ms: Mapped[float | None]
-    # `speaker` ou `bluetooth`, como o formato de antes diz; com o bruto, a saída está em
+    # `speaker` ou `bluetooth`, nas tentativas de antes do bruto; com ele, a saída está em
     # `clock_sync.output`, e aqui fica o padrão. Nada lê: é o registro de quais tentativas da
     # `analysis_version` 1 tiveram o tempo medido em volta do atraso do som (ADR 0040, #329).
     audio_output: Mapped[str] = mapped_column(

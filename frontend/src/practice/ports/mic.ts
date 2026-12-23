@@ -1,22 +1,23 @@
-import type { SoundSchedule, Hit, SoundKind } from '../types';
+import type { RawMicHit } from '../../api/types';
+import type { PlayedSounds, SoundKind } from '../types';
 import type { Measures } from './measures';
 import {
   analyzeCalibration,
   MicDetector,
   MicCalibrationError,
-  estimatedForce,
   type MicProfile,
 } from './micDetector';
 import type { Latency, CalibrationStep, CalibrationPlan, InputPort } from './types';
 
 /**
  * A porta do microfone (#298, ADR 0039): o pad no quarto, ouvido pelo celular junto com o clique e
- * o som do rudimento que o próprio celular toca. Mede o instante; a força sai do volume (estimada,
- * ≈ no resultado). Onde bateu e qual mão, não.
+ * o som do rudimento que o próprio celular toca. Mede o instante e o volume de cada batida, e o PC
+ * estima a força pelo volume (≈ no resultado). Onde bateu e qual mão, não.
  *
  * O microfone grava num `AudioWorklet` do contexto da tentativa, no mesmo relógio do clique. O
  * detector (`micDetector.ts`) mede o atraso do alto-falante ao microfone nos cliques da contagem,
- * tira o que o app tocou e acha as batidas. Sem a calibração (o perfil de como este celular ouve o
+ * tira o que o app tocou e acha as batidas. Elas ficam em `hits` como o bruto leva, ainda com o
+ * atraso: quem o desconta é o PC (ADR 0040). Sem a calibração (o perfil de como este celular ouve o
  * próprio app e o volume de um toque), a porta não mede nada: ouviria o próprio som do rudimento
  * como batida.
  */
@@ -168,12 +169,10 @@ export function micPlan(): CalibrationPlan {
 export class MicPort implements InputPort {
   readonly id = 'microphone' as const;
   readonly measures = MIC_MEASURES;
-  latency: Latency | null = null;
 
   private readonly environment: () => MicEnvironment;
   private _state: MicState | null = null;
   private readonly stateListeners = new Set<() => void>();
-  private readonly listeners = new Set<(b: Hit) => void>();
   private stream: MediaStream | null = null;
   private request: Promise<MediaStream | null> | null = null;
   private _profile: MicProfile | null = null;
@@ -181,6 +180,7 @@ export class MicPort implements InputPort {
   private session = 0;
   private disconnect: (() => void) | null = null;
   private detector: MicDetector | null = null;
+  private heardHits: RawMicHit[] = [];
   private recording: Float32Array[] = [];
   private recorded = 0;
   private frame0: number | null = null;
@@ -282,17 +282,22 @@ export class MicPort implements InputPort {
 
   // ------------------------------------------------------------ contrato da porta
 
-  async start(clock: AudioContext, soundSchedule: SoundSchedule): Promise<void> {
+  /** As batidas ouvidas desde o `start`, como o bruto leva. */
+  get hits(): readonly RawMicHit[] {
+    return this.heardHits;
+  }
+
+  async start(clock: AudioContext, played: PlayedSounds): Promise<void> {
     this.stop();
     const session = this.session;
+    this.heardHits = [];
     this.recording = [];
     this.recorded = 0;
     this.frame0 = null;
     this.rate = clock.sampleRate || 48000;
     const profile = this._profile;
-    this.latency = profile ? { ms: profile.latency, spread: profile.spread } : null;
     this.detector = profile
-      ? new MicDetector({ rate: this.rate, sounds: () => soundSchedule.sounds, profile })
+      ? new MicDetector({ rate: this.rate, sounds: () => played.sounds, profile })
       : null;
     const stream = await this.open();
     if (!stream || session !== this.session) return;
@@ -316,14 +321,14 @@ export class MicPort implements InputPort {
     }
     const detector = this.detector;
     if (!detector) return;
-    const hits = detector.feed(frame0, data);
-    if (detector.latency) this.latency = detector.latency;
-    const tap = this._profile?.tap ?? null;
-    for (const b of hits) {
-      const hit: Hit = { t: b.t, source: 'microphone' };
-      if (tap !== null) hit.force = estimatedForce(b.db, tap);
-      this.listeners.forEach((cb) => {
-        cb(hit);
+    for (const b of detector.feed(frame0, data)) {
+      const delay = detector.latency?.ms ?? 0;
+      this.heardHits.push({
+        // O detector já tirou o atraso; o bruto leva o instante gravado.
+        ctx_s: (b.t + delay) / 1000,
+        level_db: b.db,
+        // Só o atraso medido nesta tentativa: sem clique para medir, vale a calibração, no PC.
+        ...(detector.clickLevel !== null ? { mic_delay_ms: delay } : {}),
       });
     }
     this.releaseWaiters();
@@ -353,6 +358,10 @@ export class MicPort implements InputPort {
     });
   }
 
+  /**
+   * Espera as batidas que ainda estão a caminho até `endMs` (relógio do contexto): o som chega com
+   * atraso, e as últimas só são afirmadas um pouco depois do fim.
+   */
   drain(endMs: number): Promise<void> {
     if (!this.detector) return Promise.resolve();
     return new Promise<void>((resolve) => {
@@ -370,11 +379,6 @@ export class MicPort implements InputPort {
     });
   }
 
-  onHit(cb: (b: Hit) => void): () => void {
-    this.listeners.add(cb);
-    return () => this.listeners.delete(cb);
-  }
-
   calibrationPlan(): CalibrationPlan {
     return micPlan();
   }
@@ -383,10 +387,8 @@ export class MicPort implements InputPort {
    * Calibra com o que gravou desde o `start`: o atraso pelo próprio clique, quanto o som do app
    * aparece na faixa das batidas e o volume de um toque. Guarda o perfil na porta.
    */
-  calibrate(soundSchedule: SoundSchedule): Promise<Latency> {
-    const clicks = soundSchedule.sounds.filter(
-      (s) => s.kind === 'click' || s.kind === 'strongClick',
-    );
+  calibrate(played: PlayedSounds): Promise<Latency> {
+    const clicks = played.sounds.filter((s) => s.kind === 'click' || s.kind === 'strongClick');
     if (this.frame0 === null || this.recorded === 0) {
       return Promise.reject(new MicCalibrationError('click', 0, clicks.length));
     }
@@ -397,9 +399,8 @@ export class MicPort implements InputPort {
       i += p.length;
     }
     try {
-      const r = analyzeCalibration(x, this.frame0, this.rate, soundSchedule.sounds);
+      const r = analyzeCalibration(x, this.frame0, this.rate, played.sounds);
       this._profile = r.profile;
-      this.latency = r.latency;
       return Promise.resolve(r.latency);
     } catch (e) {
       return Promise.reject(e instanceof Error ? e : new Error(String(e)));

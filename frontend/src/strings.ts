@@ -482,7 +482,6 @@ export const strings = {
       settings: 'Ajustes',
       countIn: 'contagem',
       click: 'Clique',
-      clickLabel: 'Clique no alto-falante',
       play: 'Tocar',
       sequenceLabel: (sticking: string, bars: number) =>
         `Sequência ${sticking} em ${String(bars)} ${bars === 1 ? 'compasso' : 'compassos'}, acentos em caixa cheia`,
@@ -505,6 +504,7 @@ export const strings = {
         `Começa com a ${hand}${accent ? ', acentuada' : ''}`,
       startsWithGrace: (grace: string, hand: string, accent: boolean) =>
         `Começa com o enfeite da ${grace} e a ${hand} logo atrás${accent ? ', acentuada' : ''}`,
+      startFailed: 'Não deu para começar. Tente de novo.',
       tooShort: 'Tentativa curta demais para medir. Nada foi guardado.',
       nothingMeasured: 'Nenhuma batida chegou. Nada foi guardado.',
       saving: 'Guardando a tentativa no PC…',
@@ -681,8 +681,14 @@ export const strings = {
         disconnected: 'nenhuma bateria conectada',
         connecting: 'conectando pelo Bluetooth…',
       },
-      /** Tocando sem bateria: a tentativa segue, sem batidas. */
-      liveOff: 'sem bateria, nada é medido',
+      /** Por que Tocar não começa: com a bateria, é ela que faz o som. */
+      cannotPlay: {
+        disconnected:
+          'Conecte a bateria nos Ajustes para tocar. Com o pad, escolha o microfone na entrada.',
+        preparing: 'A bateria ainda está se preparando. Tente de novo em alguns segundos.',
+        failed: 'Não deu para preparar a bateria. Saia da Prática e entre de novo.',
+        unknown: 'O app ainda não conhece esta bateria e não consegue tocar por ela.',
+      },
       connectedDesc: (device: string) => `Conectada: ${device}`,
       section: 'Bateria',
       status: {
@@ -705,21 +711,6 @@ export const strings = {
       calibrate: 'Calibrar',
       calibrateAgain: 'Calibrar de novo',
       calibrateNeedsDrum: 'Conecte a bateria para calibrar.',
-      /** Por onde sai o som da Prática (adendo de 19/12 da ADR 0039). */
-      outputTitle: 'Saída do som',
-      outputSpeaker: 'Alto-falante',
-      outputBluetooth: 'Bluetooth',
-      outputSpeakerHint:
-        'O som sai pelo celular: o resultado diz se você ficou adiantado ou atrasado.',
-      outputBluetoothHint:
-        'O som sai por um fone ou caixa Bluetooth, que atrasa e varia: o resultado mede a regularidade, em volta do atraso calculado pelas suas batidas.',
-      outputChanged: 'A saída do som mudou desde a calibração. Calibre de novo.',
-      /** A saída do som na linha da entrada: a escolhida ou a detectada na última tentativa. */
-      outputLine: { speaker: 'som no alto-falante', bluetooth: 'som pelo Bluetooth' },
-      outputDetectedHint:
-        'A saída troca sozinha pelo atraso que o navegador informa, depois de calibrar em cada uma. Escolha aqui se ele errar.',
-      /** A linha curta da entrada na tela de praticar quando a saída mudou. */
-      outputChangedShort: 'a saída do som mudou: calibre de novo',
       counting: (n: number, total: number) => `Contagem: ${String(n)} de ${String(total)}`,
       measuring: (n: number, total: number) =>
         `Bata junto com o clique: ${String(n)} de ${String(total)}`,

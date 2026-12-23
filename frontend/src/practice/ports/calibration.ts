@@ -1,9 +1,9 @@
-import type { SoundSchedule } from '../types';
+import type { PlayedSounds } from '../types';
 import type { Latency, CalibrationPlan } from './types';
 
 /**
  * A calibração (#294, ADR 0039): tocar junto com alguns cliques e medir quanto as batidas chegam
- * depois deles. O atraso típico (mediana) é o que a porta desconta; o desvio diz quanto ele varia.
+ * depois deles. O atraso típico é a mediana; o desvio diz quanto ele varia.
  */
 
 /** Andamento dos cliques da calibração: devagar, para cada batida casar com um clique só. */
@@ -55,9 +55,9 @@ function stdDev(v: number[]): number {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
 }
 
-/** Os cliques de uma agenda, em ms. */
-export function scheduledClicks(soundSchedule: SoundSchedule): number[] {
-  return soundSchedule.sounds
+/** Os cliques tocados, em ms. */
+export function playedClicks(played: PlayedSounds): number[] {
+  return played.sounds
     .filter((s) => s.kind === 'click' || s.kind === 'strongClick')
     .map((s) => s.t)
     .sort((a, b) => a - b);

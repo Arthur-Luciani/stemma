@@ -1655,8 +1655,8 @@ export interface components {
              */
             input: "midi";
             /**
-             * Output
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             output: "drum_midi";
             /**
@@ -2015,20 +2015,6 @@ export interface components {
             timing: components["schemas"]["TimingTrend"] | null;
         };
         /**
-         * HitIn
-         * @description Uma batida bruta (ADR 0039): o instante e o que a porta mede. Sem medida, fica ausente.
-         */
-        HitIn: {
-            /** Force */
-            force?: number | null;
-            /** Piece */
-            piece?: string | null;
-            /** T */
-            t: number;
-            /** Zone */
-            zone?: ("head" | "rim") | null;
-        };
-        /**
          * JobKind
          * @enum {string}
          */
@@ -2314,40 +2300,6 @@ export interface components {
             mean_deviation_ms: number | null;
             /** Out */
             out: number;
-        };
-        /**
-         * PracticeAttemptCreate
-         * @description A tentativa com as batidas já convertidas no celular (ADR 0039, "O que vai para o PC ao
-         *     fim"). É o formato que o app manda até o som e as batidas mudarem (#332, #333).
-         */
-        PracticeAttemptCreate: {
-            /**
-             * Audio Output
-             * @default speaker
-             * @enum {string}
-             */
-            audio_output: "speaker" | "bluetooth";
-            /** Bars Played */
-            bars_played: number;
-            /** Bars Requested */
-            bars_requested: number;
-            /** Bpm */
-            bpm: number;
-            /** Hits */
-            hits: components["schemas"]["HitIn"][];
-            /**
-             * Input
-             * @enum {string}
-             */
-            input: "midi" | "microphone";
-            /** Latency Ms */
-            latency_ms?: number | null;
-            /** Played Ms */
-            played_ms: number;
-            /** Rudiment */
-            rudiment: number;
-            /** T0 Ms */
-            t0_ms: number;
         };
         /**
          * PracticeAttemptItemOut
@@ -3123,8 +3075,8 @@ export interface components {
              */
             input: "microphone";
             /**
-             * Output
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             output: "speaker";
             /**
@@ -4117,7 +4069,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PracticeAttemptCreate"] | components["schemas"]["DrumAttemptCreate"] | components["schemas"]["SpeakerAttemptCreate"];
+                "application/json": components["schemas"]["DrumAttemptCreate"] | components["schemas"]["SpeakerAttemptCreate"];
             };
         };
         responses: {

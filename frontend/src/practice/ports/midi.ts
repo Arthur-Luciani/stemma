@@ -1,18 +1,15 @@
-import type { SoundSchedule, Hit } from '../types';
+import type { PlayedSounds } from '../types';
 import { HitRecorder } from '../HitRecorder';
 import { midiConnection, type MidiConnection } from '../MidiConnection';
-import { scheduledClicks, CalibrationError, measureLatency } from './calibration';
+import { playedClicks, CalibrationError, measureLatency } from './calibration';
 import { sampleClock, pushPair, toContextTime, type ClockPair } from './clock';
 import type { Measures } from './measures';
 import type { Latency, InputPort } from './types';
 
 /**
- * A ponte entre as batidas cruas e a tentativa de hoje (#332). O `AttemptEngine` e a calibração
- * ainda contam no relógio do áudio e com a latência já tirada; com o som pela bateria (#333) e a
- * calibração do PC (#334), o bruto do `HitRecorder` vai direto e esta porta sai, com a conversão de
- * relógio e o `setLatency`.
- *
- * Que peça foi só o PC sabe, e o formato de hoje não leva os bytes: até lá, a batida vai sem peça.
+ * A ponte entre as batidas cruas e a calibração de hoje (#332), que ainda toca pelo celular e conta
+ * no relógio do áudio. A tentativa não passa por aqui: o bruto do `HitRecorder` vai direto (#333).
+ * Com a calibração do PC (#334) esta porta sai, com a conversão de relógio.
  */
 
 /** O que o MIDI mede (o comparativo dos Ajustes lê daqui). */
@@ -29,15 +26,12 @@ const SAMPLE_MS = 200;
 export class MidiPort implements InputPort {
   readonly id = 'midi' as const;
   readonly measures = MIDI_MEASURES;
-  latency: Latency | null = null;
-
   private readonly recorder: HitRecorder;
   private readonly now: () => number;
-  private readonly listeners = new Set<(b: Hit) => void>();
   private clock: AudioContext | null = null;
   private pairs: ClockPair[] = [];
   private sampler: ReturnType<typeof setInterval> | null = null;
-  /** Batidas desde o `start`, no relógio do contexto, sem latência (para a calibração). */
+  /** Batidas desde o `start`, no relógio do contexto. */
   private rawTimes: number[] = [];
 
   constructor(
@@ -49,15 +43,10 @@ export class MidiPort implements InputPort {
   }
 
   /** Uma nota tocada, no instante `p` (ms, relógio de `performance.now()`). */
-  private emitHit(p: number, velocity: number): void {
+  private addHit(p: number): void {
     if (this.pairs.length === 0) this.sample();
     const c = toContextTime(p, this.pairs);
-    if (c === null) return;
-    this.rawTimes.push(c);
-    const hit: Hit = { t: c - (this.latency?.ms ?? 0), force: velocity / 127, source: 'midi' };
-    this.listeners.forEach((cb) => {
-      cb(hit);
-    });
+    if (c !== null) this.rawTimes.push(c);
   }
 
   private sample(): void {
@@ -66,7 +55,7 @@ export class MidiPort implements InputPort {
 
   // ------------------------------------------------------------ contrato da porta
 
-  /** A agenda não importa ao MIDI: ele não ouve o próprio app, como o microfone. */
+  /** O que o app toca não importa ao MIDI: ele não ouve o próprio app, como o microfone. */
   start(clock: AudioContext): Promise<void> {
     this.stop();
     this.clock = clock;
@@ -77,7 +66,7 @@ export class MidiPort implements InputPort {
       this.sample();
     }, SAMPLE_MS);
     this.recorder.start((m) => {
-      this.emitHit(m.t, m.bytes[2] ?? 0);
+      this.addHit(m.t);
     });
     return Promise.resolve();
   }
@@ -89,24 +78,13 @@ export class MidiPort implements InputPort {
     this.recorder.stop();
   }
 
-  /** A latência guardada neste aparelho (ou `null` para não descontar nada). */
-  setLatency(latency: Latency | null): void {
-    this.latency = latency;
-  }
-
-  onHit(cb: (b: Hit) => void): () => void {
-    this.listeners.add(cb);
-    return () => this.listeners.delete(cb);
-  }
-
-  calibrate(soundSchedule: SoundSchedule): Promise<Latency> {
-    const clicks = scheduledClicks(soundSchedule);
+  calibrate(played: PlayedSounds): Promise<Latency> {
+    const clicks = playedClicks(played);
     const measured = measureLatency(this.rawTimes, clicks);
     if (!measured) {
       const matched = measureLatency(this.rawTimes, clicks, 0)?.hits ?? 0;
       return Promise.reject(new CalibrationError(matched, clicks.length));
     }
-    this.latency = measured;
     return Promise.resolve(measured);
   }
 }

@@ -1,5 +1,5 @@
 import { FakeMediaStream } from '../../test/mic';
-import type { SoundSchedule, Hit, ScheduledSound } from '../types';
+import type { ScheduledSound } from '../types';
 import { MIC_MEASURES, micPlan, MicPort, type MicEnvironment } from './mic';
 import { MicCalibrationError, type MicProfile } from './micDetector';
 import { record } from '../../test/micSim';
@@ -106,35 +106,32 @@ describe('porta do microfone (#298)', () => {
   it('sem calibração não mede nada (ouviria o próprio app)', async () => {
     const { env, playAudio } = fakeEnvironment();
     const port = new MicPort(() => env);
-    const hits: Hit[] = [];
-    port.onHit((b) => hits.push(b));
     const sounds: ScheduledSound[] = [{ t: 1000, kind: 'accent' }];
     await port.start(ctx, { sounds });
     playAudio(
       record({ rate: RATE, delay: DELAY, sounds, hits: [{ t: 1000, amp: 0.4 }], duration: 3000 }),
     );
-    expect(hits).toEqual([]);
-    expect(port.latency).toBeNull();
+    expect(port.hits).toEqual([]);
   });
 
-  it('calibrada: manda as batidas sem o atraso, com a força estimada, e drena as últimas', async () => {
+  /** Oito batidas a 80 BPM, em colcheias, 3 ms depois de cada nota; `click` toca a contagem. */
+  async function playEight(click: boolean) {
     const { env, playAudio } = fakeEnvironment();
     const { port } = await calibratedPort(env, playAudio);
     const profile = port.profile as MicProfile;
     const t0 = 600 + 4 * 750;
     const sounds: ScheduledSound[] = [];
-    for (let k = 0; k < 4; k++)
-      sounds.push({ t: 600 + k * 750, kind: k ? 'click' : 'strongClick' });
-    const played: number[] = [];
+    if (click) {
+      for (let k = 0; k < 4; k++)
+        sounds.push({ t: 600 + k * 750, kind: k ? 'click' : 'strongClick' });
+    }
+    const struck: number[] = [];
     for (let k = 0; k < 8; k++) {
       const t = t0 + k * 375;
       sounds.push({ t, kind: k % 4 === 0 ? 'accent' : 'tap' });
-      played.push(t + 3);
+      struck.push(t + 3);
     }
-    const soundSchedule: SoundSchedule = { sounds };
-    const hits: Hit[] = [];
-    const stop = port.onHit((b) => hits.push(b));
-    await port.start(ctx, soundSchedule);
+    await port.start(ctx, { sounds });
     const end = t0 + 8 * 375;
     const drained = port.drain(end);
     playAudio(
@@ -142,23 +139,39 @@ describe('porta do microfone (#298)', () => {
         rate: RATE,
         delay: DELAY,
         sounds,
-        hits: played.map((t, k) => ({ t, amp: k % 4 === 0 ? 0.7 : 0.3 })),
+        hits: struck.map((t, k) => ({ t, amp: k % 4 === 0 ? 0.7 : 0.3 })),
         duration: end + DELAY + 800,
       }),
     );
     await drained;
-    stop();
-    expect(hits).toHaveLength(8);
-    hits.forEach((b, k) => {
-      expect(b.source).toBe('microphone');
-      expect(Math.abs(b.t - (played[k] ?? 0))).toBeLessThanOrEqual(3);
-      expect(b.force).toBeDefined();
-      expect(b.piece).toBeUndefined();
-      expect(b.zone).toBeUndefined();
-      if (k % 4 === 0) expect(b.force ?? 0).toBeGreaterThanOrEqual(0.66);
-      else expect(b.force ?? 1).toBeLessThan(0.66);
+    return { port, profile, struck };
+  }
+
+  it('grava as batidas como ouviu, com o atraso medido e o volume, e drena as últimas', async () => {
+    const { port, profile, struck } = await playEight(true);
+    expect(port.hits).toHaveLength(8);
+    port.hits.forEach((b, k) => {
+      // O instante gravado, ainda com o atraso; quem o tira é o PC.
+      expect(Math.abs(b.ctx_s * 1000 - DELAY - (struck[k] ?? 0))).toBeLessThanOrEqual(4);
+      expect(Math.abs((b.mic_delay_ms ?? 0) - DELAY)).toBeLessThanOrEqual(1);
+      const louder = b.level_db - (profile.tap ?? NaN);
+      if (k % 4 === 0) expect(louder).toBeGreaterThanOrEqual(4.75);
+      else expect(louder).toBeLessThan(4.75);
     });
-    expect(port.latency?.ms).toBeCloseTo(profile.latency, -1);
+    // Parar mantém as batidas, para o bruto; começar de novo zera.
+    port.stop();
+    expect(port.hits).toHaveLength(8);
+    await port.start(ctx, { sounds: [] });
+    expect(port.hits).toEqual([]);
+  });
+
+  it('com o Clique desligado não há atraso medido: a batida vai sem ele', async () => {
+    const { port, struck } = await playEight(false);
+    expect(port.hits).toHaveLength(8);
+    port.hits.forEach((b, k) => {
+      expect(Math.abs(b.ctx_s * 1000 - DELAY - (struck[k] ?? 0))).toBeLessThanOrEqual(4);
+      expect(b).not.toHaveProperty('mic_delay_ms');
+    });
   });
 
   it('drenar sem detector resolve na hora', async () => {

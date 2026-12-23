@@ -19,7 +19,7 @@ from app.config import Settings
 from app.db.engine import make_engine
 from app.main import create_app
 from tests.conftest import alembic_config
-from tests.test_practice_api import attempt_body
+from tests.practice_attempts import play
 
 OLD: list[dict[str, Any]] = json.loads(
     (Path(__file__).parent / "data" / "practice_attempts_0021.json").read_text(encoding="utf-8")
@@ -192,7 +192,7 @@ def test_tentativas_das_duas_versoes_da_analise_convivem(old_db: Settings) -> No
     before = rows(old_db)
 
     with TestClient(create_app(old_db, job_handlers={})) as client:
-        new = client.post("/api/practice/attempts", json=attempt_body()).json()
+        new = play(client).json()
         listed = client.get("/api/practice/attempts?rudiment=16").json()
         opened = [client.get(f"/api/practice/attempts/{i['id']}").json() for i in listed["items"]]
         summary = client.get("/api/practice/summary")

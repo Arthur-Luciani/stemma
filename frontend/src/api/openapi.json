@@ -2365,61 +2365,6 @@
         "title": "HistoryTrends",
         "type": "object"
       },
-      "HitIn": {
-        "additionalProperties": false,
-        "description": "Uma batida bruta (ADR 0039): o instante e o que a porta mede. Sem medida, fica ausente.",
-        "properties": {
-          "force": {
-            "anyOf": [
-              {
-                "maximum": 1.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Force"
-          },
-          "piece": {
-            "anyOf": [
-              {
-                "maxLength": 32,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Piece"
-          },
-          "t": {
-            "title": "T",
-            "type": "number"
-          },
-          "zone": {
-            "anyOf": [
-              {
-                "enum": [
-                  "head",
-                  "rim"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Zone"
-          }
-        },
-        "required": [
-          "t"
-        ],
-        "title": "HitIn",
-        "type": "object"
-      },
       "JobKind": {
         "enum": [
           "process",
@@ -3294,93 +3239,6 @@
           "out"
         ],
         "title": "PositionTrend",
-        "type": "object"
-      },
-      "PracticeAttemptCreate": {
-        "additionalProperties": false,
-        "description": "A tentativa com as batidas já convertidas no celular (ADR 0039, \"O que vai para o PC ao\nfim\"). É o formato que o app manda até o som e as batidas mudarem (#332, #333).",
-        "properties": {
-          "audio_output": {
-            "default": "speaker",
-            "enum": [
-              "speaker",
-              "bluetooth"
-            ],
-            "title": "Audio Output",
-            "type": "string"
-          },
-          "bars_played": {
-            "maximum": 400.0,
-            "minimum": 1.0,
-            "title": "Bars Played",
-            "type": "integer"
-          },
-          "bars_requested": {
-            "maximum": 400.0,
-            "minimum": 1.0,
-            "title": "Bars Requested",
-            "type": "integer"
-          },
-          "bpm": {
-            "maximum": 160.0,
-            "minimum": 40.0,
-            "title": "Bpm",
-            "type": "integer"
-          },
-          "hits": {
-            "items": {
-              "$ref": "#/components/schemas/HitIn"
-            },
-            "maxItems": 20000,
-            "title": "Hits",
-            "type": "array"
-          },
-          "input": {
-            "enum": [
-              "midi",
-              "microphone"
-            ],
-            "title": "Input",
-            "type": "string"
-          },
-          "latency_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latency Ms"
-          },
-          "played_ms": {
-            "minimum": 0.0,
-            "title": "Played Ms",
-            "type": "number"
-          },
-          "rudiment": {
-            "maximum": 40.0,
-            "minimum": 1.0,
-            "title": "Rudiment",
-            "type": "integer"
-          },
-          "t0_ms": {
-            "title": "T0 Ms",
-            "type": "number"
-          }
-        },
-        "required": [
-          "rudiment",
-          "bpm",
-          "input",
-          "bars_requested",
-          "bars_played",
-          "played_ms",
-          "t0_ms",
-          "hits"
-        ],
-        "title": "PracticeAttemptCreate",
         "type": "object"
       },
       "PracticeAttemptItemOut": {
@@ -6980,10 +6838,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/PracticeAttemptCreate"
+                "discriminator": {
+                  "mapping": {
+                    "drum_midi": "#/components/schemas/DrumAttemptCreate",
+                    "speaker": "#/components/schemas/SpeakerAttemptCreate"
                   },
+                  "propertyName": "output"
+                },
+                "oneOf": [
                   {
                     "$ref": "#/components/schemas/DrumAttemptCreate"
                   },

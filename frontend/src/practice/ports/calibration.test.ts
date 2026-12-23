@@ -1,4 +1,4 @@
-import { scheduledClicks, measureLatency } from './calibration';
+import { playedClicks, measureLatency } from './calibration';
 
 const clicks = Array.from({ length: 12 }, (_, i) => 1000 + i * 750);
 
@@ -26,9 +26,9 @@ describe('calibração (#294)', () => {
     expect(measureLatency([], clicks)).toBeNull();
   });
 
-  it('só os cliques da agenda contam', () => {
+  it('dos sons tocados, só os cliques contam', () => {
     expect(
-      scheduledClicks({
+      playedClicks({
         sounds: [
           { t: 200, kind: 'click' },
           { t: 100, kind: 'strongClick' },

@@ -1,3 +1,5 @@
+import type { ClockReading } from '../../api/types';
+
 /**
  * Conversão do relógio das batidas para o do áudio (#294). O MIDI carimba cada nota no relógio de
  * `performance.now()` (ms); o clique é agendado no relógio do `AudioContext` (s). O par de
@@ -48,12 +50,21 @@ export function toContextTime(p: number, pairs: readonly ClockPair[]): number | 
 }
 
 /**
- * O atraso de saída que o contexto declara agora (ms, arredondado): o que a calibração guarda para
- * notar depois que o som trocou de saída (alto-falante ↔ Bluetooth). 0 antes de o som sair.
+ * Os dois relógios lidos juntos, como o bruto da tentativa leva (#333): com eles o PC sabe quanto o
+ * som demorou para sair. Sem conta nenhuma aqui.
  */
-export function outputDelayMs(ctx: AudioContext): number {
-  const s = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
-  return Number.isFinite(s) && s > 0 ? Math.round(s * 1000) : 0;
+export function readClock(ctx: AudioContext, nowMs: number): ClockReading {
+  const out = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
+  return {
+    perf_ms: nowMs,
+    ctx_s: ctx.currentTime,
+    // Zerados antes de o áudio começar a sair: é como não ter o par.
+    ...(out?.contextTime && out.performanceTime
+      ? { out_ctx_s: out.contextTime, out_perf_ms: out.performanceTime }
+      : {}),
+    output_latency_s: ctx.outputLatency || 0,
+    base_latency_s: ctx.baseLatency || 0,
+  };
 }
 
 /** O atraso de saída que se aceita descontar (s): acima disto a leitura do navegador é ruim. */
@@ -61,9 +72,8 @@ export const MAX_OUTPUT_DELAY_S = 1;
 
 /**
  * O instante do contexto (s) cujo som sai no alto-falante agora (`nowMs`, ms de
- * `performance.now()`): o mesmo relógio em que a porta MIDI põe as batidas. A tela que acende no
- * tempo usa este, e não `currentTime`, que é quando o som é entregue (no celular, 100 ms ou mais
- * antes de soar). Fica entre `currentTime − MAX_OUTPUT_DELAY_S` e `currentTime`.
+ * `performance.now()`). A tela que acende no tempo usa este, e não `currentTime`, que é quando o
+ * som é entregue (no celular, 100 ms ou mais antes de soar). Fica entre `currentTime − MAX_OUTPUT_DELAY_S` e `currentTime`.
  */
 export function heardTime(ctx: AudioContext, nowMs: number): number {
   const now = ctx.currentTime;

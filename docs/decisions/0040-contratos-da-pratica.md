@@ -34,7 +34,7 @@ As duas provas mostraram outro caminho: a própria bateria toca o clique e o rud
 | `SoundScheduler` | celular | Toca a sequência na hora, por uma das duas saídas, e registra o que saiu | Montar a grade, corrigir atraso, ouvir batidas |
 | `HitRecorder` | celular | Guarda as batidas como chegaram | Converter horário, mapear peça, descontar calibração |
 
-O `SoundScheduler` tem duas saídas: `DrumMidiOutput` (bytes pelo `MidiConnection`, agendados num Web Worker) e `SpeakerOutput` (sons no `AudioContext`). A folha acende pela agenda dele, sem desvio ao vivo.
+O `SoundScheduler` tem duas saídas: `DrumMidiOutput` (bytes pelo `MidiConnection`, com a hora de acordar dada por um Web Worker) e `SpeakerOutput` (sons no `AudioContext`). A folha acende pela agenda dele, sem desvio ao vivo; no alto-falante, pelo que já dá para ouvir (abaixo, "O som da tentativa").
 
 ### A sequência é montada no PC
 - O celular pede o plano (`POST /api/practice/plans`) e recebe `sounds` (o que tocar, com a contagem e o preparo) e `notes` (o que se espera), em ms desde o 1º tempo. É uma grade só: a mesma conta gera o plano e a avaliação.
@@ -124,9 +124,33 @@ O que a conexão tem de diferente da especificação (seções 3 a 5):
 | Na especificação | No código | Por quê |
 |---|---|---|
 | `perf_ms` é a hora da chegada | nas notas de um mesmo pacote, a hora volta o quanto o carimbo de cada uma diz | as duas de um flam podem vir juntas, e sem isso viram uma batida só; a chegada é a hora da última, e o `packet_ms` deixa refazer a conta |
-| `MidiPort` se divide e some | continua como ponte: recebe do `HitRecorder` e converte para o relógio do áudio | o `AttemptEngine` e a calibração de hoje dependem dela até as #333 e #334 |
+| `MidiPort` se divide e some | continua só para a calibração de hoje: recebe do `HitRecorder` e converte para o relógio do áudio | a calibração nova entra na #334; a tentativa já não passa por ela desde a #333 |
 
-**Até a #333, a branch do épico tem outro degrau conhecido:** a tentativa ainda vai no formato de antes, que não leva os bytes. Sem o mapa no celular, as batidas vão sem a peça, e o pedal do chimbal conta como batida.
+### O som da tentativa
+- O código entrou na #333, em `frontend/src/practice/`. O `AttemptRunner` conduz a tentativa: pede o plano, conta, toca, para e entrega o bruto. O `SoundScheduler` toca cada som em `t0 + t_ms`, por uma das duas saídas. `attemptPaths.ts` junta cada saída com a entrada dela: a bateria com o `HitRecorder`, o alto-falante com o microfone.
+- **Quem toca é quem mede.** Com a entrada MIDI, o som sai pela bateria; com o microfone, pelo alto-falante. A pergunta "por onde o som sai" sumiu dos Ajustes, e o que estava guardado sobre isso no aparelho é ignorado e sai na gravação seguinte.
+- **Tocar só começa com tudo pronto.** O plano tem 8 s para chegar; enquanto isso a tela já é a da contagem, com o Cancelar. Com a entrada MIDI, a bateria precisa estar conectada, preparada e ter um perfil; senão a tela diz o motivo. Esperar o preparo também cobre o clique mais alto logo depois da troca de kit (#324).
+- **O Web Worker é só o despertador.** Ele acorda a página na hora do próximo som, porque os temporizadores dela atrasam quando o celular economiza. A hora é sempre a do `performance.now()` da página: o do Worker começa de outro zero. Sem Worker, valem os temporizadores da página.
+- **Na bateria, o que cai junto vai numa escrita só** (o clique e a nota), porque o Bluetooth aceita uma por vez. Cada escrita guarda a hora planejada, a do começo e a do fim; a que falha fica sem a do fim.
+- **O atrasado não toca.** Um som que passou mais de 50 ms da hora na bateria, ou 30 ms no alto-falante, é pulado: fora do lugar ele atrapalharia mais que a falta dele. Ele não aparece no bruto.
+- **A página parada por mais de 1 s encerra a tentativa** no ponto em que ela parou. A #324 viu os temporizadores pararem uns 32 s em segundo plano e tudo sair junto depois.
+- **A bateria que desconecta encerra a tentativa.** O que foi tocado até ali vai para o PC; se ainda era a contagem, ela é cancelada.
+- **A gravação passa um pouco do fim:** 150 ms na bateria, porque a batida chega uns 40 ms depois de dada. No microfone, até o som que ainda está no ar chegar.
+- **O Clique desligado é pulado na hora**, e pode voltar no meio da tentativa. No microfone, só o rudimento da contagem é marcado como contagem para o detector; os cliques dela ele continua ouvindo.
+- **O formato de antes saiu da API**, e com ele a peça e a força calculadas no celular. A força pelo volume do microfone agora só existe no PC (`mic_force.py`). As tentativas antigas continuam lidas como estão. Um app que ficou aberto na versão anterior tem a tentativa recusada até recarregar, como na troca de nomes da 0039.
+
+O que o som tem de diferente da especificação (seções 3 e 5):
+
+| Na especificação | No código | Por quê |
+|---|---|---|
+| a folha acende só pela agenda, sem descontar a saída | na bateria, sim; no alto-falante, pelo instante que já saiu do aparelho | no celular o som sai 100 ms ou mais depois de agendado, e sem isso a folha adianta quase uma nota (PR #310) |
+| as leituras do relógio no `HitRecorder` | no `SpeakerOutput` | é o relógio da saída, e com a bateria não há o que ler; a #333 também as pede ali |
+| o Web Worker agenda as escritas | o Worker só acorda, e a página escreve | o Web Bluetooth não existe no Worker, e o relógio dele tem outro zero |
+| `AttemptEngine` | `AttemptRunner` | "engine" deixou de nomear o conjunto, e ele só conduz |
+| o tipo `SoundSchedule` | `PlayedSounds` | o nome era quase igual ao do `SoundScheduler`, e o que sobrou dele é a lista do que já saiu |
+| sem dizer o que fazer com atraso, página parada ou queda | pula, encerra e guarda, como acima | são os casos que as provas viram ou que o Bluetooth permite |
+
+**Até a #334, a branch do épico tem um degrau conhecido:** nenhuma tentativa cita calibração. Na bateria, as batidas aparecem uns 40 ms atrasadas. No microfone com o Clique desligado, elas levam o atraso inteiro do alto-falante até o microfone, porque não há clique em que medir. A calibração da bateria nos Ajustes ainda é a antiga, e o valor dela não entra em nada.
 
 ### O bruto é guardado intacto
 - Toda tentativa guarda no PC o que saiu e o que chegou, como o celular registrou: horas de cada escrita e batidas em bytes crus (bateria), ou sons agendados, pares de relógio e batidas ouvidas (alto-falante).
@@ -134,7 +158,7 @@ O que a conexão tem de diferente da especificação (seções 3 a 5):
 - As tentativas de antes ficam como estão, sem bruto.
 - O código entrou na #328: `practice_attempt_raws` guarda o corpo da requisição como veio e o plano tocado; `clock_sync.py` (`domain/practice/`) acerta o horário; `practice_raw.py` (`services/`) junta o horário, a peça do perfil e a força. As batidas corrigidas ficam em `practice_attempts.hits`, já em ms desde o 1º tempo, e a conta do ClockSync em `practice_attempts.clock_sync`.
 - `PracticeService.recalculate` refaz tudo do bruto e do plano guardado, e guarda o resultado novo. Nenhuma rota nem comando a chama ainda. O rudimento e os critérios são os do código de agora; o plano dá o andamento e a duração.
-- **A rota é a mesma** (`POST /api/practice/attempts`): o bruto se reconhece pelo campo `output`, que o formato de antes não tem. O formato de antes sai quando o celular deixar de mandá-lo (#333).
+- **A rota é a mesma** (`POST /api/practice/attempts`): o bruto se reconhece pelo campo `output`, que o formato de antes não tem. O formato de antes saiu na #333, quando o celular deixou de mandá-lo; o `output` agora só diz qual dos dois brutos é.
 - **Sem resultado, nada é guardado**, como antes: menos de 8 notas ou nenhuma batida. Também são recusados um plano que o PC não tem (`practice_plan_unknown`) e uma tentativa que não corresponde ao plano dela (`practice_plan_mismatch`).
 
 O que o bruto tem de diferente da especificação (seção 3):
@@ -166,8 +190,7 @@ O que o bruto tem de diferente da especificação (seção 3):
 - **Um atraso que tenha sobrado aparece como a pessoa tocando atrasada**, e com mais de meia casa cada batida casa com a nota vizinha. A calibração (#330) é que evita isso.
 - **`analysis_version` 2.** As tentativas da versão 1 ficam como estão, sem recalcular: sem o bruto, uma feita com o som pelo Bluetooth só pioraria. O histórico e o Seu treino leem as duas juntas, porque os campos que eles usam não mudaram. A firmeza das feitas pelo Bluetooth foi medida em volta do atraso, então comparar com elas é aproximado.
 - **O bloco `sound` das antigas continua no banco**, mas não vai na resposta. A tela mostra nelas o "Em média" normal: nas do Bluetooth ele fica perto de zero porque as batidas foram centradas, e não porque o lado foi medido.
-- **`audio_output` fica na tabela, sem migration, e sai da resposta.** O celular manda o campo até a #333: a rota aceita e guarda, e ele não muda mais o resultado. Nas antigas, é o que diz quais foram medidas em volta do atraso.
-- **Até a #333, a branch do épico tem um degrau conhecido:** os Ajustes ainda oferecem o som pelo Bluetooth, com o texto de que o resultado mede a regularidade, e isso já não vale. A `main` só recebe tudo junto.
+- **`audio_output` fica na tabela, sem migration, e sai da resposta.** Desde a #333 o celular não manda mais o campo, e as tentativas novas ficam com o padrão (`speaker`), que não diz nada: a saída delas está em `clock_sync.output`. Nas antigas, é o que diz quais foram medidas em volta do atraso.
 
 O que a avaliação tem de diferente da especificação (seção 4):
 
@@ -185,7 +208,7 @@ O que a avaliação tem de diferente da especificação (seção 4):
 - **A conta:** o atraso de uma batida é a distância dela até o meio dos dois cliques em volta, pelo instante planejado (o mesmo de que a tentativa conta). A constante é a mediana, com o sinal trocado, e a variação é o desvio padrão. Precisa de 8 das 12 batidas; de um repique, vale só uma.
 - **Quem bate junto com o clique é recusado**, em vez de ganhar um atraso de quase um segundo: a faixa aceita vai de 214 ms antes do meio a 643 ms depois, meio intervalo de largura, e uma batida em cima do clique com o mesmo atraso sempre cai fora dela.
 - **Uma calibração nunca muda nem é apagada.** Calibrar de novo cria outra, e recalcular uma tentativa antiga usa a constante que ela citou.
-- **Até a #334 nada no app a usa:** o celular continua com a calibração de hoje e com o formato de antes, que não cita calibração.
+- **Até a #334 nada no app a usa:** o celular continua com a calibração de hoje, e as tentativas não citam nenhuma.
 
 O que a calibração tem de diferente da especificação (seção 3):
 
@@ -223,16 +246,15 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 
 ## Consequências
 
-- A `AttemptEngine`, a `MidiPort` e a calibração de hoje se dividem nos módulos acima. O destino de cada função está na seção 5 da especificação.
+- A `AttemptEngine` (da 0039), a `MidiPort` e a calibração de hoje se dividem nos módulos acima. O destino de cada função está na seção 5 da especificação.
 - Entram quatro rotas (`plans`, `calibrations`, `calibrations/plan`, `drums/setup`), as tabelas dos planos, do bruto, das calibrações e dos preparos, e a `analysis_version` 2, sem a correção de atraso (#329).
-- `SoundScheduler` (o módulo) e `SoundSchedule` (o tipo da agenda em `practice/types.ts`) ficam com nomes quase iguais; a #333 resolve ao mexer no arquivo.
 - **Pontos técnicos que a especificação não fecha**, achados ao comparar com o código:
   - **Enfeite:** resolvido, com o tipo `grace` no perfil (#326) e no plano (#327), nas duas saídas.
-  - **Clique desligado:** resolvido no plano (#327): os cliques vêm sempre, e o celular pula. Na #333, falta o celular fazer isso, e só o rudimento da contagem leva o `countIn` da agenda de hoje: o `count_in` do plano marca também os cliques, que o detector do microfone precisa continuar vendo.
-  - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328). Falta o celular (#333) continuar gravando um pouco depois do fim: com a bateria, a batida da última nota chega uns 40 ms depois dela.
+  - **Clique desligado:** resolvido, no plano (#327) e no celular (#333).
+  - **Parar antes do fim:** resolvido, com o `played_ms` no bruto (#328) e a gravação que passa do fim (#333).
   - **Preparo:** resolvido (#331 e #332), com a espera, a volta e os valores de antes em `SetupStep`. No celular, só contam como resposta as mensagens SysEx: uma batida que chega no meio não conta para `await_replies`.
   - **Microfone:** resolvido no `ClockSync` (#328), que não soma o atraso medido com a constante. O perfil do som do app e o volume do toque continuam guardados no celular, que precisa deles para achar as batidas, e o volume do toque vai em cada tentativa (`tap_db`). A rota da #330 só devolve a constante, então a calibração do microfone segue medindo os dois no celular. Na #334, a parte em silêncio de hoje vem antes da rodada nova: sem o perfil, o detector ouviria a guia como batida.
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de hoje. No microfone isso faz diferença: o atraso medido nos cliques da tentativa não tem esse costume, então ligar ou desligar o clique pode mudar um pouco o "Em média". O `mic_delay_ms` da rodada fica guardado, para comparar os dois números.
   - **Web MIDI:** resolvido (#332): saiu, e a bateria conecta só pelo Bluetooth da página.
-  - **A ponte do celular** (#333 e #334): na #333, o `HitRecorder` passa a alimentar o bruto direto. O `MidiPort` sai com o `setLatency` e a leitura do relógio (`sample`) quando a calibração de hoje sair também.
+  - **A ponte do celular:** a tentativa já não usa o `MidiPort` (#333). Ele sai, com o `setLatency`, quando a calibração de hoje sair (#334).
 - **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). O teste no celular é no fim do épico.

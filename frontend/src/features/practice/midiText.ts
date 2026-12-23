@@ -1,3 +1,4 @@
+import type { DrumSetupState } from '../../practice/DrumSetup';
 import type { MidiState } from '../../practice/MidiConnection';
 import { strings } from '../../strings';
 
@@ -34,4 +35,25 @@ export function midiStatusText(portState: MidiState): string {
 /** A bateria não está pronta por um motivo que pede ação (não só esperando). */
 export function midiNeedsAction(portState: MidiState): boolean {
   return portState.kind === 'unsupported' || portState.kind === 'disconnected';
+}
+
+/**
+ * O perfil da bateria que vai tocar a tentativa, ou por que ela ainda não toca: o som sai dela, então
+ * precisa estar conectada, preparada e ser uma que o PC conhece.
+ */
+export function drumToPlay(
+  portState: MidiState,
+  setup: DrumSetupState,
+): { profile: string } | { reason: string } {
+  if (portState.kind !== 'connected') return { reason: m.cannotPlay.disconnected };
+  switch (setup.kind) {
+    case 'preparing':
+      return { reason: m.cannotPlay.preparing };
+    case 'ready':
+      return setup.profile === null ? { reason: m.cannotPlay.unknown } : { profile: setup.profile };
+    case 'failed':
+      return { reason: setup.message ?? m.cannotPlay.failed };
+    case 'idle':
+      return { reason: m.cannotPlay.failed };
+  }
 }

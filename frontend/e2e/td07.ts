@@ -1,10 +1,15 @@
 /**
  * Uma TD-07 simulada no Web Bluetooth do navegador (#332): guarda o kit e os timbres do CRASH 2 do
  * kit 50, e responde às leituras como nas provas #322 e #324, partindo cada resposta em dois pacotes.
+ * Também guarda as notas que o app manda tocar (#333) e, com `playAlong`, bate na caixa 8 ms depois
+ * de cada nota do rudimento.
  */
 interface FakeTd07 {
   kit: number;
   timbres: Record<string, number>;
+  /** O que o app mandou tocar: nota, força e a hora da chegada (`performance.now()`). */
+  notes: { note: number; velocity: number; at: number }[];
+  playAlong: boolean;
 }
 
 declare global {
@@ -15,8 +20,15 @@ declare global {
 
 /** Roda no navegador, antes do app (`addInitScript`): não pode usar nada de fora dela. */
 export function installFakeTd07(): void {
-  const drum: FakeTd07 = { kit: 12, timbres: { '3 98 74 0': 94, '3 98 75 0': 95 } };
+  const drum: FakeTd07 = {
+    kit: 12,
+    timbres: { '3 98 74 0': 94, '3 98 75 0': 95 },
+    notes: [],
+    playAlong: false,
+  };
   window.td07 = drum;
+  const SNARE = 38;
+  const RUDIMENT = 52;
   const HEAD = [0xf0, 0x41, 0x10, 0, 0, 0, 0x75];
   const characteristic = Object.assign(new EventTarget(), {
     value: null as DataView | null,
@@ -41,9 +53,25 @@ export function installFakeTd07(): void {
       }, 10);
     }, 20);
   };
+  // Os toques que caem juntos vêm no mesmo pacote: um cabeçalho e, para cada um, carimbo e 3 bytes.
+  const play = (packet: number[]) => {
+    for (let i = 2; i + 2 < packet.length; i += 4) {
+      const [, note = 0, velocity = 0] = packet.slice(i, i + 3);
+      drum.notes.push({ note, velocity, at: performance.now() });
+      if (drum.playAlong && note === RUDIMENT) {
+        setTimeout(() => {
+          notify([0x80, 0x80, 0x99, SNARE, velocity]);
+        }, 8);
+      }
+    }
+  };
   // As mensagens do preparo cabem num pacote: cabeçalho, carimbo, mensagem (e carimbo antes do F7).
   const receive = (packet: number[]) => {
     const message = packet.slice(2);
+    if (message[0] === 0x99) {
+      play(packet);
+      return;
+    }
     if (message[0] === 0xc9) {
       drum.kit = (message[1] ?? 0) + 1;
       return;

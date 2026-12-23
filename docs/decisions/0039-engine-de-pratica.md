@@ -268,7 +268,7 @@ O texto acima, com os exemplos, e os adendos anteriores continuam com os nomes d
 | tentativa, resultado, veredito limpa, motivo | `attempt`, `result`, `clean`, `reason` |
 | porta de entrada, o que ela mede (medido, estimado), onde bateu | `InputPort`, `measures` (`measured`, `estimated`), `where_hit` |
 | entrada `microfone` | `microphone` |
-| agenda de sons, preparo | `SoundSchedule`, `countIn` |
+| sons que já saíram (na bateria, `sent`; no alto-falante, `played`), preparo | `PlayedSounds`, `countIn` |
 | nota esperada, alinhamento, encaixe | `ExpectedNote`, `align_hits`, `fit` |
 | desvio, no tempo, falta | `deviation`, `in_time`, `missed` |
 | firmeza, aceleração | `firmness`, `drift` |
@@ -289,7 +289,7 @@ A [0040](0040-contratos-da-pratica.md) divide a "engine" em módulos com um pape
 |---|---|
 | O som pelo Bluetooth e a saída detectada sozinha (adendo do teste com a TD-07, 19/12) | Saem. São duas saídas: a bateria por MIDI, ou o alto-falante com o pad e o microfone |
 | O tempo medido em volta do atraso calculado pelas batidas (`audio_delay.py`) | Sai. O horário é corrigido antes da análise, no `ClockSync` |
-| A folha com o atraso do Bluetooth e a mediana ao vivo | Sai. A folha acende pela agenda do som |
+| A folha com o atraso do Bluetooth e a mediana ao vivo | Sai. A folha acende pela agenda do som; no alto-falante, pelo que já saiu do aparelho, como no adendo do som que sai |
 | O encaixe pelos acentos (adendo de 20/12) | Sai, na análise e na folha |
 | O mapa de notas da TD-07 em `ports/td07.ts` (#294) | Vai para o perfil da bateria no PC (`DrumProfile`) |
 | O celular monta a agenda da tentativa (#293) | O PC monta (`SequenceBuilder`) e o celular toca |

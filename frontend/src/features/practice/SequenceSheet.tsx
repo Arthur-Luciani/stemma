@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 
 import type { Rudiment } from '../../api/types';
-import type { AttemptEngine, AttemptView } from '../../practice/AttemptEngine';
+import type { AttemptRunner } from '../../practice/AttemptRunner';
+import type { AttemptPosition } from '../../practice/schedule';
 import { strings } from '../../strings';
 import { cx } from '../../ui/cx';
 import { useElementWidth } from './hooks';
@@ -46,7 +47,7 @@ function Cell({ slot }: { slot: Slot }) {
  * renderiza nesse ritmo): a nota da vez em laranja, as já tocadas da linha de cima apagadas e o
  * número do tempo da vez sublinhado. Na contagem, a primeira nota acende para mostrar onde começa.
  */
-function paint(root: HTMLElement, view: AttemptView, per: number, grid: number) {
+function paint(root: HTMLElement, view: AttemptPosition, per: number, grid: number) {
   const counting = view.slot < 0;
   const now = counting ? 0 : view.slot;
   const rowStart = Math.floor(now / per) * per;
@@ -71,7 +72,7 @@ function clearPaint(root: HTMLElement) {
  * em cima; acento em caixa cheia, enfeite pequeno no canto, pausa tracejada. O rudimento se repete
  * até encher os compassos da tentativa, e a folha mostra as primeiras `rows` linhas.
  *
- * Tocando (#293, `engine`), a linha da vez fica no alto: quando ela termina, as linhas e a retícula
+ * Tocando (#293, `runner`), a linha da vez fica no alto: quando ela termina, as linhas e a retícula
  * sobem uma, como no protótipo. A folha tem exatamente os compassos da tentativa; no último, as
  * linhas acabam e sobra papel, sem voltar ao começo.
  */
@@ -79,13 +80,13 @@ export function SequenceSheet({
   rudiment,
   bars,
   rows,
-  engine,
+  runner,
 }: {
   rudiment: Rudiment;
   bars: number;
   rows: number;
-  /** O motor, enquanto a tentativa toca. */
-  engine?: AttemptEngine;
+  /** A tentativa, enquanto toca. */
+  runner?: AttemptRunner;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const width = useElementWidth(ref, SHEET_WIDTH);
@@ -106,8 +107,8 @@ export function SequenceSheet({
     return out;
   }, [rudiment, bars, per]);
 
-  const live = engine !== undefined;
-  const row = useAttemptView(engine, (v) => (v.slot < 0 ? 0 : Math.floor(v.slot / per)), 0);
+  const live = runner !== undefined;
+  const row = useAttemptView(runner, (v) => (v.slot < 0 ? 0 : Math.floor(v.slot / per)), 0);
   const height = rows * SEQUENCE_ROW + (rows - 1) * SEQUENCE_GAP;
   // Parado, as primeiras `rows` linhas; tocando, também a de cima que sai e a de baixo que entra.
   const first = live ? Math.max(0, row - 1) : 0;
@@ -115,20 +116,20 @@ export function SequenceSheet({
 
   useEffect(() => {
     const root = ref.current;
-    if (!engine || !root) return;
-    const off = engine.on('view', (v) => {
+    if (!runner || !root) return;
+    const off = runner.on('view', (v) => {
       paint(root, v, per, rudiment.grid);
     });
     return () => {
       off();
       clearPaint(root);
     };
-  }, [engine, per, rudiment.grid]);
+  }, [runner, per, rudiment.grid]);
 
   // As linhas que entram depois de uma troca de linha nascem sem marca: acende de novo.
   useLayoutEffect(() => {
     const root = ref.current;
-    if (engine && root) paint(root, engine.view, per, rudiment.grid);
+    if (runner && root) paint(root, runner.view, per, rudiment.grid);
   });
 
   return (

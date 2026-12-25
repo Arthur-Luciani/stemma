@@ -47,22 +47,39 @@ export function makePlan(
   };
 }
 
-/** Do clique ao clique da rodada da calibração: 2 tempos a 70 BPM (ms). */
+/** Do clique ao clique da rodada do microfone: 2 tempos a 70 BPM (ms). */
 export const CALIBRATION_GAP_MS = (2 * 60000) / 70;
+/** Do clique ao clique da rodada da bateria: 1 tempo a 80 BPM (ms). */
+export const CALIBRATION_BEAT_MS = 750;
+/** Quantos cliques da rodada da bateria são só para ouvir. */
+export const LISTEN_CLICKS = 4;
 
 /**
- * A rodada da calibração como o `GET /api/practice/calibrations/plan` devolve: 13 cliques, e as 12
- * batidas no meio deles.
+ * A rodada da calibração como o `GET /api/practice/calibrations/plan` devolve. Na bateria, 16
+ * cliques, e as 12 batidas junto com os últimos; no microfone, 13, e as 12 batidas no meio deles.
  */
 export function makeCalibrationPlan({ drum = false }: { drum?: boolean } = {}): CalibrationPlan {
+  if (drum) {
+    return {
+      sounds: Array.from({ length: LISTEN_CLICKS + 12 }, (_, i) => ({
+        t_ms: i * CALIBRATION_BEAT_MS,
+        kind: 'click',
+        strong: true,
+        count_in: i < LISTEN_CLICKS,
+        midi: '99 39 7F',
+      })),
+      tap_on: 'click',
+      taps: Array.from({ length: 12 }, (_, i) => (LISTEN_CLICKS + i) * CALIBRATION_BEAT_MS),
+    };
+  }
   return {
     sounds: Array.from({ length: 13 }, (_, i) => ({
       t_ms: i * CALIBRATION_GAP_MS,
       kind: 'click',
       strong: i % 2 === 0,
       count_in: false,
-      ...(drum ? { midi: `99 39 ${i % 2 === 0 ? '7F' : '46'}` } : {}),
     })),
+    tap_on: 'gap',
     taps: Array.from({ length: 12 }, (_, i) => (i + 0.5) * CALIBRATION_GAP_MS),
   };
 }

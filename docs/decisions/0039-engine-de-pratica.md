@@ -295,6 +295,6 @@ A [0040](0040-contratos-da-pratica.md) divide a "engine" em módulos com um pape
 | O celular monta a agenda da tentativa (#293) | O PC monta (`SequenceBuilder`) e o celular toca |
 | "Um relógio só, o do `AudioContext`" | Só com o alto-falante. Com a bateria, `performance.now()` no envio e na chegada |
 | A porta converte o instante e desconta a latência; o celular manda a batida pronta | O celular manda o bruto, guardado intacto, e o PC corrige |
-| A calibração calculada no celular, batendo junto com o clique, uma por saída (#294 e adendo da TD-07) | Calculada no PC, batendo entre os cliques, só ao trocar de celular ou de bateria |
+| A calibração calculada no celular, batendo junto com o clique, uma por saída (#294 e adendo da TD-07) | Calculada no PC, batendo junto com o clique na bateria e entre os cliques no microfone, só ao trocar de celular ou de bateria |
 
 Continuam valendo: o rudimento como dado, a tentativa (contagem, preparo, duração, resultado só no fim), o que cada entrada mede, o alinhamento e os quatro níveis da análise, os critérios, a detecção das batidas pelo microfone no celular, as telas, o histórico e o glossário.

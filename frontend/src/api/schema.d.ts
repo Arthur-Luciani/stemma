@@ -1267,7 +1267,7 @@ export interface components {
         };
         /**
          * CalibrationOut
-         * @description A calibração guardada. Batidas de menos são recusadas com erro.
+         * @description A calibração guardada. Batidas de menos, ou irregulares, são recusadas com erro.
          */
         CalibrationOut: {
             /** Constant Ms */
@@ -1287,6 +1287,11 @@ export interface components {
         CalibrationPlanOut: {
             /** Sounds */
             sounds: components["schemas"]["PlannedSoundOut"][];
+            /**
+             * Tap On
+             * @enum {string}
+             */
+            tap_on: "click" | "gap";
             /** Taps */
             taps: number[];
         };

@@ -1,6 +1,7 @@
-"""`/api/practice/calibrations` (issue #330, ADR 0040): a rodada, a conta e o uso na tentativa."""
+"""`/api/practice/calibrations` (#330 e #349, ADR 0040): a rodada, a conta e o uso na tentativa."""
 
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -24,9 +25,11 @@ def round_of(client: TestClient, profile: str | None = "td07") -> dict[str, Any]
     return plan
 
 
-def drum_round(client: TestClient, delay: float = 42.0, **extra: Any) -> dict[str, Any]:
-    """O que o celular registra na rodada: cada batida chega `delay` ms depois do meio dos
-    cliques, com a mão variando 4 ms para cada lado."""
+def drum_round(
+    client: TestClient, delay: float = 42.0, hand: float = 4, **extra: Any
+) -> dict[str, Any]:
+    """O que o celular registra na rodada: cada batida chega `delay` ms depois do clique dela, com
+    a mão variando `hand` ms para cada lado."""
     plan = round_of(client)
     return {
         "output": "drum_midi",
@@ -41,7 +44,7 @@ def drum_round(client: TestClient, delay: float = 42.0, **extra: Any) -> dict[st
             for i, s in enumerate(plan["sounds"])
         ],
         "hits": [
-            {"perf_ms": START_PERF + t + delay + 4 * (i % 3 - 1), "midi": "99 26 50"}
+            {"perf_ms": START_PERF + t + delay + hand * (i % 3 - 1), "midi": "99 26 50"}
             for i, t in enumerate(plan["taps"])
         ],
         **extra,
@@ -49,7 +52,7 @@ def drum_round(client: TestClient, delay: float = 42.0, **extra: Any) -> dict[st
 
 
 def speaker_round(
-    client: TestClient, delay: float = 61.0, mic_delay: float = 58.0
+    client: TestClient, delay: float = 61.0, mic_delay: float = 58.0, hand: float = 0
 ) -> dict[str, Any]:
     plan = round_of(client, None)
     return {
@@ -59,8 +62,12 @@ def speaker_round(
             for i, s in enumerate(plan["sounds"])
         ],
         "hits": [
-            {"ctx_s": START_CTX + (t + delay) / 1000, "level_db": -20.0, "mic_delay_ms": mic_delay}
-            for t in plan["taps"]
+            {
+                "ctx_s": START_CTX + (t + delay + hand * (i % 3 - 1)) / 1000,
+                "level_db": -20.0,
+                "mic_delay_ms": mic_delay,
+            }
+            for i, t in enumerate(plan["taps"])
         ],
     }
 
@@ -78,24 +85,27 @@ def calibrate(client: TestClient, body: dict[str, Any]) -> dict[str, Any]:
 def test_a_rodada_traz_a_guia_com_os_bytes_da_bateria(client: TestClient) -> None:
     plan = round_of(client)
 
-    assert (len(plan["sounds"]), len(plan["taps"])) == (13, 12)
-    first, second = plan["sounds"][:2]
+    assert (len(plan["sounds"]), len(plan["taps"]), plan["tap_on"]) == (16, 12, "click")
+    first = plan["sounds"][0]
     assert first == {
         "t_ms": 0,
         "kind": "click",
         "strong": True,
-        "count_in": False,
+        "count_in": True,
         "midi": "99 39 7F",
     }
-    # Um clique a cada 2 tempos, a 70 BPM, e a batida no meio.
-    assert second["t_ms"] == pytest.approx(1714.3, abs=0.1)
-    assert plan["taps"][0] == pytest.approx(857.1, abs=0.1)
+    # Um clique por tempo, a 80 BPM: quatro para ouvir, e a batida junto com os outros doze.
+    assert [s["t_ms"] for s in plan["sounds"]] == [750 * i for i in range(16)]
+    assert plan["taps"] == [s["t_ms"] for s in plan["sounds"] if not s["count_in"]]
 
 
 def test_a_rodada_do_alto_falante_vem_sem_bytes(client: TestClient) -> None:
     plan = round_of(client, None)
     assert not any("midi" in s for s in plan["sounds"])
-    assert plan["taps"] == round_of(client)["taps"]
+    # Um clique a cada 2 tempos, a 70 BPM, e a batida no meio: o microfone ouve os dois.
+    assert (len(plan["sounds"]), len(plan["taps"]), plan["tap_on"]) == (13, 12, "gap")
+    assert plan["sounds"][1]["t_ms"] == pytest.approx(1714.3, abs=0.1)
+    assert plan["taps"][0] == pytest.approx(857.1, abs=0.1)
 
 
 def test_rodada_de_bateria_desconhecida(client: TestClient) -> None:
@@ -160,17 +170,55 @@ def test_poucas_batidas(client: TestClient, db: Session) -> None:
     assert refused(client, db, raw) == {
         "code": "practice_calibration_few_taps",
         "message": "Batidas de menos para calibrar: 5 de 12. Calibre de novo, batendo uma vez"
-        " entre um clique e o outro.",
+        " junto com cada clique.",
     }
 
 
-def test_quem_bate_junto_com_o_clique_ouve_como_se_faz(client: TestClient, db: Session) -> None:
-    raw = drum_round(client)
-    raw["hits"] = [{"perf_ms": s["planned_ms"] + 42, "midi": "99 26 50"} for s in raw["sent"]]
+def test_na_bateria_quem_bate_entre_os_cliques_ouve_como_se_faz(
+    client: TestClient, db: Session
+) -> None:
+    raw = drum_round(client, delay=375 + 42)
+    assert refused(client, db, raw) == {
+        "code": "practice_calibration_off_beat",
+        "message": "As batidas caíram longe dos cliques. Calibre de novo, batendo uma vez junto com"
+        " cada clique.",
+    }
 
+
+def test_no_microfone_quem_bate_junto_com_o_clique_ouve_como_se_faz(
+    client: TestClient, db: Session
+) -> None:
+    raw = speaker_round(client)
+    raw["hits"] = [
+        {"ctx_s": p["scheduled_ctx_s"] + 0.061, "level_db": -20.0, "mic_delay_ms": 58.0}
+        for p in raw["played"]
+    ]
     error = refused(client, db, raw)
     assert error["code"] == "practice_calibration_off_beat"
     assert "entre um clique e o outro" in error["message"]
+
+
+@pytest.mark.parametrize(
+    ("round_", "how"),
+    [(drum_round, "junto com cada clique"), (speaker_round, "entre um clique e o outro")],
+)
+def test_a_rodada_irregular_e_recusada_e_a_anterior_continua_valendo(
+    client: TestClient, db: Session, round_: Callable[..., dict[str, Any]], how: str
+) -> None:
+    """O desvio padrão de `hand` para cada lado, em 12 batidas, é 0,853 de `hand` (#349)."""
+    good = calibrate(client, round_(client, hand=29))
+    assert good["spread_ms"] == 24.7
+
+    res = client.post(URL, json=round_(client, hand=30))
+    assert res.status_code == 422
+    assert res.json()["error"] == {
+        "code": "practice_calibration_irregular",
+        "message": "As batidas variaram demais: ±25,6 ms, e o limite é ±25 ms. Calibre de novo,"
+        f" batendo uma vez {how}.",
+    }
+    # Só a boa está guardada, do jeito que estava.
+    row = db.query(PracticeCalibrationModel).one()
+    assert (str(row.id), row.constant_ms) == (good["id"], good["constant_ms"])
 
 
 @pytest.mark.parametrize(

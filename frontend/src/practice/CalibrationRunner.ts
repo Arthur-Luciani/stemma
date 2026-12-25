@@ -6,6 +6,7 @@ import {
   SILENCE_BEAT_MS,
   SILENCE_BEATS,
   SpeakerCalibrationPath,
+  clickInterval,
   tapTolerance,
   type CalibrationPath,
   type CalibrationTarget,
@@ -18,8 +19,9 @@ import { appTimer, type WakeTimer } from './wakeTimer';
 
 /**
  * Conduz a calibração (#334, ADR 0040): pede a rodada ao PC, toca a guia, grava as batidas que a
- * pessoa dá entre os cliques e manda o bruto. A conta é do PC. No microfone, antes da rodada, o
- * celular se ouve em silêncio. Fica fora do React, como o `AttemptRunner`.
+ * pessoa dá junto com os cliques (bateria, #349) ou entre eles (microfone) e manda o bruto. A conta
+ * é do PC. No microfone, antes da rodada, o celular se ouve em silêncio. Fica fora do React, como o
+ * `AttemptRunner`.
  */
 
 /** Onde a calibração está, para a tela. */
@@ -30,11 +32,16 @@ export type CalibrationStep =
   | { kind: 'silence'; n: number; total: number }
   | {
       kind: 'round';
-      /** O espaço entre cliques da vez (0 = o primeiro); −1 antes do primeiro clique. */
-      gap: number;
-      /** O tempo da vez: no 1 toca o clique, no 2 a pessoa bate; 0 antes do primeiro. */
-      beat: 0 | 1 | 2;
-      /** Em que espaços já chegou uma batida perto do meio. Quem decide se valeu é o PC. */
+      /** Onde a pessoa bate: junto com o clique ou no espaço entre dois. */
+      tapOn: CalibrationPlan['tap_on'];
+      /** A batida da vez (0 = a primeira); −1 enquanto é só para ouvir. */
+      tap: number;
+      /**
+       * O tempo da vez; 0 antes do primeiro clique. Junto com o clique, de 1 a 4, um por clique; no
+       * espaço, no 1 toca o clique e no 2 a pessoa bate.
+       */
+      beat: number;
+      /** Que batidas já chegaram perto da hora. Quem decide se valeram é o PC. */
       heard: readonly boolean[];
     }
   /** O PC está medindo. */
@@ -153,7 +160,11 @@ export class CalibrationRunner {
       this.requestPlan(target.output === 'drum_midi' ? target.profile : null, signal),
     );
     abort.signal.throwIfAborted();
-    const endMs = plan.sounds.at(-1)?.t_ms ?? 0;
+    // No espaço, o último clique já fecha a última batida; junto com ele, ela ainda pode atrasar.
+    const endMs = Math.max(
+      plan.sounds.at(-1)?.t_ms ?? 0,
+      (plan.taps.at(-1) ?? 0) + clickInterval(plan) / 2,
+    );
     const t0 = await this.play(run, plan, endMs, onStep);
     await path.drain(t0 + endMs);
     abort.signal.throwIfAborted();
@@ -163,7 +174,7 @@ export class CalibrationRunner {
     return { calibration, ...(profile ? { profile } : {}) };
   }
 
-  /** Toca até o último clique e devolve quando o primeiro saiu, no relógio da saída. */
+  /** Toca até `endMs` e devolve quando o primeiro saiu, no relógio da saída. */
   private play(
     run: Run,
     plan: CalibrationPlan,
@@ -239,9 +250,12 @@ export class CalibrationRunner {
   }
 }
 
+/** Os números que os cliques contam na tela quando a pessoa bate junto com eles. */
+const BEATS = 4;
+
 function stepAt(
   path: CalibrationPath,
-  { sounds, taps }: CalibrationPlan,
+  plan: CalibrationPlan,
   elapsedMs: number,
   heard: readonly boolean[],
 ): CalibrationStep {
@@ -252,11 +266,18 @@ function stepAt(
       return { kind: 'silence', n: Math.max(0, beat) + 1, total: SILENCE_BEATS };
     }
   }
-  // Quantos cliques já saíram: o espaço da vez vem depois do último deles.
-  const gap = sounds.filter((s) => s.t_ms <= elapsedMs).length - 1;
-  const tap = taps[gap];
-  const beat = gap < 0 ? 0 : tap !== undefined && elapsedMs >= tap ? 2 : 1;
-  return { kind: 'round', gap, beat, heard: [...heard] };
+  const { sounds, taps, tap_on: tapOn } = plan;
+  // A vez de cada batida começa meio intervalo antes dela: no espaço, é no clique que o abre.
+  const half = clickInterval(plan) / 2;
+  const tap = taps.filter((t) => t - half <= elapsedMs).length - 1;
+  const clicks = sounds.filter((s) => s.t_ms <= elapsedMs).length;
+  let beat = 0;
+  if (clicks > 0) {
+    const tapAt = taps[tap];
+    if (tapOn === 'click') beat = ((clicks - 1) % BEATS) + 1;
+    else beat = tapAt !== undefined && elapsedMs >= tapAt ? 2 : 1;
+  }
+  return { kind: 'round', tapOn, tap, beat, heard: [...heard] };
 }
 
 /** A calibração do app: uma de cada vez, como a tentativa. */

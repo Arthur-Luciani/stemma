@@ -10,7 +10,7 @@ import math
 import uuid
 from dataclasses import asdict
 from datetime import timedelta
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,8 +29,10 @@ from app.domain.practice.clock_sync import ClockSync
 from app.domain.practice.constants import (
     ANALYSIS_VERSION,
     BEATS_PER_BAR,
+    CALIB_MAX_SPREAD_MS,
     MIN_NOTES,
     NOTES_ATTEMPTS,
+    SoundOutput,
 )
 from app.domain.practice.drums.profile import DrumProfile
 from app.domain.practice.drums.registry import profile_by_id
@@ -91,6 +93,18 @@ def _profile(profile_id: str) -> DrumProfile:
             "O app ainda não conhece esta bateria e não consegue tocar por ela.",
         )
     return profile
+
+
+class _HowToTap(NamedTuple):
+    off_beat: str
+    again: str
+
+
+# Como se bate em cada rodada, para as recusas da calibração.
+_HOW_TO_TAP: dict[SoundOutput, _HowToTap] = {
+    "drum_midi": _HowToTap("longe dos cliques", "uma vez junto com cada clique"),
+    "speaker": _HowToTap("longe do meio dos cliques", "uma vez entre um clique e o outro"),
+}
 
 
 def _sound_out(s: PlannedSound) -> PlannedSoundOut:
@@ -197,7 +211,9 @@ class PracticeService:
         """A rodada da calibração, igual para todos; com o perfil, os cliques levam os bytes."""
         profile = _profile(profile_id) if profile_id is not None else None
         plan = SequenceBuilder(profile).calibration()
-        return CalibrationPlanOut(sounds=[_sound_out(s) for s in plan.sounds], taps=plan.taps)
+        return CalibrationPlanOut(
+            sounds=[_sound_out(s) for s in plan.sounds], tap_on=plan.tap_on, taps=plan.taps
+        )
 
     def calibrate(self, data: CalibrationCreate) -> CalibrationOut:
         """Mede a constante de ida e volta de uma rodada e guarda, com o bruto intacto."""
@@ -207,17 +223,31 @@ class PracticeService:
         else:
             profile = None
             measure = speaker_calibration(data)
+        how = _HOW_TO_TAP[data.output]
         if measure.constant_ms is None or measure.spread_ms is None:
             if measure.off_beat > measure.taps:
                 raise InvalidInputError(
                     "practice_calibration_off_beat",
-                    "As batidas caíram longe do meio dos cliques. Calibre de novo, batendo no"
-                    " silêncio entre um clique e o outro.",
+                    f"As batidas caíram {how.off_beat}. Calibre de novo, batendo {how.again}.",
                 )
             raise InvalidInputError(
                 "practice_calibration_few_taps",
-                f"Batidas de menos para calibrar: {measure.taps} de {measure.gaps}. Calibre de"
-                " novo, batendo uma vez entre um clique e o outro.",
+                f"Batidas de menos para calibrar: {measure.taps} de {measure.asked}. Calibre de"
+                f" novo, batendo {how.again}.",
+            )
+        if measure.spread_ms > CALIB_MAX_SPREAD_MS:
+            # Nada é guardado, então os números só ficam aqui.
+            logger.info(
+                "Calibração da Prática recusada (%s): %.1f ms, variação de %.1f ms",
+                data.output,
+                measure.constant_ms,
+                measure.spread_ms,
+            )
+            spread = f"{measure.spread_ms:.1f}".replace(".", ",")
+            raise InvalidInputError(
+                "practice_calibration_irregular",
+                f"As batidas variaram demais: ±{spread} ms, e o limite é"
+                f" ±{CALIB_MAX_SPREAD_MS:.0f} ms. Calibre de novo, batendo {how.again}.",
             )
         row = PracticeCalibrationModel(
             id=uuid.uuid4(),

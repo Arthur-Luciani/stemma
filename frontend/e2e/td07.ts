@@ -2,7 +2,7 @@
  * Uma TD-07 simulada no Web Bluetooth do navegador (#332): guarda o kit e os timbres do CRASH 2 do
  * kit 50, e responde às leituras como nas provas #322 e #324, partindo cada resposta em dois pacotes.
  * Também guarda as notas que o app manda tocar (#333) e, com `playAlong`, bate na caixa: 8 ms depois
- * de cada nota do rudimento, ou, na calibração (#334), 8 ms depois do meio de cada dois cliques.
+ * de cada nota do rudimento, ou, na calibração (#334, #349), 8 ms depois de cada clique.
  */
 interface FakeTd07 {
   kit: number;
@@ -30,8 +30,6 @@ export function installFakeTd07(): void {
   const SNARE = 38;
   const RUDIMENT = 52;
   const CLICK = 57;
-  /** Meio caminho entre dois cliques da rodada: um tempo a 70 BPM (ms). */
-  const BETWEEN_CLICKS = 60000 / 70;
   const HEAD = [0xf0, 0x41, 0x10, 0, 0, 0, 0x75];
   const characteristic = Object.assign(new EventTarget(), {
     value: null as DataView | null,
@@ -61,16 +59,12 @@ export function installFakeTd07(): void {
     for (let i = 2; i + 2 < packet.length; i += 4) {
       const [, note = 0, velocity = 0] = packet.slice(i, i + 3);
       drum.notes.push({ note, velocity, at: performance.now() });
-      const wait =
-        drum.playAlong === 'rudiment' && note === RUDIMENT
-          ? 0
-          : drum.playAlong === 'calibration' && note === CLICK
-            ? BETWEEN_CLICKS
-            : null;
-      if (wait === null) continue;
+      const along =
+        drum.playAlong === 'rudiment' ? RUDIMENT : drum.playAlong === 'calibration' ? CLICK : null;
+      if (note !== along) continue;
       setTimeout(() => {
         notify([0x80, 0x80, 0x99, SNARE, velocity]);
-      }, wait + 8);
+      }, 8);
     }
   };
   // As mensagens do preparo cabem num pacote: cabeçalho, carimbo, mensagem (e carimbo antes do F7).

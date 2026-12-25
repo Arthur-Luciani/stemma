@@ -9,9 +9,6 @@ import { useCalibration } from './useCalibration';
 
 const c = strings.practice.calibration;
 
-/** Acima disto (ms) o atraso variou demais: a tela sugere calibrar de novo. */
-const HIGH_SPREAD = 25;
-
 /** O que fazer agora, numa frase. */
 function stepText(step: CalibrationStep): string {
   switch (step.kind) {
@@ -20,22 +17,30 @@ function stepText(step: CalibrationStep): string {
     case 'silence':
       return c.silence(step.n, step.total);
     case 'round':
-      return step.gap < 0 ? c.getReady : c.tap;
+      if (step.beat === 0) return c.getReady;
+      if (step.tap < 0) return c.listen;
+      return step.tapOn === 'click' ? c.tapOnClick : c.tapInGap;
     case 'measuring':
       return c.measuring;
   }
 }
 
-/** A rodada: o clique no 1, a batida no 2, e um quadrado para cada batida, cheio quando ela chega. */
+/** Batendo junto com o clique, só os números, um por clique; no espaço, o que cada tempo é. */
+const BEATS = {
+  click: [null, null, null, null],
+  gap: [c.clickBeat, c.tapBeat],
+} as const;
+
+/** A rodada: o tempo da vez, e um quadrado para cada batida, cheio quando ela chega. */
 function RoundStrip({ step }: { step: Extract<CalibrationStep, { kind: 'round' }> }) {
-  const { gap, beat, heard } = step;
+  const { tapOn, tap, beat, heard } = step;
   return (
     <>
       <div className={styles.beats} aria-hidden="true">
-        {([1, 2] as const).map((n) => (
-          <span key={n} className={cx(styles.beat, beat === n && styles.now)}>
-            <span className={styles.num}>{n}</span>
-            {n === 1 ? c.clickBeat : c.tapBeat}
+        {BEATS[tapOn].map((label, i) => (
+          <span key={i} className={cx(styles.beat, beat === i + 1 && styles.now)}>
+            <span className={styles.num}>{i + 1}</span>
+            {label}
           </span>
         ))}
       </div>
@@ -49,8 +54,8 @@ function RoundStrip({ step }: { step: Extract<CalibrationStep, { kind: 'round' }
             key={i}
             className={cx(
               styles.tap,
-              ok ? styles.ok : i < gap && styles.missed,
-              i === gap && styles.current,
+              ok ? styles.ok : i < tap && styles.missed,
+              i === tap && styles.current,
             )}
           />
         ))}
@@ -61,7 +66,8 @@ function RoundStrip({ step }: { step: Extract<CalibrationStep, { kind: 'round' }
 
 /**
  * A calibração de uma entrada, nos Ajustes (#334): o que está guardado, Calibrar e a rodada. É a
- * mesma na bateria e no microfone; o que muda é o que ela toca e o texto.
+ * mesma na bateria e no microfone; o que muda é o que ela toca, onde a pessoa bate (#349) e o texto.
+ * A rodada que o PC recusa não troca a que está guardada.
  */
 export function CalibrationPanel({
   saved,
@@ -104,11 +110,7 @@ export function CalibrationPanel({
           {state.status === 'failed' && (
             <p className={cx(styles.hint, styles.alert)} role="alert">
               {state.message}
-            </p>
-          )}
-          {state.status === 'done' && saved && saved.spread > HIGH_SPREAD && (
-            <p className={styles.hint} role="status">
-              {c.high}
+              {saved && ` ${c.kept}`}
             </p>
           )}
           <button

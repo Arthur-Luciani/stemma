@@ -16,16 +16,27 @@ BEATS_PER_BAR = 4
 # A contagem: um compasso de clique, com o rudimento tocando junto para entrar no ritmo.
 COUNT_IN_BEATS = BEATS_PER_BAR
 
-# A rodada da calibração (ADR 0040), como a D da prova #322: um clique a cada 2 tempos a 70 BPM, e a
-# pessoa bate no tempo vazio, no meio de dois cliques. São 12 batidas em uns 20 s.
-CALIB_BPM = 70
-CALIB_CLICK_BEATS = 2
+# A rodada da calibração (ADR 0040): 12 batidas, e quantas precisam servir para a conta valer.
 CALIB_TAPS = 12
-# Batidas que precisam servir para a conta valer.
 CALIB_MIN_TAPS = 8
-# Quanto antes do meio uma batida ainda conta, em parte do intervalo entre os cliques (214 ms na
-# rodada acima): quem bate um pouco adiantado, com quase nenhum atraso.
-CALIB_EARLY = 1 / 8
+# Acima disto (ms, desvio padrão) as batidas variaram demais, e a rodada é recusada (#349).
+CALIB_MAX_SPREAD_MS = 25.0
+# Onde a pessoa bate: junto com o clique, na bateria, ou no espaço entre dois cliques, no microfone,
+# que ouviria o clique e a batida como uma coisa só.
+CalibrationTapOn = Literal["click", "gap"]
+# Na bateria (#349): um clique por tempo a 80 BPM. Os 4 primeiros são só para ouvir e entrar no
+# ritmo; são uns 11 s.
+CALIB_CLICK_BPM = 80
+CALIB_LISTEN_CLICKS = 4
+# No microfone, a rodada D da prova #322: um clique a cada 2 tempos a 70 BPM, e a batida no tempo
+# vazio, no meio de dois cliques; são uns 20 s.
+CALIB_GAP_BPM = 70
+CALIB_GAP_BEATS = 2
+# Quanto antes do instante pedido uma batida ainda conta, em parte do intervalo entre os cliques. A
+# faixa aceita tem meio intervalo de largura. Em cima do clique é comum adiantar: 150 ms antes a
+# 225 ms depois. No espaço, 214 ms antes a 643 ms depois.
+CALIB_CLICK_EARLY = 1 / 5
+CALIB_GAP_EARLY = 1 / 8
 
 # Com menos notas principais, a tentativa não tem resultado e nada é guardado.
 MIN_NOTES = 8

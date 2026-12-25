@@ -19,6 +19,7 @@ from app.domain.practice.constants import (
     MAX_HITS,
     MAX_SOUNDS,
     MIN_BPM,
+    CalibrationTapOn,
     PortId,
     SoundOutput,
 )
@@ -271,7 +272,10 @@ class CalibrationPlanOut(BaseModel):
 
     # ms desde o primeiro clique. Só a guia, com os bytes prontos quando é a bateria que toca.
     sounds: list[PlannedSoundOut]
-    # Quando a pessoa bate (no meio de cada dois cliques), para a tela marcar.
+    # `click`: a pessoa bate junto com os cliques, menos os `count_in`, que são só para ouvir.
+    # `gap`: ela bate no meio de cada dois.
+    tap_on: CalibrationTapOn
+    # Quando ela bate, para a tela marcar.
     taps: list[float]
 
 
@@ -303,7 +307,7 @@ CalibrationBody = Annotated[CalibrationCreate, Field(discriminator="output")]
 
 
 class CalibrationOut(BaseModel):
-    """A calibração guardada. Batidas de menos são recusadas com erro."""
+    """A calibração guardada. Batidas de menos, ou irregulares, são recusadas com erro."""
 
     # O celular guarda e cita em cada tentativa (`calibration_id`).
     id: uuid.UUID

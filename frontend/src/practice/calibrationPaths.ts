@@ -180,9 +180,14 @@ export class SpeakerCalibrationPath implements CalibrationPath {
   }
 }
 
-/** Um quarto do espaço entre dois cliques: até aí do meio, a batida é a da rodada. */
-export function tapTolerance({ sounds }: CalibrationPlan): number {
-  return ((sounds[1]?.t_ms ?? 0) - (sounds[0]?.t_ms ?? 0)) / 4;
+/** De um clique ao outro na rodada (ms). */
+export function clickInterval({ sounds }: CalibrationPlan): number {
+  return (sounds[1]?.t_ms ?? 0) - (sounds[0]?.t_ms ?? 0);
+}
+
+/** Um quarto do espaço entre dois cliques: até aí da hora pedida, a batida é a da rodada. */
+export function tapTolerance(plan: CalibrationPlan): number {
+  return clickInterval(plan) / 4;
 }
 
 /**

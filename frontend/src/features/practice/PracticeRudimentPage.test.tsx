@@ -7,7 +7,7 @@ import { stubAudioGlobals } from '../../test/audio';
 import { makeAttempt, makeRudiments } from '../../test/fixtures';
 import { stubMic } from '../../test/mic';
 import { connectDrum, FakeDrum, stubBluetooth } from '../../test/midi';
-import { CALIBRATION_GAP_MS } from '../../test/practicePlan';
+import { CALIBRATION_BEAT_MS, LISTEN_CLICKS } from '../../test/practicePlan';
 import { renderApp } from '../../test/render';
 import { apiError, CALIBRATION_ID, server } from '../../test/server';
 import {
@@ -29,6 +29,7 @@ const calibrateDrum = () => {
     spread: 5.5,
     at: '2026-12-19T15:00:00-03:00',
     profile: 'td07',
+    tapOn: 'click',
   });
 };
 
@@ -495,6 +496,7 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
       spread: 2,
       at: '2026-12-19T15:00:00-03:00',
       profile: 'td07',
+      tapOn: 'click',
     });
     renderApp('/pratica/16');
     expect(await screen.findByText('calibre a bateria nos Ajustes')).toBeInTheDocument();
@@ -528,12 +530,12 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
     /** Os Ajustes abertos com a bateria pronta, depois do toque em Calibrar. */
-    async function startRound() {
+    async function startRound(button = 'Calibrar') {
       const { contexts } = stubAudioGlobals();
       const drum = await connectDrum();
       renderApp('/pratica/16?ajustes=1');
       const sheet = await screen.findByRole('dialog', { name: 'Ajustes' });
-      const calibrate = within(sheet).getByRole('button', { name: 'Calibrar' });
+      const calibrate = within(sheet).getByRole('button', { name: button });
       await waitFor(() => {
         expect(calibrate).toBeEnabled();
       });
@@ -544,17 +546,21 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
       return { drum, sheet, contexts };
     }
 
-    /** Bate entre os cliques, `n` vezes, a partir do primeiro clique. */
+    /** Do primeiro clique ao fim da rodada: meio intervalo depois do último (#349). */
+    const ROUND_MS = (LISTEN_CLICKS + 11.5) * CALIBRATION_BEAT_MS;
+
+    /** Ouve os primeiros cliques e bate junto com os `n` seguintes. */
     async function tap(drum: FakeDrum, n: number) {
       await waitFor(() => {
         expect(drum.received).toHaveLength(1);
       });
+      expect(await screen.findByText('Só ouça estes quatro cliques.')).toBeInTheDocument();
+      await advance(LISTEN_CLICKS * CALIBRATION_BEAT_MS);
       for (let i = 0; i < n; i++) {
-        await advance(CALIBRATION_GAP_MS / 2);
         act(() => {
           drum.hit(38, 90, performance.now());
         });
-        await advance(CALIBRATION_GAP_MS / 2);
+        await advance(CALIBRATION_BEAT_MS);
       }
     }
 
@@ -562,13 +568,11 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
       const { drum, sheet, contexts } = await startRound();
       await advance(2600);
       await tap(drum, 3);
-      expect(
-        within(sheet).getByText('Bata uma vez entre um clique e o outro.'),
-      ).toBeInTheDocument();
+      expect(within(sheet).getByText('Bata junto com cada clique.')).toBeInTheDocument();
       expect(
         within(sheet).getByRole('img', { name: '3 de 12 batidas ouvidas' }),
       ).toBeInTheDocument();
-      await advance(9 * CALIBRATION_GAP_MS + 500);
+      await advance(9 * CALIBRATION_BEAT_MS + 500);
       expect(
         await within(sheet).findByText(/^Atraso de 42 ms, variando ±5,5 ms/),
       ).toBeInTheDocument();
@@ -578,6 +582,7 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
         delay: 42,
         spread: 5.5,
         profile: 'td07',
+        tapOn: 'click',
       });
       // Quem toca a guia é a bateria.
       expect(contexts).toHaveLength(0);
@@ -590,12 +595,30 @@ describe('a bateria MIDI na tela de praticar (#294)', () => {
         ),
       );
       const { sheet } = await startRound();
-      await advance(2600 + 12 * CALIBRATION_GAP_MS + 500);
-      expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      await advance(2600 + ROUND_MS + 500);
+      expect((await within(sheet).findByRole('alert')).textContent).toBe(
         'Batidas de menos para calibrar.',
       );
       expect(within(sheet).getByRole('button', { name: 'Calibrar' })).toBeEnabled();
       expect(readPracticeSettings().drums).toEqual({});
+    });
+
+    it('a rodada irregular é recusada, e a calibração de antes continua valendo (#349)', async () => {
+      server.use(
+        http.post('*/api/practice/calibrations', () =>
+          apiError(422, 'practice_calibration_irregular', 'As batidas variaram demais.'),
+        ),
+      );
+      calibrateDrum();
+      const before = readPracticeSettings().drums;
+      const { sheet } = await startRound('Calibrar de novo');
+      await advance(2600 + ROUND_MS + 500);
+      expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+        'As batidas variaram demais. A calibração de antes continua valendo.',
+      );
+      expect(within(sheet).getByText(/^Atraso de 42 ms, variando ±5,5 ms/)).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Calibrar de novo' })).toBeEnabled();
+      expect(readPracticeSettings().drums).toEqual(before);
     });
 
     it('cancelar para a guia', async () => {

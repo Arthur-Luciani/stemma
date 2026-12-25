@@ -77,7 +77,7 @@ export function MidiSettings({
         target={profile === null ? null : { output: 'drum_midi', profile }}
         onDone={(result) => {
           if (device !== null && profile !== null)
-            saveDrumCalibration(device, { ...toSaved(result), profile });
+            saveDrumCalibration(device, { ...toSaved(result), profile, tapOn: 'click' });
         }}
       />
     </section>

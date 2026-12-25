@@ -711,11 +711,11 @@ export const strings = {
       prepareAgain: 'Preparar de novo',
       calibrationNone: 'Ainda não calibrada neste celular.',
       calibrationHint:
-        'O clique toca no 1 e você bate no 2, doze vezes, em qualquer peça. Só se repete se você trocar de celular ou de bateria.',
+        'Ouça quatro cliques e depois bata junto com os doze seguintes, em qualquer peça. Só se repete se você trocar de celular ou de bateria.',
       calibrateNeedsDrum: 'Conecte a bateria para calibrar.',
       calibrateNeedsSetup: 'Dá para calibrar assim que a bateria estiver pronta.',
     },
-    /** A rodada da calibração (#334), igual na bateria e no microfone. */
+    /** A rodada da calibração (#334): junto com o clique na bateria, entre eles no microfone. */
     calibration: {
       title: 'Calibração',
       value: (ms: number, spread: number, date: string) =>
@@ -727,12 +727,14 @@ export const strings = {
       silence: (n: number, total: number) =>
         `Fique em silêncio, o app está se ouvindo: ${String(n)} de ${String(total)}`,
       getReady: 'Pegue as baquetas, já vai começar.',
-      tap: 'Bata uma vez entre um clique e o outro.',
+      listen: 'Só ouça estes quatro cliques.',
+      tapOnClick: 'Bata junto com cada clique.',
+      tapInGap: 'Bata uma vez entre um clique e o outro.',
       clickBeat: 'clique',
       tapBeat: 'você bate',
       heard: (n: number, total: number) => `${String(n)} de ${String(total)} batidas ouvidas`,
       measuring: 'Medindo no PC…',
-      high: 'O atraso variou bastante. Vale calibrar de novo, batendo bem no meio dos cliques.',
+      kept: 'A calibração de antes continua valendo.',
       failedClick: (found: number, total: number) =>
         `O microfone ouviu só ${String(found)} de ${String(total)} cliques. Aumente o volume de mídia, confira se o som sai pelo alto-falante do celular e tente de novo.`,
       drumLost: 'A bateria desconectou no meio da calibração. Conecte de novo e recomece.',

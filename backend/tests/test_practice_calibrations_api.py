@@ -92,7 +92,7 @@ def test_a_rodada_traz_a_guia_com_os_bytes_da_bateria(client: TestClient) -> Non
         "kind": "click",
         "strong": True,
         "count_in": True,
-        "midi": "99 39 7F",
+        "midi": "99 35 7F",
     }
     # Um clique por tempo, a 80 BPM: quatro para ouvir, e a batida junto com os outros doze.
     assert [s["t_ms"] for s in plan["sounds"]] == [750 * i for i in range(16)]

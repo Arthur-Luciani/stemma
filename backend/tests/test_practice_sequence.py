@@ -102,6 +102,13 @@ def test_os_sons_do_rudimento_sao_as_notas_esperadas(rudiment: Rudiment) -> None
     assert [s.t_ms for s in sequence.sounds] == sorted(s.t_ms for s in sequence.sounds)
 
 
+def test_na_bateria_o_tempo_1_do_clique_tem_nota_propria() -> None:
+    sounds = SequenceBuilder(PROFILES[0]).build(PARADIDDLE, 60, 2).sounds
+    # O compasso da contagem e os dois tocados.
+    notes = [s.midi[1] for s in sounds if s.kind is CLICK and s.midi]
+    assert notes == [53, 57, 57, 57] * 3
+
+
 def test_com_perfil_cada_som_leva_os_bytes_dele() -> None:
     profile = PROFILES[0]
     with_drum = SequenceBuilder(profile).build(FLAM, 80, 1).sounds

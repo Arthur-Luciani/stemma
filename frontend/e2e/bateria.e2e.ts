@@ -26,7 +26,7 @@ async function connect(page: Page, path: string) {
 test('conectar a bateria prepara o kit da Prática, e sair volta ao de antes', async ({ page }) => {
   test.skip(isDesktop(page), 'a bateria conecta no celular');
   const sheet = await connect(page, '/pratica/16?ajustes=1');
-  expect(await page.evaluate(() => Object.values(window.td07.timbres))).toEqual([137, 134]);
+  expect(await page.evaluate(() => Object.values(window.td07.timbres))).toEqual([39, 134]);
 
   await sheet.getByRole('button', { name: 'Fechar' }).click();
   await page.getByRole('button', { name: 'Voltar aos rudimentos' }).click();

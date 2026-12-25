@@ -60,23 +60,21 @@ _IGNORED_NOTES = frozenset({44})
 _CLICK_NOTE = 57
 _RUDIMENT_NOTE = 52
 
-# (som, forte) → nota e força. As forças são um ponto de partida, sem medida na bateria: seguem a
-# proporção de volume dos sons do celular (`sounds.ts`), supondo que o volume cresce com o quadrado
-# da força. Acertam-se de ouvido no teste do fim do épico, junto com os timbres abaixo.
+# (som, forte) → nota e força. Acertadas de ouvido na TD-07, junto com os timbres abaixo (#350).
 _SOUNDS: Mapping[tuple[SoundKind, bool], tuple[int, int]] = {
     (SoundKind.CLICK, True): (_CLICK_NOTE, 127),
-    (SoundKind.CLICK, False): (_CLICK_NOTE, 90),
+    (SoundKind.CLICK, False): (_CLICK_NOTE, 60),
     (SoundKind.RUDIMENT, True): (_RUDIMENT_NOTE, 127),
-    (SoundKind.RUDIMENT, False): (_RUDIMENT_NOTE, 82),
-    (SoundKind.GRACE, True): (_RUDIMENT_NOTE, 55),
-    (SoundKind.GRACE, False): (_RUDIMENT_NOTE, 55),
+    (SoundKind.RUDIMENT, False): (_RUDIMENT_NOTE, 60),
+    (SoundKind.GRACE, True): (_RUDIMENT_NOTE, 40),
+    (SoundKind.GRACE, False): (_RUDIMENT_NOTE, 40),
 }
 
 # ---------------------------------------------------------------- o kit da Prática (#331)
 
 # Os timbres do clique e do rudimento, pelo número da lista do módulo. Para trocar um som, basta
 # mudar o número aqui: o preparo seguinte escreve o novo.
-_CLICK_TIMBRE = 137  # 808 Claves
+_CLICK_TIMBRE = 39  # 808 Rim
 _RUDIMENT_TIMBRE = 134  # 808 Maracas
 
 # O kit que o app usa e ajusta. Na bateria, o kit 1 é o valor 0. Outro kit pede outros endereços

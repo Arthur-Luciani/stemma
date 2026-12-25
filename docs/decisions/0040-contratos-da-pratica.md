@@ -88,7 +88,9 @@ class DrumProfile(Protocol):
 
 ### O preparo da bateria e a volta
 - O código entrou na #331: a conversa da TD-07 fica no perfil (`drums/td07.py`), `DrumSetupService` (`services/practice_drums.py`) a guarda em `practice_drum_setups` e a rota só repassa.
-- **Decisões do Arthur (22/12):** o kit da Prática é o **50**, com os sons da prova, 808 Claves (137) no clique e 808 Maracas (134) no rudimento. Ele pode trocá-los de ouvido no teste do fim do épico: são duas constantes no topo do preparo, em `td07.py`. E, quando a prática acaba, **o app volta sozinho ao kit em que ele estava**.
+- **Decisões do Arthur (22/12):** o kit da Prática é o **50**, e, quando a prática acaba, **o app volta sozinho ao kit em que ele estava**.
+- **Os sons, aprovados por ele de ouvido na TD-07 (23/12, #350):** 808 Rim (39) no clique e 808 Maracas (134) no rudimento. O clique da prova, 808 Claves (137), ficou agudo demais. As forças: 127 no tempo 1 do clique e no acento, 60 nos outros cliques e nos toques, 40 no enfeite. São constantes em `td07.py`.
+- **Trocar um som no código chega à bateria já preparada:** o preparo seguinte lê o timbre antigo, escreve só o que mudou e mantém guardado o de antes de o app mexer.
 - **A ordem:** lê o kit em uso; lê cada timbre do CRASH 2 no kit 50, escreve se for outro e confere lendo de novo; só então muda para o kit 50 e confere. Uma falha nos sons deixa a pessoa no kit dela. Se a troca não se confirma, a volta é mandada antes de desistir.
 - **Uma mensagem por passo**, esperando cada resposta, com as pausas da #324: 1,2 s depois de um timbre e 0,8 s depois do kit. Com os sons já certos são seis chamadas; na primeira vez, dez.
 - **O que não confere se repete:** até 3 leituras sem resposta (ou com a soma errada) e 2 escritas. Depois disso o PC recusa, com o motivo em português: `drum_setup_no_reply` ou `drum_setup_rejected`.
@@ -263,7 +265,6 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
 
 - **O limite do tempo** (#329): um erro de até 12 ms é aceitável e os 25 ms podem afrouxar, mas falta o número. Até lá, 25 ms.
 - **O som numa bateria sem perfil** (perguntado na #326). Até a resposta, ela não toca som: `profile_for_device` devolve `None`.
-- **As forças do clique, do toque e do enfeite** na TD-07, no teste do fim do épico, junto com os timbres. As da #326 seguem a proporção de volume dos sons do celular e não foram ouvidas na bateria.
 
 ## Consequências
 
@@ -278,4 +279,4 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de antes. No microfone isso faz diferença: o atraso medido nos cliques da tentativa não tem esse costume, então ligar ou desligar o clique pode mudar um pouco o "Em média". O `mic_delay_ms` da rodada fica guardado, para comparar os dois números.
   - **Web MIDI:** resolvido (#332): saiu, e a bateria conecta só pelo Bluetooth da página.
   - **A ponte do celular:** resolvido. A tentativa deixou o `MidiPort` na #333, e ele saiu com a calibração antiga (#334).
-- **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques; a calibração junto com o clique, da #349, ainda não foi testada na bateria), se clique, rudimento e batidas se distinguem bem no fone, e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). Também não: calibrar com a bateria e com o microfone de verdade (as rodadas dos testes são simuladas). O teste no celular é no fim do épico.
+- **Não medido:** tocar em cima da guia (a #322 mediu a batida entre os cliques; a calibração junto com o clique, da #349, ainda não foi testada na bateria) e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). Também não: calibrar com a bateria e com o microfone de verdade (as rodadas dos testes são simuladas). O teste no celular é no fim do épico.

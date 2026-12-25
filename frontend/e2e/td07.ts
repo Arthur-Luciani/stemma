@@ -1,6 +1,7 @@
 /**
- * Uma TD-07 simulada no Web Bluetooth do navegador (#332): guarda o kit e os timbres do CRASH 2 do
- * kit 50, e responde às leituras como nas provas #322 e #324, partindo cada resposta em dois pacotes.
+ * Uma TD-07 simulada no Web Bluetooth do navegador (#332): guarda o kit e os timbres do CRASH 2 e
+ * do sino da condução do kit 50, e responde às leituras como nas provas #322 e #324, partindo cada
+ * resposta em dois pacotes.
  * Também guarda as notas que o app manda tocar (#333) e, com `playAlong`, bate na caixa: 8 ms depois
  * de cada nota do rudimento, ou, na calibração (#334, #349), 8 ms depois de cada clique.
  */
@@ -22,14 +23,15 @@ declare global {
 export function installFakeTd07(): void {
   const drum: FakeTd07 = {
     kit: 12,
-    timbres: { '3 98 74 0': 94, '3 98 75 0': 95 },
+    timbres: { '3 98 74 0': 94, '3 98 75 0': 95, '3 98 78 0': 90 },
     notes: [],
     playAlong: null,
   };
   window.td07 = drum;
   const SNARE = 38;
   const RUDIMENT = 52;
-  const CLICK = 57;
+  // O clique da calibração é o do tempo 1.
+  const CLICK = 53;
   const HEAD = [0xf0, 0x41, 0x10, 0, 0, 0, 0x75];
   const characteristic = Object.assign(new EventTarget(), {
     value: null as DataView | null,

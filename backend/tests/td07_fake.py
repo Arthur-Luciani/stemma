@@ -1,7 +1,7 @@
 """Uma TD-07 de mentira para o preparo (issue #331), com o que as provas #322 e #324 mostraram.
 
-Guarda o kit em uso e os timbres do CRASH 2 do kit 50, responde às leituras e falha quando o teste
-pede. Escrever em qualquer outro endereço é erro do app.
+Guarda o kit em uso e os timbres do CRASH 2 e do sino da condução do kit 50, responde às leituras e
+falha quando o teste pede. Escrever em qualquer outro endereço é erro do app.
 """
 
 from collections.abc import Mapping, Sequence
@@ -13,6 +13,9 @@ _HEAD = bytes.fromhex("F0 41 10 00 00 00 75")
 _KIT = bytes.fromhex("00 00 00 00")
 _BOW = bytes.fromhex("03 62 4A 00")
 _EDGE = bytes.fromhex("03 62 4B 00")
+_BELL = bytes.fromhex("03 62 4E 00")
+# Que atributo guarda o timbre de cada endereço.
+_TIMBRES = {_BOW: "bow", _EDGE: "edge", _BELL: "bell"}
 
 
 class FakeTd07:
@@ -33,6 +36,8 @@ class FakeTd07:
         self.kit = kit
         self.bow = 94
         self.edge = 95
+        # Inventado: o do sino ainda não foi lido na bateria.
+        self.bell = 90
         self.received: list[bytes] = []
         self._lose = lose_replies or set()
         self._break = break_replies or set()
@@ -65,17 +70,13 @@ class FakeTd07:
             if self._sysex_kit:
                 self.kit = data[0] + 1
             return
-        assert address in (_BOW, _EDGE), f"escrita fora do que a #324 confirmou: {address.hex()}"
+        assert address in _TIMBRES, f"escrita fora dos endereços do perfil: {address.hex()}"
         assert len(data) == 4
         assert max(data) < 16
         if self._ignore_writes:
             self._ignore_writes -= 1
             return
-        value = data[2] * 16 + data[3]
-        if address == _BOW:
-            self.bow = value
-        else:
-            self.edge = value
+        setattr(self, _TIMBRES[address], data[2] * 16 + data[3])
 
     def _reply(self, address: bytes, size: bytes) -> list[bytes]:
         n = self._reads
@@ -87,7 +88,7 @@ class FakeTd07:
             data = bytes((self.kit - 1,))
         else:
             assert size == bytes((0, 0, 0, 4))
-            value = self.bow if address == _BOW else self.edge
+            value = getattr(self, _TIMBRES[address])
             data = bytes((0, 0, value // 16, value % 16))
         body = address + data
         checksum = (128 - sum(body) % 128) % 128

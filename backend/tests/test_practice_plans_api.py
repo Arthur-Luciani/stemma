@@ -24,7 +24,7 @@ def test_plano_para_a_bateria_leva_os_bytes_do_perfil(client: TestClient) -> Non
     assert set(plan) == {"plan_id", "bpm", "slot_ms", "sounds", "notes"}
     assert (plan["bpm"], plan["slot_ms"]) == (60, 250)
     assert plan["sounds"][:2] == [
-        {"t_ms": -4000, "kind": "click", "strong": True, "count_in": True, "midi": "99 39 7F"},
+        {"t_ms": -4000, "kind": "click", "strong": True, "count_in": True, "midi": "99 35 7F"},
         {"t_ms": -4000, "kind": "rudiment", "strong": True, "count_in": True, "midi": "99 34 7F"},
     ]
     assert all(s["midi"] for s in plan["sounds"])

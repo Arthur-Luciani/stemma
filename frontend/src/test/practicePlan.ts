@@ -66,7 +66,7 @@ export function makeCalibrationPlan({ drum = false }: { drum?: boolean } = {}): 
         kind: 'click',
         strong: true,
         count_in: i < LISTEN_CLICKS,
-        midi: '99 39 7F',
+        midi: '99 35 7F',
       })),
       tap_on: 'click',
       taps: Array.from({ length: 12 }, (_, i) => (LISTEN_CLICKS + i) * CALIBRATION_BEAT_MS),

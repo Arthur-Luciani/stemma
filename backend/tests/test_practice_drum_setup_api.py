@@ -76,11 +76,11 @@ def test_conversa_completa(client: TestClient, db: Session) -> None:
     }
     assert {s["session"] for s in steps} == {steps[0]["session"]}
     assert (steps[-1]["send"], steps[-1]["restore"]) == ([], KIT_12)
-    assert (drum.kit, drum.bow, drum.edge) == (50, 39, 134)
+    assert (drum.kit, drum.bow, drum.edge, drum.bell) == (50, 39, 134, 41)
 
     row = db.scalars(select(PracticeDrumSetupModel)).one()
     assert (row.profile, row.device_name, row.done) == ("td07", "TD-07", True)
-    assert row.originals == {"kit": 11, "03624a00": 94, "03624b00": 95}
+    assert row.originals == {"kit": 11, "03624a00": 94, "03624b00": 95, "03624e00": 90}
 
 
 def test_o_que_desfaz_esta_no_banco_antes_de_a_bateria_mudar(
@@ -103,7 +103,7 @@ def test_resposta_que_nao_confere_repete_a_leitura(client: TestClient) -> None:
     drum = FakeTd07(kit=12, break_replies={1}, lose_replies={4})
     steps = prepare(client, drum)
     assert steps[1]["send"] == steps[2]["send"]
-    assert (drum.kit, drum.bow, drum.edge) == (50, 39, 134)
+    assert (drum.kit, drum.bow, drum.edge, drum.bell) == (50, 39, 134, 41)
 
 
 def test_queda_do_bluetooth_no_meio_volta_ao_kit_certo(client: TestClient) -> None:
@@ -136,7 +136,8 @@ def test_som_trocado_no_app_nao_perde_o_de_antes(client: TestClient, db: Session
     prepare(client, drum)
     assert drum.bow == 39
     rows = db.scalars(select(PracticeDrumSetupModel)).all()
-    assert [r.originals for r in rows] == [{"kit": 11, "03624a00": 94, "03624b00": 95}] * 2
+    before = {"kit": 11, "03624a00": 94, "03624b00": 95, "03624e00": 90}
+    assert [r.originals for r in rows] == [before] * 2
 
 
 def test_bateria_que_para_de_responder(client: TestClient) -> None:

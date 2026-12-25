@@ -43,8 +43,8 @@ _NOTES: Mapping[int, tuple[DrumPiece, Zone | None]] = {
     26: (DrumPiece.HIHAT, None),
     49: (DrumPiece.CRASH, None),
     55: (DrumPiece.CRASH, None),
-    # As duas do CRASH 2 também tocam o clique e o rudimento. A TD-07 não devolve o que o app manda
-    # (#324), então uma que chega é batida de verdade.
+    # As duas do CRASH 2 e o sino da condução também tocam a guia. A TD-07 não devolve o que o app
+    # manda (#324), então uma que chega é batida de verdade.
     57: (DrumPiece.CRASH2, None),
     52: (DrumPiece.CRASH2, None),
     51: (DrumPiece.RIDE, None),
@@ -55,14 +55,17 @@ _NOTES: Mapping[int, tuple[DrumPiece, Zone | None]] = {
 # O pedal do chimbal fechando: o pé apoiado não pode virar batida (ADR 0039).
 _IGNORED_NOTES = frozenset({44})
 
-# Os sons saem do CRASH 2, que não vem na TD-07KV (#322): o clique no corpo do prato (bow) e o
-# rudimento na borda (edge).
+# Os sons saem de peças que ninguém toca na TD-07KV: o CRASH 2, que não vem nela (#322), com o
+# clique no corpo do prato (bow) e o rudimento na borda (edge); e o sino da condução (bell), que o
+# CY-8 dela não tem, com o clique do tempo 1 (#351).
 _CLICK_NOTE = 57
+_FIRST_BEAT_NOTE = 53
 _RUDIMENT_NOTE = 52
 
-# (som, forte) → nota e força. Acertadas de ouvido na TD-07, junto com os timbres abaixo (#350).
+# (som, forte) → nota e força. As forças foram acertadas de ouvido na TD-07 (#350). O clique forte é
+# o do tempo 1, com nota própria porque só a força não o destacou (#346).
 _SOUNDS: Mapping[tuple[SoundKind, bool], tuple[int, int]] = {
-    (SoundKind.CLICK, True): (_CLICK_NOTE, 127),
+    (SoundKind.CLICK, True): (_FIRST_BEAT_NOTE, 127),
     (SoundKind.CLICK, False): (_CLICK_NOTE, 60),
     (SoundKind.RUDIMENT, True): (_RUDIMENT_NOTE, 127),
     (SoundKind.RUDIMENT, False): (_RUDIMENT_NOTE, 60),
@@ -72,9 +75,11 @@ _SOUNDS: Mapping[tuple[SoundKind, bool], tuple[int, int]] = {
 
 # ---------------------------------------------------------------- o kit da Prática (#331)
 
-# Os timbres do clique e do rudimento, pelo número da lista do módulo. Para trocar um som, basta
-# mudar o número aqui: o preparo seguinte escreve o novo.
+# Os timbres da guia, pelo número da lista do módulo. Para trocar um som, basta mudar o número aqui:
+# o preparo seguinte escreve o novo. O do tempo 1 ainda não foi ouvido na bateria; as alternativas
+# estão na #351.
 _CLICK_TIMBRE = 39  # 808 Rim
+_FIRST_BEAT_TIMBRE = 41  # 909 Rim
 _RUDIMENT_TIMBRE = 134  # 808 Maracas
 
 # O kit que o app usa e ajusta. Na bateria, o kit 1 é o valor 0. Outro kit pede outros endereços
@@ -128,12 +133,18 @@ def _program_change(kit: int) -> bytes:
     return bytes((_PROGRAM_CHANGE | (_CHANNEL - 1), kit))
 
 
-# Os únicos endereços em que o app escreve, conferidos na bateria (#322 e #324).
+# Os únicos endereços em que o app escreve. O kit e o CRASH 2 foram conferidos na bateria (#322 e
+# #324). O do sino vem do mapa MIDI da Roland, em que os do CRASH 2 batem com os conferidos (#351).
 _CURRENT_KIT = _Setting(bytes.fromhex("00 00 00 00"), 1)
 _CRASH2_BOW = _Setting(bytes.fromhex("03 62 4A 00"), 4)
 _CRASH2_EDGE = _Setting(bytes.fromhex("03 62 4B 00"), 4)
+_RIDE_BELL = _Setting(bytes.fromhex("03 62 4E 00"), 4)
 
-_PRACTICE_TIMBRES = ((_CRASH2_BOW, _CLICK_TIMBRE), (_CRASH2_EDGE, _RUDIMENT_TIMBRE))
+_PRACTICE_TIMBRES = (
+    (_CRASH2_BOW, _CLICK_TIMBRE),
+    (_CRASH2_EDGE, _RUDIMENT_TIMBRE),
+    (_RIDE_BELL, _FIRST_BEAT_TIMBRE),
+)
 
 # As esperas da #324: um limite que deu certo sempre, não o mínimo medido.
 _TIMBRE_WAIT_MS = 1200

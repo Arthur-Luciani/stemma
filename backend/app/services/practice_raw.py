@@ -17,8 +17,10 @@ from app.domain.practice.clock_sync import (
     ClockSyncReport,
     MicArrival,
     PlayedSound,
-    measure_calibration,
+    measure_between_clicks,
+    measure_on_clicks,
 )
+from app.domain.practice.constants import CALIB_LISTEN_CLICKS
 from app.domain.practice.drums.profile import DrumProfile
 from app.domain.practice.mic_force import estimated_force
 from app.schemas.practice import (
@@ -75,8 +77,8 @@ def speaker_hits(
 
 
 def drum_calibration(raw: DrumCalibrationCreate, profile: DrumProfile) -> CalibrationMeasure:
-    return measure_calibration(
-        [s.planned_ms for s in raw.sent],
+    return measure_on_clicks(
+        [s.planned_ms for s in raw.sent if s.i >= CALIB_LISTEN_CLICKS],
         [h.perf_ms for h in raw.hits if profile.piece(bytes.fromhex(h.midi)) is not None],
     )
 
@@ -86,7 +88,7 @@ def speaker_calibration(raw: SpeakerCalibrationCreate) -> CalibrationMeasure:
     celular ele passa de meio segundo, e sozinho tiraria as batidas atrasadas da faixa aceita."""
     measured = [h.mic_delay_ms for h in raw.hits if h.mic_delay_ms is not None]
     known = statistics.median(measured) if measured else 0.0
-    measure = measure_calibration(
+    measure = measure_between_clicks(
         [s.scheduled_ctx_s * 1000 for s in raw.played],
         [h.ctx_s * 1000 - known for h in raw.hits],
     )

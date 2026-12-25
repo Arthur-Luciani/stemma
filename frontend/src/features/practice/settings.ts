@@ -88,6 +88,8 @@ export interface SavedCalibration {
 export interface SavedDrumCalibration extends SavedCalibration {
   /** O perfil com que foi feita: o PC só a aceita com ele. */
   profile: string;
+  /** Feita batendo junto com o clique (#349). As de antes, batendo entre eles, não valem. */
+  tapOn: 'click';
 }
 
 /** A calibração do microfone (#298, #334), com o que ele aprendeu a descartar do próprio app. */
@@ -151,8 +153,9 @@ function readDrums(v: unknown): PracticeSettings['drums'] {
   const drums: Record<string, SavedDrumCalibration> = {};
   for (const [name, saved] of Object.entries(v)) {
     const calibration = readCalibration(saved);
-    const profile = (saved as { profile?: unknown } | null)?.profile;
-    if (calibration && typeof profile === 'string') drums[name] = { ...calibration, profile };
+    const { profile, tapOn } = (saved ?? {}) as { profile?: unknown; tapOn?: unknown };
+    if (calibration && typeof profile === 'string' && tapOn === 'click')
+      drums[name] = { ...calibration, profile, tapOn };
   }
   return drums;
 }
@@ -191,6 +194,7 @@ function readMic(v: unknown): SavedMicProfile | undefined {
 /**
  * O que está guardado neste aparelho. As calibrações de antes da #334, feitas no celular, são
  * ignoradas e somem na próxima gravação: o PC não as conhece, então cada entrada calibra de novo.
+ * As da bateria de antes da #349 também: foram medidas batendo entre os cliques.
  */
 export function readPracticeSettings(): PracticeSettings {
   try {

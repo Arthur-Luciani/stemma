@@ -8,12 +8,15 @@ from dataclasses import dataclass
 
 from app.domain.practice.constants import (
     BEATS_PER_BAR,
-    CALIB_BPM,
-    CALIB_CLICK_BEATS,
+    CALIB_CLICK_BPM,
+    CALIB_GAP_BEATS,
+    CALIB_GAP_BPM,
+    CALIB_LISTEN_CLICKS,
     CALIB_TAPS,
     COUNT_IN_BEATS,
     GRACE_LEAD_MS,
     GRACE_LEAD_SLOT,
+    CalibrationTapOn,
 )
 from app.domain.practice.drums.profile import DrumProfile, SoundKind
 from app.domain.practice.grid import ExpectedNote, expected_notes, grid_notes, slot_ms
@@ -27,7 +30,8 @@ class PlannedSound:
     kind: SoundKind
     # O tempo 1 no clique, o acento no rudimento. O enfeite não tem acento.
     strong: bool
-    # Do compasso da contagem (o clique e o rudimento de preparo).
+    # Do compasso da contagem (o clique e o rudimento de preparo); na calibração, os cliques que são
+    # só para ouvir.
     count_in: bool
     # Os bytes do perfil; `None` no alto-falante, em que o celular toca os sons dele.
     midi: bytes | None
@@ -46,7 +50,8 @@ class CalibrationRound:
     """A rodada da calibração, em ms desde o primeiro clique."""
 
     sounds: list[PlannedSound]
-    # Quando a pessoa bate: no meio de cada dois cliques.
+    tap_on: CalibrationTapOn
+    # Quando a pessoa bate: junto com cada clique depois dos de ouvir, ou no meio de cada dois.
     taps: list[float]
 
 
@@ -85,13 +90,26 @@ class SequenceBuilder:
         )
 
     def calibration(self) -> CalibrationRound:
-        """Só a guia, com todos os cliques iguais; entre um e outro, a pessoa bate."""
-        interval = CALIB_CLICK_BEATS * 60000.0 / CALIB_BPM
+        """Só a guia, com todos os cliques iguais. Na bateria a pessoa bate junto com eles: o clique
+        vai por MIDI e não volta como batida. No microfone ele seria ouvido junto com a batida, e
+        por isso ela bate entre um e outro."""
+        if self._profile:
+            interval = 60000.0 / CALIB_CLICK_BPM
+            return CalibrationRound(
+                sounds=[
+                    self._sound(i * interval, SoundKind.CLICK, True, i < CALIB_LISTEN_CLICKS)
+                    for i in range(CALIB_LISTEN_CLICKS + CALIB_TAPS)
+                ],
+                tap_on="click",
+                taps=[(CALIB_LISTEN_CLICKS + i) * interval for i in range(CALIB_TAPS)],
+            )
+        interval = CALIB_GAP_BEATS * 60000.0 / CALIB_GAP_BPM
         return CalibrationRound(
             sounds=[
                 self._sound(i * interval, SoundKind.CLICK, strong=True, count_in=False)
                 for i in range(CALIB_TAPS + 1)
             ],
+            tap_on="gap",
             taps=[(i + 0.5) * interval for i in range(CALIB_TAPS)],
         )
 

@@ -62,10 +62,11 @@
   font-weight: var(--text-label-weight);
 }
 
-/* O 1 do clique e o 2 da batida: apagados até a vez, com o traço laranja embaixo. */
+/* Os tempos da rodada: apagados até a vez, com o traço laranja embaixo. */
 .beats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   border: var(--divider) solid var(--faint-line);
 }
 

@@ -348,7 +348,7 @@
         "type": "object"
       },
       "CalibrationOut": {
-        "description": "A calibração guardada. Batidas de menos são recusadas com erro.",
+        "description": "A calibração guardada. Batidas de menos, ou irregulares, são recusadas com erro.",
         "properties": {
           "constant_ms": {
             "title": "Constant Ms",
@@ -382,6 +382,14 @@
             "title": "Sounds",
             "type": "array"
           },
+          "tap_on": {
+            "enum": [
+              "click",
+              "gap"
+            ],
+            "title": "Tap On",
+            "type": "string"
+          },
           "taps": {
             "items": {
               "type": "number"
@@ -392,6 +400,7 @@
         },
         "required": [
           "sounds",
+          "tap_on",
           "taps"
         ],
         "title": "CalibrationPlanOut",

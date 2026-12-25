@@ -4,7 +4,12 @@ import { FakeAudioContext } from '../test/audio';
 import { FakeMediaStream } from '../test/mic';
 import { record, SILENCE_MS } from '../test/micSim';
 import { FakeDrum } from '../test/midi';
-import { CALIBRATION_GAP_MS, makeCalibrationPlan } from '../test/practicePlan';
+import {
+  CALIBRATION_BEAT_MS,
+  CALIBRATION_GAP_MS,
+  LISTEN_CLICKS,
+  makeCalibrationPlan,
+} from '../test/practicePlan';
 import { DRUM_TAIL_MS } from './attemptPaths';
 import {
   DRUM_LEAD_MS,
@@ -29,8 +34,6 @@ type DrumRaw = Extract<RawCalibration, { output: 'drum_midi' }>;
 type SpeakerRaw = Extract<RawCalibration, { output: 'speaker' }>;
 
 const SAVED: Calibration = { id: 'c1', constant_ms: -42, spread_ms: 5.5 };
-/** Do primeiro ao último clique. */
-const ROUND_MS = 12 * CALIBRATION_GAP_MS;
 const now = () => performance.now();
 
 beforeEach(() => {
@@ -40,7 +43,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('calibração pela bateria (#334)', () => {
+describe('calibração pela bateria (#334, #349)', () => {
+  /** Do primeiro clique ao fim da rodada: meio intervalo depois do último. */
+  const ROUND_MS = (LISTEN_CLICKS + 11.5) * CALIBRATION_BEAT_MS;
   /** Do toque em Calibrar ao primeiro clique. */
   const LEAD = START_LEAD_MS + DRUM_LEAD_MS;
 
@@ -64,7 +69,7 @@ describe('calibração pela bateria (#334)', () => {
     return { drum, runner, requestPlan, save, steps, start };
   }
 
-  it('toca a guia, grava as batidas entre os cliques e guarda o que o PC mediu', async () => {
+  it('toca a guia, grava as batidas junto com os cliques e guarda o que o PC mediu', async () => {
     const s = await setup();
     const done = s.start();
     expect(s.runner.state).toBe('playing');
@@ -72,49 +77,63 @@ describe('calibração pela bateria (#334)', () => {
     expect(s.requestPlan).toHaveBeenCalledWith('td07', expect.any(AbortSignal) as AbortSignal);
     expect(s.steps).toEqual([
       { kind: 'preparing' },
-      { kind: 'round', gap: -1, beat: 0, heard: Array<boolean>(12).fill(false) },
+      {
+        kind: 'round',
+        tapOn: 'click',
+        tap: -1,
+        beat: 0,
+        heard: Array<boolean>(12).fill(false),
+      },
     ]);
     // Um tempo para pegar as baquetas antes do primeiro clique.
     await vi.advanceTimersByTimeAsync(LEAD - 50);
     expect(s.drum.received).toEqual([]);
     await vi.advanceTimersByTimeAsync(50);
-    // Doze batidas, 42 ms depois do meio.
+    // Quatro cliques para ouvir, e doze batidas 42 ms depois dos outros.
+    await vi.advanceTimersByTimeAsync(LISTEN_CLICKS * CALIBRATION_BEAT_MS);
     for (let i = 0; i < 12; i++) {
-      await vi.advanceTimersByTimeAsync(CALIBRATION_GAP_MS / 2 + 42);
+      await vi.advanceTimersByTimeAsync(42);
       s.drum.hit(38, 90, now());
-      await vi.advanceTimersByTimeAsync(CALIBRATION_GAP_MS / 2 - 42);
+      await vi.advanceTimersByTimeAsync(CALIBRATION_BEAT_MS - 42);
     }
     await vi.advanceTimersByTimeAsync(DRUM_TAIL_MS + 50);
     await expect(done).resolves.toEqual({ calibration: SAVED });
 
     const raw = s.save.mock.calls[0]?.[0] as DrumRaw;
     expect(raw).toMatchObject({ output: 'drum_midi', profile: 'td07' });
-    expect(raw.sent.map((x) => x.i)).toEqual(Array.from({ length: 13 }, (_, i) => i));
-    expect(s.drum.received).toHaveLength(13);
+    expect(raw.sent.map((x) => x.i)).toEqual(Array.from({ length: 16 }, (_, i) => i));
+    expect(s.drum.received).toHaveLength(16);
     expect(raw.hits).toHaveLength(12);
     raw.hits.forEach((h, i) => {
-      const middle = (raw.sent[0]?.planned_ms ?? NaN) + (i + 0.5) * CALIBRATION_GAP_MS;
-      expect(Math.abs(h.perf_ms - middle - 42)).toBeLessThanOrEqual(3);
+      const click = raw.sent[LISTEN_CLICKS + i]?.planned_ms ?? NaN;
+      expect(Math.abs(h.perf_ms - click - 42)).toBeLessThanOrEqual(3);
     });
     expect(s.steps.at(-1)).toEqual({ kind: 'measuring' });
     expect(s.steps.at(-2)).toMatchObject({ kind: 'round', heard: Array<boolean>(12).fill(true) });
     expect(s.runner.state).toBe('idle');
   });
 
-  it('a tela anda com a rodada: o clique no 1, a batida no 2 e o que chegou', async () => {
+  it('a tela anda com a rodada: um tempo por clique, a batida da vez e o que chegou', async () => {
     const s = await setup();
     const done = s.start().catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(LEAD + 100);
-    expect(s.steps.at(-1)).toMatchObject({ kind: 'round', gap: 0, beat: 1 });
-    // Em cima do clique não é a batida pedida.
+    expect(s.steps.at(-1)).toMatchObject({ kind: 'round', tap: -1, beat: 1 });
+    // Nos cliques de ouvir, a batida ainda não conta.
     s.drum.hit(38, 90, now());
     expect(s.steps.at(-1)).toMatchObject({ heard: Array<boolean>(12).fill(false) });
-    await vi.advanceTimersByTimeAsync(CALIBRATION_GAP_MS / 2);
-    expect(s.steps.at(-1)).toMatchObject({ gap: 0, beat: 2 });
+    await vi.advanceTimersByTimeAsync(3 * CALIBRATION_BEAT_MS);
+    expect(s.steps.at(-1)).toMatchObject({ tap: -1, beat: 4 });
+    // A vez da primeira batida começa antes do clique dela: dá para adiantar.
+    await vi.advanceTimersByTimeAsync(CALIBRATION_BEAT_MS / 2);
+    expect(s.steps.at(-1)).toMatchObject({ tap: 0, beat: 4 });
+    await vi.advanceTimersByTimeAsync(CALIBRATION_BEAT_MS / 2);
+    expect(s.steps.at(-1)).toMatchObject({ tap: 0, beat: 1 });
     s.drum.hit(38, 90, now());
     expect(s.steps.at(-1)).toMatchObject({ heard: [true, ...Array<boolean>(11).fill(false)] });
-    await vi.advanceTimersByTimeAsync(CALIBRATION_GAP_MS / 2);
-    expect(s.steps.at(-1)).toMatchObject({ gap: 1, beat: 1 });
+    // No meio dos cliques não é a batida pedida.
+    await vi.advanceTimersByTimeAsync(CALIBRATION_BEAT_MS / 2 - 100);
+    s.drum.hit(38, 90, now());
+    expect(s.steps.at(-1)).toMatchObject({ heard: [true, ...Array<boolean>(11).fill(false)] });
     s.runner.cancel();
     await done;
   });
@@ -164,6 +183,8 @@ describe('calibração pela bateria (#334)', () => {
 });
 
 describe('calibração pelo microfone (#334)', () => {
+  /** Do primeiro ao último clique. */
+  const ROUND_MS = 12 * CALIBRATION_GAP_MS;
   const RATE = 48000;
   const DELAY = 550;
 
@@ -225,8 +246,13 @@ describe('calibração pelo microfone (#334)', () => {
     expect(s.requestPlan).toHaveBeenCalledWith(null, expect.any(AbortSignal) as AbortSignal);
     expect(s.steps.at(-1)).toEqual({ kind: 'silence', n: 1, total: 8 });
     await s.run(SILENCE_MS - 1000, x);
-    expect(s.steps.at(-1)).toMatchObject({ kind: 'round', gap: -1, beat: 0 });
-    await s.run(ROUND_MS + 2800, x);
+    expect(s.steps.at(-1)).toMatchObject({ kind: 'round', tapOn: 'gap', tap: -1, beat: 0 });
+    // O clique no 1, a batida no 2.
+    await s.run(1000 + 100, x);
+    expect(s.steps.at(-1)).toMatchObject({ kind: 'round', tap: 0, beat: 1 });
+    await s.run(CALIBRATION_GAP_MS / 2, x);
+    expect(s.steps.at(-1)).toMatchObject({ kind: 'round', tap: 0, beat: 2 });
+    await s.run(ROUND_MS + 800, x);
 
     const result = await s.done;
     expect(result).toMatchObject({ calibration: SAVED });

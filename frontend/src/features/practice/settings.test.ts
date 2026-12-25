@@ -79,6 +79,7 @@ describe('preferências da Prática', () => {
     spread: 5.5,
     at: '2026-12-22T21:00:00.000Z',
     profile: 'td07',
+    tapOn: 'click' as const,
   };
   const MIC = {
     latency: 548,
@@ -121,6 +122,16 @@ describe('preferências da Prática', () => {
     expect(readPracticeSettings().mic).toEqual(MIC);
     forgetCalibration('c2');
     expect(reopen().mic).toBeUndefined();
+  });
+
+  it('a da bateria feita batendo entre os cliques não vale mais (#349)', () => {
+    const { tapOn, ...old } = TD07;
+    window.localStorage.setItem(
+      PRACTICE_STORAGE_KEY,
+      JSON.stringify({ drums: { 'TD-07': old, Nova: { ...old, tapOn } }, mic: MIC }),
+    );
+    expect(Object.keys(reopen().drums)).toEqual(['Nova']);
+    expect(readPracticeSettings().mic).toEqual(MIC);
   });
 
   it('uma calibração incompleta não vale', () => {

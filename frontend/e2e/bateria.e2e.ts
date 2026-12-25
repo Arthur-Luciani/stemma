@@ -42,7 +42,7 @@ test('calibra uma vez, e a tentativa toca pela bateria a sequência do PC', asyn
   request,
 }) => {
   test.skip(isDesktop(page), 'a bateria conecta no celular');
-  // A rodada da calibração leva uns 25 s de relógio.
+  // A rodada da calibração leva uns 15 s de relógio.
   test.setTimeout(120_000);
   const sheet = await connect(page, '/pratica/16?bpm=160&ajustes=1');
   await page.evaluate(() => {

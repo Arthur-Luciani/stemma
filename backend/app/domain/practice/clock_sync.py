@@ -1,5 +1,5 @@
-"""O ClockSync (ADR 0040, issues #328 e #330): põe as batidas em ms desde o primeiro tempo e mede a
-constante da calibração.
+"""O ClockSync (ADR 0040, issues #328, #330 e #349): põe as batidas em ms desde o primeiro tempo e
+mede a constante da calibração.
 
 Só mexe com tempo: não sabe o rudimento, a peça nem se a batida foi certa. Cada saída tem o seu
 relógio, em que o som é agendado e a batida chega:
@@ -15,7 +15,13 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import Literal
 
-from app.domain.practice.constants import CALIB_EARLY, CALIB_MIN_TAPS, SoundOutput
+from app.domain.practice.constants import (
+    CALIB_CLICK_BPM,
+    CALIB_CLICK_EARLY,
+    CALIB_GAP_EARLY,
+    CALIB_MIN_TAPS,
+    SoundOutput,
+)
 
 # O atraso de saída que se aceita ler do navegador: acima disto a leitura é ruim.
 MAX_OUTPUT_DELAY_MS = 1000.0
@@ -98,10 +104,10 @@ def output_delay_ms(reading: ClockReading) -> float:
 class CalibrationMeasure:
     """O que saiu de uma rodada de calibração."""
 
-    # Os espaços entre cliques, e em quantos houve uma batida que serve.
-    gaps: int
+    # Quantas batidas foram pedidas, e quantas vieram e servem.
+    asked: int
     taps: int
-    # Batidas longe do meio: quem bate junto com o clique em vez de entre eles.
+    # Batidas longe do instante pedido: no meio dos cliques em vez de junto, ou o contrário.
     off_beat: int
     # O que somar às batidas, e quanto o atraso variou de uma para outra (desvio padrão); `None`
     # com menos de `CALIB_MIN_TAPS` batidas.
@@ -109,31 +115,53 @@ class CalibrationMeasure:
     spread_ms: float | None = None
 
 
-def measure_calibration(clicks: Sequence[float], arrivals: Sequence[float]) -> CalibrationMeasure:
-    """A constante de ida e volta, com a pessoa batendo no meio de cada dois cliques.
+def measure_on_clicks(clicks: Sequence[float], arrivals: Sequence[float]) -> CalibrationMeasure:
+    """A constante de ida e volta, com a pessoa batendo junto com cada clique (#349).
 
-    `clicks` são os instantes planejados (os mesmos de que a tentativa conta) e `arrivals`, as
-    chegadas sem nada descontado, tudo em ms no relógio da saída. O atraso de uma batida é a
-    distância dela até o meio dos cliques. A faixa aceita tem meio intervalo de largura, então uma
-    batida dada em cima do clique cai sempre fora dela, com o mesmo atraso.
+    O intervalo é o da rodada, e não o que há entre os `clicks`: um que não saiu deixaria um buraco.
+    Um atraso de quase um intervalo pareceria uma batida adiantada no clique seguinte, e por isso a
+    faixa aceita é só meio intervalo: daí para a frente, a batida é recusada.
     """
+    interval = 60000.0 / CALIB_CLICK_BPM
     clicks = sorted(clicks)
-    gaps = [(b - a, (a + b) / 2) for a, b in pairwise(clicks) if b > a]
-    in_gap: list[list[float]] = []
-    for interval, middle in gaps:
-        early = CALIB_EARLY * interval
-        delays = [t - middle for t in arrivals]
-        in_gap.append([d for d in delays if -early <= d < interval / 2 - early])
-    usable = [d for delays in in_gap for d in delays]
+    # Quem já bate nos cliques que são só para ouvir não ganha nem perde nada.
+    heard = [t for t in arrivals if clicks and t >= clicks[0] - interval / 2]
+    return _measure([(c, interval) for c in clicks], heard, CALIB_CLICK_EARLY)
+
+
+def measure_between_clicks(
+    clicks: Sequence[float], arrivals: Sequence[float]
+) -> CalibrationMeasure:
+    """A constante de ida e volta, com a pessoa batendo no meio de cada dois cliques."""
+    asked = [((a + b) / 2, b - a) for a, b in pairwise(sorted(clicks)) if b > a]
+    return _measure(asked, arrivals, CALIB_GAP_EARLY)
+
+
+def _measure(
+    asked: Sequence[tuple[float, float]], arrivals: Sequence[float], early: float
+) -> CalibrationMeasure:
+    """`asked` são os instantes em que a pessoa devia bater, pelo som planejado (o mesmo de que a
+    tentativa conta), cada um com o intervalo entre os cliques em volta; `arrivals`, as chegadas sem
+    nada descontado. Tudo em ms no relógio da saída.
+
+    O atraso de uma batida é a distância dela até o instante pedido. A faixa aceita começa `early`
+    intervalos antes dele e tem meio intervalo de largura, então quem bate meio intervalo fora do
+    lugar cai sempre fora dela, com o mesmo atraso.
+    """
+    by_tap = [
+        [d for t in arrivals if -early * interval <= (d := t - at) < (0.5 - early) * interval]
+        for at, interval in asked
+    ]
+    usable = [d for delays in by_tap for d in delays]
     off_beat = len(arrivals) - len(usable)
-    taps = sum(1 for delays in in_gap if delays)
+    taps = sum(1 for delays in by_tap if delays)
     if taps < CALIB_MIN_TAPS:
-        return CalibrationMeasure(gaps=len(gaps), taps=taps, off_beat=off_beat)
-    # Uma por espaço: num repique, a que chegou com o atraso mais parecido com o das outras.
+        return CalibrationMeasure(asked=len(asked), taps=taps, off_beat=off_beat)
+    # Uma por vez: num repique, a que chegou com o atraso mais parecido com o das outras.
     typical = statistics.median(usable)
-    chosen = [min(delays, key=lambda d: abs(d - typical)) for delays in in_gap if delays]
+    chosen = [min(delays, key=lambda d: abs(d - typical)) for delays in by_tap if delays]
     return CalibrationMeasure(
-        gaps=len(gaps),
+        asked=len(asked),
         taps=taps,
         off_beat=off_beat,
         # `+ 0.0` para não sair um "-0.0".

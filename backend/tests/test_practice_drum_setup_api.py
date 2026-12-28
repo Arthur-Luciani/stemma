@@ -13,7 +13,7 @@ from app.db.models import PracticeDrumSetupModel
 from app.domain.practice.drums import registry
 from app.domain.practice.drums.profile import DrumSetup, SetupStep
 from app.domain.practice.drums.td07 import Td07Profile
-from tests.td07_fake import FakeTd07
+from tests.td07_fake import FACTORY_ORIGINALS, FACTORY_TIMBRES, READY, FakeTd07
 
 URL = "/api/practice/drums/setup"
 KIT_12 = ["C9 0B"]
@@ -76,11 +76,11 @@ def test_conversa_completa(client: TestClient, db: Session) -> None:
     }
     assert {s["session"] for s in steps} == {steps[0]["session"]}
     assert (steps[-1]["send"], steps[-1]["restore"]) == ([], KIT_12)
-    assert (drum.kit, drum.bow, drum.edge, drum.bell) == (50, 39, 134, 41)
+    assert (drum.kit, drum.sounds) == (50, READY)
 
     row = db.scalars(select(PracticeDrumSetupModel)).one()
     assert (row.profile, row.device_name, row.done) == ("td07", "TD-07", True)
-    assert row.originals == {"kit": 11, "03624a00": 94, "03624b00": 95, "03624e00": 90}
+    assert row.originals == {"kit": 11, **FACTORY_ORIGINALS}
 
 
 def test_o_que_desfaz_esta_no_banco_antes_de_a_bateria_mudar(
@@ -103,7 +103,7 @@ def test_resposta_que_nao_confere_repete_a_leitura(client: TestClient) -> None:
     drum = FakeTd07(kit=12, break_replies={1}, lose_replies={4})
     steps = prepare(client, drum)
     assert steps[1]["send"] == steps[2]["send"]
-    assert (drum.kit, drum.bow, drum.edge, drum.bell) == (50, 39, 134, 41)
+    assert (drum.kit, drum.sounds) == (50, READY)
 
 
 def test_queda_do_bluetooth_no_meio_volta_ao_kit_certo(client: TestClient) -> None:
@@ -132,12 +132,30 @@ def test_som_trocado_no_app_nao_perde_o_de_antes(client: TestClient, db: Session
     drum = FakeTd07(kit=12)
     prepare(client, drum)
     # O clique de uma versão anterior do app (#350).
-    drum.kit, drum.bow = 12, 137
+    drum.kit = 12
+    drum.set_timbre("bow", 39)
     prepare(client, drum)
-    assert drum.bow == 39
+    assert drum.sounds == READY
     rows = db.scalars(select(PracticeDrumSetupModel)).all()
-    before = {"kit": 11, "03624a00": 94, "03624b00": 95, "03624e00": 90}
-    assert [r.originals for r in rows] == [before] * 2
+    assert [r.originals for r in rows] == [{"kit": 11, **FACTORY_ORIGINALS}] * 2
+
+
+def test_preparo_guardado_antes_do_ajuste_continua_valendo(client: TestClient, db: Session) -> None:
+    """O banco do teste da #346: o preparo de lá só guardou os timbres (#362)."""
+    drum = FakeTd07(kit=12)
+    prepare(client, drum)
+    row = db.scalars(select(PracticeDrumSetupModel)).one()
+    row.originals = {"kit": 11, **FACTORY_TIMBRES}
+    db.commit()
+
+    drum.set_timbre("bow", 39)
+    drum.set_timbre("bell", 41)
+    last = prepare(client, drum)[-1]
+    assert last["restore"] == KIT_12
+    assert (drum.kit, drum.sounds) == (50, READY)
+    newest = db.get(PracticeDrumSetupModel, uuid.UUID(last["session"]))
+    assert newest is not None
+    assert newest.originals == {"kit": 11, **FACTORY_TIMBRES}
 
 
 def test_bateria_que_para_de_responder(client: TestClient) -> None:

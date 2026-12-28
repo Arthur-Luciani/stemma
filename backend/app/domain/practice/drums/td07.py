@@ -75,13 +75,6 @@ _SOUNDS: Mapping[tuple[SoundKind, bool], tuple[int, int]] = {
 
 # ---------------------------------------------------------------- o kit da Prática (#331)
 
-# Os timbres da guia, pelo número da lista do módulo. Para trocar um som, basta mudar o número aqui:
-# o preparo seguinte escreve o novo. O do tempo 1 ainda não foi ouvido na bateria; as alternativas
-# estão na #351.
-_CLICK_TIMBRE = 39  # 808 Rim
-_FIRST_BEAT_TIMBRE = 41  # 909 Rim
-_RUDIMENT_TIMBRE = 134  # 808 Maracas
-
 # O kit que o app usa e ajusta. Na bateria, o kit 1 é o valor 0. Outro kit pede outros endereços
 # para os timbres, conferidos por leitura na bateria antes de escrever.
 _PRACTICE_KIT = 50 - 1
@@ -101,8 +94,10 @@ class _Setting:
     """Um ajuste da TD-07 que se lê e escreve por SysEx."""
 
     address: bytes
-    # 1 byte, ou 4 com meio byte em cada um.
+    # 1 byte inteiro, ou mais de um com meio byte em cada (2 no Pitch e no Decay, 4 no timbre).
     size: int
+    # Negativo em complemento de dois: em 2 bytes, -69 é 0B 0B.
+    signed: bool = False
 
     def read(self) -> bytes:
         return _sysex(0x11, self.address + bytes((0, 0, 0, self.size)))
@@ -111,7 +106,7 @@ class _Setting:
         data = (
             bytes((value,))
             if self.size == 1
-            else bytes(value >> shift & 0x0F for shift in (12, 8, 4, 0))
+            else bytes(value >> 4 * i & 0x0F for i in reversed(range(self.size)))
         )
         return _sysex(0x12, self.address + data)
 
@@ -125,6 +120,8 @@ class _Setting:
                 value = 0
                 for byte in data:
                     value = value << 4 | byte
+                if self.signed and data[0] & 0x08:
+                    value -= 1 << 4 * self.size
                 return value
         return None
 
@@ -133,21 +130,58 @@ def _program_change(kit: int) -> bytes:
     return bytes((_PROGRAM_CHANGE | (_CHANNEL - 1), kit))
 
 
-# Os únicos endereços em que o app escreve. O kit e o CRASH 2 foram conferidos na bateria (#322 e
-# #324). O do sino vem do mapa MIDI da Roland, em que os do CRASH 2 batem com os conferidos (#351).
 _CURRENT_KIT = _Setting(bytes.fromhex("00 00 00 00"), 1)
-_CRASH2_BOW = _Setting(bytes.fromhex("03 62 4A 00"), 4)
-_CRASH2_EDGE = _Setting(bytes.fromhex("03 62 4B 00"), 4)
-_RIDE_BELL = _Setting(bytes.fromhex("03 62 4E 00"), 4)
 
-_PRACTICE_TIMBRES = (
-    (_CRASH2_BOW, _CLICK_TIMBRE),
-    (_CRASH2_EDGE, _RUDIMENT_TIMBRE),
-    (_RIDE_BELL, _FIRST_BEAT_TIMBRE),
+
+@dataclass(frozen=True, slots=True)
+class _Slot:
+    """Onde ficam os ajustes de uma peça do kit da Prática. Trocar o timbre faz o módulo voltar o
+    Pitch e o Decay dela ao padrão do som novo (#346)."""
+
+    timbre: _Setting
+    pitch: _Setting
+    decay: _Setting
+
+
+def _slot(piece: int) -> _Slot:
+    return _Slot(
+        timbre=_Setting(bytes((0x03, 0x62, 0x40 + piece, 0x00)), 4),
+        pitch=_Setting(bytes((0x03, 0x62, 0x60 + piece, 0x01)), 2, signed=True),
+        decay=_Setting(bytes((0x03, 0x62, 0x60 + piece, 0x03)), 2, signed=True),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Sound:
+    """Um som da guia. O ajuste sem valor fica no padrão do timbre."""
+
+    slot: _Slot
+    # O número na lista do módulo.
+    timbre: int
+    # De -100 a 100.
+    pitch: int | None = None
+    # De 1 a 100.
+    decay: int | None = None
+
+
+# Aprovados de ouvido na TD-07 (28/12, #362). O clique é o do metrônomo do app: o mesmo tom puro,
+# mais agudo no tempo 1. Para trocar um som, basta mudar aqui: o preparo seguinte escreve o novo.
+#
+# Com o kit, são os únicos endereços em que o app escreve, todos conferidos na bateria por escrita e
+# leitura (#322, #324 e #346). O Pitch ou o Decay que um som não acerta só é lido, para guardar; o
+# endereço dele segue a conta dos outros e não foi conferido.
+_PRACTICE_SOUNDS = (
+    # Clique, no bow do CRASH 2: 808 Claves.
+    _Sound(_slot(0x0A), timbre=137, pitch=-69),
+    # Rudimento, no edge do CRASH 2: 808 Maracas, mais curto.
+    _Sound(_slot(0x0B), timbre=134, decay=50),
+    # Tempo 1, no sino da condução: 808 Claves.
+    _Sound(_slot(0x0E), timbre=137, pitch=-25),
 )
 
-# As esperas da #324: um limite que deu certo sempre, não o mínimo medido.
-_TIMBRE_WAIT_MS = 1200
+# As esperas da #324: um limite que deu certo sempre, não o mínimo medido. A do timbre vale também
+# para o Pitch e o Decay, que não foram medidos.
+_SOUND_WAIT_MS = 1200
 _KIT_WAIT_MS = 800
 # Uma leitura ficou sem resposta na #324, com a bateria funcionando.
 _READ_TRIES = 3
@@ -157,7 +191,7 @@ _Read = Generator[SetupStep, Sequence[bytes], int]
 
 
 class _KitSetup:
-    """Lê o kit em uso, acerta os timbres no kit da Prática e só então muda para ele. Uma mensagem
+    """Lê o kit em uso, acerta os sons no kit da Prática e só então muda para ele. Uma mensagem
     por passo: na #324, esperar cada resposta foi o que manteve tudo estável."""
 
     def __init__(self, originals: Mapping[str, int]) -> None:
@@ -171,22 +205,48 @@ class _KitSetup:
         elif "kit" in self._originals:
             # Ficou no kit da Prática: a conexão caiu antes da volta. Volta-se ao que já se sabia.
             self._restore = (_program_change(self._originals["kit"]),)
-        for setting, timbre in _PRACTICE_TIMBRES:
-            yield from self._put(setting, timbre)
+        for sound in _PRACTICE_SOUNDS:
+            yield from self._tune(sound)
         if kit != _PRACTICE_KIT:
             yield from self._enter(kit)
         yield self._step(done=True)
 
-    def _put(self, setting: _Setting, timbre: int) -> DrumSetup:
-        value = yield from self._read(setting)
-        # O de antes de o app mexer pela primeira vez: depois disso, o que se lê é do app.
-        self._originals.setdefault(setting.address.hex(), value)
+    def _tune(self, sound: _Sound) -> DrumSetup:
+        slot = sound.slot
+        timbre = yield from self._read(slot.timbre)
+        if slot.timbre.address.hex() not in self._originals:
+            yield from self._keep(sound, timbre)
+        yield from self._put(slot.timbre, sound.timbre, timbre)
+        # Sempre depois do timbre, que os apaga, e com leitura própria: o timbre pode já estar certo
+        # e o ajuste não.
+        for setting, value in ((slot.pitch, sound.pitch), (slot.decay, sound.decay)):
+            if value is not None:
+                yield from self._put(setting, value, (yield from self._read(setting)))
+
+    def _keep(self, sound: _Sound, timbre: int) -> DrumSetup:
+        """Guarda a peça como estava antes de o app mexer nela pela primeira vez. Depois disso, o
+        que se lê é do app; por isso a preparada antes da #362 fica sem o Pitch e o Decay de
+        antes."""
+        slot = sound.slot
+        before = {slot.timbre.address.hex(): timbre}
+        for setting, value in ((slot.pitch, sound.pitch), (slot.decay, sound.decay)):
+            try:
+                before[setting.address.hex()] = yield from self._read(setting)
+            except DrumSetupError:
+                # O que é só para guardar não impede o preparo.
+                if value is not None:
+                    raise
+        # Tudo de uma vez: numa queda no meio das leituras, o preparo seguinte as refaz.
+        self._originals |= before
+
+    def _put(self, setting: _Setting, target: int, value: int) -> DrumSetup:
+        """Deixa o ajuste em `target`, sabendo que ele está em `value`."""
         for _ in range(_WRITE_TRIES):
-            if value == timbre:
+            if value == target:
                 return
-            yield self._step(setting.write(timbre), wait_ms=_TIMBRE_WAIT_MS)
+            yield self._step(setting.write(target), wait_ms=_SOUND_WAIT_MS)
             value = yield from self._read(setting)
-        if value != timbre:
+        if value != target:
             raise DrumSetupError("rejected")
 
     def _enter(self, kit: int) -> DrumSetup:

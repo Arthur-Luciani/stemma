@@ -1,13 +1,14 @@
 /**
- * Uma TD-07 simulada no Web Bluetooth do navegador (#332): guarda o kit e os timbres do CRASH 2 e
- * do sino da condução do kit 50, e responde às leituras como nas provas #322 e #324, partindo cada
- * resposta em dois pacotes.
+ * Uma TD-07 simulada no Web Bluetooth do navegador (#332): guarda o kit e os sons do CRASH 2 e do
+ * sino da condução do kit 50, e responde às leituras como nas provas #322 e #324, partindo cada
+ * resposta em dois pacotes. Trocar um timbre volta o Pitch e o Decay da peça ao padrão (#346).
  * Também guarda as notas que o app manda tocar (#333) e, com `playAlong`, bate na caixa: 8 ms depois
  * de cada nota do rudimento, ou, na calibração (#334, #349), 8 ms depois de cada clique.
  */
 interface FakeTd07 {
   kit: number;
-  timbres: Record<string, number>;
+  /** O timbre, o Pitch e o Decay de cada peça, pelo endereço. */
+  sounds: Record<string, number>;
   /** O que o app mandou tocar: nota, força e a hora da chegada (`performance.now()`). */
   notes: { note: number; velocity: number; at: number }[];
   playAlong: 'rudiment' | 'calibration' | null;
@@ -23,7 +24,11 @@ declare global {
 export function installFakeTd07(): void {
   const drum: FakeTd07 = {
     kit: 12,
-    timbres: { '3 98 74 0': 94, '3 98 75 0': 95, '3 98 78 0': 90 },
+    sounds: {
+      ...{ '3 98 74 0': 94, '3 98 106 1': 0, '3 98 106 3': 100 },
+      ...{ '3 98 75 0': 95, '3 98 107 1': 0, '3 98 107 3': 100 },
+      ...{ '3 98 78 0': 84, '3 98 110 1': 0, '3 98 110 3': 100 },
+    },
     notes: [],
     playAlong: null,
   };
@@ -85,12 +90,20 @@ export function installFakeTd07(): void {
     const data = message.slice(12, -3);
     const key = address.join(' ');
     if (command === 0x12) {
-      drum.timbres[key] = (data[2] ?? 0) * 16 + (data[3] ?? 0);
+      // Meio byte em cada um. Os ajustes têm sinal, em 2 bytes; o timbre tem 4.
+      const value = data.reduce((v, nibble) => v * 16 + nibble, 0);
+      drum.sounds[key] = data.length === 2 && value > 127 ? value - 256 : value;
+      if (data.length === 4) {
+        const piece = `3 98 ${String((address[2] ?? 0) + 32)}`;
+        drum.sounds[`${piece} 1`] = 0;
+        drum.sounds[`${piece} 3`] = 100;
+      }
     } else if (key === '0 0 0 0') {
       reply(address, [drum.kit - 1]);
     } else {
-      const timbre = drum.timbres[key] ?? 0;
-      reply(address, [0, 0, timbre >> 4, timbre & 15]);
+      const value = drum.sounds[key] ?? 0;
+      const size = data[3] ?? 0;
+      reply(address, [0, 0, (value >> 4) & 15, value & 15].slice(-size));
     }
   };
   const device = Object.assign(new EventTarget(), {

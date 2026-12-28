@@ -1,21 +1,49 @@
-"""Uma TD-07 de mentira para o preparo (issue #331), com o que as provas #322 e #324 mostraram.
+"""Uma TD-07 de mentira para o preparo (issue #331), com o que as provas #322 e #324 e o teste da
+#346 mostraram.
 
-Guarda o kit em uso e os timbres do CRASH 2 e do sino da condução do kit 50, responde às leituras e
-falha quando o teste pede. Escrever em qualquer outro endereço é erro do app.
+Guarda o kit em uso e o timbre, o Pitch e o Decay do CRASH 2 e do sino da condução do kit 50,
+responde às leituras e falha quando o teste pede. Trocar um timbre volta o Pitch e o Decay da peça
+ao padrão. Escrever em qualquer outro endereço é erro do app.
 """
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 
 from app.domain.practice.drums.profile import SetupStep
 from app.domain.practice.drums.td07 import Td07Profile
 
 _HEAD = bytes.fromhex("F0 41 10 00 00 00 75")
 _KIT = bytes.fromhex("00 00 00 00")
-_BOW = bytes.fromhex("03 62 4A 00")
-_EDGE = bytes.fromhex("03 62 4B 00")
-_BELL = bytes.fromhex("03 62 4E 00")
-# Que atributo guarda o timbre de cada endereço.
-_TIMBRES = {_BOW: "bow", _EDGE: "edge", _BELL: "bell"}
+# Que peça e que ajuste cada endereço guarda.
+_SOUNDS = {
+    bytes((0x03, 0x62, high + piece, low)): (name, setting)
+    for piece, name in ((0x0A, "bow"), (0x0B, "edge"), (0x0E, "bell"))
+    for setting, high, low in (("timbre", 0x40, 0), ("pitch", 0x60, 1), ("decay", 0x60, 3))
+}
+# Quantos bytes cada ajuste ocupa, com meio byte em cada um.
+_SIZES = {"timbre": 4, "pitch": 2, "decay": 2}
+
+# O que o módulo carrega com um timbre novo. O Decay 100 foi lido no 808 Maracas; o Pitch 0 é
+# suposto.
+_DEFAULTS = {"pitch": 0, "decay": 100}
+
+# Os sons da Prática, como o preparo os deixa.
+READY = {
+    "bow": {"timbre": 137, "pitch": -69, "decay": 100},
+    "edge": {"timbre": 134, "pitch": 0, "decay": 50},
+    "bell": {"timbre": 137, "pitch": -25, "decay": 100},
+}
+# Os de antes de o app mexer. Os timbres são os de fábrica do kit 50; o Pitch e o Decay são
+# inventados, porque os do Arthur não foram lidos a tempo.
+FACTORY = {
+    "bow": {"timbre": 94, "pitch": -12, "decay": 80},
+    "edge": {"timbre": 95, "pitch": 7, "decay": 90},
+    "bell": {"timbre": 84, "pitch": 100, "decay": 1},
+}
+# FACTORY como o app o guarda, pelo endereço.
+FACTORY_ORIGINALS = {a.hex(): FACTORY[name][setting] for a, (name, setting) in _SOUNDS.items()}
+# O que um preparo de antes da #362 guardou: só os timbres.
+FACTORY_TIMBRES = {a: v for a, v in FACTORY_ORIGINALS.items() if a.endswith("00")}
 
 
 class FakeTd07:
@@ -26,25 +54,27 @@ class FakeTd07:
         # As leituras (0, 1…) que ficam sem resposta, ou com a resposta estragada.
         lose_replies: set[int] | None = None,
         break_replies: set[int] | None = None,
-        # Quantas escritas de timbre ela ignora.
+        # Os endereços que nunca respondem.
+        silent: set[str] | None = None,
+        # Quantas escritas de som ela ignora, contando a partir da `ignore_from` (0, 1…).
         ignore_writes: int = 0,
+        ignore_from: int = 0,
         # Se aceita trocar de kit por Program Change (o ProgChg Rx) e por SysEx.
         program_change: bool = True,
         sysex_kit: bool = True,
     ) -> None:
         # Como no visor: de 1 em diante.
         self.kit = kit
-        self.bow = 94
-        self.edge = 95
-        # Inventado: o do sino ainda não foi lido na bateria.
-        self.bell = 90
+        self.sounds = deepcopy(FACTORY)
         self.received: list[bytes] = []
         self._lose = lose_replies or set()
         self._break = break_replies or set()
-        self._ignore_writes = ignore_writes
+        self._silent = silent or set()
+        self._ignored = range(ignore_from, ignore_from + ignore_writes)
         self._program_change = program_change
         self._sysex_kit = sysex_kit
         self._reads = 0
+        self._writes = 0
 
     def receive(self, message: bytes) -> list[bytes]:
         """Recebe uma mensagem e devolve as respostas."""
@@ -70,26 +100,37 @@ class FakeTd07:
             if self._sysex_kit:
                 self.kit = data[0] + 1
             return
-        assert address in _TIMBRES, f"escrita fora dos endereços do perfil: {address.hex()}"
-        assert len(data) == 4
+        assert address in _SOUNDS, f"escrita fora dos endereços do perfil: {address.hex()}"
+        piece, setting = _SOUNDS[address]
+        assert len(data) == _SIZES[setting]
         assert max(data) < 16
-        if self._ignore_writes:
-            self._ignore_writes -= 1
+        n = self._writes
+        self._writes += 1
+        if n in self._ignored:
             return
-        setattr(self, _TIMBRES[address], data[2] * 16 + data[3])
+        if setting == "timbre":
+            self.set_timbre(piece, data[2] * 16 + data[3])
+        else:
+            self.sounds[piece][setting] = int.from_bytes(
+                bytes((data[0] * 16 + data[1],)), signed=True
+            )
+
+    def set_timbre(self, piece: str, timbre: int) -> None:
+        self.sounds[piece] = {"timbre": timbre, **_DEFAULTS}
 
     def _reply(self, address: bytes, size: bytes) -> list[bytes]:
         n = self._reads
         self._reads += 1
-        if n in self._lose:
+        if n in self._lose or address.hex() in self._silent:
             return []
         if address == _KIT:
             assert size == bytes((0, 0, 0, 1))
             data = bytes((self.kit - 1,))
         else:
-            assert size == bytes((0, 0, 0, 4))
-            value = getattr(self, _TIMBRES[address])
-            data = bytes((0, 0, value // 16, value % 16))
+            piece, setting = _SOUNDS[address]
+            assert size == bytes((0, 0, 0, _SIZES[setting]))
+            value = self.sounds[piece][setting] % 256
+            data = bytes((value // 16, value % 16)).rjust(_SIZES[setting], b"\0")
         body = address + data
         checksum = (128 - sum(body) % 128) % 128
         if n in self._break:

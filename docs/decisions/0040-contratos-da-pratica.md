@@ -1,7 +1,7 @@
 # 0040 — Contratos e módulos da Prática: a bateria toca por MIDI, o PC monta, corrige e avalia
 
 - **Status:** aceita (2026-12-22)
-- Issue [#325](https://github.com/Arthur-Luciani/stemma/issues/325), parte do épico [#335](https://github.com/Arthur-Luciani/stemma/issues/335). O código entrou nas issues #326 a #334, na branch do épico; a calibração da bateria mudou na #349, depois do primeiro teste (#346), e o tempo 1 do clique ganhou som próprio na #351.
+- Issue [#325](https://github.com/Arthur-Luciani/stemma/issues/325), parte do épico [#335](https://github.com/Arthur-Luciani/stemma/issues/335). O código entrou nas issues #326 a #334, na branch do épico; a calibração da bateria mudou na #349, depois do primeiro teste (#346), e os sons da bateria mudaram na #350, na #351 e na #362.
 - Substitui partes da [0039](0039-engine-de-pratica.md): o som, o relógio, a calibração, as portas de entrada e o mapa de notas (a lista está no adendo de 22/12 de lá). O rudimento como dado, os quatro níveis da análise, os critérios e as telas continuam os da 0039.
 - Fontes: [Contratos da Prática](https://claude.ai/artifact/LcoaxdC2DLB5QCvjpDm1iz) (a especificação, com os exemplos de JSON e o destino de cada função de hoje) e o [protótipo da Prática](https://claude.ai/artifact/R1PwW9gst5penk7xRNyYvL) (fonte da verdade visual).
 - Provas, com o resultado no comentário de cada uma: [#322](https://github.com/Arthur-Luciani/stemma/issues/322) (a TD-07 toca por nota MIDI) e [#324](https://github.com/Arthur-Luciani/stemma/issues/324) (o celular troca o kit).
@@ -89,20 +89,31 @@ class DrumProfile(Protocol):
 ### O preparo da bateria e a volta
 - O código entrou na #331: a conversa da TD-07 fica no perfil (`drums/td07.py`), `DrumSetupService` (`services/practice_drums.py`) a guarda em `practice_drum_setups` e a rota só repassa.
 - **Decisões do Arthur (22/12):** o kit da Prática é o **50**, e, quando a prática acaba, **o app volta sozinho ao kit em que ele estava**.
-- **Os sons, aprovados por ele de ouvido na TD-07 (23/12, #350):** 808 Rim (39) no clique e 808 Maracas (134) no rudimento. O clique da prova, 808 Claves (137), ficou agudo demais. As forças: 127 no tempo 1 do clique e no acento, 60 nos outros cliques e nos toques, 40 no enfeite. São constantes em `td07.py`.
-- **O tempo 1 do clique tem som próprio (#351):** no mesmo teste, só a força não o destacou. É outro timbre do mesmo estilo, 909 Rim (41), no lugar do 808 Rim, com a mesma força. **Ainda não foi ouvido na bateria:** o tom se confirma no próximo teste, e as alternativas estão na issue.
-  - **A peça é o sino da condução** (nota 53). O CY-8 da TD-07KV não tem sino, pelo manual, e as outras peças com timbre próprio ou são tocadas ou já estão em uso. Quem trocar a condução por uma de três zonas ouve o clique no sino enquanto está no kit 50, e a batida ali continua valendo.
-  - **O endereço vem do mapa MIDI da Roland**, lido numa cópia incompleta: os do CRASH 2 que ela dá são os que as provas conferiram, e o do sino segue a mesma conta. Na bateria ele ainda não foi lido.
-  - **Por que não o mesmo timbre com o tom mudado:** o módulo tem um ajuste de Pitch, mas o manual diz que ele depende do som, e as páginas com o endereço dele não estavam na cópia.
-  - A calibração também usa esse som, porque os cliques dela são todos fortes.
-- **Trocar um som no código chega à bateria já preparada:** o preparo seguinte lê o timbre antigo, escreve só o que mudou e mantém guardado o de antes de o app mexer.
-- **A ordem:** lê o kit em uso; lê cada timbre da guia no kit 50 (os dois do CRASH 2 e o do sino da condução), escreve se for outro e confere lendo de novo; só então muda para o kit 50 e confere. Uma falha nos sons deixa a pessoa no kit dela. Se a troca não se confirma, a volta é mandada antes de desistir.
-- **Uma mensagem por passo**, esperando cada resposta, com as pausas da #324: 1,2 s depois de um timbre e 0,8 s depois do kit. Com os sons já certos são sete chamadas; na primeira vez, treze.
+- **Os sons, aprovados por ele de ouvido na TD-07 (28/12, #362):** ele pediu a sonoridade do clique do app, o mesmo som só com outra frequência no tempo 1. O 808 Claves é um tom puro como o bipe do app, só mais agudo, e por isso o Pitch para baixo.
+
+  | Som | Peça (nota) | Timbre | Ajuste | Força |
+  |---|---|---|---|---|
+  | Clique | CRASH 2 bow (57) | 137, 808 Claves | Pitch −69 | 60 |
+  | Tempo 1 | sino da condução (53) | 137, 808 Claves | Pitch −25 | 127 |
+  | Rudimento | CRASH 2 edge (52) | 134, 808 Maracas | Decay 50 (o padrão é 100) | 127 no acento, 60 no toque, 40 no enfeite |
+
+  - São constantes em `td07.py`. As forças são as da #350.
+  - **O que veio antes:** o 808 Claves sem ajuste ficou agudo demais; o 808 Rim (39, #350) no clique e o 909 Rim (41, #351) no tempo 1 se distinguiam, mas não pareciam um metrônomo.
+  - **O tempo 1 usa o sino da condução (#351)**, porque só a força não o destacou. O CY-8 da TD-07KV não tem sino, pelo manual, e as outras peças com timbre próprio ou são tocadas ou já estão em uso. Quem trocar a condução por uma de três zonas ouve o clique no sino enquanto está no kit 50, e a batida ali continua valendo.
+  - A calibração também usa o som do tempo 1, porque os cliques dela são todos fortes.
+- **O ajuste vem sempre depois do timbre.** Trocar o timbre faz o módulo voltar o Pitch e o Decay da peça ao padrão do som novo (visto no teste da #346). Cada ajuste tem a sua leitura: o timbre pode já estar certo e o ajuste não, como numa queda no meio do preparo.
+- **O formato do Pitch e do Decay:** 2 bytes, com meio byte em cada um e com sinal, em complemento de dois. Pitch de −100 a 100 (−69 é `0B 0B`), Decay de 1 a 100.
+- **Trocar um som no código chega à bateria já preparada:** o preparo seguinte lê o som antigo, escreve só o que mudou (e o ajuste que a troca do timbre apagou) e mantém guardado o de antes de o app mexer.
+- **A ordem:** lê o kit em uso; em cada peça da guia no kit 50 (as duas do CRASH 2 e o sino da condução), acerta o timbre e depois o ajuste, cada um lido, escrito se for outro e conferido lendo de novo; só então muda para o kit 50 e confere. Uma falha nos sons deixa a pessoa no kit dela. Se a troca não se confirma, a volta é mandada antes de desistir.
+- **Uma mensagem por passo**, esperando cada resposta, com as pausas da #324: 1,2 s depois de um timbre e 0,8 s depois do kit. O Pitch e o Decay usam a espera do timbre, porque a deles não foi medida. Com os sons já certos são dez chamadas (eram sete), sem espera nova; na primeira vez, vinte e oito (eram treze), com 3,6 s a mais só de espera.
 - **O que não confere se repete:** até 3 leituras sem resposta (ou com a soma errada) e 2 escritas. Depois disso o PC recusa, com o motivo em português: `drum_setup_no_reply` ou `drum_setup_rejected`.
 - **A volta já vem pronta em `restore`**, desde o passo que muda o kit. O celular guarda o do último passo e o manda ao sair da Prática, sem depender da rede nem de resposta. Voltar à Prática pede um preparo novo.
 - **O PC guarda como a bateria estava antes de responder com a mensagem que a muda.** Se o Bluetooth cai, ela fica no kit 50; no preparo seguinte, o PC a encontra lá e devolve o kit que já conhecia. O preço: quem escolher o kit 50 no módulo e abrir a Prática volta ao último kit anterior a ele.
-- **A volta só muda o kit.** Os sons ficam no 50, que é o kit da Prática: assim o preparo seguinte só confere, e sair é uma mensagem só. Os timbres de antes de o app mexer pela primeira vez ficam guardados (`originals`), mas nada no app os devolve ainda.
-- **O app só escreve por SysEx em quatro endereços:** o kit em uso e os dois do CRASH 2 do kit 50, conferidos nas provas, e o do sino da condução do mesmo kit (#351). Outro número de kit pede outros endereços, conferidos antes por leitura na bateria.
+- **A volta só muda o kit.** Os sons ficam no 50, que é o kit da Prática: assim o preparo seguinte só confere, e sair é uma mensagem só. Os sons de antes de o app mexer pela primeira vez ficam guardados (`originals`), mas nada no app os devolve ainda.
+- **De cada peça se guardam os três valores: timbre, Pitch e Decay** (#362), porque a troca do timbre apaga os dois ajustes, mesmo o que o app não usa. Eles são lidos antes da primeira escrita e entram juntos no guardado, para uma queda no meio não deixar a peça pela metade.
+  - **A bateria preparada antes da #362 perdeu o Pitch e o Decay dela**, e o PC não inventa: guarda só os timbres, como já estava, e o preparo segue normal.
+  - O Decay do clique e do tempo 1 e o Pitch do rudimento são só lidos. O endereço deles segue a conta dos outros e não foi conferido na bateria; se não responderem, ficam sem guardar e o preparo continua.
+- **O app só escreve por SysEx em sete endereços**, todos conferidos na bateria por escrita e leitura: o kit em uso (#324) e, no kit 50, os timbres do CRASH 2 (#322) e do sino da condução, o Pitch do clique e do tempo 1 e o Decay do rudimento (#346). Outro número de kit pede outros endereços, conferidos antes por leitura na bateria.
 - **Quem chama a rota é o celular, desde a #332** (abaixo, "A conexão e o preparo no celular").
 
 O que o preparo tem de diferente da especificação (seções 3 e 4):
@@ -284,4 +295,4 @@ São decisões do Arthur, perguntadas na issue que depende de cada uma:
   - **A constante sem áudio** (#330): na #322 ela saiu da comparação com a gravação da bateria. Na rodada do app não há gravação, então ela inclui o quanto a pessoa costuma adiantar ou atrasar, como na calibração de antes. No microfone isso faz diferença: o atraso medido nos cliques da tentativa não tem esse costume, então ligar ou desligar o clique pode mudar um pouco o "Em média". O `mic_delay_ms` da rodada fica guardado, para comparar os dois números.
   - **Web MIDI:** resolvido (#332): saiu, e a bateria conecta só pelo Bluetooth da página.
   - **A ponte do celular:** resolvido. A tentativa deixou o `MidiPort` na #333, e ele saiu com a calibração antiga (#334).
-- **Não medido:** o som do tempo 1 no sino da condução (#351); tocar em cima da guia (a #322 mediu a batida entre os cliques; a calibração junto com o clique, da #349, ainda não foi testada na bateria) e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). Também não: calibrar com a bateria e com o microfone de verdade (as rodadas dos testes são simuladas). O teste no celular é no fim do épico.
+- **Não medido:** o preparo escrevendo o Pitch e o Decay na bateria de verdade (os sons foram aprovados na cópia do teste, #362), e quanto ela precisa esperar depois de cada um; tocar em cima da guia (a #322 mediu a batida entre os cliques; a calibração junto com o clique, da #349, ainda não foi testada na bateria) e a troca de kit com a recepção de Program Change desligada na bateria (o preparo tenta por SysEx quando a leitura diz que não mudou, mas isso só passou em respostas simuladas). Também não: calibrar com a bateria e com o microfone de verdade (as rodadas dos testes são simuladas). O teste no celular é no fim do épico.

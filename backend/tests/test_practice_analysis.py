@@ -7,6 +7,7 @@ import pytest
 
 from app.domain.practice.align import Hit
 from app.domain.practice.analysis import AttemptResult, ForceMeasurement, PerformanceEvaluator
+from app.domain.practice.constants import MIN_NOTES, MIN_PLAIN_HITS
 from app.domain.practice.grid import ExpectedNote, expected_notes
 from app.domain.rudiments import RUDIMENTS, Rudiment
 
@@ -143,42 +144,107 @@ def test_acelerando_mostra_a_aceleracao_em_quartos() -> None:
     assert r.facts.reason[0].cause == "rushed"
 
 
-def test_acento_fraco_derruba_a_limpa() -> None:
-    weak = {0}  # o primeiro acento do ciclo, só na primeira repetição
+def _some_weak(*weak: int) -> Callable[[ExpectedNote], float]:
+    """Os acentos dessas repetições do ciclo saem na força das outras notas."""
+    return lambda e: 0.4 if e.accent and e.k // 4 in weak else _right_force(e)
 
-    def force(e: ExpectedNote) -> float:
-        if e.accent and e.k in weak:
-            return 0.5
-        return _right_force(e)
 
-    r = play(force=force)
+def test_um_acento_fraco_em_16_continua_limpa() -> None:
+    """90% dos acentos bastam (#359); a nota e o compasso continuam apontando o erro."""
+    r = play(force=_some_weak(0))
 
-    assert r.totals.pct_in_time == 100.0
     assert r.totals.accents_strong == 15
-    assert not r.totals.clean
+    assert r.totals.force_ok is True and r.totals.clean
+    assert r.facts.reason == []
     assert r.facts.dynamics.code == "weak" and r.facts.dynamics.weak == 1
-    assert [m.code for m in r.facts.reason] == ["weak_accents"]
-    assert (r.facts.reason[0].count, r.facts.reason[0].total) == (1, 16)
     assert r.bars[0].force_ok is False and r.bars[1].force_ok is True
     assert r.facts.notes.bars_with_errors == [1]
     assert r.notes[0].accent and r.notes[0].strong is False
 
 
-def test_forca_no_limiar_de_0_66_e_forte() -> None:
-    r = play(force=lambda e: 84 / 127 if e.accent else 83 / 127)
+def test_dois_acentos_fracos_em_16_derrubam_a_limpa() -> None:
+    r = play(force=_some_weak(0, 9))
 
+    assert r.totals.pct_in_time == 100.0
+    assert r.totals.accents_strong == 14
+    assert r.totals.force_ok is False and not r.totals.clean
+    assert [(m.code, m.count, m.total) for m in r.facts.reason] == [("weak_accents", 2, 16)]
+    assert r.facts.notes.bars_with_errors == [1, 3]
+
+
+def test_acento_moderado_que_se_destaca_e_forte() -> None:
+    """Como no teste da #346: normais em volta de 0,25 e acentos a partir de 0,54, abaixo do corte
+    fixo de antes (0,66)."""
+    r = play(force=lambda e: 0.54 + 0.02 * (e.k % 5) if e.accent else 0.2 + 0.02 * (e.k % 7))
+
+    assert r.totals.strong_threshold == pytest.approx(1.7 * 0.26)
     assert r.totals.accents_strong == 16 and r.totals.strong_misplaced == 0
+    assert r.facts.dynamics.code == "all"
     assert r.totals.clean
 
 
-def test_forte_fora_do_lugar_derruba_a_limpa() -> None:
-    r = play(force=lambda e: 0.9 if e.accent or e.k == 21 else 0.4)
+def test_forca_no_corte_da_tentativa_e_forte() -> None:
+    r = play(force=lambda e: 0.68 if e.accent else 0.4)
+    assert r.totals.strong_threshold == 0.68
+    assert r.totals.accents_strong == 16 and r.totals.clean
 
-    assert r.totals.strong_misplaced == 1
+    below = play(force=lambda e: 0.67 if e.accent else 0.4)
+    assert below.totals.accents_strong == 0 and not below.totals.clean
+
+
+@pytest.mark.parametrize("force", [0.25, 0.6, 1.0])
+def test_tudo_na_mesma_forca_nao_tem_acento(force: float) -> None:
+    """Fraco ou forte, sem contraste não há acento. Com tudo forte o corte passa de 1."""
+    r = play(force=lambda e: force)
+
+    assert r.totals.accents_strong == 0 and r.totals.strong_misplaced == 0
     assert not r.totals.clean
-    assert r.facts.dynamics.code == "extra_strong"
-    assert [(m.code, m.count) for m in r.facts.reason] == [("strong_misplaced", 1)]
-    assert r.facts.notes.bars_with_errors == [2]
+    assert [(m.code, m.count) for m in r.facts.reason] == [("weak_accents", 16)]
+
+
+def test_ate_10_por_cento_das_normais_podem_sair_fortes() -> None:
+    """São 48 notas sem acento: 4 cabem nos 10%, 5 não."""
+    plain = [e.k for e in expected_notes(PARADIDDLE, BPM, BARS, FULL) if not e.accent]
+
+    def played(n: int) -> AttemptResult:
+        stray = set(plain[: n * 9 : 9])
+        return play(force=lambda e: 0.9 if e.accent or e.k in stray else 0.4)
+
+    four = played(4)
+    assert four.totals.strong_misplaced == 4
+    assert four.totals.force_ok is True and four.totals.clean and four.facts.reason == []
+    assert four.facts.dynamics.code == "extra_strong"
+
+    five = played(5)
+    assert five.totals.strong_misplaced == 5
+    assert five.totals.force_ok is False and not five.totals.clean
+    assert [(m.code, m.count) for m in five.facts.reason] == [("strong_misplaced", 5)]
+
+
+def test_com_poucas_notas_sem_acento_a_forca_nao_e_julgada() -> None:
+    """Sem 4 notas para comparar não dá para dizer o que é forte."""
+
+    def played(kept: int) -> AttemptResult:
+        plain = [e.k for e in expected_notes(PARADIDDLE, BPM, BARS, FULL) if not e.accent]
+        return play(skip=lambda e: e.k in plain[kept:])
+
+    few = played(3)
+    assert few.totals.strong_threshold is None and few.totals.force_ok is None
+    assert few.totals.accents_strong is None and few.totals.strong_misplaced is None
+    assert few.measured.force is None and few.facts.dynamics.code == "not_measured"
+    assert not few.totals.clean  # com tantas faltas, o tempo já não passa
+
+    enough = played(4)
+    assert enough.totals.strong_threshold == 0.68 and enough.totals.accents_strong == 16
+
+
+def test_a_menor_tentativa_de_todo_rudimento_tem_com_o_que_comparar() -> None:
+    """`MIN_PLAIN_HITS` é o que as 8 notas da menor tentativa pedem, no rudimento que pede menos."""
+    fewest = min(
+        sum(not e.accent for e in expected_notes(rud, BPM, BARS, FULL)[:MIN_NOTES])
+        for rud in RUDIMENTS
+    )
+    assert fewest == MIN_PLAIN_HITS
 
 
 def test_falta_conta_como_fora_do_tempo() -> None:
@@ -294,6 +360,16 @@ def test_forca_estimada_fica_dita_no_resultado() -> None:
     assert not r.totals.clean
 
 
+def test_no_microfone_o_corte_continua_fixo() -> None:
+    """5 dB acima do toque é forte (0,67), seja qual for a força das outras notas."""
+    r = play(force_is="estimated", force=lambda e: 0.67 if e.accent else 0.6)
+    assert r.totals.strong_threshold == 0.66
+    assert r.totals.accents_strong == 16 and r.totals.clean
+
+    weak = play(force_is="estimated", force=lambda e: 0.6 if e.accent else 0.2)
+    assert weak.totals.accents_strong == 0 and not weak.totals.clean
+
+
 def test_nota_que_escapa_e_esquerda_contra_direita() -> None:
     # A 4ª nota do ciclo (o segundo R do RR) chega 15 ms atrasada em todas as repetições.
     r = play(deviation=lambda e: 15.0 if e.index == 3 else 0.0)
@@ -334,13 +410,25 @@ def test_porcentagem_arredonda_como_o_prototipo() -> None:
     assert r.totals.clean
 
 
-def test_rudimento_sem_acento_tocado_forte_tem_fortes_fora() -> None:
+def test_rudimento_sem_acento_tocado_forte_por_igual_fica_limpo() -> None:
+    """O que conta é uma nota se destacar das outras, não a força de todas."""
     r = play(SINGLE, force=lambda e: 0.9)
 
-    assert r.totals.accents == 0
-    assert r.totals.strong_misplaced == 64
+    assert r.totals.accents == 0 and r.totals.strong_misplaced == 0
+    assert r.facts.dynamics.code == "no_accents"
+    assert r.totals.clean
+
+
+def test_rudimento_sem_acento_com_notas_que_se_destacam_tem_fortes_fora() -> None:
+    r = play(SINGLE, force=lambda e: 0.9 if e.index % 8 == 0 else 0.4)
+
+    assert r.totals.strong_misplaced == 8
     assert r.facts.dynamics.code == "extra_strong"
     assert not r.totals.clean
+
+    # A nota comum mais forte do teste da #346 chegou a 1,64 vez a mediana: não é acento.
+    natural = play(SINGLE, force=lambda e: 0.4 * 1.64 if e.k == 21 else 0.4)
+    assert natural.totals.strong_misplaced == 0
 
 
 def test_rudimento_sem_acento_fica_sem_acentos() -> None:

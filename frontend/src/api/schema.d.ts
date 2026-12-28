@@ -1203,6 +1203,8 @@ export interface components {
             extras: number;
             /** Firmness Ms */
             firmness_ms: number | null;
+            /** Force Ok */
+            force_ok?: boolean | null;
             /** Graces Expected */
             graces_expected: number;
             /** Graces Flat */
@@ -1237,7 +1239,7 @@ export interface components {
              * Strong Threshold
              * @default 0.66
              */
-            strong_threshold: number;
+            strong_threshold: number | null;
         };
         /** BarResult */
         BarResult: {

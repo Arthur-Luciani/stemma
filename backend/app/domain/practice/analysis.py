@@ -2,9 +2,10 @@
 
 Quem avalia é o `PerformanceEvaluator` (ADR 0040), com as batidas já em ms desde o primeiro tempo:
 o horário é corrigido antes, no `ClockSync`. Só entra o que foi medido: sem força, os campos de
-força ficam `None` e só o tempo decide se a tentativa ficou limpa. A mão é sempre a que a sequência
-pede. As frases ficam no front: aqui saem fatos com código e números (os selos das abas e o motivo
-de não ficar limpa).
+força ficam `None` e só o tempo decide se a tentativa ficou limpa. Forte é a nota que se destaca
+das outras da mesma tentativa (#359); pelo microfone, a que passa de um volume fixo. A mão é sempre
+a que a sequência pede. As frases ficam no front: aqui saem fatos com código e números (os selos das
+abas e o motivo de não ficar limpa).
 """
 
 import bisect
@@ -25,12 +26,15 @@ from app.domain.practice.constants import (
     GRACE_MAX_MS,
     HANDS_SAME_MS,
     LOOSE_SD_MS,
+    MIN_PLAIN_HITS,
     ON_TIME_MS,
     REASON_NOTE_MS,
     REASON_TENDENCY_MS,
     SOFT_EVEN,
     SOFT_SOME,
-    STRONG,
+    STRAY_STRONG_PCT,
+    STRONG_FIXED,
+    STRONG_RATIO,
     WORST_NOTE_MS,
 )
 from app.domain.practice.grid import ExpectedNote, expected_notes, slot_ms
@@ -121,7 +125,8 @@ class BarResult:
     pct_in_time: float
     # Nenhuma nota a mais de 25 ms e nenhuma falta.
     time_ok: bool
-    # Todos os acentos fortes e nenhuma forte fora do lugar; `None` sem força medida.
+    # Todos os acentos fortes e nenhuma forte fora do lugar, sem a folga da limpa; `None` sem força
+    # julgada.
     force_ok: bool | None
 
 
@@ -169,7 +174,13 @@ class AttemptTotals:
     # de ±25 ms e a linha do forte sem repetir as constantes.
     criterion_pct: int = CLEAN_PCT
     criterion_ms: float = ON_TIME_MS
-    strong_threshold: float = STRONG
+    # A partir de que força a nota contou como forte nesta tentativa; pode passar de 1, quando as
+    # notas sem acento já saíram fortes. `None` sem força julgada. As de antes da #296 não guardaram
+    # o corte, que era o fixo.
+    strong_threshold: float | None = STRONG_FIXED
+    # Os acentos e as fortes fora do lugar ficaram dentro da folga da limpa. `None` sem força
+    # julgada e nas tentativas de antes da versão 3, que não tinham folga.
+    force_ok: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -312,12 +323,10 @@ class PerformanceEvaluator:
             used.update(c.graces)
         _absorb_buzz(expected, matches, in_window, half_slot, used)
 
-        force_measured = any(
-            in_window[c.main].force is not None for c in matches if c.main is not None
-        )
+        threshold = _strong_threshold(expected, matches, in_window, force)
+        force_measured = threshold is not None
         notes = [
-            _note_result(e, c, in_window, force_measured)
-            for e, c in zip(expected, matches, strict=True)
+            _note_result(e, c, in_window, threshold) for e, c in zip(expected, matches, strict=True)
         ]
         beat_ms = 60000.0 / self.bpm
         extras = [
@@ -329,7 +338,7 @@ class PerformanceEvaluator:
             for i, b in enumerate(in_window)
             if i not in used
         ]
-        totals = _totals(notes, len(extras), force_measured)
+        totals = _totals(notes, len(extras), threshold)
         positions = _positions(self.rudiment, notes)
         bar_results = _bar_results(notes, force_measured)
         return AttemptResult(
@@ -345,6 +354,33 @@ class PerformanceEvaluator:
             extras=extras,
             facts=_facts(self.rudiment, notes, totals, positions, bar_results, force_measured),
         )
+
+
+def _strong_threshold(
+    expected: list[ExpectedNote],
+    matches: list[Match],
+    hits: list[Hit],
+    force: ForceMeasurement,
+) -> float | None:
+    """A partir de que força uma nota conta como forte nesta tentativa; `None` = não dá para julgar.
+
+    Com a força medida, a referência é a mediana das notas que o rudimento não acentua: o acento é o
+    que se destaca delas, e não quem bate com uma força absoluta (#359). A mediana aguenta algumas
+    dessas notas saírem fortes. Num rudimento sem acento, a referência são todas as notas.
+    """
+    main = [
+        (e, hits[c.main].force)
+        for e, c in zip(expected, matches, strict=True)
+        if c.main is not None
+    ]
+    if all(f is None for _, f in main):
+        return None
+    if force == "estimated":
+        return STRONG_FIXED
+    plain = [f for e, f in main if not e.accent and f is not None]
+    if len(plain) < MIN_PLAIN_HITS:
+        return None
+    return round(STRONG_RATIO * statistics.median(plain), 3)
 
 
 def _absorb_buzz(
@@ -366,7 +402,7 @@ def _absorb_buzz(
             i += 1
 
 
-def _note_result(e: ExpectedNote, c: Match, hits: list[Hit], force_measured: bool) -> NoteResult:
+def _note_result(e: ExpectedNote, c: Match, hits: list[Hit], threshold: float | None) -> NoteResult:
     grace = None
     if e.grace:
         if c.main is not None and c.graces:
@@ -383,12 +419,12 @@ def _note_result(e: ExpectedNote, c: Match, hits: list[Hit], force_measured: boo
     deviation = None if b is None else b.t - e.t
     force = b.force if b is not None else None
     strong: bool | None
-    if not force_measured:
+    if threshold is None:
         strong = None
     elif b is None:
         strong = False
     else:
-        strong = force is not None and force >= STRONG
+        strong = force is not None and force >= threshold
     return NoteResult(
         k=e.k,
         bar=e.bar,
@@ -449,7 +485,17 @@ def round_pct(pct: float) -> int:
     return math.floor(pct + 0.5)
 
 
-def _totals(notes: list[NoteResult], extras: int, force_measured: bool) -> AttemptTotals:
+def accents_ok(strong: int, accents: int) -> bool:
+    """Saíram fortes acentos bastantes para a limpa: 90%, ou 15 de 16."""
+    return strong * 100 >= accents * CLEAN_PCT
+
+
+def stray_ok(misplaced: int, plain: int) -> bool:
+    """As fortes fora do lugar cabem na folga da limpa: 10% das notas sem acento, ou 4 de 48."""
+    return misplaced * 100 <= plain * STRAY_STRONG_PCT
+
+
+def _totals(notes: list[NoteResult], extras: int, threshold: float | None) -> AttemptTotals:
     d = [n.deviation_ms for n in notes if n.deviation_ms is not None]
     in_time = sum(n.in_time for n in notes)
     pct = _pct(in_time, len(notes))
@@ -461,9 +507,11 @@ def _totals(notes: list[NoteResult], extras: int, force_measured: bool) -> Attem
     strong: int | None = None
     misplaced: int | None = None
     contrast: float | None = None
-    if force_measured:
+    force_ok: bool | None = None
+    if threshold is not None:
         strong = sum(bool(n.strong) for n in accents)
         misplaced = sum(bool(n.strong) for n in others)
+        force_ok = accents_ok(strong, len(accents)) and stray_ok(misplaced, len(others))
         accent_force = _mean([n.force for n in accents if n.force is not None])
         other_force = _mean([n.force for n in others if n.force is not None])
         contrast = (
@@ -472,7 +520,6 @@ def _totals(notes: list[NoteResult], extras: int, force_measured: bool) -> Attem
     graces = [n.grace for n in notes if n.grace is not None]
     found = [en for en in graces if en.distance_ms is not None]
     time_ok = round_pct(pct) >= CLEAN_PCT
-    force_ok = not force_measured or (strong == len(accents) and misplaced == 0)
     return AttemptTotals(
         notes=len(notes),
         hits=len(d),
@@ -500,7 +547,9 @@ def _totals(notes: list[NoteResult], extras: int, force_measured: bool) -> Attem
         graces_found=sum(en.found for en in graces),
         graces_flat=sum(en.flat for en in graces),
         mean_grace_ms=_r(_mean([en.distance_ms for en in found if en.distance_ms is not None])),
-        clean=time_ok and force_ok,
+        clean=time_ok and force_ok is not False,
+        strong_threshold=threshold,
+        force_ok=force_ok,
     )
 
 
@@ -683,11 +732,11 @@ def _reasons(t: AttemptTotals, escaping: EscapingNote | None, force_measured: bo
         off_time = t.notes - t.in_time
         out.append(_time_reason(t, escaping, off_time, CLEAN_PCT - pct))
     if force_measured:
-        weak = t.accents - (t.accents_strong or 0)
-        if t.accents and weak:
-            out.append(Reason(code="weak_accents", count=weak, total=t.accents))
-        elif t.strong_misplaced:
-            out.append(Reason(code="strong_misplaced", count=t.strong_misplaced))
+        strong, misplaced = t.accents_strong or 0, t.strong_misplaced or 0
+        if not accents_ok(strong, t.accents):
+            out.append(Reason(code="weak_accents", count=t.accents - strong, total=t.accents))
+        elif not stray_ok(misplaced, t.notes - t.accents):
+            out.append(Reason(code="strong_misplaced", count=misplaced))
     return out
 
 

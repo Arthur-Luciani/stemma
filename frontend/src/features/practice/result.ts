@@ -80,7 +80,10 @@ export interface Criterion {
   notMeasured?: boolean;
 }
 
-/** As duas linhas de conferir embaixo do veredito: tempo (precisa 90%) e acentos (16 de 16). */
+/**
+ * As duas linhas de conferir embaixo do veredito: tempo (precisa 90%) e acentos (16 de 16). Quem diz
+ * se os acentos passaram é o PC, com a folga da limpa (#359): 15 de 16 passa.
+ */
 export function criteria(r: AttemptResult): Criterion[] {
   const tt = r.totals;
   const need = tt.criterion_pct;
@@ -95,11 +98,13 @@ export function criteria(r: AttemptResult): Criterion[] {
   }
   const strong = tt.accents_strong ?? 0;
   const extra = tt.strong_misplaced ?? 0;
+  // As tentativas de antes da #359 não têm `force_ok`: elas pediam todos os acentos e nenhuma a mais.
+  const ok = tt.force_ok ?? (strong === tt.accents && extra === 0);
   if (tt.accents > 0) {
     const value = `${approx}${t.critOf(strong, tt.accents)}${extra ? ` · ${t.critExtra(extra)}` : ''}`;
-    out.push({ ok: strong === tt.accents && extra === 0, label: t.critAccents, value });
+    out.push({ ok, label: t.critAccents, value });
   } else if (extra > 0) {
-    out.push({ ok: false, label: t.critStrong, value: `${approx}${t.critExtra(extra)}` });
+    out.push({ ok, label: t.critStrong, value: `${approx}${t.critExtra(extra)}` });
   }
   return out;
 }

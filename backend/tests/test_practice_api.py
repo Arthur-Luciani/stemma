@@ -52,7 +52,7 @@ def test_guarda_a_tentativa_e_devolve_o_resultado(client: TestClient) -> None:
     assert body["clean"] is True
     assert body["new_clean_bpm"] is True and body["clean_bpm_before"] is None
     assert body["latency_ms"] is None
-    assert body["analysis_version"] == 2
+    assert body["analysis_version"] == 3
     result = body["result"]
     assert result["totals"]["pct_in_time"] == 100.0
     assert result["totals"]["clean"] is True

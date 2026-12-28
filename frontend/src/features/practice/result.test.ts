@@ -97,6 +97,33 @@ describe('frases do resultado a partir dos fatos (#296)', () => {
     expect(dynamicsAnswer(a.result)).toEqual({ ok: true, text: 'não medido', notMeasured: true });
   });
 
+  it('dentro da folga da limpa (#359): 15 de 16 passa, e a Dinâmica continua dizendo o fraco', () => {
+    const a = makeAttempt('clean');
+    const r = {
+      ...a.result,
+      totals: { ...a.result.totals, accents_strong: 15, strong_misplaced: 4, force_ok: true },
+      facts: {
+        ...a.result.facts,
+        dynamics: { ...a.result.facts.dynamics, code: 'weak' as const, weak: 1 },
+      },
+    };
+    expect(criteria(r)[1]).toEqual({ ok: true, label: 'acentos', value: '15 de 16 · 4 a mais' });
+    expect(dynamicsAnswer(r)).toEqual({ ok: false, text: '1 de 16 fraco' });
+
+    const failed = { ...r, totals: { ...r.totals, accents_strong: 14, force_ok: false } };
+    expect(criteria(failed)[1]?.ok).toBe(false);
+  });
+
+  it('rudimento sem acento com uma forte dentro da folga: "fortes 1 a mais", ok', () => {
+    const a = makeAttempt('flam');
+    const totals = { ...a.result.totals, strong_misplaced: 1, force_ok: true };
+    expect(criteria({ ...a.result, totals })[1]).toEqual({
+      ok: true,
+      label: 'fortes',
+      value: '1 a mais',
+    });
+  });
+
   it('rudimento sem acento tocado forte: "fortes 2 a mais"', () => {
     const a = makeAttempt('flam');
     expect(criteria(a.result)[1]).toEqual({ ok: false, label: 'fortes', value: '2 a mais' });

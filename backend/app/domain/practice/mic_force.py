@@ -2,7 +2,8 @@
 
 # A força de um toque normal (60 de 127), o volume que a calibração mede.
 TAP_FORCE = 0.47
-# Quanto a força sobe por dB acima do toque: 5 dB a mais passam do limiar do forte (0,66).
+# Quanto a força sobe por dB acima do toque: 5 dB a mais passam do corte fixo do
+# forte no microfone (`STRONG_FIXED`, 0,66).
 FORCE_PER_DB = 0.04
 
 

@@ -63,8 +63,8 @@ export function AnalysisSheet({
   look: (item: Extract<SheetItem, { rest: false }>) => CellLook;
   /** Com a faixa de cima (força). */
   bars?: boolean;
-  /** A linha tracejada do forte, de 0 a 1 da faixa. */
-  strong?: number;
+  /** A linha tracejada do forte, de 0 a 1 da faixa; acima de 1, no alto dela. Nulo não desenha. */
+  strong?: number | null;
   below?: boolean;
   label: string;
 }) {
@@ -86,10 +86,10 @@ export function AnalysisSheet({
         });
         return (
           <div key={ri} className={styles.row} aria-hidden="true">
-            {bars && strong !== undefined && (
+            {bars && strong != null && (
               <span
                 className={styles.strong}
-                style={{ '--strong': String(strong) } as CSSProperties}
+                style={{ '--strong': String(Math.min(1, strong)) } as CSSProperties}
               />
             )}
             {groups.map((g, b) =>

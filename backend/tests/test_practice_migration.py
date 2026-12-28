@@ -198,7 +198,7 @@ def test_tentativas_das_duas_versoes_da_analise_convivem(old_db: Settings) -> No
         summary = client.get("/api/practice/summary")
         rudiments = client.get("/api/practice/rudiments").json()["items"]
 
-    assert [attempt["analysis_version"] for attempt in opened] == [2, 1, 1]
+    assert [attempt["analysis_version"] for attempt in opened] == [3, 1, 1]
     history = listed["history"]
     assert history["attempts"] == 3 and history["trends"]["notes"]["attempts"] == 3
     assert history["trends"]["timing"] is not None and history["trends"]["hands"] is not None

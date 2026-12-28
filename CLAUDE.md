@@ -100,6 +100,7 @@ uv run python -m app.cli prune-backups --dry-run   # só os backups do banco al�
 uv run python -m app.cli fetch-model   # baixa o modelo de separação para SEPARATION_MODELS_DIR e confere o SHA256 (grupo pipeline)
 uv run python -m app.cli demo-seed --fixture ../docs/demo/biblioteca.json   # carga da demo num banco vazio (sem áudio)
 uv run python -m app.cli demo-export --out ../docs/demo/biblioteca.json --codes ST-001,ST-002   # troca as músicas da demo a partir da biblioteca real
+uv run python -m app.cli practice-recheck --db <stemma.db>   # refaz a conta das tentativas da Prática com as regras de agora; só lê o banco
 
 # frontend (Node >= 22.12)
 cd frontend && npm ci

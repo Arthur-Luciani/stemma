@@ -116,8 +116,8 @@ A análise roda no **backend, ao fim da tentativa**, em funções puras (`backen
 - **Fatos, não frases:** a análise devolve fatos com código e números (os selos das abas e o motivo de não ficar limpa). As frases em português são montadas no front (`strings.ts`).
 
 ### Critérios (decisões do épico #288, confirmadas em 18/12)
-- **Tentativa limpa** (provisório): pelo menos **90% das notas principais a até 25 ms** do clique, **todos os acentos fortes** e **nenhuma nota forte fora do lugar**. Enfeites ficam fora da porcentagem. Sem força medida, só o tempo decide, e a tela avisa.
-- **Forte ou fraca** por **limiar fixo de 0,66** na escala de 0 a 1 (84 de 127) para começar, ajustado depois com dados reais. Pelo microfone a força é estimada, e o acento aparece com ≈.
+- **Tentativa limpa** (provisório; a parte da força mudou no adendo da #359): pelo menos **90% das notas principais a até 25 ms** do clique, **todos os acentos fortes** e **nenhuma nota forte fora do lugar**. Enfeites ficam fora da porcentagem. Sem força medida, só o tempo decide, e a tela avisa.
+- **Forte ou fraca** (no MIDI, mudou no adendo da #359) por **limiar fixo de 0,66** na escala de 0 a 1 (84 de 127) para começar, ajustado depois com dados reais. Pelo microfone a força é estimada, e o acento aparece com ≈.
 - **BPM limpo** = o maior BPM entre as tentativas limpas do rudimento.
 - **Degrau de +4 BPM fixo** ("Subir 4", "Praticar a limpo + 4"); "Devagar" a 85% do BPM limpo.
 - **Ganho no mês** (Seu treino): para cada rudimento, o BPM limpo de hoje menos o maior BPM limpo de antes dos últimos 30 dias (ou a primeira limpa dentro deles); a tela soma os ganhos positivos.
@@ -298,3 +298,62 @@ A [0040](0040-contratos-da-pratica.md) divide a "engine" em módulos com um pape
 | A calibração calculada no celular, batendo junto com o clique, uma por saída (#294 e adendo da TD-07) | Calculada no PC, batendo junto com o clique na bateria e entre os cliques no microfone, só ao trocar de celular ou de bateria |
 
 Continuam valendo: o rudimento como dado, a tentativa (contagem, preparo, duração, resultado só no fim), o que cada entrada mede, o alinhamento e os quatro níveis da análise, os critérios, a detecção das batidas pelo microfone no celular, as telas, o histórico e o glossário.
+
+## Adendo (2026-12-28, #359): o acento comparado com a própria tentativa
+
+No teste da [#346](https://github.com/Arthur-Luciani/stemma/issues/346), acentos claros saíram como fracos: o corte fixo de 0,66 era um chute, e acertou 5 de 14 tentativas. Nenhum outro corte fixo resolve, porque a força de quem toca muda com a pessoa, o kit e o andamento.
+
+### A regra
+- **No MIDI, forte é a nota de pelo menos 1,7 vez a mediana das notas sem acento da própria tentativa** (`STRONG_RATIO`). Contam as notas principais que o rudimento não acentua e que foram tocadas, sem os enfeites. A mediana aguenta algumas delas saírem fortes. A conta fica em `_strong_threshold` (`analysis.py`).
+- **Rudimento sem acento:** a referência são todas as notas. Tocar tudo forte por igual deixa de ser erro; erro é uma nota se destacar das outras.
+- **Tudo na mesma força:** nenhum acento sai forte, e a tentativa não fica limpa.
+- **Notas comuns já fortes** (mediana acima de 0,59, ou 75 de 127): o corte passa de 1 e nenhum acento cabe acima dele. É de propósito: a bateria não mede mais que 127, e o que falta ali é tocar as outras mais baixo. A linha do forte aparece no alto da faixa.
+- **Menos de 4 notas sem acento tocadas** (`MIN_PLAIN_HITS`): não há com o que comparar, e a força fica "não medida". As 4 são o que a menor tentativa com resultado (8 notas) pede nos rudimentos que pedem menos, conferido nos 40. Com tantas faltas o tempo já não passa, então isso não deixa nenhuma tentativa limpa de graça.
+- **No microfone nada muda:** a força é estimada, e o corte continua 5 dB acima do toque da calibração (0,66, `STRONG_FIXED`). A regra nova não foi medida nele.
+
+### A folga da limpa (decisão do Arthur, 28/12)
+- Bastam **90% dos acentos** fortes: 15 de 16 passa, 14 de 16 não.
+- **Até 10% das notas sem acento** podem sair fortes: 4 de 48 passa, 5 de 48 não.
+- Vale nas duas entradas. A conta é sem arredondar, porque a tela mostra essas duas em notas; a do tempo, que aparece em porcentagem, continua arredondada.
+- O protótipo ainda diz "todos os acentos fortes e nenhuma nota forte fora do lugar", marcado como provisório. Vale a decisão, que é de depois dele.
+- **Só o veredito e a linha dos acentos no critério têm folga.** O selo da Dinâmica, as casas da aba Notas e o histórico continuam apontando cada acento fraco, como já acontece no tempo: a tentativa limpa também mostra onde escapou.
+
+### De onde vem o 1,7
+**1. As tentativas do Arthur (28/12).** 14 completas e normais na TD-07, 174 acentos: 10 com acento e 4 sem. "Certa" é a tentativa com todos os acentos fortes e nenhuma outra forte, supondo que ele tocou o que o rudimento pede.
+
+| Regra | Acentos perdidos | Comuns tidas como fortes | Tentativas certas |
+|---|---|---|---|
+| Fixo em 0,66 | | | 5 de 14 |
+| 1,5 × a mediana | 0 | 4 | 11 de 14 |
+| 1,6 × | 0 | 2 | 12 de 14 |
+| **1,7 ×** | 1 | 1 | **13 de 14** |
+| 1,8 × | 2 | 1 | 12 de 14 |
+
+O fator foi escolhido nesses mesmos dados: uma pessoa, um dia, a caixa de um kit e dois rudimentos. As tentativas ficam no PC dele, fora do repositório.
+
+**2. Conferência em dados que não entraram na escolha.** O [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Gillick e outros, ICML 2019; CC BY 4.0) tem 10 bateristas numa Roland TD-11, com a força de cada nota. Ele **não marca os acentos**, então o gabarito foi montado: em cada trecho de 4 compassos, a posição do compasso em que a caixa costuma sair forte **nos outros compassos da mesma apresentação** conta como acento, e aquela em que costuma sair fraca, como nota comum. O salto é quanto uma posição forte precisa passar das comuns para haver gabarito. O erro é a média entre os acentos perdidos e as comuns tidas como fortes, com cada apresentação pesando igual.
+
+| Fator | Salto 1,3 (119 apresentações) | Salto 1,5 (104) | Salto 2 (74) |
+|---|---|---|---|
+| Fixo em 0,66 | 17,6% | 14,9% | 13,2% |
+| 1,4 | 14,0% | 12,0% | 11,6% |
+| 1,5 | 14,1% | 11,6% | 11,0% |
+| 1,6 | 14,1% | 11,3% | 10,6% |
+| **1,7** | **14,3%** | **11,3%** | **10,4%** |
+| 1,8 | 14,8% | 11,6% | 10,4% |
+| 2,0 | 16,2% | 12,7% | 10,9% |
+| 2,5 | 24,4% | 21,2% | 16,5% |
+
+- **O que sustenta:** comparar com a própria tentativa erra menos que o corte fixo nos três casos, e 1,7 está no trecho em que o erro quase não muda, a até 0,3 ponto do melhor.
+- **O que não sustenta:** o Groove **não separa 1,6 de 1,7 nem de 1,8**. Sorteando as apresentações de novo, o melhor fator cai entre 1,6 e 1,8 com o salto de 1,5 e entre 1,6 e 2,0 com o salto de 2. Com o salto de 1,3, em que entram contrastes menores que o próprio 1,7, o melhor desce para 1,4 a 1,6.
+- **Sem contraste:** em 97 trechos em que todas as posições têm força parecida, longe do teto, 6 tiveram mais de 10% de notas acima de 1,7 vez a mediana.
+- **Limites:** são ritmos, não rudimentos, e o contraste entre a batida e a nota fantasma é maior que o de um paradiddle (mediana de 2,7 vezes). O gabarito supõe que o baterista repete o padrão, e ele improvisa: boa parte do erro de 10% vem daí, e por isso o número só serve para comparar fatores. Quatro bateristas dão a maior parte dos trechos.
+
+Para refazer: `python scripts/acento_bench.py groove-v1.0.0-midionly.zip`.
+
+**Fica em aberto:** conferir com mais rudimentos e em outros dias, com as tentativas que o Arthur gravar para a #360. Mudar o fator é mudar uma constante e recalcular do bruto.
+
+### O que mudou no código e nos dados
+- **`analysis_version` 3.** As tentativas guardadas ficam como estão até alguém recalcular.
+- `strong_threshold` é o corte daquela tentativa (a linha tracejada das abas Dinâmica e Notas), nulo quando a força não foi julgada. `force_ok`, novo, diz se a força passou na folga; nas tentativas de antes ele falta, e a tela usa a regra delas.
+- **Conferir uma regra nova nas tentativas já tocadas:** `uv run python -m app.cli practice-recheck --db <stemma.db>` refaz a conta de todas com o código de agora e mostra antes e depois. Trabalha numa cópia temporária e não muda o banco.

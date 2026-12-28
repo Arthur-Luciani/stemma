@@ -1,8 +1,10 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 
 import { makeAttempt, type AttemptExample } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
+import { server } from '../../test/server';
 
 const url = (key: AttemptExample, n = 16) =>
   `/pratica/${String(n)}/tentativas/${makeAttempt(key).id}`;
@@ -88,6 +90,29 @@ describe('resultado da tentativa (#296)', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByText('não medido')).toHaveLength(2);
+  });
+
+  it('a linha do forte é a da tentativa, e fica no alto quando o corte passa de 1 (#359)', async () => {
+    const strongLine = async (threshold: number | null) => {
+      const a = makeAttempt('clean');
+      const totals = { ...a.result.totals, strong_threshold: threshold };
+      server.use(
+        http.get('/api/practice/attempts/:id', () =>
+          HttpResponse.json({ ...a, result: { ...a.result, totals } }),
+        ),
+      );
+      const app = renderApp(`${url('clean')}?aba=dinamica`);
+      const sheet = await screen.findByRole('img', {
+        name: 'Força média de cada nota, com o quanto variou',
+      });
+      const line = sheet.querySelector<HTMLElement>('[style*="--strong"]');
+      const value = line?.style.getPropertyValue('--strong') ?? null;
+      app.unmount();
+      return value;
+    };
+    expect(await strongLine(0.442)).toBe('0.442');
+    expect(await strongLine(1.53)).toBe('1');
+    expect(await strongLine(null)).toBeNull();
   });
 
   it('numa grade de fusas a folha pagina por tempos', async () => {

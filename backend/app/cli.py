@@ -19,6 +19,8 @@
   banco sem músicas, com o áudio em silêncio (prints do README e do site)
 - `uv run python -m app.cli demo-export --out <arquivo> [--codes ST-001,ST-002]`: grava as
   músicas prontas da biblioteca no formato da demo (sem o áudio), para trocar as da carga
+- `uv run python -m app.cli practice-recheck --db <arquivo>`: refaz a conta das tentativas da
+  Prática com as regras de agora e mostra antes e depois; só lê o banco
 """
 
 import argparse
@@ -40,6 +42,7 @@ from app.pipeline.updater import UpdateTask, YtDlpReleases
 from app.services.backup import backup_database, restore_database
 from app.services.cleanup import CleanupService
 from app.services.demo import DemoService, load_fixture
+from app.services.practice_recheck import recheck, table
 from app.services.retention import prune_backups
 from app.services.system_update import record_update_result
 from app.services.update_guard import is_running, latest_update
@@ -96,11 +99,20 @@ def main(argv: list[str] | None = None) -> int:
     demo_export.add_argument(
         "--codes", default=None, help="só estas músicas, separadas por vírgula (ST-001,ST-002)"
     )
+    practice_recheck = commands.add_parser(
+        "practice-recheck",
+        help="refaz a conta das tentativas da Prática com as regras de agora, só lendo o banco",
+    )
+    practice_recheck.add_argument("--db", type=Path, required=True, help="arquivo stemma.db")
     args = parser.parse_args(argv)
 
     settings = get_settings()
     configure_logging(settings.log_level)
     try:
+        if args.command == "practice-recheck":
+            # stdout: a tabela; o log vai para o stderr.
+            sys.stdout.write(table(recheck(args.db)) + "\n")
+            return 0
         if args.command == "backup":
             backup_database(settings.database_url, args.dest)
             return 0

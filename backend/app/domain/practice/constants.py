@@ -41,13 +41,22 @@ CALIB_GAP_EARLY = 1 / 8
 # Com menos notas principais, a tentativa não tem resultado e nada é guardado.
 MIN_NOTES = 8
 
-# Limpa (provisório): pelo menos 90% das notas principais a até 25 ms, todos os acentos
-# fortes e nenhuma nota forte fora do lugar. Como no protótipo, a porcentagem é arredondada
-# antes de comparar (89,6% conta como 90%).
+# Limpa: pelo menos 90% das notas principais a até 25 ms (provisório, #360), pelo menos 90% dos
+# acentos fortes e até 10% das outras notas fortes (#359). A porcentagem do tempo é arredondada
+# antes de comparar, como no protótipo (89,6% conta como 90%); a dos acentos e a das fortes fora do
+# lugar, que a tela mostra em notas, não.
 ON_TIME_MS = 25.0
 CLEAN_PCT = 90
-# Forte a partir de 0,66 na escala de 0 a 1 (84 de 127 no MIDI).
-STRONG = 0.66
+STRAY_STRONG_PCT = 10
+# Com a força medida (MIDI), forte é a nota de pelo menos 1,7 vez a mediana das notas sem acento da
+# própria tentativa (#359). Os dados e o método estão na ADR 0039, no adendo da #359.
+STRONG_RATIO = 1.7
+# Com menos notas sem acento tocadas não há com o que comparar, e a força não é julgada. É o que a
+# menor tentativa com resultado (MIN_NOTES) pede, entre os 40 rudimentos.
+MIN_PLAIN_HITS = 4
+# Pelo microfone a força é estimada, e o corte continua fixo: 5 dB acima do toque da calibração
+# (`mic_force.py`). As tentativas de antes da versão 3 da análise usaram este corte também no MIDI.
+STRONG_FIXED = 0.66
 
 # Enfeite: outra batida até 60 ms antes da principal. Abaixo de 5 ms, as duas caem juntas
 # (flam chapado).
@@ -95,7 +104,9 @@ MONTH_DAYS = 30
 # 1: a da #295, com a correção de atraso (o tempo em volta do som pelo Bluetooth, o encaixe pelos
 #    acentos). Essas tentativas ficam como estão.
 # 2: sem correção de atraso (#329): o horário das batidas vem pronto.
-ANALYSIS_VERSION = 2
+# 3: no MIDI, o acento é comparado com as outras notas da tentativa, e a limpa aceita 10% de acentos
+#    fracos e 10% de fortes fora do lugar (#359).
+ANALYSIS_VERSION = 3
 
 # Limites do que chega do celular: 5 minutos a 160 BPM são 200 compassos.
 MAX_BARS = 400

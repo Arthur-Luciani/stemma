@@ -100,6 +100,12 @@ updates:
       - dependency-name: react-router
         update-types:
           - version-update:semver-major
+      # O Vitest 5.1 lê os bytes do Blob por dentro do jsdom, e o 31.3 mudou esses arquivos de lugar:
+      # todo teste que manda um arquivo no `fetch` quebra ("Vitest cannot read the bytes of a jsdom
+      # Blob"). Preso em `~31.2`; sai daqui quando o Vitest aceitar o jsdom 31.3.
+      - dependency-name: jsdom
+        versions:
+          - ">=31.3.0"
       # MSW 3 muda a API (`onUnhandledRequest` → `onUnhandledFrame`) e dois testes passam a ver
       # requisições a mais. É migração dos testes, feita de propósito, não no PR semanal.
       - dependency-name: msw

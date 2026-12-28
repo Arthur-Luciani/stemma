@@ -46,6 +46,7 @@ Sobem à mão, num PR próprio (`chore(deps): …`, ou `fix(deps): …` para sai
 - **WinSW**: `$script:WinSWUrl` e `$script:WinSWSha256` em `deploy/StemmaDeploy.Service.ps1` (e o texto "Baixando o WinSW …").
 - **Tailscale**: `$script:TailscaleMsiUrl` e `$script:TailscaleMsiSha256` em `deploy/StemmaDeploy.Network.ps1`.
 - **torch e audio-separator** (grupo `pipeline`, [ADR 0031](decisions/0031-motor-de-separacao-roformer.md)): mude a versão no `backend/pyproject.toml`, rode `uv lock` e valide uma separação real na GPU do PC antes do merge.
+- **`jsdom` 31.3 em diante**: espera o Vitest aceitar (ADR 0036).
 - **TypeScript além de 6.0.x, React 19, `@types/node` maior e `signalsmith-stretch`**: cada um é uma migração, não uma atualização semanal.
 
 Mudanças em `deploy/` disparam o job `installer` da CI (Pester e build do instalador no Windows).

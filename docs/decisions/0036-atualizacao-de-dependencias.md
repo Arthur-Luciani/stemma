@@ -21,7 +21,8 @@ Nenhuma dependência andava sozinha: nem as do Python (`backend/uv.lock`), nem a
   - `typescript` além do patch (`~6.0`: o typescript-eslint 8 aceita `<6.1`; [F0](../plan/F0-fundacao.md));
   - versão maior de `react`, `react-dom`, `@types/react` e `@types/react-dom` (React 18, [ADR 0005](0005-frontend-stack.md)) e de `@types/node` (Node 22);
   - `signalsmith-stretch` (versão exata, [ADR 0035](0035-esticador-signalsmith.md)): muda o som e só sobe com teste de ouvido;
-  - versão maior do `react-router` (a 8 exige React 19, ver acima) e do `msw` (a 3 muda a API e o comportamento de dois testes; migração feita de propósito).
+  - versão maior do `react-router` (a 8 exige React 19, ver acima) e do `msw` (a 3 muda a API e o comportamento de dois testes; migração feita de propósito);
+  - `jsdom` a partir do 31.3 (preso em `~31.2`): o Vitest 5.1 lê os bytes do `Blob` por dentro do jsdom, o 31.3 mudou esses arquivos de lugar e o teste que envia a capa quebra. Volta a subir quando o Vitest aceitar o 31.3.
 - **Sem auto-merge.** A CI verde continua sendo o portão, e o merge é sempre à mão (squash, como todo PR).
 
 ## Alternativas descartadas

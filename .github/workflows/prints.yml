@@ -61,14 +61,14 @@ jobs:
           git commit -m "docs: prints da demo"
           git push
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prints
           path: |
             docs/assets/*.png
           retention-days: 7
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prints-falha
           path: frontend/test-results/

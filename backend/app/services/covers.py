@@ -143,7 +143,7 @@ class CoverService:
             (
                 f"frame:{which}",
                 FRAME_LABELS[which],
-                lambda w=which, url=session.source_url: self.frames.frame(url, w),  # type: ignore[misc]
+                lambda w=which, url=session.source_url: self.frames.frame(url, w),
             )
             for which in FRAMES
         ]
